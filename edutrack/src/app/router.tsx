@@ -2,7 +2,7 @@ import { createBrowserRouter } from 'react-router-dom'
 
 import { PublicLayout } from '@/shared/components/layout/PublicLayout'
 import { App } from '@/app/App'
-import { GuestOnly, RequireAuth } from '@/app/RouteGuards'
+import { GuestOnly, RequireAdmin, RequireAuth } from '@/app/RouteGuards'
 
 export const router = createBrowserRouter([
   {
@@ -164,6 +164,13 @@ export const router = createBrowserRouter([
         lazy: async () => {
           const { AccountPage } = await import('@/modules/account/views/AccountPage')
           return { Component: AccountPage }
+        },
+      },
+      {
+        path: '/admin',
+        lazy: async () => {
+          const { AdminPage } = await import('@/modules/admin/views/AdminPage')
+          return { Component: () => <RequireAdmin><AdminPage /></RequireAdmin> }
         },
       },
     ],

@@ -5,7 +5,9 @@ import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
 import { ChatMessageContent } from '@/modules/chat/components/ChatMessageContent'
+import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
 import type { ChatGroupDetail, ChatGroupMemberItem, ChatMessage } from '@/modules/chat/models/chat.types'
+import { Icon } from '@/shared/components/Icon'
 import {
   endsMessageRun,
   formatMessageDate,
@@ -158,6 +160,12 @@ function ChatMessagesPanel({
   const listRef = useRef<HTMLDivElement>(null)
   const previousLastMessageId = useRef<string | undefined>(undefined)
   const lastMessageId = messages.at(-1)?.id
+  const [reportTarget, setReportTarget] = useState<{
+    targetType: 'group_message'
+    messageId: string
+    senderName: string
+    contentPreview: string
+  } | null>(null)
 
   useEffect(() => {
     if (!lastMessageId || previousLastMessageId.current === lastMessageId) return
@@ -206,11 +214,20 @@ function ChatMessagesPanel({
             isOwnMessage={message.sender.id === currentUserId}
             message={message}
             highlighted={message.id === highlightedMessageId}
+            onReport={(msg) =>
+              setReportTarget({
+                targetType: 'group_message',
+                messageId: msg.id,
+                senderName: msg.sender.fullName,
+                contentPreview: msg.content,
+              })
+            }
             showSender={startsMessageRun(messages, index)}
             showTime={endsMessageRun(messages, index)}
           />
         </Fragment>)}
       </div>
+      <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
 
       <form className="relative border-t border-palette-200/70 bg-white/55 p-3 dark:border-white/10 dark:bg-palette-950/25" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
         <ChatComposerGuide userId={currentUserId} />
@@ -243,10 +260,10 @@ function ChatMessagesPanel({
   )
 }
 
-function MessageBubble({ message, isOwnMessage, showSender, showTime, highlighted, language }: { message: ChatMessage; isOwnMessage: boolean; showSender: boolean; showTime: boolean; highlighted: boolean; language: 'VI' | 'EN' }) {
+function MessageBubble({ message, isOwnMessage, showSender, showTime, highlighted, language, onReport }: { message: ChatMessage; isOwnMessage: boolean; showSender: boolean; showTime: boolean; highlighted: boolean; language: 'VI' | 'EN'; onReport: (message: ChatMessage) => void }) {
   const avatarUrl = formatAvatarUrl(message.sender.avatarUrl)
   return (
-    <article className={`flex scroll-m-20 items-end gap-2 rounded-2xl transition ${isOwnMessage ? 'justify-end' : 'justify-start'} ${highlighted ? 'ring-2 ring-palette-500 ring-offset-4 ring-offset-transparent' : ''}`} id={`chat-message-${message.id}`}>
+    <article className={`group flex scroll-m-20 items-end gap-2 rounded-2xl transition ${isOwnMessage ? 'justify-end' : 'justify-start'} ${highlighted ? 'ring-2 ring-palette-500 ring-offset-4 ring-offset-transparent' : ''}`} id={`chat-message-${message.id}`}>
       {!isOwnMessage && (showSender
         ? (avatarUrl
           ? <img alt="" className="size-9 shrink-0 rounded-full object-cover" src={avatarUrl} />
@@ -254,9 +271,24 @@ function MessageBubble({ message, isOwnMessage, showSender, showTime, highlighte
         : <span aria-hidden="true" className="size-9 shrink-0" />)}
       <div className={`max-w-[82%] rounded-2xl px-3 py-2 sm:max-w-[72%] ${isOwnMessage ? 'rounded-br-md bg-gradient-to-br from-palette-900 to-palette-700 text-white shadow-sm' : 'rounded-bl-md border border-palette-200/50 bg-white/92 text-palette-900 shadow-sm dark:border-white/8 dark:bg-white/10 dark:text-white'}`}>
         {!isOwnMessage && showSender && <p className="mb-1 text-xs font-extrabold text-palette-700 dark:text-palette-200">{message.sender.fullName}</p>}
-        <ChatMessageContent content={message.content} isOwnMessage={isOwnMessage} />
+        {message.isDeletedByAdmin ? (
+          <p className="text-xs italic opacity-75">{message.content}</p>
+        ) : (
+          <ChatMessageContent content={message.content} isOwnMessage={isOwnMessage} />
+        )}
         {showTime && <time className={`mt-0.5 block text-right text-[10px] ${isOwnMessage ? 'text-white/75' : 'text-slate-500 dark:text-slate-300'}`} dateTime={message.createdAt}>{formatMessageTime(message.createdAt, language)}</time>}
       </div>
+      {!isOwnMessage && !message.isDeletedByAdmin && (
+        <button
+          aria-label={`Báo cáo tin nhắn của ${message.sender.fullName}`}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full text-slate-400 opacity-80 transition hover:bg-rose-500/10 hover:text-rose-600 focus:opacity-100 md:opacity-0 md:group-hover:opacity-100 dark:text-slate-400 dark:hover:text-rose-400"
+          onClick={() => onReport(message)}
+          title="Báo cáo vi phạm"
+          type="button"
+        >
+          <Icon className="size-3.5" name="flag" />
+        </button>
+      )}
     </article>
   )
 }

@@ -39,6 +39,10 @@ export type IconName =
   | 'chevronDown'
   | 'palette'
   | 'briefcase'
+  | 'activity'
+  | 'refresh'
+  | 'search'
+  | 'unlock'
 
 interface IconProps { name: IconName; className?: string }
 
@@ -48,6 +52,7 @@ const paths: Record<IconName, ReactNode> = {
   notes: <path d="M6 3h9l4 4v14H6V3Zm8 0v5h5M9 12h7m-7 4h7" />,
   chat: <path d="M4 4h16v12H8l-4 4V4Zm4 5h8m-8 3h5" />,
   account: <><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></>,
+  admin: <><path d="M12 3 4 7v5c0 5 3.5 8.5 8 9.5 4.5-1 8-4.5 8-9.5V7l-8-4Z" /><path d="m9.5 12 1.8 1.8 3.5-3.8" /></>,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   collapse: <path d="m14 7-5 5 5 5" />,
@@ -83,6 +88,10 @@ const paths: Record<IconName, ReactNode> = {
   chevronDown: <path d="m6 9 6 6 6-6" />,
   palette: <><circle cx="13.5" cy="6.5" r=".5" fill="currentColor" /><circle cx="17.5" cy="10.5" r=".5" fill="currentColor" /><circle cx="8.5" cy="7.5" r=".5" fill="currentColor" /><circle cx="6.5" cy="12.5" r=".5" fill="currentColor" /><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.7 1.7-1.7h2c3 0 5.5-2.5 5.5-5.5C22 6.5 17.5 2 12 2Z" /></>,
   briefcase: <><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" /></>,
+  activity: <path d="M22 12h-4l-3 9L9 3l-3 9H2" />,
+  refresh: <><path d="M21 12a9 9 0 0 0-15.5-6.36L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 15.5 6.36L21 16" /><path d="M16 16h5v5" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+  unlock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 7.6-1.7" /></>,
 }
 
 export function Icon({ name, className = 'size-5' }: IconProps) {
