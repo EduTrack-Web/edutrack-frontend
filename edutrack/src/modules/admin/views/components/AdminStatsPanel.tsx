@@ -1,0 +1,357 @@
+import { type FormEvent, useState } from 'react'
+
+import type {
+  AdminStatsOverview,
+  StatsPreset,
+  StatsTimeseriesPoint,
+} from '@/modules/admin/models/admin.types'
+import { Icon } from '@/shared/components/Icon'
+
+interface AdminStatsPanelProps {
+  stats: AdminStatsOverview | null
+  preset: StatsPreset
+  fromDate: string
+  toDate: string
+  dateErrors: Readonly<Record<string, string>>
+  isLoading: boolean
+  isExporting: boolean
+  error: string | null
+  onSelectPreset: (preset: Exclude<StatsPreset, 'custom'>) => void
+  onFromDateChange: (value: string) => void
+  onToDateChange: (value: string) => void
+  onApplyCustomRange: () => void
+  onRefresh: () => void
+  onExportCsv: () => void
+}
+
+type ChartMetric = 'total' | 'newUsers' | 'events' | 'tasks' | 'notes' | 'messages'
+
+const presetButtons: ReadonlyArray<{ value: Exclude<StatsPreset, 'custom'>; label: string }> = [
+  { value: '7d', label: '7 ngày' },
+  { value: '30d', label: '30 ngày' },
+  { value: '90d', label: '90 ngày' },
+  { value: '365d', label: '1 năm' },
+]
+
+const metricOptions: ReadonlyArray<{ value: ChartMetric; label: string; colorClass: string }> = [
+  { value: 'total', label: 'Tổng hoạt động', colorClass: 'bg-palette-900 dark:bg-palette-400' },
+  { value: 'newUsers', label: 'Người dùng mới', colorClass: 'bg-emerald-500' },
+  { value: 'events', label: 'Sự kiện', colorClass: 'bg-sky-500' },
+  { value: 'tasks', label: 'Công việc', colorClass: 'bg-indigo-500' },
+  { value: 'notes', label: 'Ghi chú', colorClass: 'bg-amber-500' },
+  { value: 'messages', label: 'Tin nhắn', colorClass: 'bg-rose-500' },
+]
+
+const getPointValue = (point: StatsTimeseriesPoint, metric: ChartMetric): number => {
+  if (metric === 'total') {
+    return point.newUsers + point.events + point.tasks + point.notes + point.messages
+  }
+  return point[metric]
+}
+
+export function AdminStatsPanel({
+  stats,
+  preset,
+  fromDate,
+  toDate,
+  dateErrors,
+  isLoading,
+  isExporting,
+  error,
+  onSelectPreset,
+  onFromDateChange,
+  onToDateChange,
+  onApplyCustomRange,
+  onRefresh,
+  onExportCsv,
+}: AdminStatsPanelProps) {
+  const [selectedMetric, setSelectedMetric] = useState<ChartMetric>('total')
+
+  const handleCustomSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onApplyCustomRange()
+  }
+
+  const activeMetricMeta =
+    metricOptions.find((item) => item.value === selectedMetric) ?? {
+      value: 'total' as const,
+      label: 'Tổng hoạt động',
+      colorClass: 'bg-palette-900 dark:bg-palette-400',
+    }
+  const points = stats?.timeseries ?? []
+  const maxVal = Math.max(1, ...points.map((point) => getPointValue(point, selectedMetric)))
+  const totalInChart = points.reduce((sum, point) => sum + getPointValue(point, selectedMetric), 0)
+
+  return (
+    <section aria-label="Thống kê hệ thống" className="space-y-4 sm:space-y-6">
+      {/* Bộ lọc thời gian & Xuất báo cáo */}
+      <div className="glass-panel space-y-4 rounded-3xl p-4 sm:p-5 print:hidden">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap gap-2">
+            {presetButtons.map((item) => (
+              <button
+                key={item.value}
+                className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  preset === item.value
+                    ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
+                    : 'border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10'
+                }`}
+                onClick={() => onSelectPreset(item.value)}
+                type="button"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-60 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300"
+              disabled={isExporting || isLoading}
+              onClick={onExportCsv}
+              type="button"
+            >
+              <span>{isExporting ? 'Đang xuất...' : 'Xuất CSV (Excel)'}</span>
+            </button>
+            <button
+              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              onClick={() => window.print()}
+              type="button"
+            >
+              <span>In / Lưu PDF</span>
+            </button>
+            <button
+              aria-label="Làm mới số liệu thống kê"
+              className="flex size-9 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              disabled={isLoading}
+              onClick={onRefresh}
+              type="button"
+            >
+              <Icon className={`size-4 ${isLoading ? 'animate-spin' : ''}`} name="refresh" />
+            </button>
+          </div>
+        </div>
+
+        <form
+          className="grid grid-cols-1 gap-3 border-t border-palette-950/10 pt-4 dark:border-white/10 sm:grid-cols-3 sm:items-start"
+          noValidate
+          onSubmit={handleCustomSubmit}
+        >
+          <div className="space-y-1">
+            <label
+              className="block text-xs font-semibold text-palette-950/75 dark:text-palette-100/80"
+              htmlFor="stats-from-date"
+            >
+              Từ ngày
+            </label>
+            <input
+              aria-describedby={dateErrors.from ? 'stats-from-error' : undefined}
+              aria-invalid={Boolean(dateErrors.from)}
+              className={`min-h-11 w-full rounded-2xl border bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
+                dateErrors.from
+                  ? 'border-rose-500 focus:border-rose-500'
+                  : 'border-palette-950/15 focus:border-palette-600 dark:border-white/15'
+              }`}
+              id="stats-from-date"
+              onChange={(event) => onFromDateChange(event.target.value)}
+              type="date"
+              value={fromDate}
+            />
+            {dateErrors.from && (
+              <p className="text-xs font-medium text-rose-600 dark:text-rose-400" id="stats-from-error">
+                {dateErrors.from}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <label
+              className="block text-xs font-semibold text-palette-950/75 dark:text-palette-100/80"
+              htmlFor="stats-to-date"
+            >
+              Đến ngày
+            </label>
+            <input
+              aria-describedby={dateErrors.to ? 'stats-to-error' : undefined}
+              aria-invalid={Boolean(dateErrors.to)}
+              className={`min-h-11 w-full rounded-2xl border bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
+                dateErrors.to
+                  ? 'border-rose-500 focus:border-rose-500'
+                  : 'border-palette-950/15 focus:border-palette-600 dark:border-white/15'
+              }`}
+              id="stats-to-date"
+              onChange={(event) => onToDateChange(event.target.value)}
+              type="date"
+              value={toDate}
+            />
+            {dateErrors.to && (
+              <p className="text-xs font-medium text-rose-600 dark:text-rose-400" id="stats-to-error">
+                {dateErrors.to}
+              </p>
+            )}
+          </div>
+
+          <div className="sm:pt-5">
+            <button
+              className="min-h-9 w-full rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+              disabled={isLoading}
+              type="submit"
+            >
+              Áp dụng khoảng ngày
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {error && (
+        <div className="glass-panel flex flex-col gap-3 rounded-3xl border border-rose-500/30 p-4 text-sm text-rose-700 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <Icon className="size-5 shrink-0" name="error" />
+            <span>{error}</span>
+          </div>
+          <button
+            className="min-h-11 rounded-xl bg-rose-500/15 px-4 py-2 text-xs font-bold hover:bg-rose-500/25"
+            onClick={onRefresh}
+            type="button"
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
+
+      {isLoading && !stats ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <div key={item} className="glass-panel h-28 animate-pulse rounded-3xl p-5" />
+          ))}
+        </div>
+      ) : (
+        stats && (
+          <>
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+              <article className="glass-panel rounded-3xl p-4 sm:p-5">
+                <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
+                  Tổng tài khoản
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-palette-950 dark:text-white">
+                  {stats.users.total.toLocaleString('vi-VN')}
+                </p>
+                <p className="mt-1.5 text-xs text-palette-950/70 dark:text-palette-100/75">
+                  Mới trong kỳ: <span className="font-bold text-emerald-600 dark:text-emerald-300">+{stats.users.newInPeriod}</span> · Hoạt động:{' '}
+                  <span className="font-bold">{stats.users.activeInPeriod}</span>
+                </p>
+              </article>
+
+              <article className="glass-panel rounded-3xl p-4 sm:p-5">
+                <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
+                  Lịch & Công việc (trong kỳ)
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-palette-950 dark:text-white">
+                  {(stats.features.eventsCreated + stats.features.tasksCreated).toLocaleString('vi-VN')}
+                </p>
+                <p className="mt-1.5 text-xs text-palette-950/70 dark:text-palette-100/75">
+                  {stats.features.eventsCreated} sự kiện · {stats.features.tasksCreated} việc (xong{' '}
+                  {stats.features.taskCompletionRate}%)
+                </p>
+              </article>
+
+              <article className="glass-panel rounded-3xl p-4 sm:p-5">
+                <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
+                  Ghi chú & Tin nhắn (trong kỳ)
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-palette-950 dark:text-white">
+                  {(stats.features.notesCreated + stats.features.messagesSent).toLocaleString('vi-VN')}
+                </p>
+                <p className="mt-1.5 text-xs text-palette-950/70 dark:text-palette-100/75">
+                  {stats.features.notesCreated} ghi chú · {stats.features.messagesSent} tin nhắn
+                </p>
+              </article>
+
+              <article className="glass-panel rounded-3xl p-4 sm:p-5">
+                <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
+                  Báo cáo vi phạm
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-amber-600 dark:text-amber-300">
+                  {stats.moderation.pendingReportsTotal.toLocaleString('vi-VN')}
+                </p>
+                <p className="mt-1.5 text-xs text-palette-950/70 dark:text-palette-100/75">
+                  Đang chờ xử lý · Phát sinh kỳ này: {stats.moderation.totalReportsInPeriod}
+                </p>
+              </article>
+            </div>
+
+            {/* Biểu đồ xu hướng */}
+            <div className="glass-panel space-y-4 rounded-3xl p-4 sm:p-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-base font-bold text-palette-950 dark:text-white sm:text-lg">
+                    Xu hướng theo {stats.range.granularity === 'day' ? 'ngày' : 'tháng'}
+                  </h2>
+                  <p className="text-xs text-palette-950/70 dark:text-palette-100/75">
+                    {activeMetricMeta.label}: tổng cộng{' '}
+                    <span className="font-bold">{totalInChart.toLocaleString('vi-VN')}</span> lượt
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 print:hidden">
+                  {metricOptions.map((option) => (
+                    <button
+                      key={option.value}
+                      className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                        selectedMetric === option.value
+                          ? 'bg-palette-900 text-white dark:bg-palette-400 dark:text-palette-950'
+                          : 'bg-palette-950/5 text-palette-950/80 hover:bg-palette-950/10 dark:bg-white/10 dark:text-palette-100'
+                      }`}
+                      onClick={() => setSelectedMetric(option.value)}
+                      type="button"
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {totalInChart === 0 ? (
+                <div className="rounded-2xl border border-dashed border-palette-950/15 py-10 text-center text-sm text-palette-950/65 dark:border-white/15 dark:text-palette-100/65">
+                  Chưa có dữ liệu phát sinh cho chỉ số này trong khoảng thời gian đã chọn.
+                </div>
+              ) : (
+                <div className="overflow-x-auto pb-2">
+                  <div className="flex h-52 min-w-[460px] items-end gap-1.5 rounded-2xl bg-palette-950/[0.03] px-3 pt-6 pb-2 dark:bg-white/[0.03]">
+                    {points.map((point) => {
+                      const val = getPointValue(point, selectedMetric)
+                      const heightPercent = val > 0 ? Math.max(6, Math.round((val / maxVal) * 100)) : 2
+                      return (
+                        <div
+                          key={point.key}
+                          className="group flex h-full min-w-5 flex-1 flex-col items-center justify-end gap-1.5"
+                          title={`${point.key}: ${val}`}
+                        >
+                          <span className="text-[10px] font-bold text-palette-950/75 opacity-0 transition group-hover:opacity-100 dark:text-palette-100">
+                            {val}
+                          </span>
+                          <div
+                            className={`w-full max-w-8 rounded-t-lg transition-all ${
+                              val > 0
+                                ? activeMetricMeta.colorClass
+                                : 'bg-palette-950/10 dark:bg-white/10'
+                            }`}
+                            style={{ height: `${heightPercent}%` }}
+                          />
+                          <span className="truncate text-[10px] text-palette-950/65 dark:text-palette-100/65">
+                            {point.label}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )
+      )}
+    </section>
+  )
+}

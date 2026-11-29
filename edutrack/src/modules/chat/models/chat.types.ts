@@ -10,6 +10,7 @@ export interface ChatMessage {
   groupId: string
   clientMessageId: string
   content: string
+  isDeletedByAdmin?: boolean
   sender: ChatUserSummary
   createdAt: string
 }
@@ -74,9 +75,13 @@ export interface DirectChatMessage {
   conversationId: string
   clientMessageId: string
   content: string
+  isDeletedByAdmin?: boolean
   sender: ChatUserSummary
   createdAt: string
 }
+
+export type ChatReportTargetType = 'group_message' | 'direct_message'
+export type ChatReportReasonCategory = 'spam' | 'harassment' | 'inappropriate' | 'other'
 
 export interface DirectChatMessagePage {
   messages: DirectChatMessage[]

@@ -43,3 +43,13 @@ export function GuestOnly({ children }: PropsWithChildren) {
 
   return children
 }
+
+export function RequireAdmin({ children }: PropsWithChildren) {
+  const { user, isLoading } = useAuth()
+
+  if (isLoading) return <LoadingScreen />
+  if (!user) return <Navigate replace to="/login" />
+  if (user.role !== 'admin') return <Navigate replace to="/dashboard" />
+
+  return children
+}

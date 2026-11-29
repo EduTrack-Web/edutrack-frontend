@@ -1,4 +1,4 @@
-export type NavigationIcon = 'dashboard' | 'calendar' | 'notes' | 'chat' | 'account'
+export type NavigationIcon = 'dashboard' | 'calendar' | 'notes' | 'chat' | 'account' | 'admin'
 
 export interface NavigationItem {
   label: string
