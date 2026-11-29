@@ -10,6 +10,8 @@ import type {
   ChatMessage,
   ChatMessagePage,
   ChatMessageSearchResult,
+  ChatReportReasonCategory,
+  ChatReportTargetType,
   ChatUserSummary,
   CreateChatGroupInput,
   DirectChatMessage,
@@ -102,6 +104,16 @@ export const chatApi = {
   unblockUser: (userId: string) =>
     request<ApiSuccess<Record<string, never>>>(`/chat/blocked-users/${userId}`, {
       method: 'DELETE',
+    }),
+  reportMessage: (input: {
+    targetType: ChatReportTargetType
+    messageId: string
+    reasonCategory: ChatReportReasonCategory
+    description?: string
+  }) =>
+    request<ApiSuccess<{ reportId: string; reportCount: number }>>('/chat/messages/report', {
+      method: 'POST',
+      body: JSON.stringify(input),
     }),
 }
 

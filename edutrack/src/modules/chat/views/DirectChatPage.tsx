@@ -1,8 +1,10 @@
-import { Fragment, useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
 import { ChatMessageContent } from '@/modules/chat/components/ChatMessageContent'
+import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
+import { Icon } from '@/shared/components/Icon'
 import { ChatPresenceAvatar, ChatPresenceLabel } from '@/modules/chat/components/ChatPresence'
 import type { DirectChatMessage, DirectConversationSummary } from '@/modules/chat/models/chat.types'
 import {
@@ -87,6 +89,12 @@ function DirectMessagesPanel({ messages, currentUserId, draft, error, characterC
   const listRef = useRef<HTMLDivElement>(null)
   const previousLastMessageId = useRef<string | undefined>(undefined)
   const lastMessageId = messages.at(-1)?.id
+  const [reportTarget, setReportTarget] = useState<{
+    targetType: 'direct_message'
+    messageId: string
+    senderName: string
+    contentPreview: string
+  } | null>(null)
 
   useEffect(() => {
     if (!lastMessageId || previousLastMessageId.current === lastMessageId) return
@@ -120,11 +128,20 @@ function DirectMessagesPanel({ messages, currentUserId, draft, error, characterC
           isOwnMessage={message.sender.id === currentUserId}
           message={message}
           highlighted={message.id === highlightedMessageId}
+          onReport={(msg) =>
+            setReportTarget({
+              targetType: 'direct_message',
+              messageId: msg.id,
+              senderName: msg.sender.fullName,
+              contentPreview: msg.content,
+            })
+          }
           showAvatar={startsMessageRun(messages, index)}
           showTime={endsMessageRun(messages, index)}
         />
       </Fragment>)}
     </div>
+    <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
     <form className="relative border-t border-palette-200/70 bg-white/55 p-3 dark:border-white/10 dark:bg-palette-950/25" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
       <ChatComposerGuide userId={currentUserId} />
       <div className={`flex items-end gap-2 rounded-2xl border bg-white/82 p-1.5 shadow-inner transition dark:bg-white/7 ${error ? 'border-red-500' : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-3 focus-within:ring-palette-200/35 dark:border-white/15 dark:focus-within:border-palette-500'}`}>
@@ -137,13 +154,31 @@ function DirectMessagesPanel({ messages, currentUserId, draft, error, characterC
   </div>
 }
 
-function DirectMessageBubble({ message, isOwnMessage, showAvatar, showTime, highlighted, language }: { message: DirectChatMessage; isOwnMessage: boolean; showAvatar: boolean; showTime: boolean; highlighted: boolean; language: 'VI' | 'EN' }) {
+function DirectMessageBubble({ message, isOwnMessage, showAvatar, showTime, highlighted, language, onReport }: { message: DirectChatMessage; isOwnMessage: boolean; showAvatar: boolean; showTime: boolean; highlighted: boolean; language: 'VI' | 'EN'; onReport: (message: DirectChatMessage) => void }) {
   const avatarUrl = formatAvatarUrl(message.sender.avatarUrl)
-  return <article className={`flex scroll-m-20 items-end gap-2 rounded-2xl transition ${isOwnMessage ? 'justify-end' : 'justify-start'} ${highlighted ? 'ring-2 ring-palette-500 ring-offset-4 ring-offset-transparent' : ''}`} id={`chat-message-${message.id}`}>
+  return <article className={`group flex scroll-m-20 items-end gap-2 rounded-2xl transition ${isOwnMessage ? 'justify-end' : 'justify-start'} ${highlighted ? 'ring-2 ring-palette-500 ring-offset-4 ring-offset-transparent' : ''}`} id={`chat-message-${message.id}`}>
     {!isOwnMessage && (showAvatar
       ? (avatarUrl ? <img alt="" className="size-9 shrink-0 rounded-full object-cover" src={avatarUrl} /> : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-palette-200 text-xs font-black text-palette-950 dark:bg-white/12 dark:text-white">{message.sender.fullName.charAt(0).toUpperCase()}</span>)
       : <span aria-hidden="true" className="size-9 shrink-0" />)}
-    <div className={`max-w-[82%] rounded-2xl px-3 py-2 sm:max-w-[72%] ${isOwnMessage ? 'rounded-br-md bg-gradient-to-br from-palette-900 to-palette-700 text-white shadow-sm' : 'rounded-bl-md border border-palette-200/50 bg-white/92 text-palette-900 shadow-sm dark:border-white/8 dark:bg-white/10 dark:text-white'}`}><ChatMessageContent content={message.content} isOwnMessage={isOwnMessage} />{showTime && <time className={`mt-0.5 block text-right text-[10px] ${isOwnMessage ? 'text-white/75' : 'text-slate-500 dark:text-slate-300'}`} dateTime={message.createdAt}>{formatMessageTime(message.createdAt, language)}</time>}</div>
+    <div className={`max-w-[82%] rounded-2xl px-3 py-2 sm:max-w-[72%] ${isOwnMessage ? 'rounded-br-md bg-gradient-to-br from-palette-900 to-palette-700 text-white shadow-sm' : 'rounded-bl-md border border-palette-200/50 bg-white/92 text-palette-900 shadow-sm dark:border-white/8 dark:bg-white/10 dark:text-white'}`}>
+      {message.isDeletedByAdmin ? (
+        <p className="text-xs italic opacity-75">{message.content}</p>
+      ) : (
+        <ChatMessageContent content={message.content} isOwnMessage={isOwnMessage} />
+      )}
+      {showTime && <time className={`mt-0.5 block text-right text-[10px] ${isOwnMessage ? 'text-white/75' : 'text-slate-500 dark:text-slate-300'}`} dateTime={message.createdAt}>{formatMessageTime(message.createdAt, language)}</time>}
+    </div>
+    {!isOwnMessage && !message.isDeletedByAdmin && (
+      <button
+        aria-label={`Báo cáo tin nhắn của ${message.sender.fullName}`}
+        className="flex size-9 shrink-0 items-center justify-center rounded-full text-slate-400 opacity-80 transition hover:bg-rose-500/10 hover:text-rose-600 focus:opacity-100 md:opacity-0 md:group-hover:opacity-100 dark:text-slate-400 dark:hover:text-rose-400"
+        onClick={() => onReport(message)}
+        title="Báo cáo vi phạm"
+        type="button"
+      >
+        <Icon className="size-3.5" name="flag" />
+      </button>
+    )}
   </article>
 }
 

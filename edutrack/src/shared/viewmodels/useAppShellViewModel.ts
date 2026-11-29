@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
+import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import type { NavigationItem } from '@/shared/models/navigation'
 
-const navigationItems: readonly NavigationItem[] = [
+const baseNavigationItems: readonly NavigationItem[] = [
   { label: 'Tổng quan', icon: 'dashboard', to: '/dashboard', available: true },
   { label: 'Lịch trình', icon: 'calendar', to: '/calendar', available: true },
   { label: 'Ghi chú', icon: 'notes', to: '/notes', available: true },
@@ -11,6 +12,16 @@ const navigationItems: readonly NavigationItem[] = [
 ]
 
 export function useAppShellViewModel() {
+  const { user } = useAuth()
+  const navigationItems = useMemo<readonly NavigationItem[]>(() => {
+    if (user?.role === 'admin') {
+      return [
+        ...baseNavigationItems,
+        { label: 'Quản trị', icon: 'admin', to: '/admin', available: true },
+      ]
+    }
+    return baseNavigationItems
+  }, [user?.role])
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const stored = localStorage.getItem('edutrack-sidebar')
     if (stored) return stored === 'collapsed'
