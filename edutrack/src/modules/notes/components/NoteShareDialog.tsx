@@ -35,7 +35,6 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
             <span className="grid size-11 place-items-center rounded-2xl bg-palette-100 text-palette-800 dark:bg-white/10 dark:text-palette-100"><NoteActionIcon name="share" /></span>
             <div>
               <h2 className="text-xl font-extrabold text-palette-900 dark:text-white" id="note-share-title">Chia sẻ ghi chú</h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">Người được thêm trực tiếp có thể quản lý danh sách truy cập.</p>
             </div>
           </div>
           <button aria-label="Đóng chia sẻ" className="grid size-11 shrink-0 place-items-center rounded-full text-palette-800 transition hover:bg-palette-100 dark:text-white dark:hover:bg-white/10" onClick={vm.close} type="button"><NoteActionIcon name="close" /></button>

@@ -471,6 +471,22 @@ export function useCalendarViewModel() {
     setIsEventModalOpen(true)
   }
 
+  const handleOpenLinkedEvent = useCallback(
+    async (eventId: string) => {
+      try {
+        const response = await calendarApi.getEventById(eventId)
+        const event = response.data.event
+        setEditingEvent(event)
+        setSelectedModalDate(new Date(event.startDate))
+        setCurrentDate(new Date(event.startDate))
+        setIsEventModalOpen(true)
+      } catch (error) {
+        showToast(error instanceof ApiError ? error.message : t('notes.events.accessDenied'), 'error')
+      }
+    },
+    [showToast, t],
+  )
+
   const handleOpenCreateCategory = () => {
     setEditingCategory(null)
     setIsCategoryModalOpen(true)
@@ -1356,6 +1372,7 @@ export function useCalendarViewModel() {
     setIsCategoryModalOpen,
     handleOpenCreateEvent,
     handleOpenEditEvent,
+    handleOpenLinkedEvent,
     handleCloseEventModal: () => setIsEventModalOpen(false),
     handleOpenCreateCategory,
     handleOpenEditCategory,

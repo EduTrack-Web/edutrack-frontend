@@ -43,6 +43,19 @@ export interface NoteDetail extends NoteSummary {
   content: NoteContentNode
 }
 
+export interface LinkedCalendarEvent {
+  id: string
+  title: string
+  startDate: string
+  endDate: string
+}
+
+export interface LinkedNote {
+  id: string
+  title: string
+  canEdit: boolean
+}
+
 export interface TrashedNoteSummary extends NoteSummary {
   deletedAt: string
   purgeAt: string

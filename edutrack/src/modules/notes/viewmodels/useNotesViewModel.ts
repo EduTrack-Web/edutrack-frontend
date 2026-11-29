@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
@@ -10,13 +10,8 @@ import {
   NOTE_TAG_NAME_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
 import type { NoteListItem, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
-import { distributeNotesIntoColumns, sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
+import { sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
 import { notesApi } from '@/modules/notes/services/notesApi'
-
-const TABLET_BREAKPOINT_QUERY = '(min-width: 768px)'
-
-const getNotesColumnCount = (): number =>
-  typeof window !== 'undefined' && window.matchMedia(TABLET_BREAKPOINT_QUERY).matches ? 3 : 2
 
 export function useNotesViewModel() {
   const navigate = useNavigate()
@@ -26,7 +21,6 @@ export function useNotesViewModel() {
   const [isLoading, setIsLoading] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
-  const [columnCount, setColumnCount] = useState(getNotesColumnCount)
   const [busyNoteId, setBusyNoteId] = useState<string | null>(null)
   const [noteToTrash, setNoteToTrash] = useState<NoteSummary | null>(null)
   const [activeTagNoteId, setActiveTagNoteId] = useState<string | null>(null)
@@ -45,15 +39,6 @@ export function useNotesViewModel() {
   const [filterTagIds, setFilterTagIds] = useState<string[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const searchRequestIdRef = useRef(0)
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia(TABLET_BREAKPOINT_QUERY)
-    const updateColumnCount = () => setColumnCount(mediaQuery.matches ? 3 : 2)
-
-    updateColumnCount()
-    mediaQuery.addEventListener('change', updateColumnCount)
-    return () => mediaQuery.removeEventListener('change', updateColumnCount)
-  }, [])
 
   const loadNotes = useCallback(async () => {
     const requestId = searchRequestIdRef.current + 1
@@ -258,14 +243,8 @@ export function useNotesViewModel() {
     }
   }
 
-  const noteColumns = useMemo(
-    () => distributeNotesIntoColumns(notes, columnCount),
-    [columnCount, notes],
-  )
-
   return {
     notes,
-    noteColumns,
     isLoading,
     isCreating,
     loadFailed,

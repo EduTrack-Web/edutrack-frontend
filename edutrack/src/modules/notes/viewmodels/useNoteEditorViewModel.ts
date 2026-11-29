@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
 import { ApiError } from '@/shared/api/httpClient'
@@ -35,6 +35,9 @@ const fetchNoteEditorData = async (noteId: string): Promise<{
 export function useNoteEditorViewModel() {
   const { noteId = '' } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const requestedEventId = searchParams.get('returnEventId')
+  const returnEventId = requestedEventId && /^[a-f\d]{24}$/i.test(requestedEventId) ? requestedEventId : null
   const { language } = useLanguage()
   const { showToast } = useToast()
   const [note, setNote] = useState<NoteDetail | null>(null)
@@ -44,6 +47,7 @@ export function useNoteEditorViewModel() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveStatus, setSaveStatus] = useState<NoteSaveStatus>('idle')
+  const [returnAfterSave, setReturnAfterSave] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -201,6 +205,16 @@ export function useNoteEditorViewModel() {
     const timer = window.setInterval(() => { void save() }, NOTE_AUTOSAVE_INTERVAL_MS)
     return () => window.clearInterval(timer)
   }, [save])
+
+  useEffect(() => {
+    if (!returnAfterSave || saveStatus !== 'saved' || !returnEventId || autosaveRef.current.hasPendingChanges) return
+    navigate(`/calendar?linkedEventId=${encodeURIComponent(returnEventId)}`)
+  }, [navigate, returnAfterSave, returnEventId, saveStatus])
+
+  const saveAndReturnToEvent = async () => {
+    if (!returnEventId) return
+    if (await save()) setReturnAfterSave(true)
+  }
 
   useEffect(() => {
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -423,6 +437,8 @@ export function useNoteEditorViewModel() {
     initializeEditorContent,
     updateBackground,
     saveNow: save,
+    saveAndReturnToEvent,
+    returnEventId,
     openDeleteDialog: () => setIsDeleteDialogOpen(true),
     closeDeleteDialog: () => { if (!isDeleting) setIsDeleteDialogOpen(false) },
     moveToTrash,
@@ -451,6 +467,6 @@ export function useNoteEditorViewModel() {
     duplicateNote,
     uploadImage,
     retry: loadNote,
-    goToNotes: () => navigate('/notes'),
+    goToNotes: () => navigate(returnEventId ? `/calendar?linkedEventId=${encodeURIComponent(returnEventId)}` : '/notes'),
   }
 }
