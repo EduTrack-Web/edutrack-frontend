@@ -1,6 +1,8 @@
 import { request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
 import type {
+  NoteAccessRequestItem,
+  NoteCommentItem,
   NoteDetail,
   LinkedCalendarEvent,
   LinkedNote,
@@ -95,6 +97,41 @@ export const notesApi = {
     }),
   removeCollaborator: (noteId: string, userId: string) =>
     request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/collaborators/${userId}`, { method: 'DELETE' }),
+  getComments: (noteId: string) =>
+    request<ApiSuccess<{ comments: NoteCommentItem[] }>>(`/notes/${noteId}/comments`),
+  createComment: (noteId: string, content: string, quote?: string) =>
+    request<ApiSuccess<{ comment: NoteCommentItem }>>(`/notes/${noteId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({
+        content,
+        ...(quote?.trim() ? { quote: quote.trim() } : {}),
+      }),
+    }),
+  deleteComment: (noteId: string, commentId: string) =>
+    request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/comments/${commentId}`, { method: 'DELETE' }),
+  createAccessRequest: (noteId: string, requestedPermission?: NotePermission, message = '') =>
+    request<ApiSuccess<{ request: NoteAccessRequestItem }>>(`/notes/${noteId}/access-requests`, {
+      method: 'POST',
+      body: JSON.stringify({
+        ...(requestedPermission ? { requestedPermission } : {}),
+        ...(message.trim() ? { message: message.trim() } : {}),
+      }),
+    }),
+  getAccessRequests: (noteId: string) =>
+    request<ApiSuccess<{ requests: NoteAccessRequestItem[] }>>(`/notes/${noteId}/access-requests`),
+  respondAccessRequest: (
+    noteId: string,
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    permission?: NotePermission,
+  ) =>
+    request<ApiSuccess<{ request: NoteAccessRequestItem }>>(`/notes/${noteId}/access-requests/${requestId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        decision,
+        ...(permission ? { permission } : {}),
+      }),
+    }),
   uploadImage: (file: File) => {
     const body = new FormData()
     body.append('image', file)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
@@ -10,14 +10,26 @@ import {
   NOTE_TAG_NAME_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
 import type { NoteListItem, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
-import { sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
+import {
+  distributeNotesIntoColumns,
+  getNotesColumnCountForWidth,
+  sortNotesNewestFirst,
+} from '@/modules/notes/models/noteLayout'
 import { notesApi } from '@/modules/notes/services/notesApi'
+
+const getInitialColumnCount = (): number => {
+  if (typeof window === 'undefined') return 3
+  const estimatedContentWidth = window.innerWidth >= 768 ? window.innerWidth - 292 : window.innerWidth
+  return getNotesColumnCountForWidth(estimatedContentWidth)
+}
 
 export function useNotesViewModel() {
   const navigate = useNavigate()
   const { language } = useLanguage()
   const { showToast } = useToast()
   const [notes, setNotes] = useState<NoteListItem[]>([])
+  const [columnCount, setColumnCount] = useState(getInitialColumnCount)
+  const [measuredCardHeights, setMeasuredCardHeights] = useState<Record<string, number>>({})
   const [isLoading, setIsLoading] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
@@ -243,8 +255,37 @@ export function useNotesViewModel() {
     }
   }
 
+  const updateContainerWidth = useCallback((width: number) => {
+    setColumnCount(getNotesColumnCountForWidth(width))
+  }, [])
+
+  const reportCardHeights = useCallback((updates: Record<string, number>) => {
+    setMeasuredCardHeights((current) => {
+      let changed = false
+      const next = { ...current }
+      for (const [noteId, rawHeight] of Object.entries(updates)) {
+        const rounded = Math.round(rawHeight)
+        if (!Number.isFinite(rounded) || rounded <= 0) continue
+        if (Math.abs((current[noteId] ?? 0) - rounded) >= 2) {
+          next[noteId] = rounded
+          changed = true
+        }
+      }
+      return changed ? next : current
+    })
+  }, [])
+
+  const noteColumns = useMemo(
+    () => distributeNotesIntoColumns(notes, columnCount, measuredCardHeights),
+    [columnCount, measuredCardHeights, notes],
+  )
+
   return {
     notes,
+    noteColumns,
+    columnCount,
+    updateContainerWidth,
+    reportCardHeights,
     isLoading,
     isCreating,
     loadFailed,

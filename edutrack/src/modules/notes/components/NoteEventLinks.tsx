@@ -5,6 +5,7 @@ import '@/modules/calendar/styles/calendarScrollbar.css'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { LinkedCalendarEvent } from '@/modules/notes/models/notes.types'
 import { useNoteEventLinksViewModel } from '@/modules/notes/viewmodels/useNoteEventLinksViewModel'
+import { Icon } from '@/shared/components/Icon'
 
 interface Props {
   noteId: string
@@ -43,47 +44,56 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
   }, [vm])
 
   return (
-    <section className="mt-4 space-y-2 rounded-2xl border border-palette-900/10 bg-white/55 p-3 text-sm sm:p-4 dark:border-white/10 dark:bg-white/5" aria-label={t('notes.events.title')}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">{t('notes.events.title')}</h2>
-        {canEdit && (
-          <button className="secondary-button min-h-11" type="button" onClick={vm.openPicker}>
-            {t('notes.events.add')}
-          </button>
-        )}
-      </div>
+    <section className="space-y-2.5 rounded-2xl border border-palette-900/10 bg-white/55 p-3 text-sm dark:border-white/10 dark:bg-white/5" aria-label={t('notes.events.title')}>
+      <h2 className="text-sm font-semibold text-palette-900 dark:text-white">
+        {t('notes.events.title')}
+        {vm.linked.length > 0 ? ` (${vm.linked.length})` : ''}
+      </h2>
 
-      {vm.linked.length === 0 && <p className="text-xs text-slate-500">{t('notes.events.empty')}</p>}
-
-      <div className="max-h-44 space-y-2 overflow-y-auto pr-1">{vm.linked.map((event) => (
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-2.5 dark:border-white/10"
-          key={event.id}
-        >
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{event.title}</p>
-            <p className="text-xs text-slate-500">{formatEventRange(event, locale)}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              className="secondary-button min-h-11"
-              type="button"
-              onClick={() => navigate(`/calendar?linkedEventId=${encodeURIComponent(event.id)}`)}
+      {vm.linked.length > 0 && (
+        <div className="gcal-scrollbar max-h-48 space-y-2 overflow-y-auto pr-1">
+          {vm.linked.map((event) => (
+            <div
+              className="space-y-2 rounded-xl border border-palette-200/70 bg-white/75 p-2.5 dark:border-white/10 dark:bg-palette-900/40"
+              key={event.id}
             >
-              {t('notes.events.details')}
-            </button>
-            {canEdit && (
-              <button
-                className="secondary-button min-h-11"
-                type="button"
-                onClick={() => vm.setPendingUnlink(event)}
-              >
-                {t('notes.events.unlink')}
-              </button>
-            )}
-          </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-palette-900 dark:text-white">{event.title}</p>
+                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-300">{formatEventRange(event, locale)}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  className="secondary-button !min-h-8 !rounded-lg !px-2.5 !py-1 text-xs whitespace-nowrap"
+                  type="button"
+                  onClick={() => navigate(`/calendar?linkedEventId=${encodeURIComponent(event.id)}`)}
+                >
+                  {t('notes.events.details')}
+                </button>
+                {canEdit && (
+                  <button
+                    className="secondary-button !min-h-8 !rounded-lg !px-2.5 !py-1 text-xs whitespace-nowrap"
+                    type="button"
+                    onClick={() => vm.setPendingUnlink(event)}
+                  >
+                    {t('notes.events.unlink')}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
-      ))}</div>
+      )}
+
+      {canEdit && (
+        <button
+          className="secondary-button !min-h-9 w-full !rounded-xl !px-3 !py-1.5 text-xs whitespace-nowrap"
+          type="button"
+          onClick={vm.openPicker}
+        >
+          <Icon className="size-4 shrink-0" name="plus" />
+          <span>{t('notes.events.add')}</span>
+        </button>
+      )}
 
       {vm.isPickerOpen && (
         <div
