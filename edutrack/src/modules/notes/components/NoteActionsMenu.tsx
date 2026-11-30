@@ -4,14 +4,13 @@ import { createPortal } from 'react-dom'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 
 interface NoteActionsMenuProps {
-  compact?: boolean
   isDuplicating: boolean
   onDelete?: () => void
   onDuplicate: () => void
   onTags: () => void
 }
 
-export function NoteActionsMenu({ compact = false, isDuplicating, onDelete, onDuplicate, onTags }: NoteActionsMenuProps) {
+export function NoteActionsMenu({ isDuplicating, onDelete, onDuplicate, onTags }: NoteActionsMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -69,8 +68,8 @@ export function NoteActionsMenu({ compact = false, isDuplicating, onDelete, onDu
 
   return (
     <div className="relative" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} ref={menuRef}>
-      <button aria-expanded={isOpen} aria-haspopup="menu" aria-label="Tùy chọn ghi chú" className={compact ? 'note-more-button !size-7 !p-1' : 'note-more-button'} onClick={toggleMenu} ref={buttonRef} title="Tùy chọn ghi chú" type="button">
-        <NoteActionIcon className={compact ? 'size-4' : 'size-5'} name="moreVertical" />
+      <button aria-expanded={isOpen} aria-haspopup="menu" aria-label="Tùy chọn ghi chú" className="note-more-button" onClick={toggleMenu} ref={buttonRef} title="Tùy chọn ghi chú" type="button">
+        <NoteActionIcon name="moreVertical" />
       </button>
       {isOpen && createPortal(
         <div className="glass-panel fixed z-50 rounded-2xl p-2 shadow-2xl" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} ref={popupRef} role="menu" style={{ left: menuPosition.left, top: menuPosition.top, width: menuPosition.width }}>

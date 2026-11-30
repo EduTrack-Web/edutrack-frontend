@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
 import {
   AlignLeft,
   Briefcase,
@@ -18,7 +17,6 @@ import type { CalendarEvent, EventGuest } from '../../models/calendar.types'
 import { formatReadOnlyEventSchedule } from '../../models/googleCalendarSync'
 
 interface ReadOnlyEventDetailCardProps {
-  children?: ReactNode
   event: CalendarEvent
   color: string
   calendarLabel: string
@@ -43,7 +41,6 @@ const VIRTUAL_GOOGLE_CALENDAR_EMAIL_RE =
   /@(group\.(?:v\.)?calendar\.google\.com|holiday\.calendar\.google\.com|import\.calendar\.google\.com)$/i
 
 export function ReadOnlyEventDetailCard({
-  children,
   event,
   color,
   calendarLabel,
@@ -195,8 +192,6 @@ export function ReadOnlyEventDetailCard({
           </div>
         </div>
 
-        {children && <div className="mt-4 px-1">{children}</div>}
-
         <div className="mt-5 space-y-3 px-1 pb-1 text-sm text-slate-700 dark:text-slate-200">
           {event.location?.trim() && (
             <div className="flex items-start gap-3.5">
@@ -263,7 +258,6 @@ export function ReadOnlyEventDetailCard({
             <span>{availabilityLabel}</span>
           </div>
         </div>
-
 
         {isGuest && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 dark:border-white/10">

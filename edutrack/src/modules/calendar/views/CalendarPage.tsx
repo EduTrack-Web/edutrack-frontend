@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { RefreshCw, Settings } from 'lucide-react'
 import { Icon } from '@/shared/components/Icon'
 import type {
@@ -139,26 +138,6 @@ function formatDayHeader(dateStr: string, locale = 'vi-VN'): string {
 
 export function CalendarPage() {
   const vm = useCalendarViewModel()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const linkedEventId = searchParams.get('linkedEventId')
-  const openedLinkedEventIdRef = useRef<string | null>(null)
-  const { handleOpenLinkedEvent, isLoading: isCalendarLoading } = vm
-
-  useEffect(() => {
-    if (!linkedEventId) {
-      openedLinkedEventIdRef.current = null
-      return
-    }
-    if (isCalendarLoading || openedLinkedEventIdRef.current === linkedEventId) return
-    openedLinkedEventIdRef.current = linkedEventId
-    void handleOpenLinkedEvent(linkedEventId).finally(() => {
-      setSearchParams((current) => {
-        const next = new URLSearchParams(current)
-        next.delete('linkedEventId')
-        return next
-      }, { replace: true })
-    })
-  }, [linkedEventId, isCalendarLoading, handleOpenLinkedEvent, setSearchParams])
   const { language, t } = useTranslation()
   const locale = interfaceLocale(language)
   const allDayLabel = t(CALENDAR_KEYS.ALL_DAY)

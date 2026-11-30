@@ -14,7 +14,6 @@ import { ConfirmDeleteGoogleEventModal } from './ConfirmDeleteGoogleEventModal'
 import { ReadOnlyEventDetailCard } from './ReadOnlyEventDetailCard'
 import { EventShareModal } from './EventShareModal'
 import { calendarApi } from '../../services/calendarApi'
-import { CalendarEventLinkedNotes } from './CalendarEventLinkedNotes'
 
 interface EventModalProps {
   isOpen: boolean
@@ -45,13 +44,8 @@ const WEEKDAY_BUTTONS: { day: number; label: string }[] = [
 ]
 
 export function EventModal(props: EventModalProps) {
-  const { isOpen, initialEvent, onClose: originalOnClose, onOpenCreateCategory } = props
-  const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
-  const onClose = () => {
-    setFormTouch({ eventId: '', touched: false })
-    originalOnClose()
-  }
-  const vm = useEventModalViewModel({ ...props, onClose })
+  const { isOpen, initialEvent, onClose, onOpenCreateCategory } = props
+  const vm = useEventModalViewModel(props)
   const { t } = useTranslation()
   const [showTooltip, setShowTooltip] = useState(false)
   const [pendingGoogleDeleteScope, setPendingGoogleDeleteScope] = useState<
@@ -60,9 +54,6 @@ export function EventModal(props: EventModalProps) {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const [isCalendarDropdownOpen, setIsCalendarDropdownOpen] = useState(false)
   const [handlingRequestId, setHandlingRequestId] = useState<string | null>(null)
-  const formEventId = initialEvent?.id ?? ''
-  const hasTouchedEventForm = formTouch.eventId === formEventId && formTouch.touched
-  const markEventFormTouched = () => setFormTouch({ eventId: formEventId, touched: true })
   const titleInputRef = useRef<HTMLInputElement>(null)
   const calendarDropdownRef = useRef<HTMLDivElement>(null)
 
@@ -275,11 +266,7 @@ export function EventModal(props: EventModalProps) {
           onRespondInvite={(status) => void vm.handleRespondInvite(status)}
           recurrenceLabel={vm.recurrenceFreq !== 'none' ? vm.getRecurrenceLabel() : undefined}
           removeLabel={vm.isGoogleLinked ? 'Xóa khỏi EduTrack' : 'Xóa sự kiện'}
-        >
-          {initialEvent.entryType === 'event' && (
-            <CalendarEventLinkedNotes eventId={initialEvent.id.split('__occ_')[0] ?? initialEvent.id} />
-          )}
-        </ReadOnlyEventDetailCard>
+        />
         {sharedActionModals}
       </>
     )
@@ -333,16 +320,7 @@ export function EventModal(props: EventModalProps) {
           </button>
         </div>
 
-        <form
-          className="gcal-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
-          noValidate
-          onChangeCapture={markEventFormTouched}
-          onClickCapture={(event) => {
-            const target = event.target as HTMLElement
-            if (target.closest('button') && !target.closest('[data-note-link-section]')) markEventFormTouched()
-          }}
-          onSubmit={vm.handleSubmit}
-        >
+        <form className="gcal-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" noValidate onSubmit={vm.handleSubmit}>
           {vm.isGoogleReadOnly && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200">
               Sự kiện từ Google Calendar đang ở chế độ <strong>chỉ xem</strong> (read-only). Bạn không thể chỉnh sửa nội dung; nếu muốn ẩn khỏi EduTrack, chọn Xóa để gỡ bản sao cục bộ.
@@ -455,10 +433,6 @@ export function EventModal(props: EventModalProps) {
               </p>
             )}
           </div>
-
-          {initialEvent && initialEvent.entryType === 'event' && (
-            <CalendarEventLinkedNotes eventId={initialEvent.id.split('__occ_')[0] ?? initialEvent.id} canCreateNote={vm.canModify} compact confirmBeforeLeave={hasTouchedEventForm} />
-          )}
 
           {!isTask ? (
             <div className="space-y-4">

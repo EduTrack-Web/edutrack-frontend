@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-type NoteActionIconName = 'trash' | 'restore' | 'moreVertical' | 'duplicate' | 'tag' | 'share' | 'users' | 'search' | 'close' | 'edit' | 'comment'
+type NoteActionIconName = 'trash' | 'restore' | 'moreVertical' | 'duplicate' | 'tag' | 'share' | 'users' | 'search' | 'close' | 'edit'
 
 const paths: Record<NoteActionIconName, ReactNode> = {
   trash: <><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 11v6m4-6v6" /></>,
@@ -13,7 +13,6 @@ const paths: Record<NoteActionIconName, ReactNode> = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></>,
-  comment: <><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /><path d="M12 7v6M9 10h6" /></>,
 }
 
 export function NoteActionIcon({ name, className = 'size-5' }: { name: NoteActionIconName; className?: string }) {

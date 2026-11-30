@@ -10,29 +10,23 @@ import {
   NOTE_TAG_NAME_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
 import type { NoteListItem, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
-import {
-  distributeNotesIntoColumns,
-  getNotesColumnCountForWidth,
-  sortNotesNewestFirst,
-} from '@/modules/notes/models/noteLayout'
+import { distributeNotesIntoColumns, sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
 import { notesApi } from '@/modules/notes/services/notesApi'
 
-const getInitialColumnCount = (): number => {
-  if (typeof window === 'undefined') return 3
-  const estimatedContentWidth = window.innerWidth >= 768 ? window.innerWidth - 292 : window.innerWidth
-  return getNotesColumnCountForWidth(estimatedContentWidth)
-}
+const TABLET_BREAKPOINT_QUERY = '(min-width: 768px)'
+
+const getNotesColumnCount = (): number =>
+  typeof window !== 'undefined' && window.matchMedia(TABLET_BREAKPOINT_QUERY).matches ? 3 : 2
 
 export function useNotesViewModel() {
   const navigate = useNavigate()
   const { language } = useLanguage()
   const { showToast } = useToast()
   const [notes, setNotes] = useState<NoteListItem[]>([])
-  const [columnCount, setColumnCount] = useState(getInitialColumnCount)
-  const [measuredCardHeights, setMeasuredCardHeights] = useState<Record<string, number>>({})
   const [isLoading, setIsLoading] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
+  const [columnCount, setColumnCount] = useState(getNotesColumnCount)
   const [busyNoteId, setBusyNoteId] = useState<string | null>(null)
   const [noteToTrash, setNoteToTrash] = useState<NoteSummary | null>(null)
   const [activeTagNoteId, setActiveTagNoteId] = useState<string | null>(null)
@@ -51,6 +45,15 @@ export function useNotesViewModel() {
   const [filterTagIds, setFilterTagIds] = useState<string[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const searchRequestIdRef = useRef(0)
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(TABLET_BREAKPOINT_QUERY)
+    const updateColumnCount = () => setColumnCount(mediaQuery.matches ? 3 : 2)
+
+    updateColumnCount()
+    mediaQuery.addEventListener('change', updateColumnCount)
+    return () => mediaQuery.removeEventListener('change', updateColumnCount)
+  }, [])
 
   const loadNotes = useCallback(async () => {
     const requestId = searchRequestIdRef.current + 1
@@ -255,37 +258,14 @@ export function useNotesViewModel() {
     }
   }
 
-  const updateContainerWidth = useCallback((width: number) => {
-    setColumnCount(getNotesColumnCountForWidth(width))
-  }, [])
-
-  const reportCardHeights = useCallback((updates: Record<string, number>) => {
-    setMeasuredCardHeights((current) => {
-      let changed = false
-      const next = { ...current }
-      for (const [noteId, rawHeight] of Object.entries(updates)) {
-        const rounded = Math.round(rawHeight)
-        if (!Number.isFinite(rounded) || rounded <= 0) continue
-        if (Math.abs((current[noteId] ?? 0) - rounded) >= 2) {
-          next[noteId] = rounded
-          changed = true
-        }
-      }
-      return changed ? next : current
-    })
-  }, [])
-
   const noteColumns = useMemo(
-    () => distributeNotesIntoColumns(notes, columnCount, measuredCardHeights),
-    [columnCount, measuredCardHeights, notes],
+    () => distributeNotesIntoColumns(notes, columnCount),
+    [columnCount, notes],
   )
 
   return {
     notes,
     noteColumns,
-    columnCount,
-    updateContainerWidth,
-    reportCardHeights,
     isLoading,
     isCreating,
     loadFailed,

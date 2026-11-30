@@ -13,13 +13,12 @@ export interface NoteContentNode {
   text?: string
 }
 
-export type NotePermission = 'view' | 'comment' | 'edit'
+export type NotePermission = 'view' | 'edit'
 export type NoteAccessRole = 'owner' | NotePermission
 
 export interface NoteAccess {
   role: NoteAccessRole
   canEdit: boolean
-  canComment: boolean
   canManageAccess: boolean
   isSharedWithMe: boolean
 }
@@ -42,19 +41,6 @@ export interface NoteListItem extends NoteSummary {
 
 export interface NoteDetail extends NoteSummary {
   content: NoteContentNode
-}
-
-export interface LinkedCalendarEvent {
-  id: string
-  title: string
-  startDate: string
-  endDate: string
-}
-
-export interface LinkedNote {
-  id: string
-  title: string
-  canEdit: boolean
 }
 
 export interface TrashedNoteSummary extends NoteSummary {
@@ -81,43 +67,6 @@ export interface NoteCollaborator extends NoteShareUser {
   isCurrentUser: boolean
 }
 
-export interface NotePresenceViewer extends NoteShareUser {
-  role: NoteAccessRole
-}
-
-export interface NoteRealtimeUpdatePayload {
-  noteId: string
-  updatedBy: string
-  note: {
-    id: string
-    title: string
-    content: NoteContentNode
-    background: NoteBackground
-    version: number
-    updatedAt: string
-  }
-}
-
-export interface NoteCommentItem {
-  id: string
-  noteId: string
-  content: string
-  quote?: string
-  createdAt: string
-  author: NoteShareUser
-  canDelete: boolean
-}
-
-export interface NoteAccessRequestItem {
-  id: string
-  noteId: string
-  requestedPermission: NotePermission
-  message: string
-  status: 'pending' | 'approved' | 'rejected'
-  createdAt: string
-  requester: NoteShareUser
-}
-
 export interface UpdateNoteInput {
   title: string
   content: NoteContentNode
@@ -131,3 +80,4 @@ export interface NoteImageUploadResult {
   height: number
   format: 'jpg' | 'jpeg' | 'png' | 'webp'
 }
+

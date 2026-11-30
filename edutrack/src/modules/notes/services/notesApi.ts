@@ -1,11 +1,7 @@
 import { request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
 import type {
-  NoteAccessRequestItem,
-  NoteCommentItem,
   NoteDetail,
-  LinkedCalendarEvent,
-  LinkedNote,
   NoteImageUploadResult,
   NoteListItem,
   NoteCollaborator,
@@ -34,25 +30,6 @@ export const notesApi = {
       body: JSON.stringify({ language }),
     }),
   getNote: (noteId: string) => request<ApiSuccess<{ note: NoteDetail }>>(`/notes/${noteId}`),
-  searchLinkableEvents: (query: string, from: string, to: string) => {
-    const params = new URLSearchParams()
-    if (query.trim()) params.set('q', query.trim())
-    if (from) params.set('from', from)
-    if (to) params.set('to', to)
-    return request<ApiSuccess<{ events: LinkedCalendarEvent[] }>>(`/notes/linkable-events?${params}`)
-  },
-  getLinkedEvents: (noteId: string) =>
-    request<ApiSuccess<{ events: LinkedCalendarEvent[] }>>(`/notes/${noteId}/events`),
-  getLinkedNotes: (eventId: string) =>
-    request<ApiSuccess<{ notes: LinkedNote[] }>>(`/notes/events/${eventId}/linked-notes`),
-  createLinkedNote: (eventId: string) =>
-    request<ApiSuccess<{ note: NoteDetail }>>(`/notes/events/${eventId}/linked-notes`, { method: 'POST' }),
-  linkEvent: (noteId: string, eventId: string) =>
-    request<ApiSuccess<{ event: LinkedCalendarEvent }>>(`/notes/${noteId}/events`, {
-      method: 'POST', body: JSON.stringify({ eventId }),
-    }),
-  unlinkEvent: (noteId: string, eventId: string) =>
-    request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/events/${eventId}`, { method: 'DELETE' }),
   updateNote: (noteId: string, payload: UpdateNoteInput) =>
     request<ApiSuccess<{ note: NoteDetail }>>(`/notes/${noteId}`, {
       method: 'PATCH',
@@ -97,41 +74,6 @@ export const notesApi = {
     }),
   removeCollaborator: (noteId: string, userId: string) =>
     request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/collaborators/${userId}`, { method: 'DELETE' }),
-  getComments: (noteId: string) =>
-    request<ApiSuccess<{ comments: NoteCommentItem[] }>>(`/notes/${noteId}/comments`),
-  createComment: (noteId: string, content: string, quote?: string) =>
-    request<ApiSuccess<{ comment: NoteCommentItem }>>(`/notes/${noteId}/comments`, {
-      method: 'POST',
-      body: JSON.stringify({
-        content,
-        ...(quote?.trim() ? { quote: quote.trim() } : {}),
-      }),
-    }),
-  deleteComment: (noteId: string, commentId: string) =>
-    request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/comments/${commentId}`, { method: 'DELETE' }),
-  createAccessRequest: (noteId: string, requestedPermission?: NotePermission, message = '') =>
-    request<ApiSuccess<{ request: NoteAccessRequestItem }>>(`/notes/${noteId}/access-requests`, {
-      method: 'POST',
-      body: JSON.stringify({
-        ...(requestedPermission ? { requestedPermission } : {}),
-        ...(message.trim() ? { message: message.trim() } : {}),
-      }),
-    }),
-  getAccessRequests: (noteId: string) =>
-    request<ApiSuccess<{ requests: NoteAccessRequestItem[] }>>(`/notes/${noteId}/access-requests`),
-  respondAccessRequest: (
-    noteId: string,
-    requestId: string,
-    decision: 'approved' | 'rejected',
-    permission?: NotePermission,
-  ) =>
-    request<ApiSuccess<{ request: NoteAccessRequestItem }>>(`/notes/${noteId}/access-requests/${requestId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        decision,
-        ...(permission ? { permission } : {}),
-      }),
-    }),
   uploadImage: (file: File) => {
     const body = new FormData()
     body.append('image', file)
