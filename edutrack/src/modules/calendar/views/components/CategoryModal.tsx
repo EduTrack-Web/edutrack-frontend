@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '../../../../shared/components/Icon'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { validateEmailWhileTyping } from '@/shared/models/emailValidation'
 import type { CalendarCategory, CalendarSettings, CategoryMember, CreateCategoryInput, ReminderItem, ReminderMethod } from '../../models/calendar.types'
-import { validateCategoryForm, validateGuestInput } from '../../models/calendarValidation'
+import { validateCategoryForm, validateGuestInput, validateGuestInputWhileTyping } from '../../models/calendarValidation'
 import { COMMON_TIMEZONES } from '../../models/calendarConstants'
 import { calendarApi } from '../../services/calendarApi'
 import { EXTENDED_CALENDAR_COLORS, type ReminderUnit } from '../../viewmodels/useEventModalViewModel'
@@ -190,6 +191,16 @@ export function CategoryModal({
   }
 
   const resolveSharedMember = async (rawInput: string): Promise<CategoryMember | null> => {
+    const liveEmailError = validateEmailWhileTyping(
+      rawInput,
+      'Email không đúng định dạng. Ví dụ: ten@example.com.',
+      'Email hoặc username',
+    )
+    if (liveEmailError) {
+      setGuestEmailError(liveEmailError)
+      return null
+    }
+
     const error = validateGuestInput(
       rawInput,
       sharedWith.map((g) => ({ email: g.email })),
@@ -739,7 +750,7 @@ export function CategoryModal({
                 </label>
                 <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
-                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-not-allowed ${privacy === 'private'
+                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-not-allowed ${privacy === 'private'
                       ? 'border-blue-600 bg-blue-50/40 ring-1 ring-blue-600/30 dark:bg-blue-950/30'
                       : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-white/5'
                       }`}
@@ -747,19 +758,14 @@ export function CategoryModal({
                     onClick={() => setPrivacy('private')}
                     type="button"
                   >
-                    <Icon className="size-4 text-slate-500 mt-0.5 shrink-0" name="lock" />
-                    <div>
-                      <span className="block text-xs font-bold text-slate-900 dark:text-white">
-                        Riêng tư (Chỉ mình tôi & khách mời)
-                      </span>
-                      <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">
-                        Chỉ bạn và các thành viên được mời trực tiếp mới có quyền truy cập lịch này.
-                      </span>
-                    </div>
+                    <Icon className="size-4 text-slate-500 shrink-0" name="lock" />
+                    <span className="block text-xs font-bold text-slate-900 dark:text-white">
+                      Riêng tư (Chỉ mình tôi & khách mời)
+                    </span>
                   </button>
 
                   <button
-                    className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-not-allowed ${privacy === 'public'
+                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-not-allowed ${privacy === 'public'
                       ? 'border-blue-600 bg-blue-50/40 ring-1 ring-blue-600/30 dark:bg-blue-950/30'
                       : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-white/5'
                       }`}
@@ -767,15 +773,10 @@ export function CategoryModal({
                     onClick={() => setPrivacy('public')}
                     type="button"
                   >
-                    <Icon className="size-4 text-blue-600 mt-0.5 shrink-0" name="globe" />
-                    <div>
-                      <span className="block text-xs font-bold text-slate-900 dark:text-white">
-                        Công khai (Mọi người có thể xem)
-                      </span>
-                      <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">
-                        Bất kỳ ai có liên kết công khai đều có thể xem lịch (chỉ đọc).
-                      </span>
-                    </div>
+                    <Icon className="size-4 text-blue-600 shrink-0" name="globe" />
+                    <span className="block text-xs font-bold text-slate-900 dark:text-white">
+                      Công khai (Mọi người có thể xem)
+                    </span>
                   </button>
                 </div>
 
@@ -854,8 +855,15 @@ export function CategoryModal({
                       }`}
                     disabled={!canEditCategory || isResolvingGuest}
                     onChange={(e) => {
-                      setNewGuestEmail(e.target.value)
-                      if (guestEmailError) setGuestEmailError(null)
+                      const nextValue = e.target.value
+                      setNewGuestEmail(nextValue)
+                      setGuestEmailError(
+                        validateGuestInputWhileTyping(
+                          nextValue,
+                          sharedWith.map((g) => ({ email: g.email })),
+                          user?.email,
+                        ),
+                      )
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {

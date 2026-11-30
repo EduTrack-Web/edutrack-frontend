@@ -1,4 +1,4 @@
-import type { CalendarPreferences, VietnameseHolidayItem } from './calendar.types'
+import type { CalendarPreferences, VietnameseHolidayItem, WeekStartDay } from './calendar.types'
 import { getVisibleLunarDateRange, type DateOnlyRange, type LunarCalendarViewMode } from './lunarCalendar'
 
 export const VIETNAM_HOLIDAY_CALENDAR_COLOR = '#16a34a'
@@ -16,6 +16,7 @@ export const DEFAULT_CALENDAR_PREFERENCES: CalendarPreferences = {
   showVietnameseHolidays: true,
   showPublicHolidays: true,
   showObservanceHolidays: true,
+  weekStartsOn: 1,
 }
 
 export const filterHolidaysByPreferences = (
@@ -108,12 +109,13 @@ export const getHolidayNote = (
 export const getVisibleHolidayDateRange = (
   viewMode: LunarCalendarViewMode,
   currentDate: Date,
+  weekStartsOn: WeekStartDay = 0,
 ): DateOnlyRange => {
   if (viewMode === 'list') {
     const year = currentDate.getFullYear()
     return { from: `${year}-01-01`, to: `${year}-12-31` }
   }
-  return getVisibleLunarDateRange(viewMode, currentDate) ?? {
+  return getVisibleLunarDateRange(viewMode, currentDate, weekStartsOn) ?? {
     from: `${currentDate.getFullYear()}-01-01`,
     to: `${currentDate.getFullYear()}-12-31`,
   }

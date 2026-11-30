@@ -1,7 +1,11 @@
-export const USERNAME_REGEX = /^[a-z0-9_-]{3,30}$/
+import {
+  PASSWORD_MISMATCH_MESSAGE,
+  PASSWORD_RULE_MESSAGE,
+  isValidPasswordFormat,
+} from '@/shared/models/credentialValidation'
+
 export const VIETNAMESE_ACCENT_REGEX = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ]/
 export const VIETNAM_PHONE_REGEX = /^(0[3|5|7|8|9])[0-9]{8}$/
-export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])\S{8,64}$/
 
 export type AccountFieldErrors = Readonly<Record<string, string>>
 
@@ -121,9 +125,8 @@ export function validateChangePasswordForm(
   // 2. Kiểm tra mật khẩu mới
   if (!form.newPassword) {
     errors.newPassword = 'Vui lòng nhập mật khẩu mới.'
-  } else if (!PASSWORD_PATTERN.test(form.newPassword)) {
-    errors.newPassword =
-      'Mật khẩu phải dài 8–64 ký tự, có chữ hoa, chữ thường, số, ký tự đặc biệt và không có khoảng trắng.'
+  } else if (!isValidPasswordFormat(form.newPassword)) {
+    errors.newPassword = PASSWORD_RULE_MESSAGE
   } else if (hasPassword && form.currentPassword && form.newPassword === form.currentPassword) {
     errors.newPassword = 'Mật khẩu mới không được trùng với mật khẩu hiện tại.'
   }
@@ -132,7 +135,7 @@ export function validateChangePasswordForm(
   if (!form.confirmPassword) {
     errors.confirmPassword = 'Vui lòng nhập xác nhận mật khẩu mới.'
   } else if (form.confirmPassword !== form.newPassword) {
-    errors.confirmPassword = 'Mật khẩu xác nhận không khớp.'
+    errors.confirmPassword = PASSWORD_MISMATCH_MESSAGE
   }
 
   return errors

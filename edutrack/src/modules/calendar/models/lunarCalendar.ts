@@ -1,4 +1,4 @@
-import type { VietnameseLunarDate } from './calendar.types'
+import type { VietnameseLunarDate, WeekStartDay } from './calendar.types'
 
 export type LunarCalendarViewMode = 'day' | 'week' | 'month' | 'year' | 'list'
 
@@ -35,6 +35,7 @@ const dateFromLocalKey = (dateKey: string): Date => {
 export const getVisibleLunarDateRange = (
   viewMode: LunarCalendarViewMode,
   currentDate: Date,
+  weekStartsOn: WeekStartDay = 0,
 ): DateOnlyRange | null => {
   if (viewMode === 'list') return null
 
@@ -45,7 +46,7 @@ export const getVisibleLunarDateRange = (
 
   if (viewMode === 'week') {
     const start = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate())
-    start.setDate(start.getDate() - start.getDay())
+    start.setDate(start.getDate() - ((start.getDay() - weekStartsOn + 7) % 7))
     const end = new Date(start)
     end.setDate(end.getDate() + 6)
     return { from: toLocalDateKey(start), to: toLocalDateKey(end) }
@@ -59,9 +60,9 @@ export const getVisibleLunarDateRange = (
   const firstDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1)
   const lastDay = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0)
   const start = new Date(firstDay)
-  start.setDate(start.getDate() - start.getDay())
+  start.setDate(start.getDate() - ((start.getDay() - weekStartsOn + 7) % 7))
   const end = new Date(lastDay)
-  end.setDate(end.getDate() + (6 - end.getDay()))
+  end.setDate(end.getDate() + (6 - ((end.getDay() - weekStartsOn + 7) % 7)))
   return { from: toLocalDateKey(start), to: toLocalDateKey(end) }
 }
 

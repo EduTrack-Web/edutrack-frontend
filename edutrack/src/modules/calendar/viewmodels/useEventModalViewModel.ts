@@ -20,6 +20,7 @@ import {
   validateEventForm,
   validateEventTitle,
   validateGuestInput,
+  validateGuestInputWhileTyping,
 } from '../models/calendarValidation'
 import { PRIORITY_CONFIG } from '../models/calendarConstants'
 import { calendarApi } from '../services/calendarApi'
@@ -1395,7 +1396,14 @@ export function useEventModalViewModel({
     newGuestEmail,
     setNewGuestEmail: (val: string) => {
       setNewGuestEmail(val)
-      if (guestEmailError) setGuestEmailError(null)
+      setGuestEmailError(
+        validateGuestInputWhileTyping(
+          val,
+          guests,
+          user?.email,
+          creatorEmail || initialEvent?.creator?.email,
+        ),
+      )
     },
     creatorEmail,
     guestEmailError,

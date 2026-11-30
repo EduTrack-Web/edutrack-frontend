@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import type {
   CalendarPreferences,
   GoogleCalendarIntegrationStatus,
+  GoogleIntegrationSettingsUpdate,
+  WeekStartDay,
 } from '../../models/calendar.types'
 import { sortGoogleIntegrations } from '../../models/googleCalendarSync'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import type { TranslationKey } from '@/modules/i18n/services/translator'
 import { Icon } from '@/shared/components/Icon'
 import '../../styles/calendarScrollbar.css'
 
@@ -14,7 +17,7 @@ interface CalendarSettingsModalProps {
   isSaving: boolean
   googleIntegrations: GoogleCalendarIntegrationStatus[]
   isGoogleConfigured: boolean
-  isUpdatingGoogleIntegrationId: string | null
+  pendingGoogleSettingsUpdate: GoogleIntegrationSettingsUpdate | null
   onClose: () => void
   onUpdatePreferences: (preferences: Partial<CalendarPreferences>) => Promise<boolean>
   onStartAddGoogleAccount: () => void
@@ -24,7 +27,12 @@ interface CalendarSettingsModalProps {
   onOpenSelectGoogleCalendars: (integration: GoogleCalendarIntegrationStatus) => void
 }
 
-type InfoSectionKey = 'lunar' | 'google'
+type InfoSectionKey = 'lunar' | 'weekStart' | 'google'
+
+const WEEK_START_OPTIONS: ReadonlyArray<{ value: WeekStartDay; labelKey: TranslationKey }> = [
+  { value: 1, labelKey: 'calendar.settings.weekStartMonday' },
+  { value: 0, labelKey: 'calendar.settings.weekStartSunday' },
+]
 
 interface InfoToggleButtonProps {
   ariaLabel: string
@@ -57,17 +65,60 @@ function InfoToggleButton({
   )
 }
 
+interface SyncDirectionCheckboxProps {
+  checked: boolean
+  description: string
+  disabled: boolean
+  isSaving: boolean
+  label: string
+  onChange: (checked: boolean) => void
+}
+
+function SyncDirectionCheckbox({
+  checked,
+  description,
+  disabled,
+  isSaving,
+  label,
+  onChange,
+}: SyncDirectionCheckboxProps) {
+  return (
+    <label
+      aria-busy={isSaving}
+      className="group/sync-direction inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-2 text-xs font-medium text-slate-800 has-disabled:cursor-default sm:text-sm dark:text-slate-200"
+      title={description}
+    >
+      <input
+        checked={checked}
+        className="peer sr-only"
+        disabled={disabled}
+        onChange={(event) => onChange(event.currentTarget.checked)}
+        type="checkbox"
+      />
+      <span
+        aria-hidden="true"
+        className="grid size-4.5 shrink-0 place-items-center rounded-full border-2 border-slate-400 text-white peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600 group-aria-busy/sync-direction:opacity-60 dark:border-slate-500 dark:peer-checked:border-blue-600"
+      >
+        {checked && <Icon className="size-3" name="check" />}
+      </span>
+      <span className="min-w-0 wrap-break-word">{label}</span>
+    </label>
+  )
+}
+
 interface CalendarSettingsDialogContentProps
   extends Omit<CalendarSettingsModalProps, 'isOpen' | 'preferences'> {
   initialShowLunarCalendar: boolean
+  initialWeekStartsOn: WeekStartDay
 }
 
 function CalendarSettingsDialogContent({
   initialShowLunarCalendar,
+  initialWeekStartsOn,
   isSaving,
   googleIntegrations,
   isGoogleConfigured,
-  isUpdatingGoogleIntegrationId,
+  pendingGoogleSettingsUpdate,
   onClose,
   onUpdatePreferences,
   onStartAddGoogleAccount,
@@ -78,8 +129,10 @@ function CalendarSettingsDialogContent({
 }: CalendarSettingsDialogContentProps) {
   const { t } = useTranslation()
   const [draftShowLunar, setDraftShowLunar] = useState(initialShowLunarCalendar)
+  const [draftWeekStartsOn, setDraftWeekStartsOn] = useState<WeekStartDay>(initialWeekStartsOn)
   const [openInfoKey, setOpenInfoKey] = useState<InfoSectionKey | null>(null)
   const sortedIntegrations = sortGoogleIntegrations(googleIntegrations)
+  const isSavingGoogleSettings = pendingGoogleSettingsUpdate !== null
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -96,7 +149,10 @@ function CalendarSettingsDialogContent({
   }
 
   const handleSave = async () => {
-    const saved = await onUpdatePreferences({ showLunarCalendar: draftShowLunar })
+    const saved = await onUpdatePreferences({
+      showLunarCalendar: draftShowLunar,
+      weekStartsOn: draftWeekStartsOn,
+    })
     if (saved) {
       onClose()
     }
@@ -190,6 +246,63 @@ function CalendarSettingsDialogContent({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className="text-sm font-semibold text-slate-900 dark:text-white"
+                  id="week-start-label"
+                >
+                  {t('calendar.settings.weekStartLabel')}
+                </span>
+                <InfoToggleButton
+                  ariaLabel={t('calendar.settings.weekStartInfoAria')}
+                  controlsId="week-start-info-panel"
+                  isOpen={openInfoKey === 'weekStart'}
+                  onToggle={() => toggleInfo('weekStart')}
+                />
+              </div>
+
+              <div
+                aria-labelledby="week-start-label"
+                className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/10 dark:bg-white/5"
+                role="radiogroup"
+              >
+                {WEEK_START_OPTIONS.map((option) => {
+                  const isActive = draftWeekStartsOn === option.value
+                  return (
+                    <button
+                      aria-checked={isActive}
+                      className={`min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60 sm:text-sm ${
+                        isActive
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'text-slate-700 hover:bg-white dark:text-slate-200 dark:hover:bg-white/10'
+                      }`}
+                      disabled={isSaving}
+                      key={option.value}
+                      onClick={() => setDraftWeekStartsOn(option.value)}
+                      role="radio"
+                      type="button"
+                    >
+                      {t(option.labelKey)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {openInfoKey === 'weekStart' && (
+              <div
+                className="mt-2 rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+                id="week-start-info-panel"
+              >
+                {t('calendar.settings.weekStartDescription')}
+              </div>
+            )}
+          </div>
+
+          <div className="my-3.5 border-t border-slate-100 dark:border-white/10" />
+
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                   {t('calendar.google.settingsTitle')}
                 </h3>
@@ -251,7 +364,10 @@ function CalendarSettingsDialogContent({
             ) : (
               <div className="mt-2.5 space-y-2">
                 {sortedIntegrations.map((integration) => {
-                  const isBusy = isUpdatingGoogleIntegrationId === integration.id
+                  const pendingField =
+                    pendingGoogleSettingsUpdate?.integrationId === integration.id
+                      ? pendingGoogleSettingsUpdate.field
+                      : undefined
                   const selectedCount = integration.calendars.filter((c) => c.isSelected).length
 
                   return (
@@ -283,7 +399,7 @@ function CalendarSettingsDialogContent({
                           {!integration.isPrimarySyncAccount && (
                             <button
                               className="min-h-8 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
-                              disabled={isBusy}
+                              disabled={isSavingGoogleSettings}
                               onClick={() => void onSetPrimaryGoogleAccount(integration.id)}
                               type="button"
                             >
@@ -306,43 +422,22 @@ function CalendarSettingsDialogContent({
                       </div>
 
                       <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-2 dark:border-white/10">
-                        <label
-                          className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-xs font-medium text-slate-800 sm:text-sm dark:text-slate-200"
-                          title={t('calendar.google.pushDirectionDesc')}
-                        >
-                          <input
-                            checked={integration.syncToGoogleEnabled}
-                            className="size-4 shrink-0 cursor-pointer rounded accent-blue-600"
-                            disabled={isBusy}
-                            onChange={() =>
-                              void onToggleSyncToGoogle(
-                                integration.id,
-                                !integration.syncToGoogleEnabled,
-                              )
-                            }
-                            type="checkbox"
-                          />
-                          <span>{t('calendar.google.pushDirectionLabel')}</span>
-                        </label>
-
-                        <label
-                          className="inline-flex min-h-8 cursor-pointer items-center gap-2 text-xs font-medium text-slate-800 sm:text-sm dark:text-slate-200"
-                          title={t('calendar.google.pullDirectionDesc')}
-                        >
-                          <input
-                            checked={integration.syncFromGoogleEnabled}
-                            className="size-4 shrink-0 cursor-pointer rounded accent-emerald-600"
-                            disabled={isBusy}
-                            onChange={() =>
-                              void onToggleSyncFromGoogle(
-                                integration.id,
-                                !integration.syncFromGoogleEnabled,
-                              )
-                            }
-                            type="checkbox"
-                          />
-                          <span>{t('calendar.google.pullDirectionLabel')}</span>
-                        </label>
+                        <SyncDirectionCheckbox
+                          checked={integration.syncToGoogleEnabled}
+                          description={t('calendar.google.pushDirectionDesc')}
+                          disabled={isSavingGoogleSettings}
+                          isSaving={pendingField === 'syncToGoogleEnabled'}
+                          label={t('calendar.google.pushDirectionLabel')}
+                          onChange={(checked) => void onToggleSyncToGoogle(integration.id, checked)}
+                        />
+                        <SyncDirectionCheckbox
+                          checked={integration.syncFromGoogleEnabled}
+                          description={t('calendar.google.pullDirectionDesc')}
+                          disabled={isSavingGoogleSettings}
+                          isSaving={pendingField === 'syncFromGoogleEnabled'}
+                          label={t('calendar.google.pullDirectionLabel')}
+                          onChange={(checked) => void onToggleSyncFromGoogle(integration.id, checked)}
+                        />
                       </div>
                     </div>
                   )
@@ -381,7 +476,7 @@ export function CalendarSettingsModal({
   isSaving,
   googleIntegrations,
   isGoogleConfigured,
-  isUpdatingGoogleIntegrationId,
+  pendingGoogleSettingsUpdate,
   onClose,
   onUpdatePreferences,
   onStartAddGoogleAccount,
@@ -396,9 +491,10 @@ export function CalendarSettingsModal({
     <CalendarSettingsDialogContent
       googleIntegrations={googleIntegrations}
       initialShowLunarCalendar={preferences.showLunarCalendar}
+      initialWeekStartsOn={preferences.weekStartsOn}
       isGoogleConfigured={isGoogleConfigured}
       isSaving={isSaving}
-      isUpdatingGoogleIntegrationId={isUpdatingGoogleIntegrationId}
+      pendingGoogleSettingsUpdate={pendingGoogleSettingsUpdate}
       onClose={onClose}
       onOpenSelectGoogleCalendars={onOpenSelectGoogleCalendars}
       onSetPrimaryGoogleAccount={onSetPrimaryGoogleAccount}

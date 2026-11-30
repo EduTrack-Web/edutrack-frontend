@@ -19,6 +19,7 @@ interface ChatTarget {
   id: string
   label: string
   subtitle: string
+  lastActivityAt: number
 }
 
 const sentStorageKey = (eventId: string) => `edutrack:event-share-sent:${eventId}`
@@ -64,6 +65,7 @@ export function EventShareModal({
   const [sentKeys, setSentKeys] = useState<string[]>([])
   const [noteMessage, setNoteMessage] = useState('')
   const [isSendingChat, setIsSendingChat] = useState(false)
+  const [isRecurringNoteOpen, setIsRecurringNoteOpen] = useState(false)
 
   const realEventId = event
     ? (event as unknown as { _baseEventId?: string })._baseEventId || event.id
@@ -79,6 +81,7 @@ export function EventShareModal({
       setSelectedKeys([])
       setSentKeys(readSentKeys(realEventId))
       setNoteMessage('')
+      setIsRecurringNoteOpen(false)
 
       if (initialShareToken) {
         setShareToken(initialShareToken)
@@ -112,6 +115,7 @@ export function EventShareModal({
             id: c.id,
             label: c.participant.fullName || c.participant.username || 'Người dùng',
             subtitle: c.participant.username ? `Nhắn trực tiếp • @${c.participant.username}` : 'Nhắn trực tiếp',
+            lastActivityAt: Date.parse(c.lastMessage?.createdAt ?? c.updatedAt ?? c.createdAt) || 0,
           }),
         )
         const groupItems: ChatTarget[] = (groupRes?.data?.groups ?? []).map(
@@ -121,9 +125,16 @@ export function EventShareModal({
             id: g.id,
             label: g.name,
             subtitle: `Nhóm chat • ${g.memberCount} thành viên`,
+            lastActivityAt: Date.parse(g.lastMessage?.createdAt ?? g.updatedAt ?? g.createdAt) || 0,
           }),
         )
-        setTargets([...directItems, ...groupItems])
+        const mergedTargets = [...directItems, ...groupItems].sort((a, b) => {
+          if (b.lastActivityAt !== a.lastActivityAt) {
+            return b.lastActivityAt - a.lastActivityAt
+          }
+          return a.label.localeCompare(b.label, 'vi')
+        })
+        setTargets(mergedTargets)
       } finally {
         if (active) setIsLoadingTargets(false)
       }
@@ -242,15 +253,10 @@ export function EventShareModal({
         className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-white/10 dark:bg-[#021024]"
         role="dialog"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/10">
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold text-slate-900 dark:text-white">
-              Chia sẻ sự kiện: {event.title}
-            </h2>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Người xem mở liên kết có thể gửi yêu cầu xin tham gia để bạn duyệt
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5 dark:border-white/10">
+          <h2 className="min-w-0 truncate text-sm font-bold text-slate-900 dark:text-white">
+            Chia sẻ sự kiện: {event.title}
+          </h2>
           <button
             aria-label="Đóng"
             className="grid size-8 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
@@ -261,18 +267,48 @@ export function EventShareModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {event.recurrence && event.recurrence.frequency !== 'none' && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-800 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-200">
-              <strong>Lưu ý sự kiện lặp lại:</strong> Liên kết này chia sẻ toàn bộ chuỗi sự kiện. Khi bạn duyệt yêu cầu tham gia, người được duyệt sẽ thấy toàn bộ các lần lặp của sự kiện này trên lịch của họ.
-            </div>
-          )}
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5 space-y-2.5">
+        <div className="flex-1 space-y-3.5 overflow-y-auto p-4 sm:p-5">
+          <div className="relative space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-slate-800 dark:text-white">
-                Liên kết chia sẻ sự kiện
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-slate-800 dark:text-white">
+                  Liên kết chia sẻ sự kiện
+                </span>
+                {event.recurrence && event.recurrence.frequency !== 'none' && (
+                  <div
+                    className="shrink-0"
+                    onMouseEnter={() => setIsRecurringNoteOpen(true)}
+                    onMouseLeave={() => setIsRecurringNoteOpen(false)}
+                  >
+                    <button
+                      aria-describedby="recurring-share-note-tooltip"
+                      aria-expanded={isRecurringNoteOpen}
+                      aria-label="Lưu ý sự kiện lặp lại"
+                      className="grid size-5 place-items-center rounded-full bg-blue-50 text-blue-600 ring-1 ring-blue-200/80 transition-colors hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800/60 dark:hover:bg-blue-900/60"
+                      onBlur={() => setIsRecurringNoteOpen(false)}
+                      onClick={() => setIsRecurringNoteOpen((prev) => !prev)}
+                      onFocus={() => setIsRecurringNoteOpen(true)}
+                      type="button"
+                    >
+                      <Icon className="size-3.5" name="info" />
+                    </button>
+                    {isRecurringNoteOpen && (
+                      <div
+                        className="absolute top-10 right-3 left-3 z-30 rounded-xl border border-blue-200 bg-white p-3 text-xs leading-relaxed text-slate-700 shadow-lg sm:right-auto sm:left-3.5 sm:w-80 dark:border-blue-900/60 dark:bg-[#052659] dark:text-slate-100"
+                        id="recurring-share-note-tooltip"
+                        role="tooltip"
+                      >
+                        <strong className="font-semibold text-blue-700 dark:text-blue-200">
+                          Lưu ý sự kiện lặp lại:
+                        </strong>{' '}
+                        Liên kết này chia sẻ toàn bộ chuỗi sự kiện. Khi bạn duyệt yêu cầu tham gia,
+                        người được duyệt sẽ thấy toàn bộ các lần lặp của sự kiện này trên lịch của
+                        họ.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
               {shareToken && (
                 <div className="flex items-center gap-2">
                   <button
@@ -314,15 +350,10 @@ export function EventShareModal({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5 space-y-3">
-            <div>
-              <h3 className="text-xs font-bold text-slate-800 dark:text-white">
-                Chia sẻ qua Chat
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Chọn cuộc trò chuyện trực tiếp hoặc nhóm chat để gửi liên kết
-              </p>
-            </div>
+          <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-white/10 dark:bg-white/5">
+            <h3 className="text-xs font-bold text-slate-800 dark:text-white">
+              Chia sẻ qua Chat
+            </h3>
 
             <input
               aria-label="Tìm cuộc trò chuyện"
@@ -333,11 +364,15 @@ export function EventShareModal({
               value={search}
             />
 
-            <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+            <div className="h-[288px] space-y-1 overflow-y-auto pr-1">
               {isLoadingTargets ? (
-                <p className="py-4 text-center text-xs text-slate-400">Đang tải danh sách chat...</p>
+                <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                  Đang tải danh sách chat...
+                </div>
               ) : filteredTargets.length === 0 ? (
-                <p className="py-4 text-center text-xs text-slate-400">Không có cuộc trò chuyện phù hợp.</p>
+                <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                  Không có cuộc trò chuyện phù hợp.
+                </div>
               ) : (
                 filteredTargets.map((target) => {
                   const checked = selectedKeys.includes(target.key)
