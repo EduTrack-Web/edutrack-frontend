@@ -629,9 +629,12 @@ export function CalendarPage() {
     ? vm.categories.find((category) => category.id === selectedCalendarId)?.settings
     : undefined
 
-  const weekStartsOn = 0
-  const weekdays = WEEKDAY_KEYS.map((key) => t(key))
-  const shortWeekdays = SHORT_WEEKDAY_KEYS.map((key) => t(key))
+  const weekStartsOn = vm.calendarPreferences.weekStartsOn
+  const orderedWeekdayIndexes = Array.from({ length: 7 }, (_, idx) => (idx + weekStartsOn) % 7)
+  const weekdays = orderedWeekdayIndexes.map((dayIndex) => t(WEEKDAY_KEYS[dayIndex] ?? WEEKDAY_KEYS[0]))
+  const shortWeekdays = orderedWeekdayIndexes.map((dayIndex) =>
+    t(SHORT_WEEKDAY_KEYS[dayIndex] ?? SHORT_WEEKDAY_KEYS[0]),
+  )
   const timeZoneHeaderLabel = getTimeZoneOffsetLabel(selectedSettings?.timeZone)
 
   const listAnchorKey = toLocalDateKey(vm.currentDate)
@@ -2443,7 +2446,7 @@ export function CalendarPage() {
         isGoogleConfigured={vm.isGoogleConfigured}
         isOpen={isCalendarSettingsOpen}
         isSaving={vm.isSavingPreferences}
-        isUpdatingGoogleIntegrationId={vm.isUpdatingGoogleIntegrationId}
+        pendingGoogleSettingsUpdate={vm.pendingGoogleSettingsUpdate}
         onClose={() => setIsCalendarSettingsOpen(false)}
         onOpenSelectGoogleCalendars={(integration) => {
           setIsReturnToSettingsOnSelectClose(true)

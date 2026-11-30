@@ -1,3 +1,4 @@
+import { isValidEmailFormat, validateEmailWhileTyping } from '@/shared/models/emailValidation'
 import type { CreateCategoryInput, CreateEventInput, SubtaskItem } from './calendar.types'
 
 const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
@@ -60,9 +61,8 @@ export const validateGuestInput = (
   allowUsername = true,
 ): string | undefined => {
   const trimmed = rawInput.trim().toLowerCase()
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   const usernameRegex = /^[a-zA-Z0-9._-]{3,40}$/
-  const isValidFormat = emailRegex.test(trimmed) || (allowUsername && usernameRegex.test(trimmed))
+  const isValidFormat = isValidEmailFormat(trimmed) || (allowUsername && usernameRegex.test(trimmed))
   const isSelf = Boolean(currentUserEmail && trimmed === currentUserEmail.trim().toLowerCase())
   const isCreator = Boolean(creatorEmail && trimmed === creatorEmail.trim().toLowerCase())
   const isDuplicate = existingGuests.some((g) => g.email.trim().toLowerCase() === trimmed)
@@ -74,6 +74,35 @@ export const validateGuestInput = (
     failIf(isCreator, 'Không thể mời lại người tạo sự kiện'),
     failIf(isDuplicate, 'Người này đã có trong danh sách'),
   )
+}
+
+export const validateGuestInputWhileTyping = (
+  rawInput: string,
+  existingGuests: Array<{ email: string }>,
+  currentUserEmail?: string,
+  creatorEmail?: string,
+): string | null => {
+  const trimmed = rawInput.trim()
+  if (!trimmed) return null
+
+  const emailError = validateEmailWhileTyping(
+    rawInput,
+    'Email không đúng định dạng. Ví dụ: ten@example.com.',
+    'Email hoặc username',
+  )
+  if (emailError) return emailError
+
+  const normalized = trimmed.toLowerCase()
+  if (currentUserEmail && normalized === currentUserEmail.trim().toLowerCase()) {
+    return 'Bạn không thể tự mời chính mình'
+  }
+  if (creatorEmail && normalized === creatorEmail.trim().toLowerCase()) {
+    return 'Không thể mời lại người tạo sự kiện'
+  }
+  if (existingGuests.some((g) => g.email.trim().toLowerCase() === normalized)) {
+    return 'Người này đã có trong danh sách'
+  }
+  return null
 }
 
 export const validateCustomRecurrence = (config: {

@@ -7,6 +7,7 @@ import type {
   EntryType,
   GoogleCalendarConflictItem,
   GoogleCalendarIntegrationStatus,
+  GoogleIntegrationSettingsUpdate,
   GoogleSyncJobItem,
   VietnameseHolidayItem,
   VietnameseLunarDate,
@@ -48,6 +49,14 @@ export interface CalendarUndoAction {
 
 const LUNAR_FETCH_DEBOUNCE_MS = 300
 
+function assignPreference<K extends keyof CalendarPreferences>(
+  target: Partial<CalendarPreferences>,
+  key: K,
+  value: CalendarPreferences[K],
+): void {
+  target[key] = value
+}
+
 export function useCalendarViewModel() {
   const { confirmation, confirmRecurring } = useRecurringConfirmation()
   const { showToast } = useToast()
@@ -63,7 +72,8 @@ export function useCalendarViewModel() {
   const [googleConflicts, setGoogleConflicts] = useState<GoogleCalendarConflictItem[]>([])
   const [syncingGoogleIntegrationId, setSyncingGoogleIntegrationId] = useState<string | null>(null)
   const [isSyncingAllGoogle, setIsSyncingAllGoogle] = useState(false)
-  const [isUpdatingGoogleIntegrationId, setIsUpdatingGoogleIntegrationId] = useState<string | null>(null)
+  const [pendingGoogleSettingsUpdate, setPendingGoogleSettingsUpdate] =
+    useState<GoogleIntegrationSettingsUpdate | null>(null)
   const [isRefreshingGoogleCalendars, setIsRefreshingGoogleCalendars] = useState(false)
   const [isSavingGoogleCalendarSelection, setIsSavingGoogleCalendarSelection] = useState(false)
   const [isUnlinkingGoogle, setIsUnlinkingGoogle] = useState(false)
@@ -217,7 +227,11 @@ export function useCalendarViewModel() {
     }
   }, [showToast, t])
 
-  const holidayVisibleRange = getVisibleHolidayDateRange(viewMode, currentDate)
+  const holidayVisibleRange = getVisibleHolidayDateRange(
+    viewMode,
+    currentDate,
+    calendarPreferences.weekStartsOn,
+  )
   const holidayRangeFrom = holidayVisibleRange.from
   const holidayRangeTo = holidayVisibleRange.to
 
@@ -290,7 +304,7 @@ export function useCalendarViewModel() {
     if (isOptimistic) {
       const currentSnapshot = calendarPreferencesRef.current
       for (const key of Object.keys(preferences) as (keyof CalendarPreferences)[]) {
-        rollbackValues[key] = currentSnapshot[key]
+        assignPreference(rollbackValues, key, currentSnapshot[key])
       }
       setCalendarPreferences((prev) => ({
         ...prev,
@@ -712,7 +726,7 @@ export function useCalendarViewModel() {
 
   const lunarVisibleRange = viewMode === 'list'
     ? getRangeForDateKeys(displayedEvents.map((event) => toLocalDateKey(new Date(event.startDate))))
-    : getVisibleLunarDateRange(viewMode, currentDate)
+    : getVisibleLunarDateRange(viewMode, currentDate, calendarPreferences.weekStartsOn)
   const lunarRangeFrom = lunarVisibleRange?.from ?? null
   const lunarRangeTo = lunarVisibleRange?.to ?? null
 
@@ -788,15 +802,18 @@ export function useCalendarViewModel() {
       })
     }
     if (viewMode === 'week') {
-      const day = currentDate.getDay()
-      const diffToMonday = day === 0 ? -6 : 1 - day
-      const monday = new Date(
+      const weekOffset = (currentDate.getDay() - calendarPreferences.weekStartsOn + 7) % 7
+      const weekFirstDay = new Date(
         currentDate.getFullYear(),
         currentDate.getMonth(),
-        currentDate.getDate() + diffToMonday,
+        currentDate.getDate() - weekOffset,
       )
-      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)
-      return `${monday.toLocaleDateString(locale, { day: 'numeric', month: 'numeric' })} – ${sunday.toLocaleDateString(locale, { day: 'numeric', month: 'numeric', year: 'numeric' })}`
+      const weekLastDay = new Date(
+        weekFirstDay.getFullYear(),
+        weekFirstDay.getMonth(),
+        weekFirstDay.getDate() + 6,
+      )
+      return `${weekFirstDay.toLocaleDateString(locale, { day: 'numeric', month: 'numeric' })} – ${weekLastDay.toLocaleDateString(locale, { day: 'numeric', month: 'numeric', year: 'numeric' })}`
     }
     if (viewMode === 'year') {
       return t(CALENDAR_KEYS.YEAR_TITLE, { year: currentDate.getFullYear() })
@@ -985,8 +1002,10 @@ export function useCalendarViewModel() {
   ])
 
   const handleSetPrimaryGoogleAccount = async (integrationId: string): Promise<void> => {
+    if (pendingGoogleSettingsUpdate) return
+
     try {
-      setIsUpdatingGoogleIntegrationId(integrationId)
+      setPendingGoogleSettingsUpdate({ integrationId, field: 'isPrimarySyncAccount' })
       const res = await calendarApi.updateGoogleIntegrationSettings(integrationId, {
         isPrimarySyncAccount: true,
       })
@@ -998,7 +1017,7 @@ export function useCalendarViewModel() {
         'error',
       )
     } finally {
-      setIsUpdatingGoogleIntegrationId(null)
+      setPendingGoogleSettingsUpdate(null)
     }
   }
 
@@ -1006,8 +1025,10 @@ export function useCalendarViewModel() {
     integrationId: string,
     enabled: boolean,
   ): Promise<void> => {
+    if (pendingGoogleSettingsUpdate) return
+
     try {
-      setIsUpdatingGoogleIntegrationId(integrationId)
+      setPendingGoogleSettingsUpdate({ integrationId, field: 'syncToGoogleEnabled' })
       const res = await calendarApi.updateGoogleIntegrationSettings(integrationId, {
         syncToGoogleEnabled: enabled,
       })
@@ -1020,7 +1041,7 @@ export function useCalendarViewModel() {
         'error',
       )
     } finally {
-      setIsUpdatingGoogleIntegrationId(null)
+      setPendingGoogleSettingsUpdate(null)
     }
   }
 
@@ -1028,8 +1049,10 @@ export function useCalendarViewModel() {
     integrationId: string,
     enabled: boolean,
   ): Promise<void> => {
+    if (pendingGoogleSettingsUpdate) return
+
     try {
-      setIsUpdatingGoogleIntegrationId(integrationId)
+      setPendingGoogleSettingsUpdate({ integrationId, field: 'syncFromGoogleEnabled' })
       const res = await calendarApi.updateGoogleIntegrationSettings(integrationId, {
         syncFromGoogleEnabled: enabled,
       })
@@ -1042,7 +1065,7 @@ export function useCalendarViewModel() {
         'error',
       )
     } finally {
-      setIsUpdatingGoogleIntegrationId(null)
+      setPendingGoogleSettingsUpdate(null)
     }
   }
 
@@ -1310,7 +1333,7 @@ export function useCalendarViewModel() {
     googleConflicts,
     syncingGoogleIntegrationId,
     isSyncingAllGoogle,
-    isUpdatingGoogleIntegrationId,
+    pendingGoogleSettingsUpdate,
     isRefreshingGoogleCalendars,
     isSavingGoogleCalendarSelection,
     isUnlinkingGoogle,

@@ -1,7 +1,7 @@
-export const CHAT_SEARCH_QUERY_MAX_LENGTH = 254
+import { isValidUsernameFormat } from '@/shared/models/credentialValidation'
+import { EMAIL_MAX_LENGTH, EMAIL_PATTERN } from '@/shared/models/emailValidation'
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const usernamePattern = /^[a-z0-9_-]{3,30}$/
+export const CHAT_SEARCH_QUERY_MAX_LENGTH = EMAIL_MAX_LENGTH
 
 export interface ChatSearchValidationResult {
   query: string
@@ -20,7 +20,7 @@ export const validateChatSearchQuery = (value: string): ChatSearchValidationResu
     }
   }
   if (query.includes('@')) {
-    return emailPattern.test(query)
+    return EMAIL_PATTERN.test(query)
       ? { query, error: null, canSearchAccount: true }
       : {
         query,
@@ -28,10 +28,9 @@ export const validateChatSearchQuery = (value: string): ChatSearchValidationResu
         canSearchAccount: false,
       }
   }
-  const normalizedUsername = query.toLocaleLowerCase('vi')
   return {
     query,
     error: null,
-    canSearchAccount: usernamePattern.test(normalizedUsername),
+    canSearchAccount: isValidUsernameFormat(query),
   }
 }

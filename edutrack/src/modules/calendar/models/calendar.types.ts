@@ -5,12 +5,14 @@ export type EventVisibility = 'default' | 'public' | 'private'
 export type RecurrenceFrequency = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'weekdays' | 'custom'
 export type RecurringUpdateMode = 'this' | 'following' | 'all' | 'all_this_weekday'
 export type ReminderMethod = 'in-app' | 'email'
+export type WeekStartDay = 0 | 1
 
 export interface CalendarPreferences {
   showLunarCalendar: boolean
   showVietnameseHolidays: boolean
   showPublicHolidays: boolean
   showObservanceHolidays: boolean
+  weekStartsOn: WeekStartDay
 }
 
 export type HolidayCategory = 'public_holiday' | 'observance'
@@ -290,6 +292,11 @@ export interface GoogleCalendarConnectionItem {
   nextSyncAt?: string | null
   lastSyncError: string
   fullSyncProgress: GoogleCalendarProgress
+}
+
+export interface GoogleIntegrationSettingsUpdate {
+  integrationId: string
+  field: 'isPrimarySyncAccount' | 'syncToGoogleEnabled' | 'syncFromGoogleEnabled'
 }
 
 export interface GoogleCalendarIntegrationStatus {
