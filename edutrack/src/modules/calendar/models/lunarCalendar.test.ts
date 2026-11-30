@@ -29,6 +29,25 @@ describe('lunar calendar view helpers', () => {
     })
   })
 
+  it('builds week and month ranges from Monday through Sunday when week starts on Monday', () => {
+    expect(getVisibleLunarDateRange('week', new Date(2026, 10, 1), 1)).toEqual({
+      from: '2026-10-26',
+      to: '2026-11-01',
+    })
+    expect(getVisibleLunarDateRange('week', new Date(2026, 10, 2), 1)).toEqual({
+      from: '2026-11-02',
+      to: '2026-11-08',
+    })
+    expect(getVisibleLunarDateRange('month', new Date(2026, 10, 15), 1)).toEqual({
+      from: '2026-10-26',
+      to: '2026-12-06',
+    })
+    expect(getVisibleLunarDateRange('month', new Date(2026, 1, 15), 1)).toEqual({
+      from: '2026-01-26',
+      to: '2026-03-01',
+    })
+  })
+
   it('supports day, cross-month week and leap-year ranges', () => {
     expect(getVisibleLunarDateRange('day', new Date(2026, 10, 24))).toEqual({
       from: '2026-11-24',

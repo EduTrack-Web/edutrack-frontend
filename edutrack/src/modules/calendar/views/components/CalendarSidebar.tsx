@@ -54,13 +54,13 @@ interface CalendarSidebarProps {
 }
 
 const MINI_CAL_WEEKDAY_KEYS = [
+  CALENDAR_KEYS.WEEKDAY_SHORT_SUN,
   CALENDAR_KEYS.WEEKDAY_SHORT_MON,
   CALENDAR_KEYS.WEEKDAY_SHORT_TUE,
   CALENDAR_KEYS.WEEKDAY_SHORT_WED,
   CALENDAR_KEYS.WEEKDAY_SHORT_THU,
   CALENDAR_KEYS.WEEKDAY_SHORT_FRI,
   CALENDAR_KEYS.WEEKDAY_SHORT_SAT,
-  CALENDAR_KEYS.WEEKDAY_SHORT_SUN,
 ] as const
 
 export function CalendarSidebar({
@@ -112,8 +112,11 @@ export function CalendarSidebar({
   const firstDayOfMonth = new Date(year, month, 1)
   const lastDayOfMonth = new Date(year, month + 1, 0)
 
-  let startDayOfWeek = firstDayOfMonth.getDay() - 1
-  if (startDayOfWeek === -1) startDayOfWeek = 6
+  const startDayOfWeek = (firstDayOfMonth.getDay() - preferences.weekStartsOn + 7) % 7
+  const miniCalWeekdayKeys = Array.from(
+    { length: 7 },
+    (_, idx) => MINI_CAL_WEEKDAY_KEYS[(idx + preferences.weekStartsOn) % 7] ?? MINI_CAL_WEEKDAY_KEYS[0],
+  )
 
   const daysInMonth = lastDayOfMonth.getDate()
   const totalSlots = Math.ceil((startDayOfWeek + daysInMonth) / 7) * 7
@@ -201,7 +204,7 @@ export function CalendarSidebar({
           </div>
 
           <div className="grid grid-cols-7 gap-0.5 text-center text-[11px] font-semibold text-slate-400">
-            {MINI_CAL_WEEKDAY_KEYS.map((wdKey) => (
+            {miniCalWeekdayKeys.map((wdKey) => (
               <div key={wdKey}>{t(wdKey)}</div>
             ))}
           </div>
