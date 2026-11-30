@@ -1,5 +1,8 @@
+import { useCallback, useEffect, useRef } from 'react'
+
 import { Icon } from '@/shared/components/Icon'
 import { getNoteBackgroundOption, NOTE_DEFAULT_TITLE } from '@/modules/notes/config/notes.config'
+import { formatNoteCardTimestamp } from '@/modules/notes/models/noteLayout'
 import { NotePreview } from '@/modules/notes/components/NotePreview'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteActionsMenu } from '@/modules/notes/components/NoteActionsMenu'
@@ -13,106 +16,207 @@ import { useNotesViewModel } from '@/modules/notes/viewmodels/useNotesViewModel'
 
 export function NotesPage() {
   const vm = useNotesViewModel()
+  const { updateContainerWidth, reportCardHeights } = vm
   const shareVm = useNoteShareViewModel()
+  const sectionRef = useRef<HTMLElement>(null)
+  const cardElementsRef = useRef<Map<string, HTMLElement>>(new Map())
+  const cardObserverRef = useRef<ResizeObserver | null>(null)
 
-  const formatUpdatedAt = (value: string): string => new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value))
+  useEffect(() => {
+    const element = sectionRef.current
+    if (!element) return undefined
+    updateContainerWidth(element.clientWidth)
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width
+      if (typeof width === 'number' && width > 0) {
+        updateContainerWidth(width)
+      }
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [updateContainerWidth])
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver((entries) => {
+      const updates: Record<string, number> = {}
+      for (const entry of entries) {
+        const element = entry.target as HTMLElement
+        const noteId = element.dataset.noteId
+        if (!noteId) continue
+        const measuredHeight = element.getBoundingClientRect().height || entry.contentRect.height
+        if (measuredHeight > 0) {
+          updates[noteId] = measuredHeight
+        }
+      }
+      if (Object.keys(updates).length > 0) {
+        reportCardHeights(updates)
+      }
+    })
+    cardObserverRef.current = observer
+    const initialUpdates: Record<string, number> = {}
+    cardElementsRef.current.forEach((element, noteId) => {
+      observer.observe(element)
+      const measuredHeight = element.getBoundingClientRect().height
+      if (measuredHeight > 0) {
+        initialUpdates[noteId] = measuredHeight
+      }
+    })
+    if (Object.keys(initialUpdates).length > 0) {
+      reportCardHeights(initialUpdates)
+    }
+    return () => {
+      observer.disconnect()
+      cardObserverRef.current = null
+    }
+  }, [reportCardHeights])
+
+  const registerNoteCardRef = useCallback((noteId: string, element: HTMLElement | null) => {
+    const previous = cardElementsRef.current.get(noteId)
+    if (previous === element) return
+    if (previous) {
+      cardObserverRef.current?.unobserve(previous)
+      cardElementsRef.current.delete(noteId)
+    }
+    if (element) {
+      cardElementsRef.current.set(noteId, element)
+      cardObserverRef.current?.observe(element)
+    }
+  }, [])
 
   return (
-    <div className="w-full max-w-none space-y-4 sm:space-y-6">
-      <section className="p-1 sm:p-2">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-black text-palette-900 sm:text-3xl dark:text-white">Ghi chú của bạn</h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Ghi chú mới nhất được hiển thị trước.</p>
-          </div>
-          <div className="flex w-full gap-2 sm:w-auto">
-            <button className="secondary-button min-h-11 flex-1 !p-3 sm:flex-none" onClick={vm.openTrash} type="button">
+    <div className="w-full max-w-none space-y-3">
+      <section aria-labelledby="notes-page-title" ref={sectionRef}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="min-w-0 truncate text-xl font-black text-palette-900 dark:text-white" id="notes-page-title">Ghi chú</h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <button aria-label="Thùng rác" className="secondary-button !size-10 !min-h-10 !p-0 whitespace-nowrap sm:!w-auto sm:!px-3.5 sm:!py-2" onClick={vm.openTrash} type="button">
               <NoteActionIcon name="trash" />
-              Thùng rác
+              <span className="hidden sm:inline">Thùng rác</span>
             </button>
-            <button className="primary-button min-h-11 flex-1 !p-3 sm:flex-none" disabled={vm.isCreating} onClick={() => void vm.createNote()} type="button">
+            <button aria-label={vm.isCreating ? 'Đang tạo ghi chú' : 'Tạo ghi chú'} className="primary-button !size-10 !min-h-10 !p-0 whitespace-nowrap sm:!w-auto sm:!px-3.5 sm:!py-2" disabled={vm.isCreating} onClick={() => void vm.createNote()} type="button">
               <Icon className="size-5" name="plus" />
-              {vm.isCreating ? 'Đang tạo…' : 'Tạo ghi chú'}
+              <span className="hidden sm:inline">{vm.isCreating ? 'Đang tạo…' : 'Tạo ghi chú'}</span>
             </button>
           </div>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-palette-200/70 bg-white/35 p-3 backdrop-blur-xl dark:border-white/10 dark:bg-white/5 sm:p-4">
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <NoteActionIcon className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-300" name="search" />
-              <input aria-label="Tìm kiếm ghi chú" className="min-h-11 w-full rounded-xl border border-palette-200/80 bg-white/75 py-3 pl-10 pr-11 text-sm text-palette-900 outline-none transition focus:border-palette-600 dark:border-white/15 dark:bg-palette-900/55 dark:text-white" maxLength={100} onChange={(event) => vm.updateSearchQuery(event.target.value)} placeholder="Tìm theo tiêu đề hoặc nội dung" value={vm.searchQuery} />
-              {vm.searchQuery && <button aria-label="Xóa từ khóa tìm kiếm" className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-slate-500" onClick={() => vm.updateSearchQuery('')} type="button"><NoteActionIcon name="close" /></button>}
-            </div>
-            <NoteTagFilterDropdown onClear={vm.clearTagFilters} onToggle={vm.toggleFilterTag} selectedTagIds={vm.filterTagIds} tags={vm.availableTags} />
-            {vm.isSearching && <span aria-live="polite" className="hidden text-xs font-bold text-slate-500 sm:inline">Đang tìm…</span>}
+        <div className="mt-3 flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <NoteActionIcon className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-300" name="search" />
+            <input aria-label="Tìm kiếm ghi chú" className="min-h-10 w-full rounded-xl border border-palette-200/80 bg-white/75 py-2 pl-10 pr-10 text-sm text-palette-900 outline-none transition focus:border-palette-700 dark:border-white/15 dark:bg-palette-900/55 dark:text-white" maxLength={100} onChange={(event) => vm.updateSearchQuery(event.target.value)} placeholder="Tìm theo tiêu đề hoặc nội dung" value={vm.searchQuery} />
+            {vm.searchQuery && <button aria-label="Xóa từ khóa tìm kiếm" className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500" onClick={() => vm.updateSearchQuery('')} type="button"><NoteActionIcon name="close" /></button>}
           </div>
+          <NoteTagFilterDropdown onClear={vm.clearTagFilters} onToggle={vm.toggleFilterTag} selectedTagIds={vm.filterTagIds} tags={vm.availableTags} />
+          {vm.isSearching && <span aria-live="polite" className="hidden whitespace-nowrap text-xs font-bold text-slate-500 sm:inline">Đang tìm…</span>}
         </div>
 
         {vm.isLoading ? (
-          <div className="mt-6 columns-2 gap-3 md:columns-3" aria-label="Đang tải ghi chú">
-            {[0, 1, 2, 3, 4, 5].map((item) => <div className={`mb-3 break-inside-avoid animate-pulse rounded-2xl bg-palette-100/80 dark:bg-white/5 ${item % 3 === 0 ? 'h-48' : 'h-36'}`} key={item} />)}
+          <div
+            aria-label="Đang tải ghi chú"
+            className="mt-3.5 grid items-start gap-2.5"
+            style={{ gridTemplateColumns: `repeat(${vm.columnCount}, minmax(0, 1fr))` }}
+          >
+            {Array.from({ length: vm.columnCount }, (_, columnIndex) => (
+              <div className="flex min-w-0 flex-col gap-2.5" key={`skeleton-column-${columnIndex}`}>
+                {[0, 1].map((rowIndex) => (
+                  <div
+                    className={`animate-pulse rounded-2xl bg-palette-100/80 dark:bg-white/5 ${(columnIndex + rowIndex) % 2 === 0 ? 'h-40' : 'h-28'}`}
+                    key={`${columnIndex}-${rowIndex}`}
+                  />
+                ))}
+              </div>
+            ))}
           </div>
         ) : vm.loadFailed ? (
-          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50/70 px-4 py-10 text-center dark:border-red-400/20 dark:bg-red-950/20">
+          <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50/70 px-4 py-8 text-center dark:border-red-400/20 dark:bg-red-950/20">
             <Icon className="size-9 text-red-600 dark:text-red-300" name="error" />
-            <h3 className="mt-3 text-lg font-extrabold text-palette-900 dark:text-white">Không thể tải danh sách ghi chú</h3>
-            <button className="secondary-button mt-5" onClick={() => void vm.retry()} type="button">Thử lại</button>
+            <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">Không thể tải danh sách ghi chú</h3>
+            <button className="secondary-button mt-4" onClick={() => void vm.retry()} type="button">Thử lại</button>
           </div>
         ) : vm.notes.length === 0 ? (
-          <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-palette-300/80 px-4 py-12 text-center dark:border-white/15">
+          <div className="mt-3.5 flex flex-col items-center justify-center px-4 py-10 text-center">
             <span className="grid size-14 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
               <Icon className="size-7" name="notes" />
             </span>
-            <h3 className="mt-4 text-lg font-extrabold text-palette-900 dark:text-white">{vm.hasSearchFilters ? 'Không tìm thấy ghi chú phù hợp' : 'Bạn chưa có ghi chú nào'}</h3>
-            <p className="mt-2 max-w-md text-sm leading-6 text-slate-600 dark:text-slate-300">{vm.hasSearchFilters ? 'Hãy thay đổi từ khóa hoặc bộ lọc thẻ.' : 'Chọn “Tạo ghi chú” để bắt đầu. Bản ghi mặc định vẫn được giữ nếu bạn rời đi mà chưa nhập nội dung.'}</p>
+            <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">{vm.hasSearchFilters ? 'Không tìm thấy ghi chú phù hợp' : 'Bạn chưa có ghi chú nào'}</h3>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-2 items-start gap-3 md:grid-cols-3">
+          <div
+            className="mt-3.5 grid items-start gap-2.5"
+            style={{ gridTemplateColumns: `repeat(${vm.columnCount}, minmax(0, 1fr))` }}
+          >
             {vm.noteColumns.map((column, columnIndex) => (
-              <div className="flex min-w-0 flex-col gap-3" key={`note-column-${columnIndex}`}>
-                {column.map((note) => (
-                  <article
-                    aria-label={`Mở ghi chú ${note.title}`}
-                    className={`relative w-full rounded-2xl border border-palette-200/80 p-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-palette-500/50 hover:shadow-md focus-within:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:border-white/10 ${getNoteBackgroundOption(note.background).cardClass}`}
-                    key={note.id}
-                    onClick={() => vm.openNote(note.id)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault()
-                        vm.openNote(note.id)
-                      }
-                    }}
-                    role="button"
-                    tabIndex={0}
-                  >
-                    <span className={`line-clamp-2 text-sm font-extrabold text-palette-900 sm:text-base dark:text-white ${note.title === NOTE_DEFAULT_TITLE ? 'opacity-70' : ''}`}>{note.title}</span>
-                    <div className="mt-2 text-sm leading-5 text-slate-700 dark:text-slate-200">
-                      {note.preview ? <NotePreview content={note.contentPreview} /> : <span className="italic opacity-60">Chưa có nội dung</span>}
-                    </div>
-                    {note.tags.length > 0 && (
-                      <div className="mt-3">
-                        <NoteTagChips compact tags={note.tags} />
+              <div className="flex min-w-0 flex-col gap-2.5" key={`note-column-${columnIndex}`}>
+                {column.map((note) => {
+                  const timestamp = formatNoteCardTimestamp(note.updatedAt)
+                  return (
+                    <article
+                      aria-label={`Mở ghi chú ${note.title}`}
+                      className={`relative w-full rounded-2xl border border-palette-200/80 p-2.5 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-palette-500/50 hover:shadow-md focus-within:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 sm:p-3 dark:border-white/10 ${getNoteBackgroundOption(note.background).cardClass}`}
+                      data-note-id={note.id}
+                      key={note.id}
+                      onClick={() => vm.openNote(note.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault()
+                          vm.openNote(note.id)
+                        }
+                      }}
+                      ref={(element) => registerNoteCardRef(note.id, element)}
+                      role="button"
+                      tabIndex={0}
+                    >
+                      <span className={`line-clamp-2 text-sm font-bold text-palette-900 dark:text-white ${note.title === NOTE_DEFAULT_TITLE ? 'opacity-70' : ''}`}>{note.title}</span>
+                      <div className="mt-1.5 text-xs leading-5 text-slate-700 sm:text-sm dark:text-slate-200">
+                        {note.preview ? <NotePreview content={note.contentPreview} /> : <span className="italic opacity-60">Chưa có nội dung</span>}
                       </div>
-                    )}
-                    <div className="mt-2 flex min-w-0 items-center justify-between gap-1">
-                      <span className="min-w-0 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-300">Cập nhật {formatUpdatedAt(note.updatedAt)}</span>
-                      <div className="flex shrink-0 items-center">
-                        {note.access.isSharedWithMe && <span aria-label="Ghi chú được chia sẻ với bạn" className="grid size-9 place-items-center text-palette-700 dark:text-palette-200" title="Ghi chú được chia sẻ với bạn"><NoteActionIcon name="users" /></span>}
-                        <button aria-label="Chia sẻ ghi chú" className="note-more-button" onClick={(event) => { event.stopPropagation(); void shareVm.open(note.id) }} title="Chia sẻ ghi chú" type="button"><NoteActionIcon name="share" /></button>
-                        <NoteActionsMenu
-                          isDuplicating={vm.busyNoteId === note.id}
-                          onDelete={note.access.role === 'owner' ? () => vm.requestMoveToTrash(note) : undefined}
-                          onDuplicate={() => void vm.duplicateNote(note.id)}
-                          onTags={() => void vm.openTagDialog(note.id)}
-                        />
+                      {note.tags.length > 0 && (
+                        <div className="mt-2.5">
+                          <NoteTagChips compact tags={note.tags} />
+                        </div>
+                      )}
+                      <div className="mt-2 flex min-w-0 items-center justify-between gap-1">
+                        <time
+                          className="min-w-0 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-300"
+                          dateTime={note.updatedAt}
+                          title={timestamp.tooltip}
+                        >
+                          <span className="sm:hidden">{timestamp.compact}</span>
+                          <span className="hidden sm:inline">{timestamp.full}</span>
+                        </time>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          {note.access.isSharedWithMe && (
+                            <span
+                              aria-label="Ghi chú được chia sẻ với bạn"
+                              className="grid size-6 place-items-center text-palette-700 dark:text-palette-200"
+                              title="Ghi chú được chia sẻ với bạn"
+                            >
+                              <NoteActionIcon className="size-4" name="users" />
+                            </span>
+                          )}
+                          <button
+                            aria-label="Chia sẻ ghi chú"
+                            className="note-more-button !size-7 !p-1"
+                            onClick={(event) => { event.stopPropagation(); void shareVm.open(note.id) }}
+                            title="Chia sẻ ghi chú"
+                            type="button"
+                          >
+                            <NoteActionIcon className="size-4" name="share" />
+                          </button>
+                          <NoteActionsMenu
+                            compact
+                            isDuplicating={vm.busyNoteId === note.id}
+                            onDelete={note.access.role === 'owner' ? () => vm.requestMoveToTrash(note) : undefined}
+                            onDuplicate={() => void vm.duplicateNote(note.id)}
+                            onTags={() => void vm.openTagDialog(note.id)}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  )
+                })}
               </div>
             ))}
           </div>

@@ -1,137 +1,312 @@
+import { useEffect } from 'react'
 import { useBlocker } from 'react-router-dom'
 
-import { Icon } from '@/shared/components/Icon'
+import '@/modules/notes/styles/noteTypography.css'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { EditorToolbarIcon } from '@/modules/notes/components/EditorToolbarIcon'
+import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
+import { NoteActionsMenu } from '@/modules/notes/components/NoteActionsMenu'
+import { NoteCommentsPanel } from '@/modules/notes/components/NoteCommentsPanel'
+import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
+import { NoteEditor } from '@/modules/notes/components/NoteEditor'
+import { NoteEventLinks } from '@/modules/notes/components/NoteEventLinks'
+import { NotePresenceAvatars } from '@/modules/notes/components/NotePresenceAvatars'
+import { NoteShareDialog } from '@/modules/notes/components/NoteShareDialog'
+import { NoteTagChips } from '@/modules/notes/components/NoteTagChips'
+import { NoteTagDialog } from '@/modules/notes/components/NoteTagDialog'
 import {
   getNoteBackgroundOption,
   NOTE_BACKGROUND_OPTIONS,
   NOTE_DEFAULT_TITLE,
   NOTE_TITLE_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
-import { NoteEditor } from '@/modules/notes/components/NoteEditor'
-import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
-import { NoteActionsMenu } from '@/modules/notes/components/NoteActionsMenu'
-import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
-import { NoteTagChips } from '@/modules/notes/components/NoteTagChips'
-import { NoteTagDialog } from '@/modules/notes/components/NoteTagDialog'
-import { NoteShareDialog } from '@/modules/notes/components/NoteShareDialog'
-import { EditorToolbarIcon } from '@/modules/notes/components/EditorToolbarIcon'
-import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
-
-const statusText: Record<NoteSaveStatus, string> = {
-  idle: '',
-  unsaved: 'Chưa lưu',
-  saving: 'Đang lưu…',
-  saved: 'Đã lưu',
-  error: 'Lưu thất bại – sẽ thử lại',
-}
+import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
+import { Icon } from '@/shared/components/Icon'
 
 export function NoteEditorPage() {
   const vm = useNoteEditorViewModel()
+  const { t } = useTranslation()
   const shareVm = useNoteShareViewModel()
   const blocker = useBlocker(vm.hasUnsavedChanges)
   const backgroundOption = getNoteBackgroundOption(vm.background)
 
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return undefined
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') blocker.reset()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [blocker])
+
+  const statusText: Record<NoteSaveStatus, string> = {
+    idle: '',
+    unsaved: t('notes.editor.statusUnsaved'),
+    saving: t('notes.editor.statusSaving'),
+    saved: t('notes.editor.statusSaved'),
+    offline: t('notes.editor.statusOffline'),
+    error: t('notes.editor.statusError'),
+  }
+
+  const readOnlyRoleLabel = vm.note?.access.role === 'comment'
+    ? t('notes.editor.roleComment')
+    : t('notes.editor.roleView')
+
   if (vm.isLoading) {
-    return <div className="mx-auto max-w-5xl"><div className="content-card h-96 animate-pulse" aria-label="Đang tải ghi chú" /></div>
+    return (
+      <div className="w-full max-w-none">
+        <div className="content-card h-96 animate-pulse" aria-label={t('notes.editor.loadingAria')} />
+      </div>
+    )
+  }
+
+  if (vm.isAccessDenied) {
+    return (
+      <section className="content-card mx-auto max-w-2xl p-6 text-center sm:p-8">
+        <Icon className="mx-auto size-10 text-amber-600 dark:text-amber-300" name="error" />
+        <h1 className="mt-4 text-xl font-extrabold text-palette-900 dark:text-white">
+          {t('notes.access.deniedTitle')}
+        </h1>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+          {t('notes.access.deniedDescription')}
+        </p>
+        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+          <button
+            className="primary-button min-h-11"
+            disabled={vm.isRequestingAccess || vm.hasRequestedAccess}
+            onClick={() => void vm.requestAccess('view')}
+            type="button"
+          >
+            {vm.isRequestingAccess
+              ? t('notes.access.requesting')
+              : vm.hasRequestedAccess
+                ? t('notes.access.requestedDone')
+                : t('notes.access.requestAccess')}
+          </button>
+          <button className="secondary-button min-h-11" onClick={vm.goToNotes} type="button">
+            {t('notes.editor.goToList')}
+          </button>
+        </div>
+      </section>
+    )
   }
 
   if (vm.loadError || !vm.content) {
     return (
       <section className="content-card mx-auto max-w-2xl p-6 text-center sm:p-8">
         <Icon className="mx-auto size-10 text-red-600" name="error" />
-        <h1 className="mt-4 text-xl font-extrabold text-palette-900 dark:text-white">Không thể mở ghi chú</h1>
+        <h1 className="mt-4 text-xl font-extrabold text-palette-900 dark:text-white">
+          {t('notes.editor.cannotOpenTitle')}
+        </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{vm.loadError}</p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-          <button className="primary-button" onClick={() => void vm.retry()} type="button">Thử lại</button>
-          <button className="secondary-button" onClick={vm.goToNotes} type="button">Về danh sách</button>
+          <button className="primary-button min-h-11" onClick={() => void vm.retry()} type="button">
+            {t('notes.editor.retry')}
+          </button>
+          <button className="secondary-button min-h-11" onClick={vm.goToNotes} type="button">
+            {t('notes.editor.goToList')}
+          </button>
         </div>
       </section>
     )
   }
 
+  const canEdit = Boolean(vm.note?.access.canEdit)
+  const canComment = Boolean(vm.note?.access.canComment)
+  const canManageAccess = Boolean(vm.note?.access.canManageAccess)
+  const otherViewers = vm.activeViewers.filter((viewer) => viewer.id !== vm.currentUserId)
+
   return (
-    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6">
-      <section className={`rounded-3xl border border-palette-200/80 p-4 shadow-lg transition-colors sm:p-6 dark:border-white/10 ${backgroundOption.editorClass}`}>
-        <div className="flex items-center justify-between gap-2 sm:gap-4">
-          <button aria-label="Trở lại danh sách ghi chú" className="note-back-button" onClick={vm.goToNotes} type="button">
-            <Icon className="size-5 rotate-180" name="arrowRight" />
-            <span className="hidden sm:inline">Danh sách ghi chú</span>
+    <div className="w-full max-w-none space-y-2.5">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-palette-200/70 bg-white/55 px-2.5 py-1.5 dark:border-white/10 dark:bg-white/5 sm:px-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            aria-label={vm.returnEventId ? t('notes.events.returnEvent') : t('notes.editor.backToListAria')}
+            className="note-back-button !min-h-9 !px-2 !py-1.5 whitespace-nowrap"
+            onClick={vm.goToNotes}
+            type="button"
+          >
+            <Icon className="size-4 shrink-0 rotate-180" name="arrowRight" />
+            <span className="hidden whitespace-nowrap sm:inline">
+              {vm.returnEventId ? t('notes.events.returnEvent') : t('notes.editor.backToList')}
+            </span>
           </button>
-          <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
-            {vm.note?.access.isSharedWithMe && <span aria-label="Ghi chú được chia sẻ với bạn" className="grid size-11 shrink-0 place-items-center text-palette-700 dark:text-palette-200" title="Ghi chú được chia sẻ với bạn"><NoteActionIcon name="users" /></span>}
-            <span className={`truncate text-xs font-bold sm:text-sm ${vm.saveStatus === 'error' ? 'text-red-600 dark:text-red-300' : 'text-slate-600 dark:text-slate-200'}`} aria-live="polite">{vm.note?.access.canEdit ? statusText[vm.saveStatus] : 'Chỉ xem'}</span>
-            {vm.note?.access.canEdit && <button
-              className="note-save-button shrink-0 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!vm.hasUnsavedChanges || vm.saveStatus === 'saving'}
-              onClick={() => void vm.saveNow()}
+          <span
+            aria-live="polite"
+            className={`min-w-0 truncate whitespace-nowrap text-xs font-bold ${
+              vm.saveStatus === 'error'
+                ? 'text-red-600 dark:text-red-300'
+                : vm.saveStatus === 'offline'
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-slate-600 dark:text-slate-200'
+            }`}
+          >
+            {canEdit ? statusText[vm.saveStatus] : readOnlyRoleLabel}
+          </span>
+        </div>
+
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+          <NotePresenceAvatars viewers={otherViewers} />
+
+          {vm.note?.access.isSharedWithMe && (
+            <span
+              aria-label={t('notes.editor.sharedWithYou')}
+              className="grid size-9 shrink-0 place-items-center text-palette-700 dark:text-palette-200"
+              title={t('notes.editor.sharedWithYou')}
+            >
+              <NoteActionIcon name="users" />
+            </span>
+          )}
+
+          {!canEdit && vm.note && (
+            <button
+              className="secondary-button !min-h-9 shrink-0 !rounded-xl !px-3 !py-1.5 text-xs whitespace-nowrap"
+              disabled={vm.isRequestingAccess || vm.hasRequestedAccess}
+              onClick={() => void vm.requestAccess('edit')}
+              type="button"
+            >
+              {vm.isRequestingAccess
+                ? t('notes.access.requesting')
+                : vm.hasRequestedAccess
+                  ? t('notes.access.requestedDone')
+                  : t('notes.access.requestEdit')}
+            </button>
+          )}
+
+          {canEdit && (
+            <button
+              className="note-save-button !min-h-9 shrink-0 !px-3 !py-1.5 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={vm.saveStatus === 'saving' || (!vm.returnEventId && !vm.hasUnsavedChanges)}
+              onClick={() => void (vm.returnEventId ? vm.saveAndReturnToEvent() : vm.saveNow())}
               type="button"
             >
               <EditorToolbarIcon name="save" />
-              Lưu
-            </button>}
-            <button aria-label="Chia sẻ ghi chú" className="note-more-button" onClick={() => { if (vm.note) void shareVm.open(vm.note.id) }} title="Chia sẻ ghi chú" type="button"><NoteActionIcon name="share" /></button>
-            <NoteActionsMenu
-              isDuplicating={vm.isDuplicating}
-              onDelete={vm.note?.access.role === 'owner' ? vm.openDeleteDialog : undefined}
-              onDuplicate={() => void vm.duplicateNote()}
-              onTags={() => void vm.openTagDialog()}
+              <span>{vm.returnEventId ? t('notes.events.saveAndReturn') : t('notes.editor.save')}</span>
+            </button>
+          )}
+
+          {canManageAccess && (
+            <button
+              aria-label={t('notes.editor.shareAria')}
+              className="note-more-button !size-9 !p-1.5 shrink-0"
+              onClick={() => { if (vm.note) void shareVm.open(vm.note.id) }}
+              title={t('notes.editor.shareAria')}
+              type="button"
+            >
+              <NoteActionIcon name="share" />
+            </button>
+          )}
+
+          <NoteActionsMenu
+            isDuplicating={vm.isDuplicating}
+            onDelete={vm.note?.access.role === 'owner' ? vm.openDeleteDialog : undefined}
+            onDuplicate={() => void vm.duplicateNote()}
+            onTags={() => void vm.openTagDialog()}
+          />
+        </div>
+      </header>
+
+      <div className="grid min-w-0 gap-2.5 lg:grid-cols-[minmax(0,1fr)_18.5rem] xl:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <section
+          aria-label={t('notes.editor.contentAria')}
+          className={`min-w-0 rounded-2xl border border-palette-200/80 p-3 shadow-lg transition-colors sm:p-4 dark:border-white/10 ${backgroundOption.editorClass}`}
+        >
+          <label className="block" htmlFor="note-title">
+            <span className="sr-only">{t('notes.editor.titleLabel')}</span>
+            <input
+              className={`w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-2 text-lg font-bold text-palette-900 outline-none transition-opacity focus:border-palette-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 sm:text-xl dark:border-white/15 dark:text-white dark:focus:border-palette-200 ${vm.title === NOTE_DEFAULT_TITLE ? 'opacity-70' : 'opacity-100'}`}
+              id="note-title"
+              maxLength={NOTE_TITLE_MAX_LENGTH}
+              onChange={(event) => vm.updateTitle(event.target.value)}
+              onFocus={(event) => { if (canEdit && vm.title === NOTE_DEFAULT_TITLE) event.currentTarget.select() }}
+              placeholder={t('notes.editor.titlePlaceholder')}
+              readOnly={!canEdit}
+              value={vm.title}
+            />
+          </label>
+          {vm.noteTags.length > 0 && (
+            <div className="mt-2.5">
+              <NoteTagChips onRemove={(tagId) => void vm.removeTag(tagId)} tags={vm.noteTags} />
+            </div>
+          )}
+          <div className="mt-3">
+            <NoteEditor
+              key={vm.note?.id}
+              initialContent={vm.content}
+              syncedContent={vm.syncedContent}
+              syncedVersion={vm.syncedVersion}
+              editable={canEdit}
+              canComment={canComment}
+              isUploadingImage={vm.isUploadingImage}
+              onChange={vm.updateContent}
+              onCommentSelection={vm.selectCommentQuote}
+              onReady={vm.initializeEditorContent}
+              onUploadImage={vm.uploadImage}
             />
           </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Màu nền ghi chú" role="group">
-          <span className="mr-1 text-xs font-bold text-slate-600 dark:text-slate-200">Màu nền</span>
-          {NOTE_BACKGROUND_OPTIONS.map((option) => (
-            <button
-              aria-label={option.label}
-              aria-pressed={vm.background === option.value}
-              className={`size-8 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-700 ring-2 ring-white dark:border-palette-200' : 'border-white/80 dark:border-white/20'}`}
-              key={option.value}
-              disabled={!vm.note?.access.canEdit}
-              onClick={() => vm.updateBackground(option.value)}
-              title={option.label}
-              type="button"
+        </section>
+
+        <aside aria-label={t('notes.editor.sidebarAria')} className="min-w-0 space-y-2.5">
+          {vm.note && (
+            <NoteEventLinks
+              key={vm.note.id}
+              noteId={vm.note.id}
+              canEdit={canEdit}
+              onEntityMissing={() => void vm.retry()}
             />
-          ))}
-        </div>
-        <div className="mt-4">
-          <NoteTagChips onRemove={(tagId) => void vm.removeTag(tagId)} tags={vm.noteTags} />
-        </div>
-        <label className="mt-5 block" htmlFor="note-title">
-          <span className="sr-only">Tiêu đề ghi chú</span>
-          <input
-            className={`w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-3 text-2xl font-black text-palette-900 outline-none transition-opacity focus:border-palette-700 sm:text-3xl dark:border-white/15 dark:text-white dark:focus:border-palette-200 ${vm.title === NOTE_DEFAULT_TITLE ? 'opacity-70' : 'opacity-100'}`}
-            id="note-title"
-            maxLength={NOTE_TITLE_MAX_LENGTH}
-            onChange={(event) => vm.updateTitle(event.target.value)}
-            onFocus={(event) => { if (vm.title === NOTE_DEFAULT_TITLE) event.currentTarget.select() }}
-            placeholder="Ghi chú không tiêu đề"
-            readOnly={!vm.note?.access.canEdit}
-            value={vm.title}
+          )}
+
+          {canEdit && (
+            <section
+              className="rounded-2xl border border-palette-900/10 bg-white/55 p-3 dark:border-white/10 dark:bg-white/5"
+              aria-labelledby="note-background-title"
+            >
+              <h2 className="text-sm font-semibold text-palette-900 dark:text-white" id="note-background-title">
+                {t('notes.editor.backgroundTitle')}
+              </h2>
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t('notes.editor.backgroundAria')} role="group">
+                {NOTE_BACKGROUND_OPTIONS.map((option) => (
+                  <button
+                    aria-label={option.label}
+                    aria-pressed={vm.background === option.value}
+                    className={`size-9 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-700 ring-2 ring-white dark:border-palette-200' : 'border-white/80 dark:border-white/20'}`}
+                    key={option.value}
+                    onClick={() => vm.updateBackground(option.value)}
+                    title={option.label}
+                    type="button"
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          <NoteCommentsPanel
+            canComment={canComment}
+            comments={vm.comments}
+            deletingCommentId={vm.deletingCommentId}
+            fieldError={vm.commentFieldError}
+            focusToken={vm.commentFocusToken}
+            input={vm.commentInput}
+            isSubmitting={vm.isSubmittingComment}
+            onChangeInput={vm.updateCommentInput}
+            onClearQuote={vm.clearCommentQuote}
+            onDelete={(commentId) => void vm.removeComment(commentId)}
+            onSubmit={() => void vm.submitComment()}
+            pendingQuote={vm.commentQuote}
           />
-        </label>
-        <div className="mt-4">
-          <NoteEditor
-            key={vm.note?.id}
-            initialContent={vm.content}
-            editable={vm.note?.access.canEdit}
-            isUploadingImage={vm.isUploadingImage}
-            onChange={vm.updateContent}
-            onReady={vm.initializeEditorContent}
-            onUploadImage={vm.uploadImage}
-          />
-        </div>
-      </section>
+        </aside>
+      </div>
 
       {vm.isDeleteDialogOpen && (
         <NoteConfirmDialog
-          confirmLabel="Chuyển vào thùng rác"
-          description="Ghi chú sẽ được chuyển vào thùng rác và tự động xóa sau 30 ngày. Bạn có chắc chắn muốn tiếp tục không?"
+          confirmLabel={t('notes.editor.deleteConfirm')}
+          description={t('notes.editor.deleteDescription')}
           icon={<NoteActionIcon name="trash" />}
           isBusy={vm.isDeleting}
           onCancel={vm.closeDeleteDialog}
           onConfirm={() => void vm.moveToTrash()}
-          title="Xóa ghi chú?"
+          title={t('notes.editor.deleteTitle')}
         />
       )}
 
@@ -167,11 +342,19 @@ export function NoteEditorPage() {
       {blocker.state === 'blocked' && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/45 p-4" role="presentation" onMouseDown={() => blocker.reset()}>
           <section aria-describedby="unsaved-note-description" aria-labelledby="unsaved-note-title" aria-modal="true" className="content-card w-full max-w-md p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
-            <h2 className="text-xl font-extrabold text-palette-900 dark:text-white" id="unsaved-note-title">Nội dung chưa được lưu</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300" id="unsaved-note-description">Thay đổi mới nhất chưa được lưu hoàn tất. Nếu rời đi, hệ thống sẽ dùng phiên bản được lưu gần nhất.</p>
+            <h2 className="text-xl font-extrabold text-palette-900 dark:text-white" id="unsaved-note-title">
+              {t('notes.editor.unsavedTitle')}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300" id="unsaved-note-description">
+              {t('notes.editor.unsavedDescription')}
+            </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
-              <button className="secondary-button" onClick={() => blocker.reset()} type="button">Ở lại</button>
-              <button className="primary-button" onClick={() => blocker.proceed()} type="button">Rời khỏi</button>
+              <button className="secondary-button min-h-11" onClick={() => blocker.reset()} type="button">
+                {t('notes.editor.stay')}
+              </button>
+              <button className="primary-button min-h-11" onClick={() => blocker.proceed()} type="button">
+                {t('notes.editor.leave')}
+              </button>
             </div>
           </section>
         </div>
