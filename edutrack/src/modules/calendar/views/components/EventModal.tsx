@@ -15,6 +15,7 @@ import { ReadOnlyEventDetailCard } from './ReadOnlyEventDetailCard'
 import { EventShareModal } from './EventShareModal'
 import { calendarApi } from '../../services/calendarApi'
 import { CalendarEventLinkedNotes } from './CalendarEventLinkedNotes'
+import { useCalendarEventLinkedNotes } from '../../viewmodels/useCalendarEventLinkedNotes'
 
 interface EventModalProps {
   isOpen: boolean
@@ -47,11 +48,23 @@ const WEEKDAY_BUTTONS: { day: number; label: string }[] = [
 export function EventModal(props: EventModalProps) {
   const { isOpen, initialEvent, onClose: originalOnClose, onOpenCreateCategory } = props
   const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
+  const baseEventId = initialEvent
+    ? (initialEvent as unknown as { _baseEventId?: string })._baseEventId ||
+      initialEvent.id.split('__occ_')[0] ||
+      initialEvent.id
+    : ''
+  const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, { staged: true })
   const onClose = () => {
     setFormTouch({ eventId: '', touched: false })
+    linkedNotesVm.resetDraft()
     originalOnClose()
   }
-  const vm = useEventModalViewModel({ ...props, onClose })
+  const vm = useEventModalViewModel({
+    ...props,
+    hasPendingLinkedNotesChanges: linkedNotesVm.hasPendingChanges,
+    onCommitLinkedNotes: linkedNotesVm.commitChanges,
+    onClose,
+  })
   const { t } = useTranslation()
   const [showTooltip, setShowTooltip] = useState(false)
   const [pendingGoogleDeleteScope, setPendingGoogleDeleteScope] = useState<
@@ -276,9 +289,7 @@ export function EventModal(props: EventModalProps) {
           recurrenceLabel={vm.recurrenceFreq !== 'none' ? vm.getRecurrenceLabel() : undefined}
           removeLabel={vm.isGoogleLinked ? 'Xóa khỏi EduTrack' : 'Xóa sự kiện'}
         >
-          {initialEvent.entryType === 'event' && (
-            <CalendarEventLinkedNotes eventId={initialEvent.id.split('__occ_')[0] ?? initialEvent.id} />
-          )}
+          <CalendarEventLinkedNotes eventId={baseEventId} />
         </ReadOnlyEventDetailCard>
         {sharedActionModals}
       </>
@@ -455,10 +466,6 @@ export function EventModal(props: EventModalProps) {
               </p>
             )}
           </div>
-
-          {initialEvent && initialEvent.entryType === 'event' && (
-            <CalendarEventLinkedNotes eventId={initialEvent.id.split('__occ_')[0] ?? initialEvent.id} canCreateNote={vm.canModify} compact confirmBeforeLeave={hasTouchedEventForm} />
-          )}
 
           {!isTask ? (
             <div className="space-y-4">
@@ -1657,6 +1664,15 @@ export function EventModal(props: EventModalProps) {
               value={vm.description}
             />
           </div>
+
+          <CalendarEventLinkedNotes
+            canCreateNote={vm.canModify}
+            compact
+            confirmBeforeLeave={hasTouchedEventForm || linkedNotesVm.hasPendingChanges}
+            controller={linkedNotesVm}
+            eventId={baseEventId}
+            onSaveAndCreateNote={vm.saveAndReturnEventId}
+          />
         </form >
 
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-3 sm:px-6 dark:border-white/10 dark:bg-white/2">

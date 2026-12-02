@@ -188,18 +188,28 @@ export function NotesPage() {
                         </time>
                         <div className="flex shrink-0 items-center gap-0.5">
                           {note.access.isSharedWithMe && (
-                            <span
-                              aria-label="Ghi chú được chia sẻ với bạn"
-                              className="grid size-6 place-items-center text-palette-700 dark:text-palette-200"
-                              title="Ghi chú được chia sẻ với bạn"
+                            <button
+                              aria-label={
+                                note.owner
+                                  ? `Chủ sở hữu: ${note.owner.fullName}`
+                                  : 'Ghi chú được chia sẻ với bạn'
+                              }
+                              className="note-more-button !size-7 !p-1 text-palette-700 dark:text-palette-200"
+                              onClick={(event) => { event.stopPropagation(); void shareVm.open(note) }}
+                              title={
+                                note.owner
+                                  ? `Chủ sở hữu: ${note.owner.fullName} (@${note.owner.username})`
+                                  : 'Ghi chú được chia sẻ với bạn'
+                              }
+                              type="button"
                             >
                               <NoteActionIcon className="size-4" name="users" />
-                            </span>
+                            </button>
                           )}
                           <button
                             aria-label="Chia sẻ ghi chú"
                             className="note-more-button !size-7 !p-1"
-                            onClick={(event) => { event.stopPropagation(); void shareVm.open(note.id) }}
+                            onClick={(event) => { event.stopPropagation(); void shareVm.open(note) }}
                             title="Chia sẻ ghi chú"
                             type="button"
                           >

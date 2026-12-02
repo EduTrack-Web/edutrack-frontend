@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-import type { LinkedCalendarEvent } from '@/modules/notes/models/notes.types'
+import type { LinkedCalendarEvent, NoteEventSharePermission } from '@/modules/notes/models/notes.types'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -18,6 +18,7 @@ export function useNoteEventLinksViewModel(noteId: string, onEntityMissing: () =
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [selectedId, setSelectedId] = useState('')
+  const [selectedPermission, setSelectedPermission] = useState<NoteEventSharePermission>('none')
   const [pendingUnlink, setPendingUnlink] = useState<LinkedCalendarEvent | null>(null)
   const [isBusy, setBusy] = useState(false)
   const [isLoading, setLoading] = useState(false)
@@ -38,6 +39,7 @@ export function useNoteEventLinksViewModel(noteId: string, onEntityMissing: () =
     setTo('')
     setCandidates([])
     setSelectedId('')
+    setSelectedPermission('none')
     setLoading(true)
     setPickerOpen(true)
     setSearchVersion((current) => current + 1)
@@ -124,11 +126,25 @@ export function useNoteEventLinksViewModel(noteId: string, onEntityMissing: () =
     if (!selectedId || isBusy || isLoading || !candidates.some((event) => event.id === selectedId)) return
     setBusy(true)
     try {
-      await notesApi.linkEvent(noteId, selectedId)
+      await notesApi.linkEvent(noteId, selectedId, selectedPermission)
       await reload()
       setPickerOpen(false)
       setSelectedId('')
       showToast(t('notes.events.linked'), 'success')
+    } catch (error) {
+      await handleFailure(error, 'link')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const updateEventPermission = async (eventId: string, permission: NoteEventSharePermission) => {
+    if (isBusy) return
+    setBusy(true)
+    try {
+      await notesApi.updateLinkedEventPermission(noteId, eventId, permission)
+      await reload()
+      showToast(t('notes.events.permissionUpdated'), 'success')
     } catch (error) {
       await handleFailure(error, 'link')
     } finally {
@@ -164,12 +180,15 @@ export function useNoteEventLinksViewModel(noteId: string, onEntityMissing: () =
     changeFilter,
     selectedId,
     setSelectedId,
+    selectedPermission,
+    setSelectedPermission,
     pendingUnlink,
     setPendingUnlink,
     closeUnlinkDialog,
     isBusy,
     isLoading: dateRangeError ? false : isLoading,
     link,
+    updateEventPermission,
     unlink,
   }
 }

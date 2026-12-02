@@ -6,6 +6,7 @@ import type {
   NoteDetail,
   LinkedCalendarEvent,
   LinkedNote,
+  NoteEventSharePermission,
   NoteImageUploadResult,
   NoteListItem,
   NoteCollaborator,
@@ -45,12 +46,34 @@ export const notesApi = {
     request<ApiSuccess<{ events: LinkedCalendarEvent[] }>>(`/notes/${noteId}/events`),
   getLinkedNotes: (eventId: string) =>
     request<ApiSuccess<{ notes: LinkedNote[] }>>(`/notes/events/${eventId}/linked-notes`),
-  createLinkedNote: (eventId: string) =>
-    request<ApiSuccess<{ note: NoteDetail }>>(`/notes/events/${eventId}/linked-notes`, { method: 'POST' }),
-  linkEvent: (noteId: string, eventId: string) =>
+  createLinkedNote: (eventId: string, eventPermission: NoteEventSharePermission = 'view') =>
+    request<ApiSuccess<{ note: NoteDetail & { eventPermission: NoteEventSharePermission } }>>(
+      `/notes/events/${eventId}/linked-notes`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ eventPermission }),
+      },
+    ),
+  linkEvent: (noteId: string, eventId: string, eventPermission?: NoteEventSharePermission) =>
     request<ApiSuccess<{ event: LinkedCalendarEvent }>>(`/notes/${noteId}/events`, {
-      method: 'POST', body: JSON.stringify({ eventId }),
+      method: 'POST',
+      body: JSON.stringify({
+        eventId,
+        ...(eventPermission ? { eventPermission } : {}),
+      }),
     }),
+  updateLinkedEventPermission: (
+    noteId: string,
+    eventId: string,
+    eventPermission: NoteEventSharePermission,
+  ) =>
+    request<ApiSuccess<{ link: { noteId: string; eventId: string; eventPermission: NoteEventSharePermission } }>>(
+      `/notes/${noteId}/events/${eventId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ eventPermission }),
+      },
+    ),
   unlinkEvent: (noteId: string, eventId: string) =>
     request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/events/${eventId}`, { method: 'DELETE' }),
   updateNote: (noteId: string, payload: UpdateNoteInput) =>

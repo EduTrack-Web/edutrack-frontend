@@ -14,6 +14,7 @@ export interface NoteContentNode {
 }
 
 export type NotePermission = 'view' | 'comment' | 'edit'
+export type NoteEventSharePermission = 'none' | NotePermission
 export type NoteAccessRole = 'owner' | NotePermission
 
 export interface NoteAccess {
@@ -22,6 +23,13 @@ export interface NoteAccess {
   canComment: boolean
   canManageAccess: boolean
   isSharedWithMe: boolean
+}
+
+export interface NoteShareUser {
+  id: string
+  fullName: string
+  username: string
+  avatarUrl?: string
 }
 
 export interface NoteSummary {
@@ -34,6 +42,7 @@ export interface NoteSummary {
   createdAt: string
   updatedAt: string
   access: NoteAccess
+  owner?: NoteShareUser
 }
 
 export interface NoteListItem extends NoteSummary {
@@ -42,19 +51,25 @@ export interface NoteListItem extends NoteSummary {
 
 export interface NoteDetail extends NoteSummary {
   content: NoteContentNode
+  hasPendingAccessRequest?: boolean
 }
 
 export interface LinkedCalendarEvent {
   id: string
+  entryType?: 'event' | 'task'
   title: string
   startDate: string
   endDate: string
+  eventPermission?: NoteEventSharePermission
+  canManageEventPermission?: boolean
 }
 
 export interface LinkedNote {
   id: string
   title: string
   canEdit: boolean
+  eventPermission?: NoteEventSharePermission
+  canManageEventPermission?: boolean
 }
 
 export interface TrashedNoteSummary extends NoteSummary {
@@ -69,13 +84,6 @@ export interface NoteTag {
   createdAt: string
 }
 
-export interface NoteShareUser {
-  id: string
-  fullName: string
-  username: string
-  avatarUrl?: string
-}
-
 export interface NoteCollaborator extends NoteShareUser {
   permission: NotePermission
   isCurrentUser: boolean
@@ -83,6 +91,17 @@ export interface NoteCollaborator extends NoteShareUser {
 
 export interface NotePresenceViewer extends NoteShareUser {
   role: NoteAccessRole
+}
+
+export interface NoteRemoteCursor {
+  noteId: string
+  userId: string
+  fullName: string
+  username: string
+  role: NoteAccessRole
+  from: number
+  to: number
+  color: string
 }
 
 export interface NoteRealtimeUpdatePayload {

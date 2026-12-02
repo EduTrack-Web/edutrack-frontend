@@ -12,6 +12,7 @@ import {
   validateNoteImageFile,
   type NoteBackground,
 } from '@/modules/notes/config/notes.config'
+import { getCollaboratorColor } from '@/modules/notes/models/collaboratorColor'
 import { NoteAutosaveTracker, type NoteDraft } from '@/modules/notes/models/noteAutosave'
 import type {
   NoteCommentItem,
@@ -20,11 +21,12 @@ import type {
   NoteImageUploadResult,
   NotePermission,
   NotePresenceViewer,
+  NoteRemoteCursor,
   NoteTag,
 } from '@/modules/notes/models/notes.types'
 import { noteOfflineDraftStorage } from '@/modules/notes/services/noteOfflineDraftStorage'
 import { notesApi } from '@/modules/notes/services/notesApi'
-import { createNotesSocket } from '@/modules/notes/services/notesSocket'
+import { createNotesSocket, type NotesSocket } from '@/modules/notes/services/notesSocket'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 
@@ -36,22 +38,35 @@ const isBrowserOnline = (): boolean =>
 const isPermanentSaveError = (error: unknown): boolean =>
   error instanceof ApiError && (error.status === 403 || error.status === 404 || error.status === 422)
 
-const fetchNoteEditorData = async (noteId: string): Promise<{
+const fetchNoteEditorData = async (
+  noteId: string,
+  requestedEventId: string | null,
+): Promise<{
   note: NoteDetail
   tags: NoteTag[]
   comments: NoteCommentItem[]
   tagsUnavailable: boolean
+  verifiedReturnEventId: string | null
 }> => {
   const noteResult = await notesApi.getNote(noteId)
-  const [tagsResult, commentsResult] = await Promise.allSettled([
+  const [tagsResult, commentsResult, linkedEventsResult] = await Promise.allSettled([
     notesApi.getNoteTags(noteId),
     notesApi.getComments(noteId),
+    requestedEventId ? notesApi.getLinkedEvents(noteId) : Promise.resolve(null),
   ])
+  const verifiedReturnEventId =
+    requestedEventId &&
+    linkedEventsResult.status === 'fulfilled' &&
+    linkedEventsResult.value !== null &&
+    linkedEventsResult.value.data.events.some((event) => event.id === requestedEventId)
+      ? requestedEventId
+      : null
   return {
     note: noteResult.data.note,
     tags: tagsResult.status === 'fulfilled' ? tagsResult.value.data.tags : [],
     comments: commentsResult.status === 'fulfilled' ? commentsResult.value.data.comments : [],
     tagsUnavailable: tagsResult.status === 'rejected',
+    verifiedReturnEventId,
   }
 }
 
@@ -60,7 +75,8 @@ export function useNoteEditorViewModel() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const requestedEventId = searchParams.get('returnEventId')
-  const returnEventId = requestedEventId && /^[a-f\d]{24}$/i.test(requestedEventId) ? requestedEventId : null
+  const candidateEventId = requestedEventId && /^[a-f\d]{24}$/i.test(requestedEventId) ? requestedEventId : null
+  const [returnEventId, setReturnEventId] = useState<string | null>(null)
   const { user } = useAuth()
   const { language } = useLanguage()
   const { t } = useTranslation()
@@ -98,6 +114,8 @@ export function useNoteEditorViewModel() {
   const [isDuplicating, setIsDuplicating] = useState(false)
 
   const [activeViewers, setActiveViewers] = useState<NotePresenceViewer[]>([])
+  const [remoteCursors, setRemoteCursors] = useState<NoteRemoteCursor[]>([])
+  const [collabSyncedBy, setCollabSyncedBy] = useState<string | null>(null)
   const [comments, setComments] = useState<NoteCommentItem[]>([])
   const [commentInput, setCommentInput] = useState('')
   const [commentQuote, setCommentQuote] = useState('')
@@ -111,6 +129,12 @@ export function useNoteEditorViewModel() {
   const latestServerVersionRef = useRef(0)
   const retryPausedRef = useRef(false)
   const restoredOfflineDraftRef = useRef(false)
+  const inFlightSavePromiseRef = useRef<Promise<boolean> | null>(null)
+  const socketRef = useRef<NotesSocket | null>(null)
+  const activeViewersRef = useRef<NotePresenceViewer[]>([])
+  const lastCursorSentAtRef = useRef(0)
+  const cursorThrottleTimerRef = useRef<number | null>(null)
+  const pendingCursorRef = useRef<{ from: number; to: number } | null>(null)
 
   const canEdit = Boolean(note?.access.canEdit)
   const canComment = Boolean(note?.access.canComment)
@@ -118,7 +142,12 @@ export function useNoteEditorViewModel() {
   const currentUserId = user?.id ?? ''
   const isOwner = note?.access.role === 'owner'
 
-  const applyLoadedNote = useCallback((loaded: NoteDetail, tags: NoteTag[], loadedComments: NoteCommentItem[]) => {
+  const applyLoadedNote = useCallback((
+    loaded: NoteDetail,
+    tags: NoteTag[],
+    loadedComments: NoteCommentItem[],
+    verifiedReturnEventId: string | null,
+  ) => {
     const serverDraft: NoteDraft = {
       title: loaded.title,
       content: loaded.content,
@@ -127,6 +156,8 @@ export function useNoteEditorViewModel() {
     latestServerVersionRef.current = loaded.version
     retryPausedRef.current = false
     setIsAccessDenied(false)
+    setHasRequestedAccess(Boolean(loaded.hasPendingAccessRequest))
+    setReturnEventId(verifiedReturnEventId)
     setNote(loaded)
     setNoteTags(tags)
     setComments(loadedComments)
@@ -157,6 +188,7 @@ export function useNoteEditorViewModel() {
     if (!noteId) {
       setLoadError('Không tìm thấy ghi chú.')
       setIsAccessDenied(false)
+      setReturnEventId(null)
       setIsLoading(false)
       return
     }
@@ -164,55 +196,62 @@ export function useNoteEditorViewModel() {
     setLoadError(null)
     setIsAccessDenied(false)
     try {
-      const result = await fetchNoteEditorData(noteId)
-      applyLoadedNote(result.note, result.tags, result.comments)
+      const result = await fetchNoteEditorData(noteId, candidateEventId)
+      applyLoadedNote(result.note, result.tags, result.comments, result.verifiedReturnEventId)
       if (result.tagsUnavailable) {
         showToast('Ghi chú đã được mở nhưng chưa thể tải danh sách thẻ.', 'warning')
       }
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'NOTE_ACCESS_DENIED') {
+      if (error instanceof ApiError && (error.code === 'NOTE_ACCESS_DENIED' || error.code === 'NOTE_ACCESS_REQUEST_PENDING')) {
         setIsAccessDenied(true)
+        setHasRequestedAccess(error.code === 'NOTE_ACCESS_REQUEST_PENDING')
+        setReturnEventId(null)
         setNote(null)
         setContent(null)
       } else {
+        setReturnEventId(null)
         setLoadError(error instanceof ApiError ? error.message : 'Không thể tải ghi chú.')
       }
     } finally {
       setIsLoading(false)
     }
-  }, [applyLoadedNote, noteId, showToast])
+  }, [applyLoadedNote, candidateEventId, noteId, showToast])
 
   useEffect(() => {
     let active = true
     if (!noteId) {
       Promise.resolve().then(() => {
         if (!active) return
+        setReturnEventId(null)
         setLoadError('Không tìm thấy ghi chú.')
         setIsLoading(false)
       })
       return () => { active = false }
     }
-    void fetchNoteEditorData(noteId)
+    void fetchNoteEditorData(noteId, candidateEventId)
       .then((result) => {
         if (!active) return
-        applyLoadedNote(result.note, result.tags, result.comments)
+        applyLoadedNote(result.note, result.tags, result.comments, result.verifiedReturnEventId)
         if (result.tagsUnavailable) {
           showToast('Ghi chú đã được mở nhưng chưa thể tải danh sách thẻ.', 'warning')
         }
       })
       .catch((error: unknown) => {
         if (!active) return
-        if (error instanceof ApiError && error.code === 'NOTE_ACCESS_DENIED') {
+        if (error instanceof ApiError && (error.code === 'NOTE_ACCESS_DENIED' || error.code === 'NOTE_ACCESS_REQUEST_PENDING')) {
           setIsAccessDenied(true)
+          setHasRequestedAccess(error.code === 'NOTE_ACCESS_REQUEST_PENDING')
+          setReturnEventId(null)
           setNote(null)
           setContent(null)
           return
         }
+        setReturnEventId(null)
         setLoadError(error instanceof ApiError ? error.message : 'Không thể tải ghi chú.')
       })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }
-  }, [applyLoadedNote, noteId, showToast])
+  }, [applyLoadedNote, candidateEventId, noteId, showToast])
 
   const markChanged = useCallback((nextDraft: NoteDraft) => {
     if (!canEdit) return
@@ -281,71 +320,101 @@ export function useNoteEditorViewModel() {
     if (!canEdit) return true
     if (!force && retryPausedRef.current) return false
 
-    const pendingDraft = autosaveRef.current.currentDraft
-    if (!isBrowserOnline()) {
-      if (pendingDraft && autosaveRef.current.hasPendingChanges) {
-        noteOfflineDraftStorage.write(noteId, pendingDraft)
-        setSaveStatus('offline')
-        return false
+    while (true) {
+      if (inFlightSavePromiseRef.current) {
+        if (!force) return false
+        await inFlightSavePromiseRef.current
+        if (!autosaveRef.current.hasPendingChanges) return true
+        continue
       }
-      return true
-    }
 
-    const attempt = autosaveRef.current.beginSave()
-    if (!attempt) return !autosaveRef.current.hasPendingChanges
-    setSaveStatus('saving')
-    try {
-      const result = await notesApi.updateNote(noteId, attempt.draft)
-      const savedDraft: NoteDraft = {
-        title: result.data.note.title,
-        content: result.data.note.content,
-        background: result.data.note.background,
-      }
-      latestServerVersionRef.current = result.data.note.version
-      const isFullySaved = autosaveRef.current.completeSave(attempt, savedDraft)
-      if (isFullySaved) {
-        noteOfflineDraftStorage.clear(noteId)
-        setTitle(savedDraft.title)
-        setContent(savedDraft.content)
-        setBackground(savedDraft.background)
-        setSaveStatus('saved')
-      } else {
-        setSaveStatus('unsaved')
-      }
-      setNote(result.data.note)
-      lastErrorSnapshotRef.current = null
-      retryPausedRef.current = false
-      return isFullySaved
-    } catch (error) {
-      autosaveRef.current.failSave()
-      const hasPendingChanges = autosaveRef.current.hasPendingChanges
+      const pendingDraft = autosaveRef.current.currentDraft
       if (!isBrowserOnline()) {
-        if (autosaveRef.current.currentDraft) {
-          noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+        if (pendingDraft && autosaveRef.current.hasPendingChanges) {
+          noteOfflineDraftStorage.write(noteId, pendingDraft)
+          setSaveStatus('offline')
+          return false
         }
-        setSaveStatus(hasPendingChanges ? 'offline' : 'saved')
-        return !hasPendingChanges
+        return true
       }
-      if (isPermanentSaveError(error)) {
-        retryPausedRef.current = true
+
+      const attempt = autosaveRef.current.beginSave()
+      if (!attempt) return !autosaveRef.current.hasPendingChanges
+
+      const runSave = async (): Promise<boolean> => {
+        setSaveStatus('saving')
+        try {
+          const result = await notesApi.updateNote(noteId, attempt.draft)
+          const savedDraft: NoteDraft = {
+            title: result.data.note.title,
+            content: result.data.note.content,
+            background: result.data.note.background,
+          }
+          latestServerVersionRef.current = result.data.note.version
+          const isFullySaved = autosaveRef.current.completeSave(attempt, savedDraft)
+          if (isFullySaved) {
+            noteOfflineDraftStorage.clear(noteId)
+            setTitle(savedDraft.title)
+            setContent(savedDraft.content)
+            setBackground(savedDraft.background)
+            setSaveStatus('saved')
+          } else {
+            setSaveStatus('unsaved')
+          }
+          setNote(result.data.note)
+          lastErrorSnapshotRef.current = null
+          retryPausedRef.current = false
+          return isFullySaved
+        } catch (error) {
+          autosaveRef.current.failSave()
+          const hasPendingChanges = autosaveRef.current.hasPendingChanges
+          if (!isBrowserOnline()) {
+            if (autosaveRef.current.currentDraft) {
+              noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+            }
+            setSaveStatus(hasPendingChanges ? 'offline' : 'saved')
+            return !hasPendingChanges
+          }
+          if (isPermanentSaveError(error)) {
+            retryPausedRef.current = true
+          }
+          setSaveStatus(hasPendingChanges ? 'error' : 'saved')
+          if (hasPendingChanges && lastErrorSnapshotRef.current !== attempt.snapshot) {
+            showToast(error instanceof ApiError ? error.message : 'Không thể lưu ghi chú. Hệ thống sẽ thử lại.', 'error')
+            lastErrorSnapshotRef.current = attempt.snapshot
+          }
+          if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+            void loadNote()
+          }
+          return !hasPendingChanges
+        }
       }
-      setSaveStatus(hasPendingChanges ? 'error' : 'saved')
-      if (hasPendingChanges && lastErrorSnapshotRef.current !== attempt.snapshot) {
-        showToast(error instanceof ApiError ? error.message : 'Không thể lưu ghi chú. Hệ thống sẽ thử lại.', 'error')
-        lastErrorSnapshotRef.current = attempt.snapshot
+
+      const activePromise = runSave()
+      inFlightSavePromiseRef.current = activePromise
+      let ok: boolean
+      try {
+        ok = await activePromise
+      } finally {
+        if (inFlightSavePromiseRef.current === activePromise) {
+          inFlightSavePromiseRef.current = null
+        }
       }
-      if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
-        void loadNote()
+      if (force && ok && autosaveRef.current.hasPendingChanges) {
+        continue
       }
-      return !hasPendingChanges
+      return ok
     }
   }, [canEdit, loadNote, noteId, showToast])
 
+  const hasOtherViewers = activeViewers.some((viewer) => viewer.id !== currentUserId)
+
   useEffect(() => {
     if (!canEdit || !noteId) return undefined
-    const timer = window.setInterval(() => { void save() }, NOTE_AUTOSAVE_INTERVAL_MS)
+    const intervalMs = hasOtherViewers ? 1_200 : NOTE_AUTOSAVE_INTERVAL_MS
+    const timer = window.setInterval(() => { void save() }, intervalMs)
     return () => window.clearInterval(timer)
-  }, [canEdit, noteId, save])
+  }, [canEdit, hasOtherViewers, noteId, save])
 
   useEffect(() => {
     if (!canEdit || !noteId) return undefined
@@ -368,13 +437,49 @@ export function useNoteEditorViewModel() {
     }
   }, [canEdit, noteId, save])
 
+  const emitCursorSelection = useCallback((selection: { from: number; to: number }) => {
+    if (!noteId) return
+    const socket = socketRef.current
+    if (!socket || !socket.connected) return
+
+    const sendNow = (next: { from: number; to: number }) => {
+      lastCursorSentAtRef.current = Date.now()
+      socket.emit('notes:cursor', { noteId, from: next.from, to: next.to })
+    }
+
+    const elapsed = Date.now() - lastCursorSentAtRef.current
+    if (elapsed >= 100) {
+      if (cursorThrottleTimerRef.current !== null) {
+        window.clearTimeout(cursorThrottleTimerRef.current)
+        cursorThrottleTimerRef.current = null
+      }
+      pendingCursorRef.current = null
+      sendNow(selection)
+      return
+    }
+
+    pendingCursorRef.current = selection
+    if (cursorThrottleTimerRef.current === null) {
+      cursorThrottleTimerRef.current = window.setTimeout(() => {
+        cursorThrottleTimerRef.current = null
+        const latest = pendingCursorRef.current
+        pendingCursorRef.current = null
+        if (latest && socketRef.current?.connected) {
+          sendNow(latest)
+        }
+      }, 100 - elapsed)
+    }
+  }, [noteId])
+
   useEffect(() => {
     if (!noteId || !hasLoadedNote) return undefined
     const socket = createNotesSocket()
+    socketRef.current = socket
 
     const joinRoom = () => {
       socket.emit('notes:join', { noteId }, (ack) => {
         if (ack.success && ack.viewers) {
+          activeViewersRef.current = ack.viewers
           setActiveViewers(ack.viewers)
         }
       })
@@ -382,9 +487,26 @@ export function useNoteEditorViewModel() {
 
     socket.on('connect', joinRoom)
     socket.on('notes:presence-updated', (payload) => {
-      if (payload.noteId === noteId) {
-        setActiveViewers(payload.viewers)
+      if (payload.noteId !== noteId) return
+      activeViewersRef.current = payload.viewers
+      setActiveViewers(payload.viewers)
+      const activeIds = new Set(payload.viewers.map((viewer) => viewer.id))
+      setRemoteCursors((current) => current.filter((cursor) => activeIds.has(cursor.userId)))
+    })
+    socket.on('notes:cursor-updated', (payload) => {
+      if (payload.noteId !== noteId || payload.userId === currentUserId) return
+      const nextCursor: NoteRemoteCursor = {
+        ...payload,
+        color: getCollaboratorColor(payload.userId),
       }
+      setRemoteCursors((current) => {
+        const withoutUser = current.filter((cursor) => cursor.userId !== payload.userId)
+        return [...withoutUser, nextCursor]
+      })
+    })
+    socket.on('notes:cursor-removed', (payload) => {
+      if (payload.noteId !== noteId) return
+      setRemoteCursors((current) => current.filter((cursor) => cursor.userId !== payload.userId))
     })
     socket.on('notes:updated', (payload) => {
       if (payload.noteId !== noteId) return
@@ -392,6 +514,9 @@ export function useNoteEditorViewModel() {
       if (payload.note.version <= latestServerVersionRef.current) return
 
       latestServerVersionRef.current = payload.note.version
+      if (autosaveRef.current.hasPendingChanges) {
+        return
+      }
       const incomingDraft: NoteDraft = {
         title: payload.note.title,
         content: payload.note.content,
@@ -412,8 +537,9 @@ export function useNoteEditorViewModel() {
         version: payload.note.version,
         updatedAt: payload.note.updatedAt,
       } : current))
+      const updater = activeViewersRef.current.find((viewer) => viewer.id === payload.updatedBy)
+      setCollabSyncedBy(updater?.fullName ?? '')
       setSaveStatus('saved')
-      showToast(t('notes.editor.syncedRemoteToast'), 'info')
     })
     socket.on('notes:comment-created', (payload) => {
       if (payload.noteId !== noteId) return
@@ -434,20 +560,25 @@ export function useNoteEditorViewModel() {
     socket.connect()
 
     return () => {
+      if (cursorThrottleTimerRef.current !== null) {
+        window.clearTimeout(cursorThrottleTimerRef.current)
+        cursorThrottleTimerRef.current = null
+      }
       socket.emit('notes:leave', { noteId })
       socket.disconnect()
+      socketRef.current = null
+      activeViewersRef.current = []
       setActiveViewers([])
+      setRemoteCursors([])
+      setCollabSyncedBy(null)
     }
-  }, [currentUserId, hasLoadedNote, isOwner, noteId, showToast, t])
-
-  useEffect(() => {
-    if (!returnAfterSave || saveStatus !== 'saved' || !returnEventId || autosaveRef.current.hasPendingChanges) return
-    navigate(`/calendar?linkedEventId=${encodeURIComponent(returnEventId)}`)
-  }, [navigate, returnAfterSave, returnEventId, saveStatus])
+  }, [currentUserId, hasLoadedNote, isOwner, noteId])
 
   const saveAndReturnToEvent = async () => {
     if (!returnEventId) return
-    if (await save(true)) setReturnAfterSave(true)
+    if (await save(true)) {
+      setReturnAfterSave(true)
+    }
   }
 
   useEffect(() => {
@@ -731,6 +862,9 @@ export function useNoteEditorViewModel() {
     isDeletingTag,
     isDuplicating,
     activeViewers,
+    remoteCursors,
+    collabSyncedBy,
+    emitCursorSelection,
     currentUserId,
     comments,
     commentInput,
@@ -746,6 +880,7 @@ export function useNoteEditorViewModel() {
     updateBackground,
     saveNow: () => save(true),
     saveAndReturnToEvent,
+    isReturningToEvent: returnAfterSave,
     returnEventId,
     requestAccess,
     updateCommentInput: (value: string) => {
@@ -789,5 +924,6 @@ export function useNoteEditorViewModel() {
     uploadImage,
     retry: loadNote,
     goToNotes: () => navigate(returnEventId ? `/calendar?linkedEventId=${encodeURIComponent(returnEventId)}` : '/notes'),
+    goToNotesList: () => navigate('/notes'),
   }
 }
