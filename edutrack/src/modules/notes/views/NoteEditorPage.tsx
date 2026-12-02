@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useBlocker } from 'react-router-dom'
+import { useBlocker, useNavigate } from 'react-router-dom'
 
 import '@/modules/notes/styles/noteTypography.css'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
@@ -27,9 +27,15 @@ import { Icon } from '@/shared/components/Icon'
 export function NoteEditorPage() {
   const vm = useNoteEditorViewModel()
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const shareVm = useNoteShareViewModel()
-  const blocker = useBlocker(vm.hasUnsavedChanges)
+  const blocker = useBlocker(vm.hasUnsavedChanges && !vm.isReturningToEvent)
   const backgroundOption = getNoteBackgroundOption(vm.background)
+
+  useEffect(() => {
+    if (!vm.isReturningToEvent || !vm.returnEventId) return
+    navigate(`/calendar?linkedEventId=${encodeURIComponent(vm.returnEventId)}`)
+  }, [navigate, vm.isReturningToEvent, vm.returnEventId])
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return undefined
@@ -66,10 +72,10 @@ export function NoteEditorPage() {
       <section className="content-card mx-auto max-w-2xl p-6 text-center sm:p-8">
         <Icon className="mx-auto size-10 text-amber-600 dark:text-amber-300" name="error" />
         <h1 className="mt-4 text-xl font-extrabold text-palette-900 dark:text-white">
-          {t('notes.access.deniedTitle')}
+          {vm.hasRequestedAccess ? t('notes.access.pendingTitle') : t('notes.access.deniedTitle')}
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-          {t('notes.access.deniedDescription')}
+          {vm.hasRequestedAccess ? t('notes.access.pendingDescription') : t('notes.access.deniedDescription')}
         </p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <button
@@ -84,7 +90,7 @@ export function NoteEditorPage() {
                 ? t('notes.access.requestedDone')
                 : t('notes.access.requestAccess')}
           </button>
-          <button className="secondary-button min-h-11" onClick={vm.goToNotes} type="button">
+          <button className="secondary-button min-h-11" onClick={vm.goToNotesList} type="button">
             {t('notes.editor.goToList')}
           </button>
         </div>
@@ -104,7 +110,7 @@ export function NoteEditorPage() {
           <button className="primary-button min-h-11" onClick={() => void vm.retry()} type="button">
             {t('notes.editor.retry')}
           </button>
-          <button className="secondary-button min-h-11" onClick={vm.goToNotes} type="button">
+          <button className="secondary-button min-h-11" onClick={vm.goToNotesList} type="button">
             {t('notes.editor.goToList')}
           </button>
         </div>
@@ -114,7 +120,6 @@ export function NoteEditorPage() {
 
   const canEdit = Boolean(vm.note?.access.canEdit)
   const canComment = Boolean(vm.note?.access.canComment)
-  const canManageAccess = Boolean(vm.note?.access.canManageAccess)
   const otherViewers = vm.activeViewers.filter((viewer) => viewer.id !== vm.currentUserId)
 
   return (
@@ -144,19 +149,44 @@ export function NoteEditorPage() {
           >
             {canEdit ? statusText[vm.saveStatus] : readOnlyRoleLabel}
           </span>
+          {otherViewers.length > 0 && vm.saveStatus === 'saved' && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span>
+                {vm.collabSyncedBy
+                  ? t('notes.editor.collabSyncedFrom', { name: vm.collabSyncedBy })
+                  : t('notes.editor.collabSynced')}
+              </span>
+            </span>
+          )}
         </div>
 
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           <NotePresenceAvatars viewers={otherViewers} />
 
           {vm.note?.access.isSharedWithMe && (
-            <span
-              aria-label={t('notes.editor.sharedWithYou')}
-              className="grid size-9 shrink-0 place-items-center text-palette-700 dark:text-palette-200"
-              title={t('notes.editor.sharedWithYou')}
+            <button
+              aria-label={
+                vm.note.owner
+                  ? `${t('notes.editor.ownerPrefix')}: ${vm.note.owner.fullName}`
+                  : t('notes.editor.sharedWithYou')
+              }
+              className="note-more-button !min-h-9 !w-auto shrink-0 !gap-1.5 !px-2.5 !py-1.5 text-xs font-semibold text-palette-700 dark:text-palette-200"
+              onClick={() => { if (vm.note) void shareVm.open(vm.note) }}
+              title={
+                vm.note.owner
+                  ? `${t('notes.editor.ownerPrefix')}: ${vm.note.owner.fullName} (@${vm.note.owner.username})`
+                  : t('notes.editor.sharedWithYou')
+              }
+              type="button"
             >
-              <NoteActionIcon name="users" />
-            </span>
+              <NoteActionIcon className="size-4 shrink-0" name="users" />
+              {vm.note.owner && (
+                <span className="hidden max-w-36 truncate sm:inline">
+                  {vm.note.owner.fullName}
+                </span>
+              )}
+            </button>
           )}
 
           {!canEdit && vm.note && (
@@ -186,11 +216,11 @@ export function NoteEditorPage() {
             </button>
           )}
 
-          {canManageAccess && (
+          {vm.note && (
             <button
               aria-label={t('notes.editor.shareAria')}
               className="note-more-button !size-9 !p-1.5 shrink-0"
-              onClick={() => { if (vm.note) void shareVm.open(vm.note.id) }}
+              onClick={() => { if (vm.note) void shareVm.open(vm.note) }}
               title={t('notes.editor.shareAria')}
               type="button"
             >
@@ -236,11 +266,13 @@ export function NoteEditorPage() {
               initialContent={vm.content}
               syncedContent={vm.syncedContent}
               syncedVersion={vm.syncedVersion}
+              remoteCursors={vm.remoteCursors}
               editable={canEdit}
               canComment={canComment}
               isUploadingImage={vm.isUploadingImage}
               onChange={vm.updateContent}
               onCommentSelection={vm.selectCommentQuote}
+              onCursorChange={vm.emitCursorSelection}
               onReady={vm.initializeEditorContent}
               onUploadImage={vm.uploadImage}
             />

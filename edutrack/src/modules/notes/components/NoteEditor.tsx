@@ -8,18 +8,28 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { EditorToolbarIcon } from '@/modules/notes/components/EditorToolbarIcon'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
+import {
+  RemoteCursorsExtension,
+  remoteCursorsPluginKey,
+} from '@/modules/notes/components/remoteCursorsExtension'
 import { NOTE_IMAGE_FILE_ACCEPT } from '@/modules/notes/config/notes.config'
-import type { NoteContentNode, NoteImageUploadResult } from '@/modules/notes/models/notes.types'
+import type {
+  NoteContentNode,
+  NoteImageUploadResult,
+  NoteRemoteCursor,
+} from '@/modules/notes/models/notes.types'
 import { GlassSelect } from '@/shared/components/GlassSelect'
 
 interface NoteEditorProps {
   initialContent: NoteContentNode
   syncedContent?: NoteContentNode | null
   syncedVersion?: number
+  remoteCursors?: NoteRemoteCursor[]
   isUploadingImage: boolean
   onChange: (content: NoteContentNode) => void
   onReady: (content: NoteContentNode) => void
   onUploadImage: (file: File) => Promise<NoteImageUploadResult | undefined>
+  onCursorChange?: (selection: { from: number; to: number }) => void
   editable?: boolean
   canComment?: boolean
   onCommentSelection?: (quote: string) => void
@@ -68,10 +78,12 @@ export function NoteEditor({
   initialContent,
   syncedContent,
   syncedVersion = 0,
+  remoteCursors = [],
   isUploadingImage,
   onChange,
   onReady,
   onUploadImage,
+  onCursorChange,
   editable = true,
   canComment = false,
   onCommentSelection,
@@ -80,8 +92,13 @@ export function NoteEditor({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const editorContainerRef = useRef<HTMLDivElement>(null)
   const lastAppliedSyncRef = useRef(0)
+  const onCursorChangeRef = useRef(onCursorChange)
   const [contentError, setContentError] = useState<string | null>(null)
   const [selectionAction, setSelectionAction] = useState<SelectionCommentAction | null>(null)
+
+  useEffect(() => {
+    onCursorChangeRef.current = onCursorChange
+  }, [onCursorChange])
 
   const syncSelectionAction = useCallback((explicitQuote?: string) => {
     if (!canComment) {
@@ -137,6 +154,7 @@ export function NoteEditor({
       TaskList,
       TaskItem.configure({ nested: true }),
       NoteImage.configure({ allowBase64: false, inline: false }),
+      RemoteCursorsExtension,
     ],
     content: initialContent,
     enableContentCheck: true,
@@ -149,9 +167,22 @@ export function NoteEditor({
     },
     onCreate: ({ editor: currentEditor }) => onReady(currentEditor.getJSON() as NoteContentNode),
     onContentError: () => setContentError(t('notes.toolbar.incompatibleContent')),
-    onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getJSON() as NoteContentNode),
+    onUpdate: ({ editor: currentEditor }) => {
+      onChange(currentEditor.getJSON() as NoteContentNode)
+      if (currentEditor.isFocused) {
+        const { from, to } = currentEditor.state.selection
+        onCursorChangeRef.current?.({ from, to })
+      }
+    },
+    onFocus: ({ editor: currentEditor }) => {
+      const { from, to } = currentEditor.state.selection
+      onCursorChangeRef.current?.({ from, to })
+    },
     onSelectionUpdate: ({ editor: currentEditor }) => {
       const { from, to, empty } = currentEditor.state.selection
+      if (currentEditor.isFocused) {
+        onCursorChangeRef.current?.({ from, to })
+      }
       if (empty) {
         setSelectionAction(null)
         return
@@ -204,8 +235,22 @@ export function NoteEditor({
   useEffect(() => {
     if (!editor || !syncedContent || syncedVersion <= lastAppliedSyncRef.current) return
     lastAppliedSyncRef.current = syncedVersion
+    const wasFocused = editor.isFocused
+    const { from, to } = editor.state.selection
     editor.commands.setContent(syncedContent, { emitUpdate: false })
+    if (wasFocused) {
+      const maxPos = editor.state.doc.content.size
+      editor.commands.setTextSelection({
+        from: Math.max(0, Math.min(from, maxPos)),
+        to: Math.max(0, Math.min(to, maxPos)),
+      })
+    }
   }, [editor, syncedContent, syncedVersion])
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return
+    editor.view.dispatch(editor.state.tr.setMeta(remoteCursorsPluginKey, remoteCursors))
+  }, [editor, remoteCursors])
 
   const applyTextStyle = (value: TextStyleValue) => {
     if (!editor) return
