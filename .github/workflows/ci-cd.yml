@@ -38,6 +38,8 @@ jobs:
         run: npm run build
 
       - name: Run tests
+        env:
+          TZ: Asia/Ho_Chi_Minh
         run: npm test
 
   deploy:
