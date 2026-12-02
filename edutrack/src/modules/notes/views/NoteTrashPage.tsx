@@ -26,7 +26,7 @@ export function NoteTrashPage() {
             <Icon className="size-5 rotate-180" name="arrowRight" />
           </button>
           <div>
-            <h1 className="text-2xl font-black text-palette-900 sm:text-3xl dark:text-white">Thùng rác ghi chú</h1>
+            <h1 className="text-lg font-bold text-palette-900 sm:text-xl dark:text-white">Thùng rác ghi chú</h1>
             <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">Ghi chú được giữ trong 30 ngày trước khi tự động xóa vĩnh viễn.</p>
           </div>
         </div>
