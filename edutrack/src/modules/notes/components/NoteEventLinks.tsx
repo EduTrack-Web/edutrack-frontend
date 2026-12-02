@@ -3,9 +3,16 @@ import { useNavigate } from 'react-router-dom'
 
 import '@/modules/calendar/styles/calendarScrollbar.css'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-import type { LinkedCalendarEvent } from '@/modules/notes/models/notes.types'
+import type { LinkedCalendarEvent, NoteEventSharePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEventLinksViewModel } from '@/modules/notes/viewmodels/useNoteEventLinksViewModel'
 import { Icon } from '@/shared/components/Icon'
+
+const PERMISSION_OPTIONS = [
+  { value: 'none', labelKey: 'notes.events.permNone' },
+  { value: 'view', labelKey: 'notes.events.permView' },
+  { value: 'comment', labelKey: 'notes.events.permComment' },
+  { value: 'edit', labelKey: 'notes.events.permEdit' },
+] as const
 
 interface Props {
   noteId: string
@@ -58,9 +65,35 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
               key={event.id}
             >
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-palette-900 dark:text-white">{event.title}</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-xs font-bold text-palette-900 dark:text-white">{event.title}</p>
+                  {event.entryType === 'task' && (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                      {t('notes.events.taskLabel')}
+                    </span>
+                  )}
+                </div>
                 <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-300">{formatEventRange(event, locale)}</p>
               </div>
+              {canEdit && event.canManageEventPermission && (
+                <label className="block text-[11px] text-slate-600 dark:text-slate-300">
+                  <span className="mb-1 block font-medium">{t('notes.events.sharePermissionLabel')}</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/15 dark:bg-white/5 dark:text-white"
+                    disabled={vm.isBusy}
+                    onChange={(e) =>
+                      void vm.updateEventPermission(event.id, e.target.value as NoteEventSharePermission)
+                    }
+                    value={event.eventPermission ?? 'none'}
+                  >
+                    {PERMISSION_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {t(option.labelKey)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   className="secondary-button !min-h-8 !rounded-lg !px-2.5 !py-1 text-xs whitespace-nowrap"
@@ -127,9 +160,8 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                   <input
                     aria-describedby={vm.dateRangeError ? dateRangeErrorId : undefined}
                     aria-invalid={Boolean(vm.dateRangeError)}
-                    className={`mt-1 min-h-11 w-full rounded-lg border px-3 py-2 dark:bg-white/5 ${
-                      vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 dark:border-white/15'
-                    }`}
+                    className={`mt-1 min-h-11 w-full rounded-lg border px-3 py-2 dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 dark:border-white/15'
+                      }`}
                     type="date"
                     value={vm.from}
                     onChange={(event) => vm.changeFilter('from', event.target.value)}
@@ -140,9 +172,8 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                   <input
                     aria-describedby={vm.dateRangeError ? dateRangeErrorId : undefined}
                     aria-invalid={Boolean(vm.dateRangeError)}
-                    className={`mt-1 min-h-11 w-full rounded-lg border px-3 py-2 dark:bg-white/5 ${
-                      vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 dark:border-white/15'
-                    }`}
+                    className={`mt-1 min-h-11 w-full rounded-lg border px-3 py-2 dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 dark:border-white/15'
+                      }`}
                     type="date"
                     value={vm.to}
                     onChange={(event) => vm.changeFilter('to', event.target.value)}
@@ -174,7 +205,14 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                         onChange={() => vm.setSelectedId(event.id)}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{event.title}</span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate font-medium">{event.title}</span>
+                          {event.entryType === 'task' && (
+                            <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                              {t('notes.events.taskLabel')}
+                            </span>
+                          )}
+                        </span>
                         <span className="block text-xs text-slate-500">{formatEventRange(event, locale)}</span>
                       </span>
                     </label>
@@ -183,9 +221,25 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
               </div>
 
               {selected && (
-                <div className="rounded-lg bg-slate-100 p-3 text-sm dark:bg-white/10">
+                <div className="space-y-2 rounded-lg bg-slate-100 p-3 text-sm dark:bg-white/10">
                   <p className="break-words font-semibold">{selected.title}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{formatEventRange(selected, locale)}</p>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
+                    {t('notes.events.sharePermissionLabel')}
+                    <select
+                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                      onChange={(e) =>
+                        vm.setSelectedPermission(e.target.value as NoteEventSharePermission)
+                      }
+                      value={vm.selectedPermission}
+                    >
+                      {PERMISSION_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {t(option.labelKey)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
               )}
 

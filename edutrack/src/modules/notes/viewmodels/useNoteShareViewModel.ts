@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type {
   NoteAccessRequestItem,
+  NoteAccessRole,
   NoteCollaborator,
   NotePermission,
   NoteShareUser,
+  NoteSummary,
 } from '@/modules/notes/models/notes.types'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
@@ -15,8 +18,11 @@ type PendingShareAction =
   | { type: 'remove'; user: NoteCollaborator }
 
 export function useNoteShareViewModel() {
+  const { t } = useTranslation()
   const { showToast } = useToast()
   const [noteId, setNoteId] = useState<string | null>(null)
+  const [canManageAccess, setCanManageAccess] = useState(false)
+  const [currentRole, setCurrentRole] = useState<NoteAccessRole>('view')
   const [owner, setOwner] = useState<NoteShareUser | null>(null)
   const [collaborators, setCollaborators] = useState<NoteCollaborator[]>([])
   const [accessRequests, setAccessRequests] = useState<NoteAccessRequestItem[]>([])
@@ -29,15 +35,26 @@ export function useNoteShareViewModel() {
   const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null)
   const [pendingAction, setPendingAction] = useState<PendingShareAction | null>(null)
 
-  const open = async (targetNoteId: string) => {
-    setNoteId(targetNoteId)
-    setIsLoading(true)
+  const open = async (targetNote: NoteSummary) => {
+    setNoteId(targetNote.id)
+    setCanManageAccess(targetNote.access.canManageAccess)
+    setCurrentRole(targetNote.access.role)
+    setOwner(targetNote.owner ?? null)
+    setCollaborators([])
+    setAccessRequests([])
     setQuery('')
     setResults([])
+
+    if (!targetNote.access.canManageAccess) {
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(true)
     try {
       const [collabResult, requestsResult] = await Promise.all([
-        notesApi.getCollaborators(targetNoteId),
-        notesApi.getAccessRequests(targetNoteId).catch(() => ({ data: { requests: [] as NoteAccessRequestItem[] } })),
+        notesApi.getCollaborators(targetNote.id),
+        notesApi.getAccessRequests(targetNote.id).catch(() => ({ data: { requests: [] as NoteAccessRequestItem[] } })),
       ])
       setOwner(collabResult.data.owner)
       setCollaborators(collabResult.data.collaborators)
@@ -51,7 +68,7 @@ export function useNoteShareViewModel() {
   }
 
   useEffect(() => {
-    if (!noteId || query.trim().length < 2) {
+    if (!noteId || !canManageAccess || query.trim().length < 2) {
       return undefined
     }
     let active = true
@@ -68,7 +85,24 @@ export function useNoteShareViewModel() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [noteId, query, showToast])
+  }, [canManageAccess, noteId, query, showToast])
+
+  const shareUrl = noteId && typeof window !== 'undefined'
+    ? `${window.location.origin}/notes/${noteId}`
+    : ''
+
+  const copyLink = async () => {
+    if (!shareUrl || typeof navigator === 'undefined' || !navigator.clipboard) {
+      showToast(t('notes.editor.copyLinkFailed'), 'error')
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      showToast(t('notes.editor.linkCopied'), 'success')
+    } catch {
+      showToast(t('notes.editor.copyLinkFailed'), 'error')
+    }
+  }
 
   const confirmAction = async () => {
     if (!noteId || !pendingAction || isSaving) return
@@ -120,6 +154,9 @@ export function useNoteShareViewModel() {
 
   return {
     noteId,
+    canManageAccess,
+    currentRole,
+    shareUrl,
     owner,
     collaborators,
     accessRequests,
@@ -132,6 +169,7 @@ export function useNoteShareViewModel() {
     respondingRequestId,
     pendingAction,
     open,
+    copyLink,
     close: () => { if (!isSaving) setNoteId(null) },
     updateQuery: (value: string) => {
       setQuery(value)
