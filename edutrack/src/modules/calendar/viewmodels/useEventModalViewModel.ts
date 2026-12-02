@@ -305,6 +305,7 @@ export function useEventModalViewModel({
 
   const [timeZone, setTimeZone] = useState('')
   const [guests, setGuests] = useState<EventGuest[]>([])
+  const [sendInviteEmails, setSendInviteEmails] = useState(false)
   const [newGuestEmail, setNewGuestEmail] = useState('')
   const [guestEmailError, setGuestEmailError] = useState<string | null>(null)
   const [isResolvingGuest, setIsResolvingGuest] = useState(false)
@@ -1184,6 +1185,7 @@ export function useEventModalViewModel({
         ? initialEvent.timeZone
         : activeTimeZone,
       guests: submissionGuests,
+      sendInviteEmails,
       checklist: entryType === 'task' ? currentChecklist : [],
       reminders: convertedReminders,
       recurrence: recurrencePayload,
@@ -1393,6 +1395,8 @@ export function useEventModalViewModel({
     setTimeZone,
     handleTimeZoneChange,
     guests,
+    sendInviteEmails,
+    setSendInviteEmails,
     newGuestEmail,
     setNewGuestEmail: (val: string) => {
       setNewGuestEmail(val)

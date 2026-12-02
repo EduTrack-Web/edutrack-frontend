@@ -234,6 +234,7 @@ export interface CreateEventInput {
   visibility?: EventVisibility
   timeZone?: string
   guests?: EventGuest[]
+  sendInviteEmails?: boolean
   checklist?: SubtaskItem[]
   reminders?: ReminderItem[]
   recurrence?: RecurrenceConfig
