@@ -10,9 +10,13 @@ interface CalendarIcsModalProps {
   onImported: () => void
 }
 
-function countVevents(icsContent: string): number {
-  const matches = icsContent.match(/BEGIN:VEVENT/gi)
-  return matches ? matches.length : 0
+function parseIcsSummary(icsContent: string): { eventCount: number; recurringCount: number } {
+  const blocks = icsContent.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/gi) ?? []
+  const recurringCount = blocks.filter((block) => /^RRULE:/im.test(block)).length
+  return {
+    eventCount: blocks.length,
+    recurringCount,
+  }
 }
 
 export function CalendarIcsModal({
@@ -27,6 +31,7 @@ export function CalendarIcsModal({
     name: string
     content: string
     eventCount: number
+    recurringCount: number
   } | null>(null)
   const [statusMessage, setStatusMessage] = useState<{
     text: string
@@ -58,7 +63,7 @@ export function CalendarIcsModal({
     try {
       setStatusMessage(null)
       const text = await file.text()
-      const eventCount = countVevents(text)
+      const { eventCount, recurringCount } = parseIcsSummary(text)
       if (eventCount === 0) {
         setPendingFile(null)
         setStatusMessage({
@@ -71,6 +76,7 @@ export function CalendarIcsModal({
         name: file.name,
         content: text,
         eventCount,
+        recurringCount,
       })
     } catch {
       setPendingFile(null)
@@ -82,6 +88,7 @@ export function CalendarIcsModal({
 
   const handleConfirmImport = async () => {
     if (!pendingFile) return
+    const recurringCount = pendingFile.recurringCount
     try {
       setIsImporting(true)
       setStatusMessage(null)
@@ -89,7 +96,10 @@ export function CalendarIcsModal({
       const count = res.data?.importedCount ?? 0
       setPendingFile(null)
       setStatusMessage({
-        text: `Đã nhập thành công ${count} sự kiện vào lịch "${category.name}"!`,
+        text:
+          recurringCount > 0
+            ? `Đã nhập ${count} mục sự kiện (gồm ${recurringCount} chuỗi lặp) vào lịch "${category.name}".`
+            : `Đã nhập ${count} sự kiện vào lịch "${category.name}".`,
         type: 'success',
       })
       onImported()
@@ -212,7 +222,14 @@ export function CalendarIcsModal({
                     File đã chọn: {pendingFile.name}
                   </p>
                   <p className="text-slate-600 dark:text-slate-300">
-                    Phát hiện <span className="font-bold text-blue-600 dark:text-blue-400">{pendingFile.eventCount}</span> sự kiện sẵn sàng nhập vào lịch &quot;{category.name}&quot;.
+                    Phát hiện{' '}
+                    <span className="font-bold text-blue-600 dark:text-blue-400">
+                      {pendingFile.eventCount}
+                    </span>{' '}
+                    {pendingFile.recurringCount > 0
+                      ? `mục sự kiện (gồm ${pendingFile.recurringCount} chuỗi lặp)`
+                      : 'sự kiện'}{' '}
+                    sẵn sàng nhập vào lịch &quot;{category.name}&quot;.
                   </p>
                 </div>
               )}

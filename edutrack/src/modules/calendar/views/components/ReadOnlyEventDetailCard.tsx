@@ -11,7 +11,6 @@ import {
   Repeat,
   Trash2,
   User,
-  Users,
   X,
 } from 'lucide-react'
 import type { CalendarEvent, EventGuest } from '../../models/calendar.types'
@@ -53,8 +52,6 @@ export function ReadOnlyEventDetailCard({
   removeLabel,
   isGuest,
   guestStatus,
-  canSeeGuestList,
-  guests,
   isSubmitting,
   isDeleting,
   hasChildDialogOpen,
@@ -184,7 +181,7 @@ export function ReadOnlyEventDetailCard({
               {event.title}
             </h2>
             {scheduleText && (
-              <p className="mt-1 break-words text-sm text-slate-600 dark:text-slate-300">{scheduleText}</p>
+              <p className="mt-1 break-words text-xs text-slate-600 dark:text-slate-300">{scheduleText}</p>
             )}
             {recurrenceLabel && (
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -197,7 +194,7 @@ export function ReadOnlyEventDetailCard({
 
         {children && <div className="mt-4 px-1">{children}</div>}
 
-        <div className="mt-5 space-y-3 px-1 pb-1 text-sm text-slate-700 dark:text-slate-200">
+        <div className="mt-5 space-y-3 px-1 pb-1 text-xs text-slate-700 dark:text-slate-200">
           {event.location?.trim() && (
             <div className="flex items-start gap-3.5">
               <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-500 dark:text-slate-400" />
@@ -244,15 +241,6 @@ export function ReadOnlyEventDetailCard({
             </div>
           )}
 
-          {canSeeGuestList && guests.length > 0 && (
-            <div className="flex items-start gap-3.5">
-              <Users aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-500 dark:text-slate-400" />
-              <span className="min-w-0 flex-1 break-words">
-                {guests.length} khách mời: {guests.map((g) => g.email).join(', ')}
-              </span>
-            </div>
-          )}
-
           <div className="flex items-start gap-3.5">
             <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-500 dark:text-slate-400" />
             <span>{visibilityLabel}</span>
@@ -266,14 +254,16 @@ export function ReadOnlyEventDetailCard({
 
 
         {isGuest && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5 dark:border-white/10">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {guestStatus === 'accepted'
-                ? 'Bạn đã tham gia'
-                : guestStatus === 'declined'
-                  ? 'Bạn đã từ chối'
-                  : 'Phản hồi lời mời'}
-            </span>
+          <div
+            className={`mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3.5 dark:border-white/10 ${
+              guestStatus === 'accepted' ? 'justify-end' : 'justify-between'
+            }`}
+          >
+            {guestStatus !== 'accepted' && (
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {guestStatus === 'declined' ? 'Bạn đã từ chối' : 'Phản hồi lời mời'}
+              </span>
+            )}
             <div className="flex items-center gap-2">
               {guestStatus === 'pending' && (
                 <>
