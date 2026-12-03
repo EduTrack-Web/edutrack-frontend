@@ -383,3 +383,20 @@ export interface GoogleCalendarConflictItem {
   googleVersion: GoogleSyncConflictVersion
   createdAt: string
 }
+
+export interface NaturalLanguageEventDraft {
+  entryType: EntryType
+  title: string
+  description: string
+  startDate: string
+  endDate: string
+  deadline: string | null
+  isAllDay: boolean
+  location: string
+  onlineMeetingUrl: string
+  priority: EventPriority
+  calendarId?: string
+  recurrence: RecurrenceConfig
+  reminders: ReminderItem[]
+  checklist: Array<{ title: string; isCompleted: boolean }>
+}

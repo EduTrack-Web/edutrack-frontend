@@ -6,6 +6,7 @@ import type {
   CalendarPreferences,
   CreateCategoryInput,
   CreateEventInput,
+  NaturalLanguageEventDraft,
   EventQueryFilters,
   GoogleCalendarConflictItem,
   GoogleIntegrationsPayload,
@@ -123,6 +124,20 @@ export const calendarApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  parseNaturalLanguage: (payload: {
+    text: string
+    timeZone: string
+    defaultDurationMinutes?: number
+    preferredEntryType?: 'event' | 'task'
+  }) =>
+    request<ApiSuccess<{ draft: NaturalLanguageEventDraft }>>(
+      '/calendar/events/parse-natural-language',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
 
   updateEvent: (eventId: string, payload: UpdateEventInput) => {
     const search = new URLSearchParams()
