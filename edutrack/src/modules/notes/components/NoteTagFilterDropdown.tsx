@@ -101,7 +101,7 @@ export function NoteTagFilterDropdown({
         <div aria-label="Chọn thẻ để lọc" aria-multiselectable="true" className="glass-select-menu p-2" ref={menuRef} role="listbox" style={{ left: position.left, maxHeight: position.menuMaxHeight, top: position.top, width: position.width }}>
           <div className="relative mx-2 my-1">
             <NoteActionIcon className="absolute left-2 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-300" name="search" />
-            <input aria-label="Tìm kiếm trong thẻ" className="min-h-11 w-full rounded-xl border border-palette-200/80 bg-white/65 py-[2px] pl-8 pr-9 text-sm text-palette-900 outline-none focus:border-palette-600 dark:border-white/15 dark:bg-white/5 dark:text-white" onChange={(event) => setQuery(event.target.value)} placeholder="Tìm Tags" ref={searchRef} value={query} />
+            <input aria-label="Tìm kiếm trong thẻ" className="min-h-11 w-full rounded-xl border border-palette-200/80 bg-white/65 py-[2px] pl-8 pr-9 text-sm text-palette-900 outline-none focus:border-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-white" onChange={(event) => setQuery(event.target.value)} placeholder="Tìm Tags" ref={searchRef} value={query} />
             {query && <button aria-label="Xóa tìm kiếm thẻ" className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500 dark:text-slate-300" onClick={() => setQuery('')} type="button"><NoteActionIcon className="size-4" name="close" /></button>}
           </div>
 
@@ -113,7 +113,7 @@ export function NoteTagFilterDropdown({
               return (
                 <button aria-selected={selected} className={`glass-select-option !p-2 ${selected ? 'is-selected' : ''}`} key={tag.id} onClick={() => onToggle(tag.id)} role="option" type="button">
                   <span className="block max-w-[9rem] overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-2 py-1 text-xs font-extrabold" style={{ backgroundColor: tag.color, color: getTagTextColor(tag.color) }} title={tag.name}>{tag.name}</span>
-                  <span aria-hidden="true" className={`grid size-[18px] shrink-0 place-items-center rounded-full border text-[10px] ${selected ? 'border-palette-600 bg-palette-600 text-white dark:border-palette-200 dark:bg-palette-200 dark:text-palette-900' : 'border-palette-300 dark:border-white/25'}`}>{selected ? '✓' : ''}</span>
+                  <span aria-hidden="true" className={`grid size-[18px] shrink-0 place-items-center rounded-full border text-[10px] font-bold ${selected ? 'border-palette-900 bg-palette-900 text-white dark:border-palette-200 dark:bg-palette-200 dark:text-palette-900' : 'border-palette-500 bg-white/80 dark:border-white/25 dark:bg-transparent'}`}>{selected ? '✓' : ''}</span>
                 </button>
               )
             })}

@@ -155,6 +155,8 @@ interface UseEventModalViewModelProps {
   initialEvent?: CalendarEvent | null
   initialDate?: Date | null
   categories: CalendarCategory[]
+  hasPendingLinkedNotesChanges?: boolean
+  onCommitLinkedNotes?: (savedEventId: string) => Promise<boolean>
   onClose: () => void
   onSaved: () => void
   onOpenCreateCategory?: () => void
@@ -218,6 +220,8 @@ export function useEventModalViewModel({
   initialEvent,
   initialDate,
   categories,
+  hasPendingLinkedNotesChanges = false,
+  onCommitLinkedNotes,
   onClose,
   onSaved,
 }: UseEventModalViewModelProps) {
@@ -1199,8 +1203,11 @@ export function useEventModalViewModel({
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const buildValidatedSubmission = async (): Promise<{
+    payload: CreateEventInput
+    recurrencePayload: RecurrenceConfig
+    hasEventChanges: boolean
+  } | null> => {
     setGeneralError(null)
 
     const activeTimeZone = timeZone || selectedCategory?.settings?.timeZone || 'Asia/Ho_Chi_Minh'
@@ -1252,7 +1259,7 @@ export function useEventModalViewModel({
     const submissionGuests = [...guests]
     if (newGuestEmail.trim()) {
       const newGuest = await resolveGuestCandidate(newGuestEmail)
-      if (!newGuest) return
+      if (!newGuest) return null
       submissionGuests.push(newGuest)
       setGuests(submissionGuests)
       setNewGuestEmail('')
@@ -1264,7 +1271,7 @@ export function useEventModalViewModel({
       const stepErr = validateChecklistStep(newSubtaskTitle, checklist)
       if (stepErr) {
         setErrors((prev) => ({ ...prev, checklist: stepErr }))
-        return
+        return null
       }
       currentChecklist.push({
         id: `step-${crypto.randomUUID()}`,
@@ -1317,9 +1324,10 @@ export function useEventModalViewModel({
     }
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
-      return
+      return null
     }
 
+    let hasEventChanges = true
     if (initialEvent) {
       const origStartMs = new Date(initialDate ? initialDate.toISOString() : initialEvent.startDate).getTime()
       const origDurationMs = Math.max(0, new Date(initialEvent.endDate).getTime() - new Date(initialEvent.startDate).getTime())
@@ -1359,7 +1367,7 @@ export function useEventModalViewModel({
         (nextRecurrence.until ? new Date(nextRecurrence.until).toISOString().slice(0, 10) : null) &&
         (origRecurrence.count ?? null) === (nextRecurrence.count ?? null)
 
-      const hasChanges =
+      hasEventChanges =
         payload.title !== (initialEvent.title || 'Không có tiêu đề') ||
         (payload.description ?? '') !== (initialEvent.description ?? '') ||
         payload.priority !== initialEvent.priority ||
@@ -1379,11 +1387,39 @@ export function useEventModalViewModel({
         !isSameReminders ||
         !isSameChecklist ||
         !isSameRecurrence
+    }
 
-      if (!hasChanges) {
-        onClose()
-        return
+    return { payload, recurrencePayload, hasEventChanges }
+  }
+
+  const resolveSavedEventId = (event: CalendarEvent | undefined, fallbackId = ''): string =>
+    (event as unknown as { _baseEventId?: string } | undefined)?._baseEventId ||
+    event?.id?.split('__occ_')[0] ||
+    fallbackId
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const submission = await buildValidatedSubmission()
+    if (!submission) return
+
+    const { payload, recurrencePayload, hasEventChanges } = submission
+
+    if (initialEvent && !hasEventChanges && !hasPendingLinkedNotesChanges) {
+      onClose()
+      return
+    }
+
+    if (initialEvent && !hasEventChanges && hasPendingLinkedNotesChanges) {
+      const realEventId = resolveSavedEventId(initialEvent, initialEvent.id)
+      try {
+        setIsSubmitting(true)
+        const notesOk = onCommitLinkedNotes ? await onCommitLinkedNotes(realEventId) : true
+        window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
+        if (notesOk) onClose()
+      } finally {
+        setIsSubmitting(false)
       }
+      return
     }
 
     if (initialEvent && isRecurring) {
@@ -1405,23 +1441,30 @@ export function useEventModalViewModel({
   ) => {
     try {
       setIsSubmitting(true)
+      let savedEventId = ''
       if (initialEvent) {
         const realEventId =
           (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
         const targetDate = initialDate?.toISOString() ?? initialEvent.startDate
-        await calendarApi.updateEvent(realEventId, {
+        const res = await calendarApi.updateEvent(realEventId, {
           ...payload,
           isCompleted: entryType === 'task' ? isCompleted : false,
           ...(mode ? { mode, targetDate } : {}),
         })
+        savedEventId = resolveSavedEventId(res.data?.event, realEventId.split('__occ_')[0] ?? realEventId)
       } else {
-        await calendarApi.createEvent(payload)
+        const res = await calendarApi.createEvent(payload)
+        savedEventId = resolveSavedEventId(res.data?.event)
       }
+      const notesOk =
+        savedEventId && onCommitLinkedNotes ? await onCommitLinkedNotes(savedEventId) : true
       setShowEditScopeModal(false)
       setPendingSavePayload(null)
       onSaved()
       window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
-      onClose()
+      if (notesOk || !initialEvent) {
+        onClose()
+      }
     } catch (err: unknown) {
       setShowEditScopeModal(false)
       const maybeErr = err as { fieldErrors?: Record<string, string>; message?: string }
@@ -1430,6 +1473,51 @@ export function useEventModalViewModel({
       } else {
         setGeneralError(maybeErr.message || 'Đã có lỗi xảy ra khi lưu.')
       }
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const saveAndReturnEventId = async (): Promise<string | null> => {
+    const submission = await buildValidatedSubmission()
+    if (!submission) return null
+
+    const { payload, hasEventChanges } = submission
+    try {
+      setIsSubmitting(true)
+      let savedEventId = initialEvent ? resolveSavedEventId(initialEvent, initialEvent.id) : ''
+      if (!initialEvent) {
+        const res = await calendarApi.createEvent(payload)
+        savedEventId = resolveSavedEventId(res.data?.event)
+      } else if (hasEventChanges) {
+        const realEventId =
+          (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
+        const res = await calendarApi.updateEvent(realEventId, {
+          ...payload,
+          isCompleted: entryType === 'task' ? isCompleted : false,
+        })
+        savedEventId = resolveSavedEventId(res.data?.event, savedEventId)
+      }
+      if (!savedEventId) return null
+      if (hasPendingLinkedNotesChanges && onCommitLinkedNotes) {
+        const notesOk = await onCommitLinkedNotes(savedEventId)
+        if (!notesOk) {
+          onSaved()
+          window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
+          return null
+        }
+      }
+      onSaved()
+      window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
+      return savedEventId
+    } catch (err: unknown) {
+      const maybeErr = err as { fieldErrors?: Record<string, string>; message?: string }
+      if (maybeErr.fieldErrors) {
+        setErrors(maybeErr.fieldErrors)
+      } else {
+        setGeneralError(maybeErr.message || 'Đã có lỗi xảy ra khi lưu.')
+      }
+      return null
     } finally {
       setIsSubmitting(false)
     }
@@ -1633,6 +1721,7 @@ export function useEventModalViewModel({
     aiError,
     handleParseWithAi,
     handleSubmit,
+    saveAndReturnEventId,
     isOwner,
     isGuest,
     isGoogleReadOnly,

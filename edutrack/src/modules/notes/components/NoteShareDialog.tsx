@@ -1,8 +1,9 @@
-import { GlassSelect } from '@/shared/components/GlassSelect'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
-import type { NotePermission, NoteShareUser } from '@/modules/notes/models/notes.types'
+import type { NoteAccessRole, NotePermission, NoteShareUser } from '@/modules/notes/models/notes.types'
 import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
+import { GlassSelect } from '@/shared/components/GlassSelect'
 
 export type NoteShareViewModel = ReturnType<typeof useNoteShareViewModel>
 
@@ -12,14 +13,29 @@ const Avatar = ({ user }: { user: NoteShareUser }) => (
     : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-palette-200 text-sm font-black text-palette-900 dark:bg-white/15 dark:text-white">{user.fullName.trim().charAt(0).toUpperCase()}</span>
 )
 
-const permissionLabel: Record<NotePermission, string> = { view: 'Chỉ xem', edit: 'Chỉnh sửa' }
-const permissionOptions = [
-  { value: 'view', label: 'Chỉ xem' },
-  { value: 'edit', label: 'Chỉnh sửa' },
-] as const
-
 export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
+  const { t } = useTranslation()
   if (!vm.noteId) return null
+
+  const permissionLabel: Record<NotePermission, string> = {
+    view: t('notes.editor.roleView'),
+    comment: t('notes.editor.roleComment'),
+    edit: t('notes.editor.roleEdit'),
+  }
+
+  const roleLabel: Record<NoteAccessRole, string> = {
+    owner: t('notes.editor.roleOwner'),
+    view: t('notes.editor.roleView'),
+    comment: t('notes.editor.roleComment'),
+    edit: t('notes.editor.roleEdit'),
+  }
+
+  const permissionOptions = [
+    { value: 'view', label: permissionLabel.view },
+    { value: 'comment', label: permissionLabel.comment },
+    { value: 'edit', label: permissionLabel.edit },
+  ] as const
+
   const collaboratorIds = new Set(vm.collaborators.map((item) => item.id))
   const pendingDescription = vm.pendingAction?.type === 'remove'
     ? `Thu hồi quyền truy cập của ${vm.pendingAction.user.fullName}?`
@@ -32,54 +48,137 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
       <section aria-labelledby="note-share-title" aria-modal="true" className="content-card max-h-[calc(100dvh-32px)] w-full max-w-xl overflow-y-auto p-4 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid size-11 place-items-center rounded-2xl bg-palette-100 text-palette-800 dark:bg-white/10 dark:text-palette-100"><NoteActionIcon name="share" /></span>
+            <span className="grid size-11 place-items-center rounded-2xl bg-palette-100 text-palette-900 dark:bg-white/10 dark:text-palette-100"><NoteActionIcon name="share" /></span>
             <div>
-              <h2 className="text-xl font-extrabold text-palette-900 dark:text-white" id="note-share-title">Chia sẻ ghi chú</h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">Người được thêm trực tiếp có thể quản lý danh sách truy cập.</p>
+              <h2 className="text-xl font-extrabold text-palette-900 dark:text-white" id="note-share-title">{t('notes.editor.shareAria')}</h2>
             </div>
           </div>
-          <button aria-label="Đóng chia sẻ" className="grid size-11 shrink-0 place-items-center rounded-full text-palette-800 transition hover:bg-palette-100 dark:text-white dark:hover:bg-white/10" onClick={vm.close} type="button"><NoteActionIcon name="close" /></button>
+          <button aria-label="Đóng chia sẻ" className="grid size-11 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-100 dark:text-white dark:hover:bg-white/10" onClick={vm.close} type="button"><NoteActionIcon name="close" /></button>
         </div>
 
-        {vm.isLoading ? <div className="mt-6 h-48 animate-pulse rounded-2xl bg-palette-100/70 dark:bg-white/5" /> : (
+        <div className="mt-5 rounded-2xl border border-palette-200/80 bg-white/55 p-3 dark:border-white/10 dark:bg-white/5">
+          <p className="text-xs font-extrabold text-palette-900 dark:text-white">{t('notes.editor.shareLinkTitle')}</p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <input
+              aria-label={t('notes.editor.shareLinkTitle')}
+              className="min-h-10 min-w-0 flex-1 rounded-xl border border-palette-200/80 bg-white/80 px-3 py-2 text-xs text-slate-700 outline-none dark:border-white/15 dark:bg-palette-900/60 dark:text-slate-200"
+              readOnly
+              type="text"
+              value={vm.shareUrl}
+            />
+            <button
+              className="secondary-button min-h-10 shrink-0 !px-3.5 !py-2 text-xs whitespace-nowrap"
+              onClick={() => void vm.copyLink()}
+              type="button"
+            >
+              {t('notes.editor.copyLink')}
+            </button>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-300">
+            {t('notes.editor.shareLinkHint')}
+          </p>
+        </div>
+
+        {vm.isLoading ? <div className="mt-5 h-40 animate-pulse rounded-2xl bg-palette-100/70 dark:bg-white/5" /> : (
           <>
-            <div className="mt-6 rounded-2xl border border-palette-200/80 bg-white/55 p-3 dark:border-white/10 dark:bg-white/5">
-              <label className="text-xs font-extrabold text-palette-900 dark:text-white" htmlFor="note-share-search">Thêm bằng username hoặc email</label>
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                <div className="relative min-w-0 flex-1">
-                  <NoteActionIcon className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500" name="search" />
-                  <input className="min-h-11 w-full rounded-xl border border-palette-200/80 bg-white/80 py-3 pl-10 pr-3 text-sm text-palette-900 outline-none focus:border-palette-600 dark:border-white/15 dark:bg-palette-900/60 dark:text-white" id="note-share-search" onChange={(event) => vm.updateQuery(event.target.value)} placeholder="Nhập ít nhất 2 ký tự" value={vm.query} />
+            {vm.canManageAccess && (
+              <div className="mt-5 rounded-2xl border border-palette-200/80 bg-white/55 p-3 dark:border-white/10 dark:bg-white/5">
+                <label className="text-xs font-extrabold text-palette-900 dark:text-white" htmlFor="note-share-search">Thêm bằng username hoặc email</label>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <div className="relative min-w-0 flex-1">
+                    <NoteActionIcon className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500" name="search" />
+                    <input className="min-h-11 w-full rounded-xl border border-palette-200/80 bg-white/80 py-3 pl-10 pr-3 text-sm text-palette-900 outline-none focus:border-palette-700 dark:border-white/15 dark:bg-palette-900/60 dark:text-white" id="note-share-search" onChange={(event) => vm.updateQuery(event.target.value)} placeholder="Nhập ít nhất 2 ký tự" value={vm.query} />
+                  </div>
+                  <GlassSelect ariaLabel="Quyền khi thêm" className="sm:min-w-36" onChange={vm.updatePermission} options={permissionOptions} value={vm.permission} />
                 </div>
-                <GlassSelect ariaLabel="Quyền khi thêm" className="sm:min-w-36" onChange={vm.updatePermission} options={permissionOptions} value={vm.permission} />
+                {vm.query.trim().length >= 2 && (
+                  <div className="mt-2 space-y-1">
+                    {vm.isSearching && <p className="p-3 text-sm text-slate-500">Đang tìm…</p>}
+                    {!vm.isSearching && vm.results.length === 0 && <p className="p-3 text-sm text-slate-500">Không tìm thấy người dùng phù hợp.</p>}
+                    {!vm.isSearching && vm.results.map((user) => (
+                      <div className="flex items-center gap-3 rounded-xl p-2 hover:bg-palette-100/70 dark:hover:bg-white/5" key={user.id}>
+                        <Avatar user={user} />
+                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{user.fullName}</p><p className="truncate text-xs text-slate-500 dark:text-slate-300">@{user.username}</p></div>
+                        <button className="secondary-button min-h-11 !p-3" disabled={collaboratorIds.has(user.id)} onClick={() => vm.requestShare(user)} type="button">{collaboratorIds.has(user.id) ? 'Đã thêm' : 'Thêm'}</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              {vm.query.trim().length >= 2 && (
-                <div className="mt-2 space-y-1">
-                  {vm.isSearching && <p className="p-3 text-sm text-slate-500">Đang tìm…</p>}
-                  {!vm.isSearching && vm.results.length === 0 && <p className="p-3 text-sm text-slate-500">Không tìm thấy người dùng phù hợp.</p>}
-                  {!vm.isSearching && vm.results.map((user) => (
-                    <div className="flex items-center gap-3 rounded-xl p-2 hover:bg-palette-100/70 dark:hover:bg-white/5" key={user.id}>
+            )}
+
+            {vm.canManageAccess && vm.accessRequests.length > 0 && (
+              <div className="mt-5">
+                <h3 className="text-xs font-black uppercase tracking-wide text-slate-500 dark:text-slate-300">
+                  {t('notes.access.pendingRequestsTitle')} ({vm.accessRequests.length})
+                </h3>
+                <div className="mt-2 space-y-2">
+                  {vm.accessRequests.map((req) => (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-palette-200/80 bg-white/70 p-2.5 dark:border-white/10 dark:bg-white/5" key={req.id}>
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <Avatar user={req.requester} />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{req.requester.fullName}</p>
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-300">
+                            @{req.requester.username} · {permissionLabel[req.requestedPermission]}
+                          </p>
+                          {req.message && <p className="mt-0.5 break-words text-xs text-slate-600 dark:text-slate-300">{req.message}</p>}
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          className="primary-button min-h-11 px-3 py-2 text-xs"
+                          disabled={vm.respondingRequestId === req.id}
+                          onClick={() => void vm.respondAccessRequest(req.id, 'approved', req.requestedPermission)}
+                          type="button"
+                        >
+                          {t('notes.access.approve')}
+                        </button>
+                        <button
+                          className="secondary-button min-h-11 px-3 py-2 text-xs"
+                          disabled={vm.respondingRequestId === req.id}
+                          onClick={() => void vm.respondAccessRequest(req.id, 'rejected')}
+                          type="button"
+                        >
+                          {t('notes.access.reject')}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-5">
+              <h3 className="text-xs font-black uppercase tracking-wide text-slate-500 dark:text-slate-300">Người có quyền truy cập</h3>
+              {vm.owner && (
+                <div className="mt-2 flex items-center gap-3 rounded-xl p-2">
+                  <Avatar user={vm.owner} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{vm.owner.fullName}</p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-300">@{vm.owner.username}</p>
+                  </div>
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-300">{t('notes.editor.roleOwner')}</span>
+                </div>
+              )}
+              {!vm.canManageAccess && (
+                <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-palette-200/70 bg-white/50 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/5">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">{t('notes.editor.yourRole')}</span>
+                  <span className="font-bold text-palette-900 dark:text-white">{roleLabel[vm.currentRole]}</span>
+                </div>
+              )}
+              {vm.canManageAccess && (
+                <div className="space-y-1">
+                  {vm.collaborators.map((user) => (
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl p-2 hover:bg-palette-100/60 dark:hover:bg-white/5" key={user.id}>
                       <Avatar user={user} />
-                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{user.fullName}</p><p className="truncate text-xs text-slate-500 dark:text-slate-300">@{user.username}</p></div>
-                      <button className="secondary-button min-h-11 !p-3" disabled={collaboratorIds.has(user.id)} onClick={() => vm.requestShare(user)} type="button">{collaboratorIds.has(user.id) ? 'Đã thêm' : 'Thêm'}</button>
+                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{user.fullName}{user.isCurrentUser ? ' (Bạn)' : ''}</p><p className="truncate text-xs text-slate-500 dark:text-slate-300">@{user.username}</p></div>
+                      <GlassSelect ariaLabel={`Quyền của ${user.fullName}`} className="min-w-32 text-xs" disabled={user.isCurrentUser} onChange={(permission) => vm.requestPermissionChange(user, permission)} options={permissionOptions} value={user.permission} />
+                      <button aria-label={`Thu hồi quyền của ${user.fullName}`} className="grid size-11 place-items-center rounded-full text-red-600 transition hover:bg-red-50 disabled:opacity-40 dark:text-red-300 dark:hover:bg-red-950/30" disabled={user.isCurrentUser} onClick={() => vm.requestRemove(user)} type="button"><NoteActionIcon name="trash" /></button>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
-
-            <div className="mt-5">
-              <h3 className="text-xs font-black uppercase tracking-wide text-slate-500 dark:text-slate-300">Người có quyền truy cập</h3>
-              {vm.owner && <div className="mt-2 flex items-center gap-3 rounded-xl p-2"><Avatar user={vm.owner} /><div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{vm.owner.fullName}</p><p className="truncate text-xs text-slate-500 dark:text-slate-300">@{vm.owner.username}</p></div><span className="text-xs font-bold text-slate-500 dark:text-slate-300">Chủ sở hữu</span></div>}
-              <div className="space-y-1">
-                {vm.collaborators.map((user) => (
-                  <div className="flex flex-wrap items-center gap-3 rounded-xl p-2 hover:bg-palette-100/60 dark:hover:bg-white/5" key={user.id}>
-                    <Avatar user={user} />
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{user.fullName}{user.isCurrentUser ? ' (Bạn)' : ''}</p><p className="truncate text-xs text-slate-500 dark:text-slate-300">@{user.username}</p></div>
-                    <GlassSelect ariaLabel={`Quyền của ${user.fullName}`} className="min-w-32 text-xs" disabled={user.isCurrentUser} onChange={(permission) => vm.requestPermissionChange(user, permission)} options={permissionOptions} value={user.permission} />
-                    <button aria-label={`Thu hồi quyền của ${user.fullName}`} className="grid size-11 place-items-center rounded-full text-red-600 transition hover:bg-red-50 disabled:opacity-40 dark:text-red-300 dark:hover:bg-red-950/30" disabled={user.isCurrentUser} onClick={() => vm.requestRemove(user)} type="button"><NoteActionIcon name="trash" /></button>
-                  </div>
-                ))}
-              </div>
             </div>
           </>
         )}

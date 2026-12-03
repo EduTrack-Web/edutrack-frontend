@@ -14,6 +14,8 @@ import { ConfirmDeleteGoogleEventModal } from './ConfirmDeleteGoogleEventModal'
 import { ReadOnlyEventDetailCard } from './ReadOnlyEventDetailCard'
 import { EventShareModal } from './EventShareModal'
 import { calendarApi } from '../../services/calendarApi'
+import { CalendarEventLinkedNotes } from './CalendarEventLinkedNotes'
+import { useCalendarEventLinkedNotes } from '../../viewmodels/useCalendarEventLinkedNotes'
 
 interface EventModalProps {
   isOpen: boolean
@@ -44,8 +46,25 @@ const WEEKDAY_BUTTONS: { day: number; label: string }[] = [
 ]
 
 export function EventModal(props: EventModalProps) {
-  const { isOpen, initialEvent, onClose, onOpenCreateCategory } = props
-  const vm = useEventModalViewModel(props)
+  const { isOpen, initialEvent, onClose: originalOnClose, onOpenCreateCategory } = props
+  const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
+  const baseEventId = initialEvent
+    ? (initialEvent as unknown as { _baseEventId?: string })._baseEventId ||
+      initialEvent.id.split('__occ_')[0] ||
+      initialEvent.id
+    : ''
+  const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, { staged: true })
+  const onClose = () => {
+    setFormTouch({ eventId: '', touched: false })
+    linkedNotesVm.resetDraft()
+    originalOnClose()
+  }
+  const vm = useEventModalViewModel({
+    ...props,
+    hasPendingLinkedNotesChanges: linkedNotesVm.hasPendingChanges,
+    onCommitLinkedNotes: linkedNotesVm.commitChanges,
+    onClose,
+  })
   const { t } = useTranslation()
   const [showTooltip, setShowTooltip] = useState(false)
   const [pendingGoogleDeleteScope, setPendingGoogleDeleteScope] = useState<
@@ -54,6 +73,9 @@ export function EventModal(props: EventModalProps) {
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const [isCalendarDropdownOpen, setIsCalendarDropdownOpen] = useState(false)
   const [handlingRequestId, setHandlingRequestId] = useState<string | null>(null)
+  const formEventId = initialEvent?.id ?? ''
+  const hasTouchedEventForm = formTouch.eventId === formEventId && formTouch.touched
+  const markEventFormTouched = () => setFormTouch({ eventId: formEventId, touched: true })
   const titleInputRef = useRef<HTMLInputElement>(null)
   const calendarDropdownRef = useRef<HTMLDivElement>(null)
 
@@ -268,7 +290,9 @@ export function EventModal(props: EventModalProps) {
           onRespondInvite={(status) => void vm.handleRespondInvite(status)}
           recurrenceLabel={vm.recurrenceFreq !== 'none' ? vm.getRecurrenceLabel() : undefined}
           removeLabel={vm.isGoogleLinked ? 'Xóa khỏi EduTrack' : 'Xóa sự kiện'}
-        />
+        >
+          <CalendarEventLinkedNotes eventId={baseEventId} />
+        </ReadOnlyEventDetailCard>
         {sharedActionModals}
       </>
     )
@@ -322,7 +346,16 @@ export function EventModal(props: EventModalProps) {
           </button>
         </div>
 
-        <form className="gcal-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" noValidate onSubmit={vm.handleSubmit}>
+        <form
+          className="gcal-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
+          noValidate
+          onChangeCapture={markEventFormTouched}
+          onClickCapture={(event) => {
+            const target = event.target as HTMLElement
+            if (target.closest('button') && !target.closest('[data-note-link-section]')) markEventFormTouched()
+          }}
+          onSubmit={vm.handleSubmit}
+        >
           {!isEditing && !vm.isGoogleReadOnly && (
             <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 dark:border-blue-900/50 dark:bg-blue-950/25">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -362,7 +395,6 @@ export function EventModal(props: EventModalProps) {
               )}
             </div>
           )}
-
           {vm.isGoogleReadOnly && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200">
               Sự kiện từ Google Calendar đang ở chế độ <strong>chỉ xem</strong> (read-only). Bạn không thể chỉnh sửa nội dung; nếu muốn ẩn khỏi EduTrack, chọn Xóa để gỡ bản sao cục bộ.
@@ -1688,6 +1720,15 @@ export function EventModal(props: EventModalProps) {
               value={vm.description}
             />
           </div>
+
+          <CalendarEventLinkedNotes
+            canCreateNote={vm.canModify}
+            compact
+            confirmBeforeLeave={hasTouchedEventForm || linkedNotesVm.hasPendingChanges}
+            controller={linkedNotesVm}
+            eventId={baseEventId}
+            onSaveAndCreateNote={vm.saveAndReturnEventId}
+          />
         </form >
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-3 sm:px-6 dark:border-white/10 dark:bg-white/2">

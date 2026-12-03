@@ -1,36 +1,64 @@
 import { useEffect, useState } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import type {
+  NoteAccessRequestItem,
+  NoteAccessRole,
+  NoteCollaborator,
+  NotePermission,
+  NoteShareUser,
+  NoteSummary,
+} from '@/modules/notes/models/notes.types'
+import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
-import type { NoteCollaborator, NotePermission, NoteShareUser } from '@/modules/notes/models/notes.types'
-import { notesApi } from '@/modules/notes/services/notesApi'
 
 type PendingShareAction =
   | { type: 'set'; user: NoteShareUser; permission: NotePermission }
   | { type: 'remove'; user: NoteCollaborator }
 
 export function useNoteShareViewModel() {
+  const { t } = useTranslation()
   const { showToast } = useToast()
   const [noteId, setNoteId] = useState<string | null>(null)
+  const [canManageAccess, setCanManageAccess] = useState(false)
+  const [currentRole, setCurrentRole] = useState<NoteAccessRole>('view')
   const [owner, setOwner] = useState<NoteShareUser | null>(null)
   const [collaborators, setCollaborators] = useState<NoteCollaborator[]>([])
+  const [accessRequests, setAccessRequests] = useState<NoteAccessRequestItem[]>([])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<NoteShareUser[]>([])
   const [permission, setPermission] = useState<NotePermission>('view')
   const [isLoading, setIsLoading] = useState(false)
   const [isSearching, setIsSearching] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null)
   const [pendingAction, setPendingAction] = useState<PendingShareAction | null>(null)
 
-  const open = async (targetNoteId: string) => {
-    setNoteId(targetNoteId)
-    setIsLoading(true)
+  const open = async (targetNote: NoteSummary) => {
+    setNoteId(targetNote.id)
+    setCanManageAccess(targetNote.access.canManageAccess)
+    setCurrentRole(targetNote.access.role)
+    setOwner(targetNote.owner ?? null)
+    setCollaborators([])
+    setAccessRequests([])
     setQuery('')
     setResults([])
+
+    if (!targetNote.access.canManageAccess) {
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(true)
     try {
-      const result = await notesApi.getCollaborators(targetNoteId)
-      setOwner(result.data.owner)
-      setCollaborators(result.data.collaborators)
+      const [collabResult, requestsResult] = await Promise.all([
+        notesApi.getCollaborators(targetNote.id),
+        notesApi.getAccessRequests(targetNote.id).catch(() => ({ data: { requests: [] as NoteAccessRequestItem[] } })),
+      ])
+      setOwner(collabResult.data.owner)
+      setCollaborators(collabResult.data.collaborators)
+      setAccessRequests(requestsResult.data.requests)
     } catch (error) {
       setNoteId(null)
       showToast(error instanceof ApiError ? error.message : 'Không thể tải quyền truy cập ghi chú.', 'error')
@@ -40,7 +68,7 @@ export function useNoteShareViewModel() {
   }
 
   useEffect(() => {
-    if (!noteId || query.trim().length < 2) {
+    if (!noteId || !canManageAccess || query.trim().length < 2) {
       return undefined
     }
     let active = true
@@ -57,7 +85,24 @@ export function useNoteShareViewModel() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [noteId, query, showToast])
+  }, [canManageAccess, noteId, query, showToast])
+
+  const shareUrl = noteId && typeof window !== 'undefined'
+    ? `${window.location.origin}/notes/${noteId}`
+    : ''
+
+  const copyLink = async () => {
+    if (!shareUrl || typeof navigator === 'undefined' || !navigator.clipboard) {
+      showToast(t('notes.editor.copyLinkFailed'), 'error')
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl)
+      showToast(t('notes.editor.linkCopied'), 'success')
+    } catch {
+      showToast(t('notes.editor.copyLinkFailed'), 'error')
+    }
+  }
 
   const confirmAction = async () => {
     if (!noteId || !pendingAction || isSaving) return
@@ -85,18 +130,46 @@ export function useNoteShareViewModel() {
     }
   }
 
+  const respondAccessRequest = async (
+    requestId: string,
+    decision: 'approved' | 'rejected',
+    grantedPermission?: NotePermission,
+  ) => {
+    if (!noteId || respondingRequestId) return
+    setRespondingRequestId(requestId)
+    try {
+      const result = await notesApi.respondAccessRequest(noteId, requestId, decision, grantedPermission)
+      setAccessRequests((current) => current.filter((item) => item.id !== requestId))
+      if (decision === 'approved') {
+        const refreshed = await notesApi.getCollaborators(noteId)
+        setCollaborators(refreshed.data.collaborators)
+      }
+      showToast(result.message ?? 'Đã xử lý yêu cầu quyền truy cập.', 'success')
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : 'Không thể xử lý yêu cầu truy cập.', 'error')
+    } finally {
+      setRespondingRequestId(null)
+    }
+  }
+
   return {
     noteId,
+    canManageAccess,
+    currentRole,
+    shareUrl,
     owner,
     collaborators,
+    accessRequests,
     query,
     results,
     permission,
     isLoading,
     isSearching,
     isSaving,
+    respondingRequestId,
     pendingAction,
     open,
+    copyLink,
     close: () => { if (!isSaving) setNoteId(null) },
     updateQuery: (value: string) => {
       setQuery(value)
@@ -112,5 +185,6 @@ export function useNoteShareViewModel() {
     requestRemove: (user: NoteCollaborator) => setPendingAction({ type: 'remove', user }),
     cancelPendingAction: () => { if (!isSaving) setPendingAction(null) },
     confirmAction,
+    respondAccessRequest,
   }
 }
