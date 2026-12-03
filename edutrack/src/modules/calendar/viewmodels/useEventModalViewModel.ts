@@ -322,6 +322,124 @@ export function useEventModalViewModel({
   const [guestToRemove, setGuestToRemove] = useState<string | null>(null)
   const [deleteRecurringMode, setDeleteRecurringMode] = useState<'this' | 'following' | 'all'>('this')
   const [generalError, setGeneralError] = useState<string | null>(null)
+  const [aiPrompt, setAiPrompt] = useState('')
+  const [isParsingAi, setIsParsingAi] = useState(false)
+  const [aiError, setAiError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (isOpen) return
+    const timer = window.setTimeout(() => {
+      setAiPrompt('')
+      setAiError(null)
+      setIsParsingAi(false)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [isOpen])
+
+  const handleParseWithAi = async () => {
+    const trimmed = aiPrompt.trim()
+    if (trimmed.length < 3) {
+      setAiError('Vui lòng nhập mô tả ít nhất 3 ký tự để AI phân tích.')
+      return
+    }
+    try {
+      setIsParsingAi(true)
+      setAiError(null)
+      const zone = timeZone || selectedCategory?.settings?.timeZone || 'Asia/Ho_Chi_Minh'
+      const defaultDurationMinutes = selectedCategory?.settings?.defaultDurationMinutes ?? 60
+      const res = await calendarApi.parseNaturalLanguage({
+        text: trimmed,
+        timeZone: zone,
+        defaultDurationMinutes,
+        preferredEntryType: entryType,
+      })
+      const draft = res.data?.draft
+      if (!draft) return
+
+      setEntryType(draft.entryType)
+      setTitle(draft.title)
+      setDescription(draft.description)
+      setLocation(draft.location)
+      setOnlineMeetingUrl(draft.onlineMeetingUrl)
+      setPriority(draft.priority)
+      setIsAllDay(draft.isAllDay)
+      if (draft.calendarId && editableCategories.some((c) => c.id === draft.calendarId)) {
+        setCalendarId(draft.calendarId)
+      }
+
+      const startWall = formatInstantToWallTime(draft.startDate, zone)
+      if (startWall) {
+        setStartDate(startWall.date)
+        setStartTime(startWall.time)
+      }
+      const endWall = formatInstantToWallTime(draft.endDate, zone)
+      if (endWall) {
+        setEndDate(endWall.date)
+        setEndTime(endWall.time)
+      }
+      if (draft.entryType === 'task' && draft.deadline) {
+        const dlWall = formatInstantToWallTime(draft.deadline, zone)
+        if (dlWall) {
+          setDeadlineDate(dlWall.date)
+          setDeadlineTime(dlWall.time)
+          setHasDeadline(true)
+        }
+      } else {
+        setHasDeadline(false)
+      }
+
+      setRecurrenceFreq(draft.recurrence.frequency)
+      setCustomInterval(draft.recurrence.interval || 1)
+      if (draft.recurrence.frequency === 'custom') {
+        setCustomUnit('week')
+        setCustomDaysOfWeek(
+          draft.recurrence.daysOfWeek?.length ? draft.recurrence.daysOfWeek : [1],
+        )
+        if (draft.recurrence.count) {
+          setCustomEndCondition('count')
+          setCustomCount(draft.recurrence.count)
+        } else if (draft.recurrence.until) {
+          const untilWall = formatInstantToWallTime(draft.recurrence.until, zone)
+          setCustomEndCondition('until')
+          setCustomUntilDate(untilWall?.date ?? '')
+        } else {
+          setCustomEndCondition('never')
+        }
+      }
+
+      if (draft.reminders.length > 0) {
+        setReminders(
+          draft.reminders.map((r, idx) => {
+            const converted = minutesToReminderForm(r.minutesBefore)
+            return {
+              id: `ai-rem-${Date.now()}-${idx}`,
+              method: r.method,
+              quantity: converted.quantity,
+              unit: converted.unit,
+            }
+          }),
+        )
+      }
+
+      if (draft.entryType === 'task' && draft.checklist.length > 0) {
+        setChecklist(
+          draft.checklist.map((item, idx) => ({
+            id: `ai-sub-${Date.now()}-${idx}`,
+            title: item.title,
+            isCompleted: false,
+          })),
+        )
+      }
+
+      setErrors({})
+      setGeneralError(null)
+    } catch (err: unknown) {
+      const maybeErr = err as { message?: string }
+      setAiError(maybeErr.message || 'Không thể phân tích lịch trình bằng AI lúc này.')
+    } finally {
+      setIsParsingAi(false)
+    }
+  }
 
   const isRecurring = Boolean(
     (initialEvent?.recurrence && initialEvent.recurrence.frequency !== 'none') ||
@@ -1506,6 +1624,14 @@ export function useEventModalViewModel({
     handleCancelRemoveGuest,
     handleConfirmLeaveEvent,
     generalError,
+    aiPrompt,
+    setAiPrompt: (val: string) => {
+      setAiPrompt(val)
+      if (aiError) setAiError(null)
+    },
+    isParsingAi,
+    aiError,
+    handleParseWithAi,
     handleSubmit,
     isOwner,
     isGuest,

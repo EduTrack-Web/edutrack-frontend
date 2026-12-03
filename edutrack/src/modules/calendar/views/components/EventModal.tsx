@@ -323,6 +323,46 @@ export function EventModal(props: EventModalProps) {
         </div>
 
         <form className="gcal-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" noValidate onSubmit={vm.handleSubmit}>
+          {!isEditing && !vm.isGoogleReadOnly && (
+            <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 dark:border-blue-900/50 dark:bg-blue-950/25">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-blue-200/80 bg-white px-2.5 py-1.5 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/10">
+                  <Icon className="size-4 shrink-0 text-blue-600 dark:text-blue-400" name="sparkles" />
+                  <input
+                    aria-label="Mô tả lịch trình bằng ngôn ngữ tự nhiên"
+                    className="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 outline-hidden dark:text-white"
+                    disabled={vm.isParsingAi}
+                    maxLength={500}
+                    onChange={(e) => vm.setAiPrompt(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        void vm.handleParseWithAi()
+                      }
+                    }}
+                    placeholder="Nhập nhanh bằng AI (VD: Họp nhóm thứ 4 hằng tuần 19h30 qua Meet...)"
+                    type="text"
+                    value={vm.aiPrompt}
+                  />
+                </div>
+                <button
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-blue-700 disabled:opacity-60"
+                  disabled={vm.isParsingAi}
+                  onClick={() => void vm.handleParseWithAi()}
+                  type="button"
+                >
+                  <Icon className="size-3.5" name="sparkles" />
+                  <span>{vm.isParsingAi ? 'Đang phân tích...' : 'Điền bằng AI'}</span>
+                </button>
+              </div>
+              {vm.aiError && (
+                <p className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {vm.aiError}
+                </p>
+              )}
+            </div>
+          )}
+
           {vm.isGoogleReadOnly && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200">
               Sự kiện từ Google Calendar đang ở chế độ <strong>chỉ xem</strong> (read-only). Bạn không thể chỉnh sửa nội dung; nếu muốn ẩn khỏi EduTrack, chọn Xóa để gỡ bản sao cục bộ.
