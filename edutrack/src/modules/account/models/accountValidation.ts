@@ -49,6 +49,7 @@ export interface ProfileFormData {
   fullName: string
   username: string
   phone?: string
+  dateOfBirth?: string
   organization?: string
   fieldOfStudy?: string
 }
@@ -94,6 +95,28 @@ export function validateProfileForm(form: ProfileFormData): AccountFieldErrors {
     const trimmedField = form.fieldOfStudy.trim()
     if (trimmedField.length > 100) {
       errors.fieldOfStudy = 'Lĩnh vực hoặc chuyên ngành không được vượt quá 100 ký tự.'
+    }
+  }
+
+  // 6. Kiểm tra Ngày sinh (nếu có nhập)
+  if (form.dateOfBirth) {
+    const trimmedDob = form.dateOfBirth.trim()
+    if (trimmedDob) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDob)) {
+        errors.dateOfBirth = 'Ngày sinh không hợp lệ.'
+      } else {
+        const [y, m, d] = trimmedDob.split('-').map(Number)
+        const parsed = new Date(Date.UTC(y!, m! - 1, d!))
+        if (
+          parsed.getUTCFullYear() !== y
+          || parsed.getUTCMonth() !== m! - 1
+          || parsed.getUTCDate() !== d
+          || y! < 1900
+          || parsed.getTime() > Date.now()
+        ) {
+          errors.dateOfBirth = 'Ngày sinh không hợp lệ hoặc vượt quá ngày hiện tại.'
+        }
+      }
     }
   }
 

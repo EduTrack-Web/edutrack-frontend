@@ -1,41 +1,210 @@
-import { Link } from 'react-router-dom'
-import { Ban, MessageCircle, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Ban, MessageCircle, UserPlus, X } from 'lucide-react'
 
-import type { ChatUserSummary } from '@/modules/chat/models/chat.types'
-import { formatAvatarUrl } from '@/shared/api/httpClient'
+import type { ChatUserProfileDetail, ChatUserSummary } from '@/modules/chat/models/chat.types'
+import { chatApi } from '@/modules/chat/services/chatApi'
+import { ApiError, formatAvatarUrl } from '@/shared/api/httpClient'
+import { useToast } from '@/shared/viewmodels/useToast'
 
 interface ChatUserProfileDialogProps {
   user: ChatUserSummary
   conversationPath?: string
-  isBlocking: boolean
+  isBlocking?: boolean
   onClose: () => void
-  onBlock: () => void
+  onBlock?: () => void
+  onFriendRequestSent?: () => void | Promise<void>
 }
 
-export function ChatUserProfileDialog({ user, conversationPath, isBlocking, onClose, onBlock }: ChatUserProfileDialogProps) {
-  const avatarUrl = formatAvatarUrl(user.avatarUrl)
+const USER_TYPE_LABEL: Record<string, string> = {
+  student: 'Sinh viên',
+  pupil: 'Học sinh',
+  worker: 'Người đi làm',
+  teacher: 'Giảng viên / Giáo viên',
+  other: 'Tự do / Tự học',
+}
+
+const GENDER_LABEL: Record<string, string> = {
+  male: 'Nam',
+  female: 'Nữ',
+  other: 'Khác',
+}
+
+export function ChatUserProfileDialog({
+  user,
+  conversationPath,
+  isBlocking = false,
+  onClose,
+  onBlock,
+  onFriendRequestSent,
+}: ChatUserProfileDialogProps) {
+  const navigate = useNavigate()
+  const { showToast } = useToast()
+  const [profile, setProfile] = useState<ChatUserProfileDetail | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [isActionBusy, setIsActionBusy] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void chatApi.getUserProfile(user.id)
+      .then((res) => {
+        if (active) setProfile(res.data.profile)
+      })
+      .catch(() => {
+        if (active) setProfile(null)
+      })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [user.id])
+
+  const displayUser = profile ?? user
+  const avatarUrl = formatAvatarUrl(displayUser.avatarUrl)
+  const resolvedConversationPath = conversationPath
+    ?? (profile?.conversationId ? `/chat/conversations/${profile.conversationId}` : undefined)
+  const isSelf = profile?.relation === 'self'
+
+  const handleOpenSelfChat = async () => {
+    if (isActionBusy) return
+    setIsActionBusy(true)
+    try {
+      const res = await chatApi.openSelfDirectConversation()
+      onClose()
+      navigate(`/chat/conversations/${res.data.conversation.id}`)
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : 'Không thể mở cuộc trò chuyện cá nhân.', 'error')
+    } finally {
+      setIsActionBusy(false)
+    }
+  }
+
+  const handleSendFriendRequest = async () => {
+    if (isActionBusy) return
+    setIsActionBusy(true)
+    try {
+      await chatApi.sendFriendRequest(displayUser.username)
+      setProfile((current) => (current ? { ...current, relation: 'outgoing' } : current))
+      await onFriendRequestSent?.()
+      showToast(`Đã gửi lời mời kết bạn tới ${displayUser.fullName}.`, 'success')
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : 'Không thể gửi lời mời kết bạn.', 'error')
+    } finally {
+      setIsActionBusy(false)
+    }
+  }
+
+  const infoRows: Array<{ label: string; value: string }> = [
+    ...(profile?.userType ? [{ label: 'Đối tượng', value: USER_TYPE_LABEL[profile.userType] ?? profile.userType }] : []),
+    ...(profile?.gender ? [{ label: 'Giới tính', value: GENDER_LABEL[profile.gender] ?? profile.gender }] : []),
+    ...(profile?.dateOfBirth
+      ? [{ label: 'Ngày sinh', value: new Date(`${profile.dateOfBirth}T00:00:00`).toLocaleDateString('vi-VN') }]
+      : []),
+    ...(profile?.organization ? [{ label: 'Trường / Đơn vị', value: profile.organization }] : []),
+    ...(profile?.fieldOfStudy ? [{ label: 'Ngành / Lĩnh vực', value: profile.fieldOfStudy }] : []),
+    ...(profile?.email ? [{ label: 'Email', value: profile.email }] : []),
+    ...(profile?.phone ? [{ label: 'Số điện thoại', value: profile.phone }] : []),
+  ]
 
   return (
-    <div className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-palette-950/45 p-4 backdrop-blur-sm" onMouseDown={onClose} role="presentation">
-      <section aria-labelledby="chat-user-profile-title" aria-modal="true" className="content-card w-full max-w-md overflow-hidden p-0" onMouseDown={(event) => event.stopPropagation()} role="dialog">
-        <header className="flex min-h-14 items-center justify-between gap-3 border-b border-palette-200/70 px-4 dark:border-white/10">
-          <h2 className="text-base font-black text-palette-900 dark:text-white" id="chat-user-profile-title">Thông tin tài khoản</h2>
-          <button aria-label="Đóng thông tin tài khoản" className="grid size-11 place-items-center rounded-full text-palette-700 transition hover:bg-palette-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-palette-200 dark:hover:bg-white/10" onClick={onClose} type="button"><X aria-hidden="true" className="size-5" /></button>
+    <div className="fixed inset-0 z-[95] grid place-items-center overflow-y-auto bg-black/55 p-3 backdrop-blur-xs sm:p-4" onMouseDown={onClose} role="presentation">
+      <section aria-labelledby="chat-user-profile-title" aria-modal="true" className="auto-hide-scrollbar flex max-h-[min(40rem,calc(100dvh-1.5rem))] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+        <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 dark:border-[#2C2E33]">
+          <h2 className="text-sm font-black text-[#052659] dark:text-white" id="chat-user-profile-title">Thông tin tài khoản</h2>
+          <button aria-label="Đóng thông tin tài khoản" className="grid size-8 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#052659] focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white" onClick={onClose} type="button"><X aria-hidden="true" className="size-4.5" /></button>
         </header>
 
-        <div className="p-5 text-center sm:p-6">
-          {avatarUrl
-            ? <img alt="" className="mx-auto size-20 rounded-full object-cover shadow-md" src={avatarUrl} />
-            : <span aria-hidden="true" className="mx-auto grid size-20 place-items-center rounded-full bg-gradient-to-br from-palette-200 to-palette-500 text-2xl font-black text-palette-950 shadow-md dark:from-palette-500 dark:to-palette-800 dark:text-white">{user.fullName.trim().charAt(0).toUpperCase()}</span>}
-          <h3 className="mt-3 break-words text-lg font-black text-palette-900 dark:text-white">{user.fullName}</h3>
-          <p className="mt-1 text-sm font-semibold text-slate-500 dark:text-slate-300">@{user.username}</p>
+        <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
+          <div className="text-center">
+            {avatarUrl
+              ? <img alt="" className="mx-auto size-20 rounded-full object-cover shadow-md" src={avatarUrl} />
+              : <span aria-hidden="true" className="mx-auto grid size-20 place-items-center rounded-full bg-blue-100 text-2xl font-black text-[#052659] shadow-md dark:bg-[#263244] dark:text-white">{displayUser.fullName.trim().charAt(0).toUpperCase()}</span>}
+            <h3 className="mt-3 break-words text-lg font-black text-[#052659] dark:text-white">{displayUser.fullName}</h3>
+            <p className="mt-0.5 text-xs font-semibold text-slate-500 dark:text-white/60">@{displayUser.username}</p>
 
-          {conversationPath && <Link className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-palette-900 to-palette-700 px-4 text-sm font-extrabold text-white shadow-sm transition hover:brightness-110" onClick={onClose} to={conversationPath}><MessageCircle aria-hidden="true" className="size-4" />Nhắn tin</Link>}
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {isSelf ? (
+                <button
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                  disabled={isActionBusy}
+                  onClick={() => void handleOpenSelfChat()}
+                  type="button"
+                >
+                  <MessageCircle aria-hidden="true" className="size-4" />
+                  Tin nhắn của tôi
+                </button>
+              ) : resolvedConversationPath ? (
+                <button
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-700"
+                  onClick={() => {
+                    onClose()
+                    navigate(resolvedConversationPath)
+                  }}
+                  type="button"
+                >
+                  <MessageCircle aria-hidden="true" className="size-4" />
+                  Nhắn tin
+                </button>
+              ) : profile?.relation === 'none' ? (
+                <button
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                  disabled={isActionBusy}
+                  onClick={() => void handleSendFriendRequest()}
+                  type="button"
+                >
+                  <UserPlus aria-hidden="true" className="size-4" />
+                  Kết bạn
+                </button>
+              ) : profile?.relation === 'outgoing' ? (
+                <span className="inline-flex min-h-9 items-center rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-600 dark:bg-[#27292E] dark:text-white/70">
+                  Đã gửi lời mời kết bạn
+                </span>
+              ) : profile?.relation === 'incoming' ? (
+                <span className="inline-flex min-h-9 items-center rounded-xl bg-blue-50 px-3 text-xs font-bold text-blue-700 dark:bg-[#263244] dark:text-[#93C5FD]">
+                  Đã gửi lời mời cho bạn
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="mt-5 border-t border-slate-200/80 pt-4 dark:border-[#2C2E33]">
+            <h4 className="mb-2 text-[11px] font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">
+              Thông tin cơ bản
+            </h4>
+            {isLoading ? (
+              <div className="space-y-2">{[0, 1, 2].map((idx) => <div className="h-8 animate-pulse rounded-lg bg-slate-100 dark:bg-white/5" key={idx} />)}</div>
+            ) : infoRows.length > 0 ? (
+              <dl className="divide-y divide-slate-100 dark:divide-[#2C2E33]/70">
+                {infoRows.map((row) => (
+                  <div className="flex items-start justify-between gap-3 py-2 text-xs" key={row.label}>
+                    <dt className="shrink-0 text-slate-500 dark:text-white/55">{row.label}</dt>
+                    <dd className="min-w-0 break-words text-right font-semibold text-[#052659] dark:text-white">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="py-2 text-xs text-slate-500 dark:text-white/55">
+                Người dùng chưa công khai thêm thông tin cá nhân.
+              </p>
+            )}
+          </div>
         </div>
 
-        <div className="border-t border-palette-200/70 p-3 dark:border-white/10">
-          <button className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-bold text-red-600 transition hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50 dark:text-red-300 dark:hover:bg-red-950/30" disabled={isBlocking} onClick={onBlock} type="button"><Ban aria-hidden="true" className="size-5 shrink-0" />Chặn tài khoản</button>
-        </div>
+        {onBlock && !isSelf && (
+          <div className="shrink-0 border-t border-slate-200 p-2.5 dark:border-[#2C2E33]">
+            <button
+              className="flex min-h-9 w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-500/15"
+              disabled={isBlocking}
+              onClick={onBlock}
+              type="button"
+            >
+              <Ban aria-hidden="true" className="size-4 shrink-0" />
+              Chặn tài khoản
+            </button>
+          </div>
+        )}
       </section>
     </div>
   )

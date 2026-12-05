@@ -28,6 +28,30 @@
 html { min-width: 320px; min-height: 100%; background: #f3fbff; }
 html.dark { background: #021024; }
 
+*,
+*::before,
+*::after,
+html,
+body,
+.gcal-scrollbar,
+.auto-hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar,
+*::-webkit-scrollbar-button,
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.gcal-scrollbar::-webkit-scrollbar,
+.auto-hide-scrollbar::-webkit-scrollbar,
+.gcal-scrollbar::-webkit-scrollbar-button,
+.auto-hide-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 body {
   margin: 0;
   min-width: 320px;

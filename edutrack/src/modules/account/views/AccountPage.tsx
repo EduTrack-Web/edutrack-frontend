@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { ConfirmLogoutModal } from '@/shared/components/ConfirmLogoutModal'
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 import { useAccountViewModel } from '@/modules/account/viewmodels/useAccountViewModel'
 import { ChangePasswordModal } from '@/modules/account/views/ChangePasswordModal'
 import { ConfirmUnlinkGoogleModal } from '@/modules/account/views/ConfirmUnlinkGoogleModal'
@@ -32,6 +33,19 @@ const getUserTypeLabel = (type?: string): string => {
     case 'student':
     default:
       return 'Sinh viên'
+  }
+}
+
+const getGenderLabel = (gender?: string): string => {
+  switch (gender) {
+    case 'male':
+      return 'Nam'
+    case 'female':
+      return 'Nữ'
+    case 'other':
+      return 'Khác'
+    default:
+      return 'Chưa cập nhật'
   }
 }
 
@@ -345,6 +359,64 @@ export function AccountPage() {
                   )}
                 </div>
 
+                {/* Giới tính & Ngày sinh */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
+                      htmlFor="gender"
+                    >
+                      Giới tính
+                    </label>
+                    <ThemeSelect
+                      ariaLabel="Giới tính"
+                      disabled={isSaving}
+                      id="gender"
+                      onChange={(nextValue) => handleFieldChange('gender', nextValue)}
+                      options={[
+                        { value: '', label: 'Chưa cập nhật' },
+                        { value: 'male', label: 'Nam' },
+                        { value: 'female', label: 'Nữ' },
+                        { value: 'other', label: 'Khác' },
+                      ]}
+                      size="default"
+                      value={formData.gender}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
+                      htmlFor="dateOfBirth"
+                    >
+                      Ngày sinh
+                    </label>
+                    <input
+                      aria-describedby={fieldErrors.dateOfBirth ? 'dateOfBirth-error' : undefined}
+                      aria-invalid={Boolean(fieldErrors.dateOfBirth)}
+                      className={`mt-2 block w-full rounded-2xl border bg-white/70 px-4 py-3 text-sm font-medium text-slate-800 transition outline-none focus:ring-4 dark:bg-white/5 dark:text-white ${
+                        fieldErrors.dateOfBirth
+                          ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
+                          : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
+                      }`}
+                      disabled={isSaving}
+                      id="dateOfBirth"
+                      max={new Date().toISOString().slice(0, 10)}
+                      min="1900-01-01"
+                      name="dateOfBirth"
+                      onChange={(e) => handleFieldChange('dateOfBirth', e.target.value)}
+                      type="date"
+                      value={formData.dateOfBirth}
+                    />
+                    {fieldErrors.dateOfBirth && (
+                      <p className="mt-1.5 flex items-center gap-1 text-xs font-bold text-rose-600 dark:text-rose-400" id="dateOfBirth-error">
+                        <Icon className="size-3.5 shrink-0" name="error" />
+                        <span>{fieldErrors.dateOfBirth}</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+
                 {/* Vai trò sử dụng */}
                 <div>
                   <label
@@ -353,20 +425,21 @@ export function AccountPage() {
                   >
                     Vai trò học tập / làm việc
                   </label>
-                  <select
-                    className="mt-2 block w-full rounded-2xl border border-palette-200/80 bg-white/70 px-4 py-3 text-sm font-medium text-slate-800 transition outline-none focus:border-palette-700 focus:ring-4 focus:ring-palette-200/40 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-palette-200"
+                  <ThemeSelect
+                    ariaLabel="Vai trò học tập / làm việc"
                     disabled={isSaving}
                     id="userType"
-                    name="userType"
-                    onChange={(e) => handleFieldChange('userType', e.target.value)}
+                    onChange={(nextValue) => handleFieldChange('userType', nextValue)}
+                    options={[
+                      { value: 'student', label: 'Sinh viên (Đại học, Cao đẳng)' },
+                      { value: 'pupil', label: 'Học sinh (THCS, THPT)' },
+                      { value: 'worker', label: 'Người đi làm (Cơ quan, Doanh nghiệp)' },
+                      { value: 'teacher', label: 'Giảng viên / Giáo viên' },
+                      { value: 'other', label: 'Tự do / Tự học & Tìm việc' },
+                    ]}
+                    size="default"
                     value={formData.userType}
-                  >
-                    <option value="student">Sinh viên (Đại học, Cao đẳng)</option>
-                    <option value="pupil">Học sinh (THCS, THPT)</option>
-                    <option value="worker">Người đi làm (Cơ quan, Doanh nghiệp)</option>
-                    <option value="teacher">Giảng viên / Giáo viên</option>
-                    <option value="other">Tự do / Tự học & Tìm việc</option>
-                  </select>
+                  />
                 </div>
 
                 {/* Trường học / Đơn vị công tác */}
@@ -598,6 +671,24 @@ export function AccountPage() {
               </dt>
               <dd className="mt-1 text-sm font-semibold text-slate-600 sm:mt-0 dark:text-slate-300">
                 {user.phone || 'Chưa cập nhật'}
+              </dd>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-xl border border-palette-200/50 bg-white/50 p-3.5 sm:flex-row sm:items-center dark:border-white/10 dark:bg-white/5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Giới tính
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-slate-600 sm:mt-0 dark:text-slate-300">
+                {getGenderLabel(user.gender)}
+              </dd>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-xl border border-palette-200/50 bg-white/50 p-3.5 sm:flex-row sm:items-center dark:border-white/10 dark:bg-white/5">
+              <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Ngày sinh
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-slate-600 sm:mt-0 dark:text-slate-300">
+                {user.dateOfBirth ? new Date(`${user.dateOfBirth}T00:00:00`).toLocaleDateString('vi-VN') : 'Chưa cập nhật'}
               </dd>
             </div>
 
