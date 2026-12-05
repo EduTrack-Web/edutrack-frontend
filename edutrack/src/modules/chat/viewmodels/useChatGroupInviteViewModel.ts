@@ -11,6 +11,8 @@ export function useChatGroupInviteViewModel() {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [preview, setPreview] = useState<ChatGroupInvitePreview | null>(null)
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [answerError, setAnswerError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isJoining, setIsJoining] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -34,15 +36,40 @@ export function useChatGroupInviteViewModel() {
     return () => window.clearTimeout(timer)
   }, [load])
 
+  const setAnswer = (question: string, value: string) => {
+    setAnswers((current) => ({ ...current, [question]: value }))
+    if (answerError) setAnswerError(null)
+  }
+
   const join = async () => {
-    if (!token || isJoining) return
-    if (preview?.alreadyMember) {
+    if (!token || isJoining || !preview) return
+    if (preview.alreadyMember) {
       navigate(`/chat/groups/${preview.group.id}`)
       return
     }
+    if (preview.hasPendingJoinRequest) return
+
+    const needsApproval = preview.requireJoinApproval && !preview.invitedDirectly
+    const formattedAnswers = needsApproval
+      ? preview.joinQuestions.map((question) => ({
+        question,
+        answer: (answers[question] ?? '').trim(),
+      }))
+      : []
+
+    if (needsApproval && formattedAnswers.some((item) => !item.answer)) {
+      setAnswerError('Vui lòng trả lời đầy đủ câu hỏi trước khi gửi yêu cầu.')
+      return
+    }
+
     setIsJoining(true)
     try {
-      const result = await chatApi.joinGroupByInvite(token)
+      const result = await chatApi.joinGroupByInvite(token, formattedAnswers)
+      if (result.data.pendingApproval) {
+        setPreview((current) => (current ? { ...current, hasPendingJoinRequest: true } : current))
+        showToast(result.message ?? 'Đã gửi yêu cầu tham gia nhóm.', 'success')
+        return
+      }
       showToast(result.message ?? 'Tham gia nhóm thành công.', 'success')
       navigate(`/chat/groups/${result.data.group.id}`, { replace: true })
     } catch (error) {
@@ -52,5 +79,16 @@ export function useChatGroupInviteViewModel() {
     }
   }
 
-  return { preview, isLoading, isJoining, loadError, join, retry: load, goToChat: () => navigate('/chat') }
+  return {
+    preview,
+    answers,
+    answerError,
+    isLoading,
+    isJoining,
+    loadError,
+    setAnswer,
+    join,
+    retry: load,
+    goToChat: () => navigate('/chat'),
+  }
 }

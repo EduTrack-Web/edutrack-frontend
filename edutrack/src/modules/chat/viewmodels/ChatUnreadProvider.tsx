@@ -1,0 +1,270 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PropsWithChildren,
+} from 'react'
+import { createPortal } from 'react-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { X } from 'lucide-react'
+
+import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import type {
+  ChatConversationReadEvent,
+  ChatConversationUpdatedEvent,
+  ChatGroupMembershipRemovedEvent,
+  ChatGroupSummary,
+  ChatUserSummary,
+  DirectConversationSummary,
+} from '@/modules/chat/models/chat.types'
+import { chatApi } from '@/modules/chat/services/chatApi'
+import { playChatNotificationSound } from '@/modules/chat/services/chatNotificationSound'
+import { createChatSocket } from '@/modules/chat/services/chatSocket'
+import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
+import { ChatUnreadContext } from '@/modules/chat/viewmodels/chatUnreadContext'
+import { formatAvatarUrl } from '@/shared/api/httpClient'
+
+interface IncomingMessageBannerItem {
+  id: string
+  conversationType: 'group' | 'direct'
+  conversationId: string
+  conversationName?: string
+  sender: ChatUserSummary
+  content: string
+}
+
+const BANNER_AUTO_DISMISS_MS = 4500
+
+const activeKeyFromPathname = (pathname: string): string | null => {
+  const groupMatch = pathname.match(/^\/chat\/groups\/([^/?#]+)/)
+  if (groupMatch?.[1]) return `group:${groupMatch[1]}`
+  const directMatch = pathname.match(/^\/chat\/conversations\/([^/?#]+)/)
+  if (directMatch?.[1]) return `direct:${directMatch[1]}`
+  return null
+}
+
+export function ChatUnreadProvider({ children }: PropsWithChildren) {
+  const { user } = useAuth()
+  const currentUserId = user?.id ?? ''
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { soundEnabled, messageBannerEnabled } = useChatPrivacyState()
+  const activeKeyRef = useRef<string | null>(null)
+  const soundEnabledRef = useRef(soundEnabled)
+  const bannerEnabledRef = useRef(messageBannerEnabled)
+  const [unreadCountsByKey, setUnreadCountsByKey] = useState<ReadonlyMap<string, number>>(
+    () => new Map(),
+  )
+  const [banners, setBanners] = useState<IncomingMessageBannerItem[]>([])
+
+  useEffect(() => {
+    activeKeyRef.current = activeKeyFromPathname(location.pathname)
+  }, [location.pathname])
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled
+  }, [soundEnabled])
+
+  useEffect(() => {
+    bannerEnabledRef.current = messageBannerEnabled
+  }, [messageBannerEnabled])
+
+  const dismissBanner = useCallback((id: string) => {
+    setBanners((current) => current.filter((item) => item.id !== id))
+  }, [])
+
+  const syncUnreadFromLists = useCallback(
+    (
+      groups: readonly ChatGroupSummary[],
+      directConversations: readonly DirectConversationSummary[],
+    ) => {
+      setUnreadCountsByKey(() => {
+        const next = new Map<string, number>()
+        for (const group of groups) {
+          if (group.unreadCount > 0) next.set(`group:${group.id}`, group.unreadCount)
+        }
+        for (const conversation of directConversations) {
+          if (conversation.unreadCount > 0) {
+            next.set(`direct:${conversation.id}`, conversation.unreadCount)
+          }
+        }
+        return next
+      })
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (!currentUserId) return undefined
+    let active = true
+
+    const loadInitial = async () => {
+      try {
+        const [groupsResult, directResult] = await Promise.all([
+          chatApi.getGroups(),
+          chatApi.getDirectConversations(),
+        ])
+        if (active) {
+          syncUnreadFromLists(groupsResult.data.groups, directResult.data.conversations)
+        }
+      } catch {
+        // Non-fatal background unread sync.
+      }
+    }
+
+    void loadInitial()
+
+    const socket = createChatSocket()
+    const handleConversationUpdated = (event: ChatConversationUpdatedEvent) => {
+      if (event.lastMessage.sender.id === currentUserId) return
+      const key = `${event.conversationType}:${event.conversationId}`
+      if (activeKeyRef.current === key) return
+
+      setUnreadCountsByKey((current) => {
+        const next = new Map(current)
+        next.set(key, (next.get(key) ?? 0) + 1)
+        return next
+      })
+
+      if (soundEnabledRef.current) {
+        playChatNotificationSound()
+      }
+
+      if (bannerEnabledRef.current) {
+        const bannerId = `${event.lastMessage.id}-${Date.now()}`
+        const item: IncomingMessageBannerItem = {
+          id: bannerId,
+          conversationType: event.conversationType,
+          conversationId: event.conversationId,
+          ...(event.conversationName ? { conversationName: event.conversationName } : {}),
+          sender: event.lastMessage.sender,
+          content: event.lastMessage.content,
+        }
+        setBanners((current) => [item, ...current].slice(0, 3))
+        window.setTimeout(() => {
+          setBanners((current) => current.filter((entry) => entry.id !== bannerId))
+        }, BANNER_AUTO_DISMISS_MS)
+      }
+    }
+
+    const handleConversationRead = (event: ChatConversationReadEvent) => {
+      if (event.userId !== currentUserId) return
+      const key = `${event.conversationType}:${event.conversationId}`
+      setUnreadCountsByKey((current) => {
+        if (!current.has(key)) return current
+        const next = new Map(current)
+        next.delete(key)
+        return next
+      })
+    }
+
+    const handleGroupRemoved = (event: ChatGroupMembershipRemovedEvent) => {
+      if (event.userId !== currentUserId) return
+      const key = `group:${event.groupId}`
+      setUnreadCountsByKey((current) => {
+        if (!current.has(key)) return current
+        const next = new Map(current)
+        next.delete(key)
+        return next
+      })
+    }
+
+    socket.on('chat:conversation-updated', handleConversationUpdated)
+    socket.on('chat:conversation-read', handleConversationRead)
+    socket.on('chat:group-membership-removed', handleGroupRemoved)
+    socket.connect()
+
+    return () => {
+      active = false
+      socket.off('chat:conversation-updated', handleConversationUpdated)
+      socket.off('chat:conversation-read', handleConversationRead)
+      socket.off('chat:group-membership-removed', handleGroupRemoved)
+      socket.disconnect()
+    }
+  }, [currentUserId, syncUnreadFromLists])
+
+  const unreadConversationCount = useMemo(() => {
+    if (!currentUserId) return 0
+    let count = 0
+    for (const value of unreadCountsByKey.values()) {
+      if (value > 0) count += 1
+    }
+    return count
+  }, [currentUserId, unreadCountsByKey])
+
+  const contextValue = useMemo(
+    () => ({ unreadConversationCount, syncUnreadFromLists }),
+    [syncUnreadFromLists, unreadConversationCount],
+  )
+
+  return (
+    <ChatUnreadContext.Provider value={contextValue}>
+      {children}
+      {banners.length > 0 && createPortal(
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed top-16 right-3 z-[120] flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2 sm:right-4"
+        >
+          {banners.map((banner) => {
+            const avatarUrl = formatAvatarUrl(banner.sender.avatarUrl)
+            const title = banner.conversationType === 'group' && banner.conversationName
+              ? banner.conversationName
+              : banner.sender.fullName
+            const previewText = banner.conversationType === 'group' && banner.conversationName
+              ? `${banner.sender.fullName}: ${banner.content}`
+              : banner.content
+            const targetPath = banner.conversationType === 'group'
+              ? `/chat/groups/${banner.conversationId}`
+              : `/chat/conversations/${banner.conversationId}`
+
+            return (
+              <div
+                className="pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-2xl backdrop-blur-md transition hover:border-blue-400 dark:border-[#343740] dark:bg-[#1C1D20]/95 dark:hover:border-[#3382f4]"
+                key={banner.id}
+              >
+                <button
+                  className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                  onClick={() => {
+                    dismissBanner(banner.id)
+                    navigate(targetPath)
+                  }}
+                  type="button"
+                >
+                  {avatarUrl ? (
+                    <img alt="" className="size-10 shrink-0 rounded-full object-cover" src={avatarUrl} />
+                  ) : (
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]">
+                      {banner.sender.fullName.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="size-2 shrink-0 rounded-full bg-blue-600 dark:bg-[#3382f4]" />
+                      <span className="truncate text-xs font-extrabold text-[#052659] dark:text-white">
+                        {title}
+                      </span>
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block text-xs leading-4.5 text-slate-600 dark:text-white/75">
+                      {previewText}
+                    </span>
+                  </span>
+                </button>
+                <button
+                  aria-label="Đóng thông báo tin nhắn"
+                  className="grid size-6 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
+                  onClick={() => dismissBanner(banner.id)}
+                  type="button"
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                </button>
+              </div>
+            )
+          })}
+        </div>,
+        document.body,
+      )}
+    </ChatUnreadContext.Provider>
+  )
+}

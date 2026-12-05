@@ -5,4 +5,5 @@ export interface NavigationItem {
   icon: NavigationIcon
   to: string
   available: boolean
+  badge?: number
 }

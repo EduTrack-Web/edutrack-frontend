@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { validateChatGroupForm } from '@/modules/chat/models/chatGroupValidation'
-import type { ChatGroupHistoryVisibility, ChatUserSummary, FriendSearchResult } from '@/modules/chat/models/chat.types'
+import type { ChatGroupDetail, ChatGroupHistoryVisibility, ChatUserSummary, FriendSearchResult } from '@/modules/chat/models/chat.types'
 import { chatApi } from '@/modules/chat/services/chatApi'
 
 const withoutField = (
@@ -27,11 +27,13 @@ const DEFAULT_GROUP_HISTORY_VISIBILITY: ChatGroupHistoryVisibility = 'all'
 
 export function useCreateChatGroupViewModel(
   friends: ChatUserSummary[],
-  onCreated?: () => void,
+  onCreated?: (group: ChatGroupDetail) => void,
 ) {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [name, setName] = useState('')
+  const [avatarFile, setAvatarFileState] = useState<File | null>(null)
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
   const [participantQuery, setParticipantQuery] = useState('')
   const [searchResults, setSearchResults] = useState<FriendSearchResult[]>([])
   const [selectedUsers, setSelectedUsers] = useState<ChatUserSummary[]>([])
@@ -80,6 +82,29 @@ export function useCreateChatGroupViewModel(
     return () => window.clearTimeout(timeoutId)
   }, [participantQuery, searchUsers])
 
+  useEffect(() => {
+    return () => {
+      if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl)
+    }
+  }, [avatarPreviewUrl])
+
+  const setAvatarFile = (file: File | null) => {
+    if (file) {
+      const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+      if (!allowedTypes.has(file.type)) {
+        showToast('Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF.', 'warning')
+        return
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Ảnh đại diện tối đa 5MB. Vui lòng chọn ảnh có dung lượng nhỏ hơn.', 'warning')
+        return
+      }
+    }
+    if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl)
+    setAvatarFileState(file)
+    setAvatarPreviewUrl(file ? URL.createObjectURL(file) : null)
+  }
+
   const toggleUser = (user: ChatUserSummary) => {
     setSelectedUsers((current) => current.some((item) => item.id === user.id)
       ? current.filter((item) => item.id !== user.id)
@@ -114,9 +139,18 @@ export function useCreateChatGroupViewModel(
         participantIds,
         historyVisibility: DEFAULT_GROUP_HISTORY_VISIBILITY,
       })
-      onCreated?.()
+      let finalGroup = result.data.group
+      if (avatarFile) {
+        try {
+          const avatarResult = await chatApi.uploadGroupAvatar(finalGroup.id, avatarFile)
+          finalGroup = avatarResult.data.group
+        } catch {
+          showToast('Đã tạo nhóm nhưng chưa tải được ảnh đại diện. Bạn có thể đổi ảnh trong Thông tin nhóm.', 'warning')
+        }
+      }
+      onCreated?.(finalGroup)
       showToast(result.message ?? 'Tạo nhóm trò chuyện thành công.', 'success')
-      navigate(`/chat/groups/${result.data.group.id}`, {
+      navigate(`/chat/groups/${finalGroup.id}`, {
         state: { invite: result.data.invite },
       })
     } catch (error) {
@@ -132,6 +166,7 @@ export function useCreateChatGroupViewModel(
 
   return {
     name,
+    avatarPreviewUrl,
     participantQuery,
     visibleFriends,
     searchResults,
@@ -139,6 +174,7 @@ export function useCreateChatGroupViewModel(
     fieldErrors,
     isSearching,
     isSubmitting,
+    setAvatarFile,
     setName: (value: string) => { setName(value); setFieldErrors((current) => withoutField(current, 'name')) },
     setParticipantQuery: (value: string) => {
       latestSearchId.current += 1

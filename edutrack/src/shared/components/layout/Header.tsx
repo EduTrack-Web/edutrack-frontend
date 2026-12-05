@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useNotifications } from '@/modules/notifications/viewmodels/useNotifications'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -52,6 +53,7 @@ interface HeaderProps {
 
 export function Header({ onOpenSidebar }: HeaderProps) {
   const { user, logout } = useAuth()
+  const { t } = useTranslation()
   const { notifications, unreadCount, refresh, markAsRead, markAllAsRead, respondInvitation, respondJoinRequest } =
     useNotifications()
   const { showToast } = useToast()
@@ -177,10 +179,15 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                   ) : (
                     notifications.map((item) => {
                       const isCalendarNotif = item.type.startsWith('event_') || Boolean(item.eventId)
+                      const isPriorityMention = item.type === 'chat_mention' || item.metadata?.priority === 'high'
                       return (
                         <div
                           className={`flex flex-col gap-2 p-2.5 rounded-xl cursor-pointer transition ${
-                            !item.isRead ? 'bg-palette-100/60 dark:bg-white/5' : 'hover:bg-black/5 dark:hover:bg-white/5'
+                            !item.isRead
+                              ? (isPriorityMention
+                                ? 'bg-amber-50/90 ring-1 ring-amber-300/70 dark:bg-amber-500/12 dark:ring-amber-400/30'
+                                : 'bg-palette-100/60 dark:bg-white/5')
+                              : 'hover:bg-black/5 dark:hover:bg-white/5'
                           }`}
                           key={item.id}
                           onClick={() => {
@@ -195,16 +202,27 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                           }}
                         >
                         <div className="flex items-start gap-2.5">
-                          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-palette-200/80 text-palette-700 dark:bg-white/10 dark:text-palette-200">
+                          <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ${
+                            isPriorityMention
+                              ? 'bg-amber-500/20 text-amber-700 dark:bg-amber-400/20 dark:text-amber-300'
+                              : 'bg-palette-200/80 text-palette-700 dark:bg-white/10 dark:text-palette-200'
+                          }`}>
                             <Icon
                               className="size-3.5"
-                              name={item.type === 'event_invitation' ? 'account' : 'clock'}
+                              name={item.type === 'event_invitation' ? 'account' : item.type === 'chat_mention' ? 'chat' : 'clock'}
                             />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-palette-950 dark:text-white leading-tight">
-                              {item.title}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="min-w-0 flex-1 text-xs font-bold text-palette-950 dark:text-white leading-tight">
+                                {item.title}
+                              </p>
+                              {isPriorityMention && (
+                                <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">
+                                  {t('chat.mention.priorityBadge')}
+                                </span>
+                              )}
+                            </div>
                             <p className="mt-0.5 text-[11px] text-palette-800 dark:text-palette-200 line-clamp-2">
                               {item.message}
                             </p>

@@ -1,0 +1,948 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+
+import { computeAnchoredMenuStyle, type AnchoredMenuStyle } from '@/shared/utils/floatingPopover'
+
+import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
+import { ChatArchivePanel } from '@/modules/chat/components/ChatArchivePanel'
+import type {
+  ChatArchiveResponse,
+  ChatGroupDetail,
+  ChatGroupHistoryVisibility,
+  ChatGroupMemberItem,
+  ChatGroupRole,
+  ChatPinnedMessageItem,
+  ChatUserSummary,
+  FriendSearchResult,
+} from '@/modules/chat/models/chat.types'
+import { chatApi } from '@/modules/chat/services/chatApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { formatAvatarUrl } from '@/shared/api/httpClient'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
+
+const roleLabel = { owner: 'Trưởng nhóm', manager: 'Phó nhóm', member: 'Thành viên' } as const
+
+interface ChatGroupManagementPanelProps {
+  group: ChatGroupDetail
+  currentUserId: string
+  friends: ChatUserSummary[]
+  invite: { url: string; expiresAt: string } | null
+  archive: ChatArchiveResponse
+  pinnedMessages: ChatPinnedMessageItem[]
+  isLoadingArchive: boolean
+  isCreatingInvite: boolean
+  isMutatingGroup: boolean
+  onCreateInvite: () => Promise<void>
+  onCopyInvite: () => Promise<void>
+  onUpdateGroup: (input: {
+    name?: string
+    description?: string
+    inviteLinksEnabled?: boolean
+    historyVisibility?: ChatGroupHistoryVisibility
+    requireJoinApproval?: boolean
+    joinQuestions?: string[]
+  }) => Promise<void>
+  onUploadAvatar?: (file: File) => Promise<void>
+  onOpenUserProfile?: (user: ChatUserSummary) => void
+  onCancelInvitation?: (invitationId: string) => Promise<void>
+  onApproveJoinRequest?: (requestId: string) => Promise<void>
+  onRejectJoinRequest?: (requestId: string) => Promise<void>
+  onAddMembers: (participantIds: string[]) => Promise<void>
+  onUpdateMemberRole: (memberId: string, role: ChatGroupRole) => Promise<void>
+  onRemoveMember: (memberId: string) => Promise<void>
+  onLeaveGroup: () => Promise<void>
+  onJumpToMessage: (messageId: string) => void
+  onUnpin: (messageId: string) => Promise<void>
+}
+
+export function ChatGroupManagementPanel({
+  group,
+  currentUserId,
+  friends,
+  invite,
+  archive,
+  pinnedMessages,
+  isLoadingArchive,
+  isCreatingInvite,
+  isMutatingGroup,
+  onCreateInvite,
+  onCopyInvite,
+  onUpdateGroup,
+  onUploadAvatar,
+  onOpenUserProfile,
+  onCancelInvitation,
+  onApproveJoinRequest,
+  onRejectJoinRequest,
+  onAddMembers,
+  onUpdateMemberRole,
+  onRemoveMember,
+  onLeaveGroup,
+  onJumpToMessage,
+  onUnpin,
+}: ChatGroupManagementPanelProps) {
+  const { t } = useTranslation()
+  const [isEditingGroup, setIsEditingGroup] = useState(false)
+  const [nameDraft, setNameDraft] = useState(group.name)
+  const [descDraft, setDescDraft] = useState(group.description)
+  const [isMembersOpen, setIsMembersOpen] = useState(true)
+  const [isOptionsOpen, setIsOptionsOpen] = useState(false)
+  const [questionsDraft, setQuestionsDraft] = useState<string[]>(group.joinQuestions ?? [])
+  const [isAddMemberOpen, setIsAddMemberOpen] = useState(false)
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
+  const [memberSearchQuery, setMemberSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState<FriendSearchResult[]>([])
+  const [isConfirmingLeave, setIsConfirmingLeave] = useState(false)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
+  const searchSeqRef = useRef(0)
+  const groupAvatarUrl = formatAvatarUrl(group.avatarUrl)
+
+  const existingMemberIds = useMemo(
+    () => new Set(group.members.map((member) => member.user.id)),
+    [group.members],
+  )
+  const pendingInviteeIds = useMemo(
+    () => new Set(group.invitations.map((item) => item.user.id)),
+    [group.invitations],
+  )
+  const addableFriends = friends.filter(
+    (friend) => !existingMemberIds.has(friend.id) && !pendingInviteeIds.has(friend.id),
+  )
+
+  useEffect(() => {
+    const trimmed = memberSearchQuery.trim()
+    if (!isAddMemberOpen || !trimmed) {
+      searchSeqRef.current += 1
+      return undefined
+    }
+    const seq = ++searchSeqRef.current
+    const timer = window.setTimeout(() => {
+      void chatApi.searchUsers(trimmed)
+        .then((res) => {
+          if (seq !== searchSeqRef.current) return
+          setSearchResults(
+            res.data.users.filter(
+              (candidate) => candidate.id !== currentUserId
+                && !existingMemberIds.has(candidate.id)
+                && !pendingInviteeIds.has(candidate.id),
+            ),
+          )
+        })
+        .catch(() => {
+          if (seq === searchSeqRef.current) setSearchResults([])
+        })
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [currentUserId, isAddMemberOpen, memberSearchQuery, existingMemberIds, pendingInviteeIds])
+
+  const visibleCandidates: Array<{ user: ChatUserSummary; subtitle: string }> = memberSearchQuery.trim()
+    ? searchResults.map((item) => ({
+      user: item,
+      subtitle: item.relation === 'friend' ? 'Bạn bè' : 'Sẽ nhận lời mời',
+    }))
+    : addableFriends.map((friend) => ({ user: friend, subtitle: 'Bạn bè' }))
+
+  const submitGroupUpdate = async () => {
+    if (!nameDraft.trim() || isMutatingGroup) return
+    await onUpdateGroup({ name: nameDraft.trim(), description: descDraft.trim() })
+    setIsEditingGroup(false)
+  }
+
+  const submitAddMembers = async () => {
+    if (selectedUserIds.length === 0 || isMutatingGroup) return
+    await onAddMembers(selectedUserIds)
+    setSelectedUserIds([])
+    setMemberSearchQuery('')
+    setSearchResults([])
+    setIsAddMemberOpen(false)
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Messenger-inspired centered header */}
+      <div className="pt-1 text-center">
+        <div className="relative mx-auto size-16">
+          {groupAvatarUrl ? (
+            <img alt={group.name} className="size-16 rounded-full object-cover" src={groupAvatarUrl} />
+          ) : (
+            <span className="grid size-16 place-items-center rounded-full bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]">
+              <ChatActionIcon className="size-7" name="group" />
+            </span>
+          )}
+          {group.canManageSettings && onUploadAvatar && (
+            <>
+              <input
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (file) void onUploadAvatar(file)
+                  event.target.value = ''
+                }}
+                ref={avatarInputRef}
+                type="file"
+              />
+              <button
+                aria-label="Đổi ảnh đại diện nhóm"
+                className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border border-white bg-slate-100 text-[#052659] shadow-sm transition hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 dark:border-[#1C1D20] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+                disabled={isMutatingGroup}
+                onClick={() => avatarInputRef.current?.click()}
+                title="Đổi ảnh đại diện nhóm"
+                type="button"
+              >
+                <ChatActionIcon className="size-3.5" name="camera" />
+              </button>
+            </>
+          )}
+        </div>
+
+        {!isEditingGroup ? (
+          <>
+            <h2 className="mt-2.5 break-words text-base font-extrabold text-[#052659] dark:text-white">{group.name}</h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-white/55">
+              {group.memberCount} thành viên · {roleLabel[group.role]}
+            </p>
+            {group.description && (
+              <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-slate-600 dark:text-slate-300">
+                {group.description}
+              </p>
+            )}
+
+            {/* Quick action circular icons (Messenger style) */}
+            {(group.canManageMembers || group.canManageSettings || group.canManageInvites) && (
+              <div className="mt-3.5 flex items-start justify-center gap-5">
+                {group.canManageMembers && (
+                  <QuickCircleAction
+                    icon="userPlus"
+                    label="Thêm"
+                    onClick={() => {
+                      setIsMembersOpen(true)
+                      setIsAddMemberOpen((open) => !open)
+                    }}
+                  />
+                )}
+                {group.canManageSettings && (
+                  <QuickCircleAction
+                    icon="pencil"
+                    label="Đổi tên"
+                    onClick={() => {
+                      setNameDraft(group.name)
+                      setDescDraft(group.description)
+                      setIsEditingGroup(true)
+                    }}
+                  />
+                )}
+                {group.canManageInvites && group.inviteLinksEnabled && (
+                  <QuickCircleAction
+                    disabled={isCreatingInvite}
+                    icon={invite ? 'copy' : 'link'}
+                    label={invite ? 'Chép link' : 'Link mời'}
+                    onClick={() => {
+                      if (invite) {
+                        void onCopyInvite()
+                      } else {
+                        setIsOptionsOpen(true)
+                        void onCreateInvite()
+                      }
+                    }}
+                  />
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="mt-3 space-y-2 text-left">
+            <input
+              aria-label="Tên nhóm"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-blue-600 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-[#3382f4]"
+              maxLength={100}
+              onChange={(event) => setNameDraft(event.target.value)}
+              value={nameDraft}
+            />
+            <textarea
+              aria-label="Mô tả nhóm"
+              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-600 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-[#3382f4]"
+              maxLength={500}
+              onChange={(event) => setDescDraft(event.target.value)}
+              placeholder="Mô tả nhóm"
+              rows={2}
+              value={descDraft}
+            />
+            <div className="flex justify-end gap-1.5">
+              <button className="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-500 hover:bg-black/5 dark:text-white/65" onClick={() => setIsEditingGroup(false)} type="button">Hủy</button>
+              <button className="rounded-lg bg-blue-600 px-3 py-1 text-xs font-extrabold text-white transition hover:bg-blue-700 disabled:opacity-50" disabled={!nameDraft.trim() || isMutatingGroup} onClick={() => void submitGroupUpdate()} type="button">Lưu</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible Messenger-style accordion rows */}
+      <div className="divide-y divide-slate-200/75 border-t border-slate-200/75 dark:divide-[#2C2E33] dark:border-[#2C2E33]">
+        <section className="py-1">
+          <button
+            aria-expanded={isMembersOpen}
+            className="flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-1.5 py-2 text-left transition hover:bg-slate-100/80 dark:hover:bg-white/6"
+            onClick={() => setIsMembersOpen((open) => !open)}
+            type="button"
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <ChatActionIcon className="size-4 shrink-0 text-slate-600 dark:text-white/75" name="friends" />
+              <span className="truncate text-xs font-bold text-[#052659] dark:text-white">
+                Thành viên ({group.members.length})
+                {group.invitations.length > 0 ? ` · ${group.invitations.length} mời` : ''}
+                {group.canManageMembers && group.joinRequests.length > 0 ? ` · ${group.joinRequests.length} chờ duyệt` : ''}
+              </span>
+            </span>
+            <ChatActionIcon
+              className="size-4 shrink-0 text-slate-400 dark:text-white/50"
+              name={isMembersOpen ? 'chevronDown' : 'chevronRight'}
+            />
+          </button>
+
+          {isMembersOpen && (
+            <div className="mt-1 space-y-2 pb-2">
+              {isAddMemberOpen && group.canManageMembers && (
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-[#343740] dark:bg-[#27292E]">
+                  <input
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-600 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:placeholder:text-white/45"
+                    onChange={(event) => setMemberSearchQuery(event.target.value)}
+                    placeholder="Tìm username hoặc email để thêm/mời..."
+                    value={memberSearchQuery}
+                  />
+                  <div className="auto-hide-scrollbar max-h-36 space-y-1 overflow-y-auto">
+                    {visibleCandidates.length === 0 ? (
+                      <p className="py-2 text-center text-[11px] text-slate-500 dark:text-white/55">
+                        {memberSearchQuery.trim() ? 'Không tìm thấy người dùng phù hợp.' : 'Nhập username/email để tìm người mới.'}
+                      </p>
+                    ) : (
+                      visibleCandidates.map(({ user, subtitle }) => {
+                        const checked = selectedUserIds.includes(user.id)
+                        return (
+                          <label className="flex cursor-pointer items-center gap-2 rounded-lg p-1.5 text-xs font-semibold hover:bg-blue-50 dark:hover:bg-white/8" key={user.id}>
+                            <input
+                              checked={checked}
+                              onChange={() =>
+                                setSelectedUserIds((current) =>
+                                  checked ? current.filter((id) => id !== user.id) : [...current, user.id],
+                                )
+                              }
+                              type="checkbox"
+                            />
+                            <span className="min-w-0 flex-1 truncate text-[#052659] dark:text-white">
+                              {user.fullName}
+                              <span className="ml-1 text-[10px] font-normal text-slate-500 dark:text-white/50">· {subtitle}</span>
+                            </span>
+                          </label>
+                        )
+                      })
+                    )}
+                  </div>
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      className="rounded-lg px-2 py-1 text-[11px] font-bold text-slate-500"
+                      onClick={() => {
+                        setIsAddMemberOpen(false)
+                        setMemberSearchQuery('')
+                        setSelectedUserIds([])
+                      }}
+                      type="button"
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-blue-700 disabled:opacity-45"
+                      disabled={selectedUserIds.length === 0 || isMutatingGroup}
+                      onClick={() => void submitAddMembers()}
+                      type="button"
+                    >
+                      Thêm / Mời ({selectedUserIds.length})
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-0.5">
+                {group.members.map((member) => (
+                  <MemberCard
+                    canManageMembers={group.canManageMembers}
+                    currentUserId={currentUserId}
+                    currentUserRole={group.role}
+                    isMutating={isMutatingGroup}
+                    key={member.user.id}
+                    member={member}
+                    onOpenProfile={onOpenUserProfile}
+                    onRemove={() => void onRemoveMember(member.user.id)}
+                    onRoleChange={(nextRole) => void onUpdateMemberRole(member.user.id, nextRole)}
+                  />
+                ))}
+              </div>
+
+              {group.invitations.length > 0 && (
+                <div className="pt-1.5">
+                  <p className="px-1.5 pb-1 text-[11px] font-extrabold text-slate-500 uppercase dark:text-white/55">
+                    Đang được mời ({group.invitations.length})
+                  </p>
+                  <div className="space-y-0.5">
+                    {group.invitations.map((invitation) => (
+                      <MemberCard
+                        currentUserId={currentUserId}
+                        currentUserRole={group.role}
+                        isMutating={isMutatingGroup}
+                        key={invitation.id}
+                        member={{ role: 'member', joinedAt: invitation.createdAt, user: invitation.user }}
+                        onCancelInvitation={group.canManageInvites && onCancelInvitation ? () => void onCancelInvitation(invitation.id) : undefined}
+                        onOpenProfile={onOpenUserProfile}
+                        pending
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {group.canManageMembers && group.joinRequests.length > 0 && (
+                <div className="pt-1.5">
+                  <p className="px-1.5 pb-1 text-[11px] font-extrabold text-amber-600 uppercase dark:text-amber-300">
+                    Chờ duyệt vào nhóm ({group.joinRequests.length})
+                  </p>
+                  <div className="space-y-1.5">
+                    {group.joinRequests.map((req) => {
+                      const reqAvatar = formatAvatarUrl(req.user.avatarUrl)
+                      return (
+                        <article
+                          className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-2 dark:border-[#343740] dark:bg-[#27292E]/70"
+                          key={req.id}
+                        >
+                          <button
+                            className="flex w-full min-w-0 items-center gap-2 text-left"
+                            onClick={() => onOpenUserProfile?.(req.user)}
+                            type="button"
+                          >
+                            {reqAvatar
+                              ? <img alt="" className="size-8 shrink-0 rounded-full object-cover" src={reqAvatar} />
+                              : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-white">{req.user.fullName.charAt(0).toUpperCase()}</span>}
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-bold text-[#052659] dark:text-white">{req.user.fullName}</span>
+                              <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">@{req.user.username}</span>
+                            </span>
+                          </button>
+
+                          {req.answers.length > 0 && (
+                            <div className="space-y-1 rounded-lg bg-white px-2 py-1.5 text-[11px] dark:bg-[#1C1D20]">
+                              {req.answers.map((item) => (
+                                <div key={item.question}>
+                                  <p className="font-semibold text-slate-500 dark:text-white/55">{item.question}</p>
+                                  <p className="break-words text-[#052659] dark:text-white">{item.answer}</p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="flex justify-end gap-1.5">
+                            <button
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white/75"
+                              disabled={isMutatingGroup}
+                              onClick={() => void onRejectJoinRequest?.(req.id)}
+                              type="button"
+                            >
+                              Từ chối
+                            </button>
+                            <button
+                              className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                              disabled={isMutatingGroup}
+                              onClick={() => void onApproveJoinRequest?.(req.id)}
+                              type="button"
+                            >
+                              Duyệt
+                            </button>
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {(group.canManageInvites || group.canManageSettings) && (
+          <section className="py-1">
+            <button
+              aria-expanded={isOptionsOpen}
+              className="flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-1.5 py-2 text-left transition hover:bg-slate-100/80 dark:hover:bg-white/6"
+              onClick={() => {
+                if (!isOptionsOpen) setQuestionsDraft(group.joinQuestions ?? [])
+                setIsOptionsOpen((open) => !open)
+              }}
+              type="button"
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <ChatActionIcon className="size-4 shrink-0 text-slate-600 dark:text-white/75" name="settings" />
+                <span className="truncate text-xs font-bold text-[#052659] dark:text-white">
+                  Tùy chọn & Liên kết tham gia
+                </span>
+              </span>
+              <ChatActionIcon
+                className="size-4 shrink-0 text-slate-400 dark:text-white/50"
+                name={isOptionsOpen ? 'chevronDown' : 'chevronRight'}
+              />
+            </button>
+
+            {isOptionsOpen && (
+              <div className="mt-1 space-y-2.5 rounded-xl bg-slate-50 p-2.5 text-xs dark:bg-[#27292E]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-600 dark:text-white/75">Lịch sử tin nhắn</span>
+                  {group.canManageSettings ? (
+                    <ThemeSelect
+                      ariaLabel="Lịch sử tin nhắn"
+                      disabled={isMutatingGroup}
+                      onChange={(nextValue) => void onUpdateGroup({ historyVisibility: nextValue as ChatGroupHistoryVisibility })}
+                      options={[
+                        { value: 'all', label: 'Toàn bộ' },
+                        { value: 'from_join', label: 'Từ lúc tham gia' },
+                      ]}
+                      size="compact"
+                      value={group.historyVisibility}
+                    />
+                  ) : (
+                    <span className="font-bold text-[#052659] dark:text-white">
+                      {group.historyVisibility === 'all' ? 'Toàn bộ' : 'Từ lúc tham gia'}
+                    </span>
+                  )}
+                </div>
+
+                {group.canManageSettings && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600 dark:text-white/75">Tham gia bằng liên kết</span>
+                      <button
+                        aria-checked={group.inviteLinksEnabled}
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
+                          group.inviteLinksEnabled ? 'bg-blue-600 dark:bg-[#3382f4]' : 'bg-slate-300 dark:bg-white/20'
+                        }`}
+                        disabled={isMutatingGroup}
+                        onClick={() => void onUpdateGroup({ inviteLinksEnabled: !group.inviteLinksEnabled })}
+                        role="switch"
+                        type="button"
+                      >
+                        <span
+                          className={`size-4 rounded-full bg-white shadow transition-transform ${
+                            group.inviteLinksEnabled ? 'translate-x-4' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600 dark:text-white/75">Phê duyệt thành viên mới</span>
+                      <button
+                        aria-checked={group.requireJoinApproval}
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
+                          group.requireJoinApproval ? 'bg-blue-600 dark:bg-[#3382f4]' : 'bg-slate-300 dark:bg-white/20'
+                        }`}
+                        disabled={isMutatingGroup}
+                        onClick={() => void onUpdateGroup({ requireJoinApproval: !group.requireJoinApproval })}
+                        role="switch"
+                        type="button"
+                      >
+                        <span
+                          className={`size-4 rounded-full bg-white shadow transition-transform ${
+                            group.requireJoinApproval ? 'translate-x-4' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {group.requireJoinApproval && (
+                      <div className="space-y-2 border-t border-slate-200/80 pt-2 dark:border-[#343740]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[#052659] dark:text-white">Câu hỏi duyệt (tối đa 3)</span>
+                          {questionsDraft.length < 3 && (
+                            <button
+                              className="text-[11px] font-bold text-blue-600 hover:underline dark:text-[#60A5FA]"
+                              onClick={() => setQuestionsDraft((current) => [...current, ''])}
+                              type="button"
+                            >
+                              + Thêm câu hỏi
+                            </button>
+                          )}
+                        </div>
+                        {questionsDraft.map((q, index) => (
+                          <div className="flex items-center gap-1.5" key={index}>
+                            <input
+                              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-600 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white"
+                              maxLength={200}
+                              onChange={(event) => {
+                                const val = event.target.value
+                                setQuestionsDraft((current) => current.map((item, idx) => (idx === index ? val : item)))
+                              }}
+                              placeholder={`Câu hỏi ${index + 1}...`}
+                              value={q}
+                            />
+                            <button
+                              aria-label="Xóa câu hỏi"
+                              className="grid size-7 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-600"
+                              onClick={() => setQuestionsDraft((current) => current.filter((_, idx) => idx !== index))}
+                              type="button"
+                            >
+                              <ChatActionIcon className="size-3.5" name="trash" />
+                            </button>
+                          </div>
+                        ))}
+                        <div className="flex justify-end">
+                          <button
+                            className="rounded-lg bg-blue-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                            disabled={isMutatingGroup}
+                            onClick={() =>
+                              void onUpdateGroup({
+                                joinQuestions: questionsDraft.map((item) => item.trim()).filter(Boolean),
+                              })
+                            }
+                            type="button"
+                          >
+                            Lưu câu hỏi
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {group.canManageInvites && group.inviteLinksEnabled && (
+                  <div className="space-y-1.5 border-t border-slate-200/80 pt-2 dark:border-[#343740]">
+                    {invite ? (
+                      <div className="flex items-center gap-1.5">
+                        <p className="min-w-0 flex-1 truncate rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white/85">
+                          {invite.url}
+                        </p>
+                        <button
+                          aria-label="Sao chép liên kết"
+                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-[#052659] hover:bg-blue-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:hover:bg-white/10"
+                          onClick={() => void onCopyInvite()}
+                          title="Sao chép liên kết"
+                          type="button"
+                        >
+                          <ChatActionIcon className="size-3.5" name="copy" />
+                        </button>
+                        <button
+                          aria-label="Tạo liên kết mới"
+                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-[#60A5FA] dark:hover:bg-white/10"
+                          disabled={isCreatingInvite}
+                          onClick={() => void onCreateInvite()}
+                          title="Tạo liên kết mới"
+                          type="button"
+                        >
+                          <ChatActionIcon className="size-3.5" name="refresh" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                        disabled={isCreatingInvite}
+                        onClick={() => void onCreateInvite()}
+                        type="button"
+                      >
+                        <ChatActionIcon className="size-3.5" name="link" />
+                        {isCreatingInvite ? 'Đang tạo…' : 'Tạo liên kết mời (7 ngày)'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        <ChatArchivePanel
+          archive={archive}
+          canManagePins={group.canManagePins}
+          isLoading={isLoadingArchive}
+          onJumpToMessage={onJumpToMessage}
+          onUnpin={onUnpin}
+          pinnedMessages={pinnedMessages}
+        />
+
+        {group.role !== 'owner' && (
+          <section className="pt-2">
+            {!isConfirmingLeave ? (
+              <button
+                className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-1.5 py-2 text-left text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                onClick={() => setIsConfirmingLeave(true)}
+                type="button"
+              >
+                <ChatActionIcon className="size-4 shrink-0" name="logOut" />
+                <span>{t('chat.group.leaveGroup')}</span>
+              </button>
+            ) : (
+              <div className="space-y-2 rounded-xl border border-rose-300 bg-rose-50 p-3 dark:border-rose-500/40 dark:bg-rose-950/40">
+                <p className="text-xs font-bold text-rose-800 dark:text-rose-200">{t('chat.group.leaveConfirm')}</p>
+                <div className="flex justify-end gap-2">
+                  <button className="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-600 dark:text-slate-300" onClick={() => setIsConfirmingLeave(false)} type="button">Hủy</button>
+                  <button className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-extrabold text-white disabled:opacity-50" disabled={isMutatingGroup} onClick={() => void onLeaveGroup()} type="button">Xác nhận rời</button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function QuickCircleAction({
+  icon,
+  label,
+  disabled = false,
+  onClick,
+}: {
+  icon: 'userPlus' | 'pencil' | 'link' | 'copy'
+  label: string
+  disabled?: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      className="group flex flex-col items-center gap-1 text-[11px] font-medium text-slate-600 transition hover:text-[#052659] disabled:opacity-50 dark:text-white/75 dark:hover:text-white"
+      disabled={disabled}
+      onClick={onClick}
+      type="button"
+    >
+      <span className="grid size-9 place-items-center rounded-full bg-slate-100 text-[#052659] transition group-hover:bg-blue-50 group-hover:text-blue-600 dark:bg-[#27292E] dark:text-white dark:group-hover:bg-[#30333A]">
+        <ChatActionIcon className="size-4" name={icon} />
+      </span>
+      <span>{label}</span>
+    </button>
+  )
+}
+
+function MemberCard({
+  member,
+  pending = false,
+  currentUserId,
+  currentUserRole,
+  canManageMembers = false,
+  isMutating = false,
+  onOpenProfile,
+  onCancelInvitation,
+  onRoleChange,
+  onRemove,
+}: {
+  member: ChatGroupMemberItem
+  pending?: boolean
+  currentUserId: string
+  currentUserRole: ChatGroupRole
+  canManageMembers?: boolean
+  isMutating?: boolean
+  onOpenProfile?: (user: ChatUserSummary) => void
+  onCancelInvitation?: () => void
+  onRoleChange?: (role: ChatGroupRole) => void
+  onRemove?: () => void
+}) {
+  const avatarUrl = formatAvatarUrl(member.user.avatarUrl)
+  const isSelf = member.user.id === currentUserId
+  const canRemove = !pending && !isSelf && canManageMembers && member.role !== 'owner' && !(currentUserRole === 'manager' && member.role === 'manager')
+  const canChangeRole = !pending && !isSelf && currentUserRole === 'owner' && onRoleChange
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [menuPosition, setMenuPosition] = useState<AnchoredMenuStyle>({
+    left: 12,
+    top: 12,
+    width: 210,
+    maxHeight: 260,
+  })
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (!isMenuOpen) return undefined
+    const raf = window.requestAnimationFrame(() => {
+      const rect = buttonRef.current?.getBoundingClientRect()
+      if (!rect) return
+      setMenuPosition(
+        computeAnchoredMenuStyle(rect, menuRef.current, {
+          align: 'right',
+          minWidth: 204,
+          maxWidth: 236,
+          maxHeight: 260,
+          margin: 12,
+          gap: 6,
+        }),
+      )
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [isMenuOpen])
+
+  useEffect(() => {
+    if (!isMenuOpen) return undefined
+    const closeOnOutside = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (!buttonRef.current?.contains(target) && !menuRef.current?.contains(target)) {
+        setIsMenuOpen(false)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMenuOpen(false)
+    }
+    const closeOnViewport = () => setIsMenuOpen(false)
+    document.addEventListener('pointerdown', closeOnOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    window.addEventListener('resize', closeOnViewport)
+    window.addEventListener('scroll', closeOnViewport, true)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+      window.removeEventListener('resize', closeOnViewport)
+      window.removeEventListener('scroll', closeOnViewport, true)
+    }
+  }, [isMenuOpen])
+
+  const openMenu = () => {
+    if (isMenuOpen) {
+      setIsMenuOpen(false)
+      return
+    }
+    const rect = buttonRef.current?.getBoundingClientRect()
+    if (rect) {
+      setMenuPosition(
+        computeAnchoredMenuStyle(rect, null, {
+          align: 'right',
+          minWidth: 204,
+          maxWidth: 236,
+          maxHeight: 260,
+          margin: 12,
+          gap: 6,
+        }),
+      )
+    }
+    setIsMenuOpen(true)
+  }
+
+  return (
+    <article className="flex min-w-0 items-center gap-2 rounded-xl px-1.5 py-1.5 transition hover:bg-slate-100/80 dark:hover:bg-white/6">
+      <button
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        onClick={() => onOpenProfile?.(member.user)}
+        type="button"
+      >
+        {avatarUrl ? (
+          <img alt="" className="size-9 shrink-0 rounded-full object-cover" src={avatarUrl} />
+        ) : (
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-white">
+            {member.user.fullName.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-xs leading-snug font-bold text-[#052659] dark:text-white">
+            {member.user.fullName}
+          </span>
+          <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">
+            {pending ? 'Chờ tham gia' : roleLabel[member.role]}
+          </span>
+        </span>
+      </button>
+
+      <button
+        aria-expanded={isMenuOpen}
+        aria-haspopup="menu"
+        aria-label={`Tùy chọn cho ${member.user.fullName}`}
+        className="grid size-8 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-[#052659] focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
+        disabled={isMutating}
+        onClick={openMenu}
+        ref={buttonRef}
+        type="button"
+      >
+        <ChatActionIcon className="size-4" name="more" />
+      </button>
+
+      {isMenuOpen && createPortal(
+        <div
+          className="auto-hide-scrollbar fixed z-[96] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-[#343740] dark:bg-[#27292E]"
+          ref={menuRef}
+          role="menu"
+          style={menuPosition}
+        >
+          <button
+            className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10"
+            onClick={() => {
+              setIsMenuOpen(false)
+              onOpenProfile?.(member.user)
+            }}
+            role="menuitem"
+            type="button"
+          >
+            Xem thông tin tài khoản
+          </button>
+
+          {canChangeRole && member.role !== 'manager' && (
+            <button
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50 dark:text-white/85 dark:hover:bg-white/10"
+              onClick={() => {
+                setIsMenuOpen(false)
+                onRoleChange('manager')
+              }}
+              role="menuitem"
+              type="button"
+            >
+              Bổ nhiệm Phó nhóm
+            </button>
+          )}
+
+          {canChangeRole && member.role !== 'member' && (
+            <button
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50 dark:text-white/85 dark:hover:bg-white/10"
+              onClick={() => {
+                setIsMenuOpen(false)
+                onRoleChange('member')
+              }}
+              role="menuitem"
+              type="button"
+            >
+              Đưa về Thành viên
+            </button>
+          )}
+
+          {canChangeRole && (
+            <button
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-blue-600 transition hover:bg-blue-50 dark:text-[#60A5FA] dark:hover:bg-white/10"
+              onClick={() => {
+                setIsMenuOpen(false)
+                onRoleChange('owner')
+              }}
+              role="menuitem"
+              type="button"
+            >
+              Chuyển quyền Trưởng nhóm
+            </button>
+          )}
+
+          {canRemove && onRemove && (
+            <button
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+              onClick={() => {
+                setIsMenuOpen(false)
+                onRemove()
+              }}
+              role="menuitem"
+              type="button"
+            >
+              Xóa khỏi nhóm
+            </button>
+          )}
+
+          {pending && onCancelInvitation && (
+            <button
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+              onClick={() => {
+                setIsMenuOpen(false)
+                onCancelInvitation()
+              }}
+              role="menuitem"
+              type="button"
+            >
+              Hủy lời mời
+            </button>
+          )}
+        </div>,
+        document.body,
+      )}
+    </article>
+  )
+}
