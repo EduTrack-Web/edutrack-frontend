@@ -1,4 +1,4 @@
-import type { AuthUser, UserGender, UserType } from '@/modules/auth/models/AuthUser'
+import type { AuthUser, UserType } from '@/modules/auth/models/AuthUser'
 
 export interface UpdateProfilePayload {
   fullName?: string
@@ -6,8 +6,6 @@ export interface UpdateProfilePayload {
   phone?: string
   avatarUrl?: string
   userType?: UserType
-  gender?: UserGender | ''
-  dateOfBirth?: string
   organization?: string
   fieldOfStudy?: string
 }

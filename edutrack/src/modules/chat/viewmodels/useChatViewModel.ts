@@ -1,44 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
-import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import type {
   BlockedUserItem,
-  ChatConversationReadEvent,
-  ChatConversationUpdatedEvent,
   ChatFriendsTab,
-  ChatGroupInvitationReceivedEvent,
-  ChatGroupMembershipAddedEvent,
-  ChatGroupMembershipRemovedEvent,
   ChatGroupSummary,
   ChatMessage,
   ChatUserSummary,
   DirectChatMessage,
   DirectConversationSummary,
   FriendRequestItem,
-  IncomingChatGroupInvitationItem,
 } from '@/modules/chat/models/chat.types'
 import { chatApi } from '@/modules/chat/services/chatApi'
-import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { groupChatContacts, sortChatContacts } from '@/modules/chat/models/chatContacts'
-import { useChatUnread } from '@/modules/chat/viewmodels/chatUnreadContext'
 
 const sortUsers = sortChatContacts
 
-interface ActiveConversationIds {
-  groupId?: string
-  directConversationId?: string
-}
-
-export function useChatViewModel(activeConversation: ActiveConversationIds = {}) {
-  const { user } = useAuth()
-  const { syncUnreadFromLists } = useChatUnread()
-  const currentUserId = user?.id ?? ''
-  const activeConversationRef = useRef(activeConversation)
-  useEffect(() => {
-    activeConversationRef.current = activeConversation
-  }, [activeConversation])
+export function useChatViewModel() {
   const { showToast } = useToast()
   const [activeTab, setActiveTab] = useState<ChatFriendsTab>('friends')
   const [groups, setGroups] = useState<ChatGroupSummary[]>([])
@@ -46,173 +25,38 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false)
   const [friends, setFriends] = useState<ChatUserSummary[]>([])
   const [requests, setRequests] = useState<FriendRequestItem[]>([])
-  const [groupInvitations, setGroupInvitations] = useState<IncomingChatGroupInvitationItem[]>([])
   const [blockedUsers, setBlockedUsers] = useState<BlockedUserItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [profileTarget, setProfileTarget] = useState<ChatUserSummary | null>(null)
   const [blockTarget, setBlockTarget] = useState<ChatUserSummary | null>(null)
 
-  const load = useCallback(async (silent = false) => {
-    if (!silent) {
-      setIsLoading(true)
-    }
+  const load = useCallback(async () => {
+    setIsLoading(true)
     try {
-      const [groupsResult, conversationsResult, friendsResult, requestsResult, groupInvitationsResult, blockedResult] = await Promise.all([
+      const [groupsResult, conversationsResult, friendsResult, requestsResult, blockedResult] = await Promise.all([
         chatApi.getGroups(),
         chatApi.getDirectConversations(),
         chatApi.getFriends(),
         chatApi.getFriendRequests(),
-        chatApi.getGroupInvitations(),
         chatApi.getBlockedUsers(),
       ])
       setGroups(groupsResult.data.groups)
       setDirectConversations(conversationsResult.data.conversations)
       setFriends(sortUsers(friendsResult.data.friends))
       setRequests(requestsResult.data.requests)
-      setGroupInvitations(groupInvitationsResult.data.invitations)
       setBlockedUsers(sortUsers(blockedResult.data.users))
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : 'Không thể tải dữ liệu bạn bè.', 'error')
-      } finally {
-      if (!silent) {
-        setIsLoading(false)
-      }
+    } finally {
+      setIsLoading(false)
     }
   }, [showToast])
-
-  const silentReload = useCallback(() => load(true), [load])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)
     return () => window.clearTimeout(timer)
   }, [load])
-
-  useEffect(() => {
-    if (!isLoading) {
-      syncUnreadFromLists(groups, directConversations)
-    }
-  }, [directConversations, groups, isLoading, syncUnreadFromLists])
-
-  useEffect(() => {
-    if (!currentUserId) return undefined
-    const socket = createChatSocket()
-
-    const handleConversationUpdated = (event: ChatConversationUpdatedEvent) => {
-      const isOwn = event.lastMessage.sender.id === currentUserId
-      const lastMessage = { ...event.lastMessage, isOwn }
-
-      if (event.conversationType === 'group') {
-        const isActive = activeConversationRef.current.groupId === event.conversationId
-        const isMentioned = Boolean(event.mentionedUserIds?.includes(currentUserId))
-        setGroups((current) => {
-          if (!current.some((group) => group.id === event.conversationId)) {
-            void load(true)
-            return current
-          }
-          return current
-            .map((group) =>
-              group.id === event.conversationId
-                ? {
-                  ...group,
-                  lastMessage,
-                  updatedAt: event.updatedAt,
-                  unreadCount: isOwn || isActive ? 0 : group.unreadCount + 1,
-                  unreadMentionCount: isOwn || isActive
-                    ? 0
-                    : group.unreadMentionCount + (isMentioned ? 1 : 0),
-                }
-                : group,
-            )
-            .sort((first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt))
-        })
-        return
-      }
-
-      const isActive = activeConversationRef.current.directConversationId === event.conversationId
-      setDirectConversations((current) => {
-        if (!current.some((conversation) => conversation.id === event.conversationId)) {
-          void load(true)
-          return current
-        }
-        return current
-          .map((conversation) =>
-            conversation.id === event.conversationId
-              ? {
-                ...conversation,
-                lastMessage,
-                updatedAt: event.updatedAt,
-                unreadCount: isOwn || isActive ? 0 : conversation.unreadCount + 1,
-              }
-              : conversation,
-          )
-          .sort((first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt))
-      })
-    }
-
-    const handleConversationRead = (event: ChatConversationReadEvent) => {
-      if (event.conversationType === 'group' && event.userId === currentUserId) {
-        setGroups((current) =>
-          current.map((group) =>
-            group.id === event.conversationId
-              ? { ...group, unreadCount: 0, unreadMentionCount: 0 }
-              : group,
-          ),
-        )
-        return
-      }
-      if (event.conversationType === 'direct') {
-        setDirectConversations((current) =>
-          current.map((conversation) => {
-            if (conversation.id !== event.conversationId) return conversation
-            if (event.userId === currentUserId) {
-              return { ...conversation, unreadCount: 0 }
-            }
-            return { ...conversation, participantLastReadAt: event.readAt }
-          }),
-        )
-      }
-    }
-
-    const handleGroupRemoved = (event: ChatGroupMembershipRemovedEvent) => {
-      if (event.userId !== currentUserId) return
-      setGroups((current) => current.filter((group) => group.id !== event.groupId))
-    }
-
-    const handleGroupAdded = (event: ChatGroupMembershipAddedEvent) => {
-      if (event.userId !== currentUserId) return
-      setGroups((current) => {
-        const filtered = current.filter((group) => group.id !== event.group.id)
-        return [event.group, ...filtered].sort(
-          (first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
-        )
-      })
-      setGroupInvitations((current) => current.filter((item) => item.group.id !== event.group.id))
-    }
-
-    const handleGroupInvitationReceived = (event: ChatGroupInvitationReceivedEvent) => {
-      if (event.inviteeId !== currentUserId) return
-      setGroupInvitations((current) => {
-        if (current.some((item) => item.id === event.invitation.id)) return current
-        return [event.invitation, ...current]
-      })
-    }
-
-    socket.on('chat:conversation-updated', handleConversationUpdated)
-    socket.on('chat:conversation-read', handleConversationRead)
-    socket.on('chat:group-membership-removed', handleGroupRemoved)
-    socket.on('chat:group-membership-added', handleGroupAdded)
-    socket.on('chat:group-invitation-received', handleGroupInvitationReceived)
-    socket.connect()
-    return () => {
-      socket.off('chat:conversation-updated', handleConversationUpdated)
-      socket.off('chat:conversation-read', handleConversationRead)
-      socket.off('chat:group-membership-removed', handleGroupRemoved)
-      socket.off('chat:group-membership-added', handleGroupAdded)
-      socket.off('chat:group-invitation-received', handleGroupInvitationReceived)
-      socket.disconnect()
-    }
-  }, [currentUserId, load])
 
   const acceptRequest = async (request: FriendRequestItem) => {
     if (busyId) return
@@ -228,7 +72,6 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
         setDirectConversations((current) => [{
           id: request.id,
           participant: { ...result.data.friend, isOnline: false },
-          unreadCount: 0,
           createdAt: request.createdAt,
           updatedAt: new Date().toISOString(),
         }, ...current.filter((item) => item.participant.id !== result.data.friend.id)])
@@ -268,91 +111,6 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       setBusyId(null)
     }
   }
-
-  const acceptGroupInvitation = async (invitation: IncomingChatGroupInvitationItem): Promise<ChatGroupSummary | null> => {
-    if (busyId) return null
-    setBusyId(invitation.id)
-    try {
-      const result = await chatApi.acceptGroupInvitation(invitation.id)
-      const joinedGroup = result.data.group
-      setGroupInvitations((current) => current.filter((item) => item.id !== invitation.id))
-      setGroups((current) => [joinedGroup, ...current.filter((item) => item.id !== joinedGroup.id)].sort(
-        (first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
-      ))
-      showToast(result.message ?? 'Đã tham gia nhóm trò chuyện.', 'success')
-      return joinedGroup
-    } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tham gia nhóm.', 'error')
-      return null
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  const declineGroupInvitation = async (invitation: IncomingChatGroupInvitationItem) => {
-    if (busyId) return
-    setBusyId(invitation.id)
-    try {
-      const result = await chatApi.declineGroupInvitation(invitation.id)
-      setGroupInvitations((current) => current.filter((item) => item.id !== invitation.id))
-      showToast(result.message ?? 'Đã từ chối lời mời vào nhóm.', 'success')
-    } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể từ chối lời mời.', 'error')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  const handleGroupCreated = useCallback((createdGroup: ChatGroupSummary) => {
-    const summary: ChatGroupSummary = {
-      id: createdGroup.id,
-      name: createdGroup.name,
-      description: createdGroup.description,
-      ...(createdGroup.avatarUrl ? { avatarUrl: createdGroup.avatarUrl } : {}),
-      role: createdGroup.role,
-      memberCount: createdGroup.memberCount,
-      pendingInvitationCount: createdGroup.pendingInvitationCount,
-      unreadCount: createdGroup.unreadCount,
-      unreadMentionCount: createdGroup.unreadMentionCount,
-      historyVisibility: createdGroup.historyVisibility,
-      inviteLinksEnabled: createdGroup.inviteLinksEnabled,
-      ...(createdGroup.lastMessage ? { lastMessage: createdGroup.lastMessage } : {}),
-      createdAt: createdGroup.createdAt,
-      updatedAt: createdGroup.updatedAt,
-    }
-    setGroups((current) => [summary, ...current.filter((item) => item.id !== summary.id)].sort(
-      (first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
-    ))
-  }, [])
-
-  const syncGroupSummary = useCallback((updatedGroup: ChatGroupSummary) => {
-    setGroups((current) =>
-      current.map((existing) =>
-        existing.id === updatedGroup.id
-          ? {
-            ...existing,
-            name: updatedGroup.name,
-            description: updatedGroup.description,
-            avatarUrl: updatedGroup.avatarUrl,
-            role: updatedGroup.role,
-            memberCount: updatedGroup.memberCount,
-            pendingInvitationCount: updatedGroup.pendingInvitationCount,
-            historyVisibility: updatedGroup.historyVisibility,
-            inviteLinksEnabled: updatedGroup.inviteLinksEnabled,
-            updatedAt: updatedGroup.updatedAt,
-          }
-          : existing,
-      ),
-    )
-  }, [])
-
-  const recordDirectConversation = useCallback((conversation: DirectConversationSummary) => {
-    setDirectConversations((current) =>
-      [conversation, ...current.filter((item) => item.id !== conversation.id)].sort(
-        (first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
-      ),
-    )
-  }, [])
 
   const requestBlock = (user: ChatUserSummary) => {
     setProfileTarget(null)
@@ -420,18 +178,16 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       .sort((first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt)))
   }, [])
 
-  const recordGroupMessage = useCallback((message: ChatMessage, actorUserId: string) => {
+  const recordGroupMessage = useCallback((message: ChatMessage, currentUserId: string) => {
     setGroups((current) => current
       .map((group) => group.id === message.groupId
         ? {
           ...group,
-          unreadCount: 0,
-          unreadMentionCount: 0,
           lastMessage: {
             id: message.id,
             content: message.content,
             sender: message.sender,
-            isOwn: message.sender.id === actorUserId,
+            isOwn: message.sender.id === currentUserId,
             createdAt: message.createdAt,
           },
           updatedAt: message.createdAt,
@@ -440,32 +196,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       .sort((first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt)))
   }, [])
 
-  const clearConversationUnread = useCallback((conversationType: 'group' | 'direct', conversationId: string) => {
-    if (conversationType === 'group') {
-      setGroups((current) =>
-        current.map((group) =>
-          group.id === conversationId
-            ? { ...group, unreadCount: 0, unreadMentionCount: 0 }
-            : group,
-        ),
-      )
-      return
-    }
-    setDirectConversations((current) =>
-      current.map((conversation) =>
-        conversation.id === conversationId
-          ? { ...conversation, unreadCount: 0 }
-          : conversation,
-      ),
-    )
-  }, [])
-
-  const removeGroup = useCallback((groupId: string) => {
-    setGroups((current) => current.filter((group) => group.id !== groupId))
-  }, [])
-
   return {
-    currentUserId,
     activeTab,
     groups,
     directConversations,
@@ -474,7 +205,6 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     contactSections,
     incomingRequests,
     outgoingRequests,
-    groupInvitations,
     blockedUsers,
     isLoading,
     busyId,
@@ -482,29 +212,20 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     blockTarget,
     incomingRequestCount: incomingRequests.length,
     outgoingRequestCount: outgoingRequests.length,
-    groupInvitationCount: groupInvitations.length,
     setActiveTab,
     openCreateGroup: () => setIsCreateGroupOpen(true),
     closeCreateGroup: () => setIsCreateGroupOpen(false),
     acceptRequest,
     declineRequest,
     revokeRequest,
-    acceptGroupInvitation,
-    declineGroupInvitation,
-    handleGroupCreated,
     openProfile: setProfileTarget,
     closeProfile: () => setProfileTarget(null),
     requestBlock,
     cancelBlock: () => { if (!busyId) setBlockTarget(null) },
     confirmBlock,
     unblock,
-    recordDirectConversation,
     recordDirectMessage,
     recordGroupMessage,
-    clearConversationUnread,
-    removeGroup,
-    syncGroupSummary,
-    silentReload,
     reload: load,
   }
 }

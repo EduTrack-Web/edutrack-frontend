@@ -210,6 +210,42 @@ export function CalendarPage() {
   } | null>(null)
 
   useEffect(() => {
+    const timers = new WeakMap<HTMLElement, number>()
+    const activeElements = new Set<HTMLElement>()
+
+    const handleScrollCapture = (event: Event) => {
+      const target = event.target
+      if (!(target instanceof HTMLElement) || !target.classList.contains('gcal-scrollbar')) return
+
+      target.dataset.scrolling = 'true'
+      activeElements.add(target)
+
+      const existingTimer = timers.get(target)
+      if (existingTimer !== undefined) {
+        window.clearTimeout(existingTimer)
+      }
+
+      const nextTimer = window.setTimeout(() => {
+        delete target.dataset.scrolling
+        activeElements.delete(target)
+        timers.delete(target)
+      }, 850)
+      timers.set(target, nextTimer)
+    }
+
+    document.addEventListener('scroll', handleScrollCapture, { capture: true, passive: true })
+    return () => {
+      document.removeEventListener('scroll', handleScrollCapture, { capture: true })
+      for (const el of activeElements) {
+        const timerId = timers.get(el)
+        if (timerId !== undefined) window.clearTimeout(timerId)
+        delete el.dataset.scrolling
+      }
+      activeElements.clear()
+    }
+  }, [])
+
+  useEffect(() => {
     if (!resizingEvent) return
 
     const handlePointerMove = (e: PointerEvent) => {
@@ -1856,7 +1892,7 @@ export function CalendarPage() {
               </div>
             </div>
           ) : vm.viewMode === 'year' ? (
-            <div className="gcal-scrollbar mt-2.5 grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="gcal-scrollbar mt-2.5 grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 12 }).map((_, mIdx) => {
                 const monthDate = new Date(currentYear, mIdx, 1)
                 const monthName = monthDate.toLocaleDateString(locale, { month: 'long' })
@@ -1924,7 +1960,7 @@ export function CalendarPage() {
             </div>
           ) : (
             <div
-              className="gcal-scrollbar relative mt-2 max-h-[560px] flex-1 divide-y divide-slate-100 overflow-y-auto pt-1 lg:max-h-none lg:min-h-0 dark:divide-white/5"
+              className="gcal-scrollbar relative mt-2 max-h-[560px] flex-1 divide-y divide-slate-100 overflow-y-auto pt-1 pr-1 lg:max-h-none lg:min-h-0 dark:divide-white/5"
               onScroll={() => {
                 if (!isProgrammaticListScrollRef.current) {
                   shouldAutoScrollListRef.current = false

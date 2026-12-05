@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 
 import { BlockUserDialog } from '@/modules/chat/components/BlockUserDialog'
-import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatUserCard } from '@/modules/chat/components/ChatUserCard'
 import { ChatUserProfileDialog } from '@/modules/chat/components/ChatUserProfileDialog'
 import { FriendRequestTime } from '@/modules/chat/components/FriendRequestTime'
@@ -11,117 +9,36 @@ import { ChatEmptyState, ChatSectionHeader } from '@/modules/chat/views/ChatPage
 
 type RequestSection = 'received' | 'sent'
 
-const primaryButtonClass = 'inline-flex min-h-10 items-center justify-center rounded-xl bg-blue-600 px-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
-const secondaryButtonClass = 'inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#052659] transition hover:bg-blue-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]'
-const revokeButtonClass = 'inline-flex min-h-10 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-[#052659] transition hover:bg-blue-100 disabled:opacity-50 dark:border-[#343740] dark:bg-[#263244] dark:text-white dark:hover:bg-[#30333A]'
+const primaryButtonClass = 'inline-flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-palette-900 to-palette-700 px-3 text-xs font-extrabold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50'
+const secondaryButtonClass = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-palette-200/80 bg-white/75 px-3 text-xs font-bold text-palette-900 transition hover:bg-palette-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15'
+const revokeButtonClass = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-palette-200/80 bg-gradient-to-r from-palette-100 to-palette-200/65 px-3 text-xs font-bold text-palette-900 transition hover:brightness-95 disabled:opacity-50 dark:border-white/15 dark:from-white/10 dark:to-palette-700/25 dark:text-palette-100'
 
 export function ChatRequestsPage() {
   const { vm } = useChatLayout()
-  const navigate = useNavigate()
   const [section, setSection] = useState<RequestSection>('received')
   const profileTarget = vm.profileTarget
   const profileConversation = profileTarget
     ? vm.directConversations.find((conversation) => conversation.participant.id === profileTarget.id)
     : undefined
-  const receivedTotalCount = vm.incomingRequestCount + vm.groupInvitationCount
-  const hasAnyReceived = vm.groupInvitations.length > 0 || vm.incomingRequests.length > 0
 
   return (
-    <main className="flex h-full min-h-0 flex-col bg-slate-50/70 dark:bg-[#141416]">
-      <ChatSectionHeader description="Theo dõi lời mời vào nhóm và kết bạn" icon="requests" title="Lời mời" />
+    <main className="flex h-full min-h-0 flex-col bg-white/22 dark:bg-palette-950/10">
+      <ChatSectionHeader description="Theo dõi lời mời đã nhận và đã gửi" icon="requests" title="Lời mời kết bạn" />
 
-      <div className="shrink-0 border-b border-slate-200 bg-white px-2 sm:px-4 dark:border-[#2C2E33] dark:bg-[#1C1D20]">
-        <div className="flex gap-2" role="tablist" aria-label="Loại lời mời">
-          <RequestTab active={section === 'received'} count={receivedTotalCount} label="Đã nhận" onClick={() => setSection('received')} />
+      <div className="shrink-0 border-b border-palette-200/70 px-2 sm:px-4 dark:border-white/10">
+        <div className="flex gap-2" role="tablist" aria-label="Loại lời mời kết bạn">
+          <RequestTab active={section === 'received'} count={vm.incomingRequestCount} label="Đã nhận" onClick={() => setSection('received')} />
           <RequestTab active={section === 'sent'} count={vm.outgoingRequestCount} label="Đã gửi" onClick={() => setSection('sent')} />
         </div>
       </div>
 
-      <section className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-2 sm:p-4" role="tabpanel">
+      <section className="min-h-0 flex-1 overflow-y-auto p-2 sm:p-4" role="tabpanel">
         {vm.isLoading ? (
-          <div className="grid gap-2 xl:grid-cols-2">{[0, 1, 2, 3].map((item) => <div className="h-[76px] animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" key={item} />)}</div>
+          <div className="grid gap-2 xl:grid-cols-2">{[0, 1, 2, 3].map((item) => <div className="h-[76px] animate-pulse rounded-2xl bg-palette-100 dark:bg-white/5" key={item} />)}</div>
         ) : section === 'received' ? (
-          hasAnyReceived ? (
-            <div className="space-y-5">
-              {vm.groupInvitations.length > 0 && (
-                <div className="space-y-2">
-                  <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">
-                    Lời mời vào nhóm ({vm.groupInvitations.length})
-                  </h2>
-                  <div className="grid gap-2 xl:grid-cols-2">
-                    {vm.groupInvitations.map((invitation) => (
-                      <article
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2C2E33] dark:bg-[#1C1D20]"
-                        key={invitation.id}
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]">
-                            <ChatActionIcon name="group" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-extrabold text-[#052659] dark:text-white">
-                              {invitation.group.name}
-                            </p>
-                            <p className="truncate text-xs text-slate-500 dark:text-white/60">
-                              Mời bởi {invitation.invitedBy.fullName} · {invitation.group.memberCount} thành viên · <FriendRequestTime createdAt={invitation.createdAt} />
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            className={primaryButtonClass}
-                            disabled={Boolean(vm.busyId)}
-                            onClick={() => {
-                              void vm.acceptGroupInvitation(invitation).then((joined) => {
-                                if (joined) navigate(`/chat/groups/${joined.id}`)
-                              })
-                            }}
-                            type="button"
-                          >
-                            Tham gia
-                          </button>
-                          <button
-                            className={secondaryButtonClass}
-                            disabled={Boolean(vm.busyId)}
-                            onClick={() => void vm.declineGroupInvitation(invitation)}
-                            type="button"
-                          >
-                            Từ chối
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {vm.incomingRequests.length > 0 && (
-                <div className="space-y-2">
-                  <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">
-                    Lời mời kết bạn ({vm.incomingRequests.length})
-                  </h2>
-                  <div className="grid gap-2 xl:grid-cols-2">
-                    {vm.incomingRequests.map((request) => (
-                      <ChatUserCard
-                        actions={
-                          <>
-                            <button className={primaryButtonClass} disabled={Boolean(vm.busyId)} onClick={() => void vm.acceptRequest(request)} type="button">Chấp nhận</button>
-                            <button className={secondaryButtonClass} disabled={Boolean(vm.busyId)} onClick={() => void vm.declineRequest(request)} type="button">Từ chối</button>
-                          </>
-                        }
-                        description={<>Đã gửi lời mời cho bạn · <FriendRequestTime createdAt={request.createdAt} /></>}
-                        key={request.id}
-                        onViewProfile={() => vm.openProfile(request.user)}
-                        user={request.user}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
-            <ChatEmptyState icon="requests" message="Hiện không có lời mời vào nhóm hoặc lời mời kết bạn nào đang chờ bạn phản hồi." />
-          )
+          vm.incomingRequests.length > 0
+            ? <div className="grid gap-2 xl:grid-cols-2">{vm.incomingRequests.map((request) => <ChatUserCard actions={<><button className={primaryButtonClass} disabled={Boolean(vm.busyId)} onClick={() => void vm.acceptRequest(request)} type="button">Chấp nhận</button><button className={secondaryButtonClass} disabled={Boolean(vm.busyId)} onClick={() => void vm.declineRequest(request)} type="button">Từ chối</button></>} description={<>Đã gửi lời mời cho bạn · <FriendRequestTime createdAt={request.createdAt} /></>} key={request.id} onViewProfile={() => vm.openProfile(request.user)} user={request.user} />)}</div>
+            : <ChatEmptyState icon="requests" message="Hiện không có lời mời kết bạn nào đang chờ bạn phản hồi." />
         ) : (
           vm.outgoingRequests.length > 0
             ? <div className="grid gap-2 xl:grid-cols-2">{vm.outgoingRequests.map((request) => <ChatUserCard actions={<button className={revokeButtonClass} disabled={Boolean(vm.busyId)} onClick={() => void vm.revokeRequest(request)} type="button">Thu hồi lời mời</button>} description={<>Đã gửi · <FriendRequestTime createdAt={request.createdAt} /></>} key={request.id} onViewProfile={() => vm.openProfile(request.user)} user={request.user} />)}</div>
@@ -129,7 +46,7 @@ export function ChatRequestsPage() {
         )}
       </section>
 
-      {profileTarget && <ChatUserProfileDialog conversationPath={profileConversation ? `/chat/conversations/${profileConversation.id}` : undefined} isBlocking={Boolean(vm.busyId)} onBlock={() => vm.requestBlock(profileTarget)} onClose={vm.closeProfile} onFriendRequestSent={vm.reload} user={profileTarget} />}
+      {profileTarget && <ChatUserProfileDialog conversationPath={profileConversation ? `/chat/conversations/${profileConversation.id}` : undefined} isBlocking={Boolean(vm.busyId)} onBlock={() => vm.requestBlock(profileTarget)} onClose={vm.closeProfile} user={profileTarget} />}
       {vm.blockTarget && <BlockUserDialog isSaving={vm.busyId === vm.blockTarget.id} onCancel={vm.cancelBlock} onConfirm={() => void vm.confirmBlock()} user={vm.blockTarget} />}
     </main>
   )
@@ -137,9 +54,9 @@ export function ChatRequestsPage() {
 
 function RequestTab({ active, count, label, onClick }: { active: boolean; count: number; label: string; onClick: () => void }) {
   return (
-    <button aria-selected={active} className={`inline-flex min-h-11 items-center gap-2 border-b-2 px-2 text-sm font-extrabold transition ${active ? 'border-blue-600 text-[#052659] dark:border-[#3382f4] dark:text-white' : 'border-transparent text-slate-500 hover:text-[#052659] dark:text-white/55 dark:hover:text-white'}`} onClick={onClick} role="tab" type="button">
+    <button aria-selected={active} className={`inline-flex min-h-11 items-center gap-2 border-b-2 px-2 text-sm font-extrabold transition ${active ? 'border-palette-700 text-palette-900 dark:border-palette-200 dark:text-white' : 'border-transparent text-slate-500 hover:text-palette-900 dark:text-slate-300 dark:hover:text-white'}`} onClick={onClick} role="tab" type="button">
       {label}
-      {count > 0 && <span className={`grid min-w-5 place-items-center rounded-full px-1 text-[11px] leading-5 ${active ? 'bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-white' : 'bg-slate-100 text-slate-600 dark:bg-[#27292E] dark:text-white/70'}`}>{count}</span>}
+      {count > 0 && <span className={`grid min-w-5 place-items-center rounded-full px-1 text-[11px] leading-5 ${active ? 'bg-palette-200 text-palette-900 dark:bg-white/15 dark:text-white' : 'bg-slate-100 text-slate-600 dark:bg-white/8 dark:text-slate-300'}`}>{count}</span>}
     </button>
   )
 }

@@ -2,33 +2,23 @@ import { request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
 import type {
   BlockedUserItem,
-  ChatArchiveResponse,
   ChatChannel,
   ChatGroupDetail,
-  ChatGroupHistoryVisibility,
   ChatGroupInvitePreview,
   ChatGroupInviteResult,
-  ChatGroupRole,
   ChatGroupSummary,
   ChatMessage,
   ChatMessagePage,
-  ChatMessageReactionEmoji,
-  ChatMessageReactionUpdatedEvent,
   ChatMessageSearchResult,
-  ChatPinnedMessageItem,
-  ChatPreferences,
   ChatReportReasonCategory,
   ChatReportTargetType,
-  ChatUserProfileDetail,
   ChatUserSummary,
   CreateChatGroupInput,
   DirectChatMessage,
   DirectChatMessagePage,
   DirectConversationSummary,
-  DirectMessageReactionUpdatedEvent,
   FriendRequestItem,
   FriendSearchResult,
-  IncomingChatGroupInvitationItem,
 } from '@/modules/chat/models/chat.types'
 
 export const chatApi = {
@@ -38,10 +28,6 @@ export const chatApi = {
     ),
   getDirectConversations: () =>
     request<ApiSuccess<{ conversations: DirectConversationSummary[] }>>('/chat/direct-conversations'),
-  openSelfDirectConversation: () =>
-    request<ApiSuccess<{ conversation: DirectConversationSummary }>>('/chat/direct-conversations/self', {
-      method: 'POST',
-    }),
   getDirectConversation: (conversationId: string) =>
     request<ApiSuccess<{ conversation: DirectConversationSummary }>>(`/chat/direct-conversations/${conversationId}`),
   getDirectConversationMessages: (conversationId: string, cursor?: string, anchor?: string) =>
@@ -50,66 +36,10 @@ export const chatApi = {
         ? `?cursor=${encodeURIComponent(cursor)}`
         : anchor ? `?anchor=${encodeURIComponent(anchor)}` : ''}`,
     ),
-  sendDirectConversationMessage: (
-    conversationId: string,
-    content: string,
-    clientMessageId: string,
-    options?: { replyToMessageId?: string },
-  ) =>
+  sendDirectConversationMessage: (conversationId: string, content: string, clientMessageId: string) =>
     request<ApiSuccess<{ message: DirectChatMessage }>>(`/chat/direct-conversations/${conversationId}/messages`, {
       method: 'POST',
-      body: JSON.stringify({
-        content,
-        clientMessageId,
-        ...(options?.replyToMessageId ? { replyToMessageId: options.replyToMessageId } : {}),
-      }),
-    }),
-  editDirectConversationMessage: (conversationId: string, messageId: string, content: string) =>
-    request<ApiSuccess<{ message: DirectChatMessage }>>(
-      `/chat/direct-conversations/${conversationId}/messages/${messageId}`,
-      { method: 'PATCH', body: JSON.stringify({ content }) },
-    ),
-  recallDirectConversationMessage: (conversationId: string, messageId: string) =>
-    request<ApiSuccess<{ message: DirectChatMessage }>>(
-      `/chat/direct-conversations/${conversationId}/messages/${messageId}`,
-      { method: 'DELETE' },
-    ),
-  deleteDirectConversationMessageForMe: (conversationId: string, messageId: string) =>
-    request<ApiSuccess<{ messageId: string }>>(
-      `/chat/direct-conversations/${conversationId}/messages/${messageId}/me`,
-      { method: 'DELETE' },
-    ),
-  getDirectConversationPinnedMessages: (conversationId: string) =>
-    request<ApiSuccess<{ pinnedMessages: ChatPinnedMessageItem[] }>>(
-      `/chat/direct-conversations/${conversationId}/pinned-messages`,
-    ),
-  pinDirectConversationMessage: (conversationId: string, messageId: string) =>
-    request<ApiSuccess<{ pinnedMessage: ChatPinnedMessageItem }>>(
-      `/chat/direct-conversations/${conversationId}/messages/${messageId}/pin`,
-      { method: 'POST' },
-    ),
-  unpinDirectConversationMessage: (conversationId: string, messageId: string) =>
-    request<ApiSuccess<{ messageId: string }>>(
-      `/chat/direct-conversations/${conversationId}/messages/${messageId}/pin`,
-      { method: 'DELETE' },
-    ),
-  getDirectConversationArchive: (conversationId: string) =>
-    request<ApiSuccess<ChatArchiveResponse>>(`/chat/direct-conversations/${conversationId}/archive`),
-  toggleDirectConversationMessageReaction: (
-    conversationId: string,
-    messageId: string,
-    emoji: ChatMessageReactionEmoji,
-  ) =>
-    request<ApiSuccess<DirectMessageReactionUpdatedEvent>>(
-      `/chat/direct-conversations/${conversationId}/messages/${messageId}/reaction`,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ emoji }),
-      },
-    ),
-  markDirectConversationAsRead: (conversationId: string) =>
-    request<ApiSuccess<{ readAt: string }>>(`/chat/direct-conversations/${conversationId}/read`, {
-      method: 'POST',
+      body: JSON.stringify({ content, clientMessageId }),
     }),
   getGroups: () => request<ApiSuccess<{ groups: ChatGroupSummary[] }>>('/chat/groups'),
   createGroup: (input: CreateChatGroupInput) =>
@@ -119,86 +49,14 @@ export const chatApi = {
     }),
   getGroup: (groupId: string) =>
     request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}`),
-  updateGroup: (
-    groupId: string,
-    input: {
-      name?: string
-      description?: string
-      inviteLinksEnabled?: boolean
-      historyVisibility?: ChatGroupHistoryVisibility
-      requireJoinApproval?: boolean
-      joinQuestions?: string[]
-    },
-  ) =>
-    request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    }),
-  uploadGroupAvatar: (groupId: string, file: File) => {
-    const formData = new FormData()
-    formData.append('avatar', file)
-    return request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}/avatar`, {
-      method: 'PUT',
-      body: formData,
-    })
-  },
-  addGroupMembers: (groupId: string, participantIds: string[]) =>
-    request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}/members`, {
-      method: 'POST',
-      body: JSON.stringify({ participantIds }),
-    }),
-  updateGroupMemberRole: (groupId: string, memberId: string, role: ChatGroupRole) =>
-    request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}/members/${memberId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ role }),
-    }),
-  removeGroupMember: (groupId: string, memberId: string) =>
-    request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}/members/${memberId}`, {
-      method: 'DELETE',
-    }),
-  leaveGroup: (groupId: string) =>
-    request<ApiSuccess<null>>(`/chat/groups/${groupId}/members/me`, {
-      method: 'DELETE',
-    }),
-  markGroupAsRead: (groupId: string) =>
-    request<ApiSuccess<{ readAt: string }>>(`/chat/groups/${groupId}/read`, {
-      method: 'POST',
-    }),
   createGroupInviteLink: (groupId: string) =>
     request<ApiSuccess<{ invite: ChatGroupInviteResult }>>(`/chat/groups/${groupId}/invite-links`, {
       method: 'POST',
     }),
   previewGroupInvite: (token: string) =>
     request<ApiSuccess<{ invite: ChatGroupInvitePreview }>>(`/chat/group-invitations/${encodeURIComponent(token)}`),
-  getGroupInvitations: () =>
-    request<ApiSuccess<{ invitations: IncomingChatGroupInvitationItem[] }>>('/chat/group-invitations'),
-  acceptGroupInvitation: (invitationId: string) =>
-    request<ApiSuccess<{ group: ChatGroupSummary }>>(
-      `/chat/group-invitations/${encodeURIComponent(invitationId)}/acceptance`,
-      { method: 'POST' },
-    ),
-  declineGroupInvitation: (invitationId: string) =>
-    request<ApiSuccess<null>>(`/chat/group-invitations/${encodeURIComponent(invitationId)}`, {
-      method: 'DELETE',
-    }),
-  joinGroupByInvite: (token: string, answers?: Array<{ question: string; answer: string }>) =>
-    request<ApiSuccess<{ pendingApproval?: boolean; group: ChatGroupSummary }>>(
-      `/chat/group-invitations/${encodeURIComponent(token)}/membership`,
-      {
-        method: 'POST',
-        ...(answers && answers.length > 0 ? { body: JSON.stringify({ answers }) } : {}),
-      },
-    ),
-  cancelGroupInvitation: (groupId: string, invitationId: string) =>
-    request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}/invitations/${invitationId}`, {
-      method: 'DELETE',
-    }),
-  approveGroupJoinRequest: (groupId: string, requestId: string) =>
-    request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}/join-requests/${requestId}/approve`, {
-      method: 'POST',
-    }),
-  rejectGroupJoinRequest: (groupId: string, requestId: string) =>
-    request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}/join-requests/${requestId}/reject`, {
+  joinGroupByInvite: (token: string) =>
+    request<ApiSuccess<{ group: ChatGroupSummary }>>(`/chat/group-invitations/${encodeURIComponent(token)}/membership`, {
       method: 'POST',
     }),
   getChannels: () => request<ApiSuccess<{ channels: ChatChannel[] }>>('/chat/channels'),
@@ -208,88 +66,15 @@ export const chatApi = {
         ? `?cursor=${encodeURIComponent(cursor)}`
         : anchor ? `?anchor=${encodeURIComponent(anchor)}` : ''}`,
     ),
-  sendGroupMessage: (
-    groupId: string,
-    content: string,
-    clientMessageId: string,
-    options?: {
-      replyToMessageId?: string
-      mentionUserIds?: string[]
-      poll?: { question: string; allowsMultiple: boolean; options: string[] }
-    },
-  ) =>
+  sendGroupMessage: (groupId: string, content: string, clientMessageId: string) =>
     request<ApiSuccess<{ message: ChatMessage }>>(`/chat/groups/${groupId}/messages`, {
       method: 'POST',
-      body: JSON.stringify({
-        content,
-        clientMessageId,
-        ...(options?.replyToMessageId ? { replyToMessageId: options.replyToMessageId } : {}),
-        ...(options?.mentionUserIds && options.mentionUserIds.length > 0
-          ? { mentionUserIds: options.mentionUserIds }
-          : {}),
-        ...(options?.poll ? { poll: options.poll } : {}),
-      }),
+      body: JSON.stringify({ content, clientMessageId }),
     }),
-  voteGroupPoll: (groupId: string, messageId: string, optionIds: string[]) =>
-    request<ApiSuccess<{ groupId: string; messageId: string; poll: ChatMessage['poll'] }>>(
-      `/chat/groups/${groupId}/messages/${messageId}/poll/votes`,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ optionIds }),
-      },
-    ),
-  closeGroupPoll: (groupId: string, messageId: string) =>
-    request<ApiSuccess<{ groupId: string; messageId: string; poll: ChatMessage['poll'] }>>(
-      `/chat/groups/${groupId}/messages/${messageId}/poll/close`,
-      {
-        method: 'POST',
-      },
-    ),
-  editGroupMessage: (groupId: string, messageId: string, content: string) =>
-    request<ApiSuccess<{ message: ChatMessage }>>(`/chat/groups/${groupId}/messages/${messageId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ content }),
-    }),
-  recallGroupMessage: (groupId: string, messageId: string) =>
-    request<ApiSuccess<{ message: ChatMessage }>>(`/chat/groups/${groupId}/messages/${messageId}`, {
-      method: 'DELETE',
-    }),
-  deleteGroupMessageForMe: (groupId: string, messageId: string) =>
-    request<ApiSuccess<{ messageId: string }>>(`/chat/groups/${groupId}/messages/${messageId}/me`, {
-      method: 'DELETE',
-    }),
-  getGroupPinnedMessages: (groupId: string) =>
-    request<ApiSuccess<{ pinnedMessages: ChatPinnedMessageItem[] }>>(`/chat/groups/${groupId}/pinned-messages`),
-  pinGroupMessage: (groupId: string, messageId: string) =>
-    request<ApiSuccess<{ pinnedMessage: ChatPinnedMessageItem }>>(
-      `/chat/groups/${groupId}/messages/${messageId}/pin`,
-      { method: 'POST' },
-    ),
-  unpinGroupMessage: (groupId: string, messageId: string) =>
-    request<ApiSuccess<{ messageId: string }>>(
-      `/chat/groups/${groupId}/messages/${messageId}/pin`,
-      { method: 'DELETE' },
-    ),
-  getGroupArchive: (groupId: string) =>
-    request<ApiSuccess<ChatArchiveResponse>>(`/chat/groups/${groupId}/archive`),
-  toggleGroupMessageReaction: (
-    groupId: string,
-    messageId: string,
-    emoji: ChatMessageReactionEmoji,
-  ) =>
-    request<ApiSuccess<ChatMessageReactionUpdatedEvent>>(
-      `/chat/groups/${groupId}/messages/${messageId}/reaction`,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ emoji }),
-      },
-    ),
   getFriends: (query = '') =>
     request<ApiSuccess<{ friends: ChatUserSummary[] }>>(`/chat/friendships${query ? `?q=${encodeURIComponent(query)}` : ''}`),
   searchUsers: (query: string) =>
     request<ApiSuccess<{ users: FriendSearchResult[] }>>(`/chat/friend-candidates?q=${encodeURIComponent(query)}`),
-  getUserProfile: (userId: string) =>
-    request<ApiSuccess<{ profile: ChatUserProfileDetail }>>(`/chat/users/${encodeURIComponent(userId)}/profile`),
   getFriendRequests: () =>
     request<ApiSuccess<{ requests: FriendRequestItem[] }>>('/chat/friend-requests'),
   sendFriendRequest: (identifier: string) =>
@@ -330,11 +115,5 @@ export const chatApi = {
       method: 'POST',
       body: JSON.stringify(input),
     }),
-  getPreferences: () =>
-    request<ApiSuccess<{ preferences: ChatPreferences }>>('/chat/preferences'),
-  updatePreferences: (input: Partial<ChatPreferences>) =>
-    request<ApiSuccess<{ preferences: ChatPreferences }>>('/chat/preferences', {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    }),
 }
+
