@@ -2,13 +2,14 @@ import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 
 import { formatAvatarUrl } from '@/shared/api/httpClient'
-import { ConfirmLogoutModal } from '@/shared/components/ConfirmLogoutModal'
 import { Icon } from '@/shared/components/Icon'
 import { useAccountViewModel } from '@/modules/account/viewmodels/useAccountViewModel'
+import { AccountSessionsSection } from '@/modules/account/views/AccountSessionsSection'
 import { ChangePasswordModal } from '@/modules/account/views/ChangePasswordModal'
 import { ConfirmUnlinkGoogleModal } from '@/modules/account/views/ConfirmUnlinkGoogleModal'
 import { DeleteAccountModal } from '@/modules/account/views/DeleteAccountModal'
 import { DisableTwoFactorModal } from '@/modules/account/views/DisableTwoFactorModal'
+import { InfoTooltip } from '@/modules/account/views/InfoTooltip'
 import { TwoFactorModal } from '@/modules/account/views/TwoFactorModal'
 
 const initials = (name: string): string =>
@@ -43,10 +44,7 @@ export function AccountPage() {
     fetchProfileDetails,
     isSaving,
     isUploadingAvatar,
-    isLoggingOut,
     hasChanges,
-    feedbackMessage,
-    dismissFeedback,
     formData,
     avatarPreview,
     fieldErrors,
@@ -60,10 +58,6 @@ export function AccountPage() {
     isChangePasswordOpen,
     openChangePasswordModal,
     closeChangePasswordModal,
-    isConfirmLogoutOpen,
-    openLogoutModal,
-    closeLogoutModal,
-    handleConfirmLogout,
     // 2FA
     is2faModalOpen,
     isStarting2fa,
@@ -110,57 +104,6 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 sm:space-y-8">
-      {/* 1. BANNER HỒ SƠ TÀI KHOẢN */}
-      <section className="dashboard-banner p-6 sm:p-8">
-        <div className="pointer-events-none absolute -right-12 -top-16 size-72 rounded-full border border-palette-500/15 bg-gradient-to-br from-palette-200/30 to-palette-700/10 blur-[1px] dark:border-white/10 dark:bg-white/5" />
-        <div className="pointer-events-none absolute -right-2 top-20 size-40 rounded-full border border-palette-700/10 bg-palette-100/40 dark:border-white/5 dark:bg-white/5" />
-
-        <div className="relative max-w-2xl">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-palette-700/20 bg-palette-100/90 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-palette-700 shadow-xs dark:border-palette-200/20 dark:bg-palette-700/25 dark:text-palette-200">
-            <Icon className="size-3.5" name="sparkles" />
-            Hồ sơ người dùng
-          </span>
-
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-palette-900 sm:text-4xl dark:text-white">
-            {isEditing ? 'Chỉnh sửa thông tin' : 'Thông tin tài khoản'}
-          </h1>
-
-          <p className="mt-3 max-w-xl text-sm font-medium leading-7 text-[#476685] sm:text-base dark:text-palette-200/85">
-            {isEditing
-              ? 'Cập nhật họ tên, tên đăng nhập, số điện thoại và tải lên ảnh đại diện của bạn.'
-              : 'Quản lý thông tin định danh cá nhân, trạng thái xác thực và bảo mật phiên đăng nhập của bạn trên EduTrack.'}
-          </p>
-        </div>
-      </section>
-
-      {/* THÔNG BÁO PHẢN HỒI NỘI BỘ (INLINE FEEDBACK BANNER) */}
-      {feedbackMessage && (
-        <div
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-50/95 p-4 text-emerald-900 shadow-sm backdrop-blur-xs transition animate-in fade-in slide-in-from-top-2 duration-200 dark:border-emerald-400/25 dark:bg-emerald-950/50 dark:text-emerald-200"
-          role="status"
-        >
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:bg-emerald-400/20 dark:text-emerald-300">
-              <Icon className="size-5" name="checkCircle" />
-            </span>
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                Thành công
-              </p>
-              <p className="text-sm font-semibold">{feedbackMessage.text}</p>
-            </div>
-          </div>
-          <button
-            aria-label="Đóng thông báo"
-            className="grid size-8 place-items-center rounded-xl text-emerald-700 transition hover:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-400/20"
-            onClick={dismissFeedback}
-            type="button"
-          >
-            <Icon className="size-4" name="close" />
-          </button>
-        </div>
-      )}
-
       {/* 2. THẺ PROFILE / FORM CHỈNH SỬA */}
       {isEditing ? (
         <form className="space-y-6" noValidate onSubmit={handleSubmit}>
@@ -206,9 +149,15 @@ export function AccountPage() {
                   type="file"
                 />
 
-                <p className="mt-3 text-center text-[11px] text-slate-500 sm:text-left dark:text-slate-400">
-                  Hỗ trợ JPG, PNG, WebP (Tối đa 5MB)
-                </p>
+                <div className="mt-2.5 flex items-center gap-1.5">
+                  <InfoTooltip
+                    label="Định dạng ảnh đại diện"
+                    text="Hỗ trợ JPG, PNG, WebP (Tối đa 5MB)"
+                  />
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    Ảnh đại diện
+                  </span>
+                </div>
 
                 {avatarPreview && (
                   <div className="mt-2 flex items-center gap-2">
@@ -262,13 +211,23 @@ export function AccountPage() {
 
                 {/* Tên đăng nhập */}
                 <div>
-                  <div className="flex items-center justify-between">
-                    <label
-                      className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
-                      htmlFor="username"
-                    >
-                      Tên đăng nhập (@username) <span className="text-rose-500">*</span>
-                    </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <InfoTooltip
+                        label="Quy tắc tên đăng nhập"
+                        text={
+                          canChangeUsername
+                            ? 'Tên đăng nhập từ 3 đến 30 ký tự (chữ thường, số, dấu gạch nối hoặc gạch dưới). Lưu ý: Sau khi đổi thành công, bạn sẽ phải chờ 14 ngày trước lần đổi tiếp theo.'
+                            : `Bạn vừa cập nhật tên đăng nhập gần đây. Để bảo đảm an toàn định danh, vui lòng quay lại sau ${daysLeft} ngày.`
+                        }
+                      />
+                      <label
+                        className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
+                        htmlFor="username"
+                      >
+                        Tên đăng nhập (@username) <span className="text-rose-500">*</span>
+                      </label>
+                    </div>
                     {!canChangeUsername && (
                       <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
                         Chờ đổi lại sau {daysLeft} ngày
@@ -306,11 +265,6 @@ export function AccountPage() {
                       <span>{fieldErrors.username}</span>
                     </p>
                   )}
-                  <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    {canChangeUsername
-                      ? 'Tên đăng nhập từ 3 đến 30 ký tự (chữ thường, số, dấu gạch nối hoặc gạch dưới). Lưu ý: Sau khi đổi thành công, bạn sẽ phải chờ 14 ngày trước lần đổi tiếp theo.'
-                      : `Bạn vừa cập nhật tên đăng nhập gần đây. Để bảo đảm an toàn định danh, vui lòng quay lại sau ${daysLeft} ngày.`}
-                  </p>
                 </div>
 
                 {/* Số điện thoại */}
@@ -516,8 +470,8 @@ export function AccountPage() {
               </div>
             </div>
 
-            {/* Các nút hành động: Chỉnh sửa & Đăng xuất */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            {/* Nút hành động: Chỉnh sửa hồ sơ */}
+            <div className="flex items-center">
               <button
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-palette-700 px-5 text-xs font-bold text-white shadow-sm transition hover:bg-palette-800 active:scale-95 dark:bg-palette-200 dark:text-palette-900 dark:hover:bg-white sm:w-auto"
                 onClick={handleStartEdit}
@@ -525,16 +479,6 @@ export function AccountPage() {
               >
                 <Icon className="size-4" name="edit" />
                 <span>Chỉnh sửa hồ sơ</span>
-              </button>
-
-              <button
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-rose-200/80 bg-rose-50/70 px-5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 hover:shadow-xs active:scale-95 disabled:opacity-50 dark:border-rose-400/20 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/50 sm:w-auto"
-                disabled={isLoggingOut}
-                onClick={openLogoutModal}
-                type="button"
-              >
-                <Icon className="size-4" name="login" />
-                <span>Đăng xuất tài khoản</span>
               </button>
             </div>
           </div>
@@ -549,14 +493,9 @@ export function AccountPage() {
             <span className="grid size-10 place-items-center rounded-xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
               <Icon className="size-5" name="account" />
             </span>
-            <div>
-              <h3 className="text-base font-extrabold text-palette-900 dark:text-white">
-                Thông tin cá nhân
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Chi tiết định danh và liên hệ người dùng
-              </p>
-            </div>
+            <h3 className="text-base font-extrabold text-palette-900 dark:text-white">
+              Thông tin cá nhân
+            </h3>
           </div>
 
           <dl className="mt-5 space-y-4">
@@ -627,28 +566,18 @@ export function AccountPage() {
             <span className="grid size-10 place-items-center rounded-xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
               <Icon className="size-5" name="lock" />
             </span>
-            <div>
-              <h3 className="text-base font-extrabold text-palette-900 dark:text-white">
-                Bảo mật & Phiên làm việc
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Thiết lập an toàn và trạng thái xác thực
-              </p>
-            </div>
+            <h3 className="text-base font-extrabold text-palette-900 dark:text-white">
+              Bảo mật &amp; Phiên làm việc
+            </h3>
           </div>
 
           <div className="mt-5 space-y-4">
             {/* Mật khẩu tài khoản (UC-06) */}
             <div className="rounded-xl border border-palette-200/50 bg-white/50 p-4 dark:border-white/10 dark:bg-white/5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-bold text-palette-900 dark:text-white">
-                    Mật khẩu tài khoản
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Bảo vệ bằng thuật toán mã hóa Argon2/BCrypt
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-bold text-palette-900 dark:text-white">
+                  Mật khẩu tài khoản
+                </p>
                 <button
                   className="rounded-xl border border-palette-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-bold text-palette-700 shadow-xs transition hover:bg-palette-50 active:scale-95 dark:border-white/10 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/20"
                   onClick={openChangePasswordModal}
@@ -662,24 +591,19 @@ export function AccountPage() {
             {/* Xác thực 2 bước qua Email (2FA) */}
             <div className="rounded-xl border border-palette-200/50 bg-white/50 p-4 dark:border-white/10 dark:bg-white/5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-bold text-palette-900 dark:text-white">
-                      Xác thực 2 bước (2FA)
-                    </p>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                        user.twoFactorEnabled
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
-                          : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
-                      }`}
-                    >
-                      {user.twoFactorEnabled ? 'Đang bật' : 'Chưa bật'}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Yêu cầu mã xác thực 6 số qua email mỗi khi đăng nhập
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-bold text-palette-900 dark:text-white">
+                    Xác thực 2 bước (2FA)
                   </p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                      user.twoFactorEnabled
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
+                    }`}
+                  >
+                    {user.twoFactorEnabled ? 'Đang bật' : 'Chưa bật'}
+                  </span>
                 </div>
 
                 <div>
@@ -716,25 +640,20 @@ export function AccountPage() {
             {/* Liên kết tài khoản Google */}
             <div className="rounded-xl border border-palette-200/50 bg-white/50 p-4 dark:border-white/10 dark:bg-white/5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-bold text-palette-900 dark:text-white">
-                      Tài khoản Google
-                    </p>
-                    {profileDetails?.isGoogleLinked ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                        <Icon className="size-3" name="checkCircle" />
-                        Đã liên kết
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:bg-white/10 dark:text-slate-300">
-                        Chưa liên kết
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Đăng nhập nhanh an toàn thông qua Google OAuth 2.0
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-bold text-palette-900 dark:text-white">
+                    Tài khoản Google
                   </p>
+                  {profileDetails?.isGoogleLinked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+                      <Icon className="size-3" name="checkCircle" />
+                      Đã liên kết
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                      Chưa liên kết
+                    </span>
+                  )}
                 </div>
 
                 <div>
@@ -762,70 +681,12 @@ export function AccountPage() {
             </div>
 
             {/* Quản lý phiên làm việc & Thiết bị đăng nhập */}
-            <div className="rounded-xl border border-palette-200/50 bg-white/50 p-4 dark:border-white/10 dark:bg-white/5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-bold text-palette-900 dark:text-white">
-                    Thiết bị & Phiên hoạt động
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Bảo mật HttpOnly Cookie • Tự động thu hồi phiên
-                  </p>
-                </div>
-                {sessions.length > 1 && (
-                  <button
-                    className="text-xs font-bold text-rose-600 hover:underline disabled:opacity-50 dark:text-rose-400"
-                    disabled={isRevokingSessions}
-                    onClick={() => void handleRevokeOtherSessions()}
-                    type="button"
-                  >
-                    {isRevokingSessions ? 'Đang xử lý…' : 'Đăng xuất thiết bị khác'}
-                  </button>
-                )}
-              </div>
-
-              {/* Danh sách các phiên */}
-              <div className="space-y-2 pt-1 border-t border-palette-200/40 dark:border-white/5">
-                {isLoadingSessions ? (
-                  <p className="text-xs text-slate-400">Đang tải danh sách thiết bị…</p>
-                ) : sessions.length > 0 ? (
-                  sessions.map((session) => (
-                    <div
-                      className="flex items-center justify-between rounded-xl bg-white/60 p-2.5 text-xs dark:bg-white/5"
-                      key={session.id}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="grid size-7 place-items-center rounded-lg bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
-                          <Icon className="size-4" name="globe" />
-                        </span>
-                        <div>
-                          <p className="font-semibold text-slate-700 dark:text-slate-200">
-                            {session.userAgent ? session.userAgent.slice(0, 32) + '…' : 'Trình duyệt Web'}
-                          </p>
-                          <p className="text-[10px] text-slate-400">{session.ipAddress}</p>
-                        </div>
-                      </div>
-                      {session.isCurrent ? (
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                          Thiết bị này
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-slate-400">
-                          {new Date(session.lastUsedAt).toLocaleDateString('vi-VN')}
-                        </span>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                    <span>Phiên làm việc hiện tại đang được mã hóa an toàn.</span>
-                    <span className="rounded-full bg-palette-100 px-2 py-0.5 text-[10px] font-bold text-palette-700 dark:bg-white/10 dark:text-palette-200">
-                      Lax • HttpOnly
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
+            <AccountSessionsSection
+              isLoading={isLoadingSessions}
+              isRevokingAll={isRevokingSessions}
+              onRevokeAllOther={() => void handleRevokeOtherSessions()}
+              sessions={sessions}
+            />
           </div>
         </section>
       </div>
@@ -1002,14 +863,6 @@ export function AccountPage() {
           username={user.username}
         />
       )}
-
-      {/* Modal Xác nhận đăng xuất (UC-03) */}
-      <ConfirmLogoutModal
-        isLoading={isLoggingOut}
-        isOpen={isConfirmLogoutOpen}
-        onClose={closeLogoutModal}
-        onConfirm={() => void handleConfirmLogout()}
-      />
     </div>
   )
 }

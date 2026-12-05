@@ -5,11 +5,20 @@ export interface ChatChannel {
   isPrivate?: boolean
 }
 
+export interface ChatMessageAttachment {
+  id: string
+  originalName: string
+  mimeType: string
+  sizeBytes: number
+  kind: 'image' | 'file'
+}
+
 export interface ChatMessage {
   id: string
   groupId: string
   clientMessageId: string
   content: string
+  attachment?: ChatMessageAttachment
   isDeletedByAdmin?: boolean
   sender: ChatUserSummary
   createdAt: string
@@ -75,6 +84,7 @@ export interface DirectChatMessage {
   conversationId: string
   clientMessageId: string
   content: string
+  attachment?: ChatMessageAttachment
   isDeletedByAdmin?: boolean
   sender: ChatUserSummary
   createdAt: string

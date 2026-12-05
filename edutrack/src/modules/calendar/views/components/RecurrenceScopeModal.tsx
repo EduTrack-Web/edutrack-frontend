@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { interfaceLocale, type TranslationKey } from '@/modules/i18n/services/translator'
 import { Icon } from '../../../../shared/components/Icon'
 import type { EntryType } from '../../models/calendar.types'
 
@@ -15,89 +17,42 @@ interface RecurrenceScopeOption {
 function getRecurrenceScopeOptions(
   action: RecurrenceScopeAction,
   targetDate: Date,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+  locale: 'vi-VN' | 'en-US',
   isFirstOccurrence = false,
 ): RecurrenceScopeOption[] {
-  const formattedDate = targetDate.toLocaleDateString('vi-VN', {
+  const formattedDate = targetDate.toLocaleDateString(locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
   })
 
-  let options: RecurrenceScopeOption[]
+  const descKeyPrefix =
+    action === 'delete'
+      ? 'delete'
+      : action === 'complete'
+        ? 'complete'
+        : action === 'reopen'
+          ? 'reopen'
+          : 'update'
 
-  if (action === 'delete') {
-    options = [
-      {
-        value: 'this',
-        label: 'Chỉ lần này',
-        description: `Chỉ xóa lần diễn ra vào ngày ${formattedDate}.`,
-      },
-      {
-        value: 'following',
-        label: 'Lần này và các lần tiếp theo',
-        description: `Xóa từ ngày ${formattedDate} trở đi trong chuỗi lặp.`,
-      },
-      {
-        value: 'all',
-        label: 'Tất cả các lần trong chuỗi',
-        description: 'Xóa cho toàn bộ các lần xuất hiện trong chuỗi lặp.',
-      },
-    ]
-  } else if (action === 'complete') {
-    options = [
-      {
-        value: 'this',
-        label: 'Chỉ lần này',
-        description: `Chỉ đánh dấu hoàn thành lần diễn ra vào ngày ${formattedDate}.`,
-      },
-      {
-        value: 'following',
-        label: 'Lần này và các lần tiếp theo',
-        description: `Đánh dấu hoàn thành từ ngày ${formattedDate} trở đi trong chuỗi lặp.`,
-      },
-      {
-        value: 'all',
-        label: 'Tất cả các lần trong chuỗi',
-        description: 'Đánh dấu hoàn thành cho toàn bộ các lần xuất hiện trong chuỗi lặp.',
-      },
-    ]
-  } else if (action === 'reopen') {
-    options = [
-      {
-        value: 'this',
-        label: 'Chỉ lần này',
-        description: `Chỉ mở lại lần diễn ra vào ngày ${formattedDate}.`,
-      },
-      {
-        value: 'following',
-        label: 'Lần này và các lần tiếp theo',
-        description: `Mở lại từ ngày ${formattedDate} trở đi trong chuỗi lặp.`,
-      },
-      {
-        value: 'all',
-        label: 'Tất cả các lần trong chuỗi',
-        description: 'Mở lại cho toàn bộ các lần xuất hiện trong chuỗi lặp.',
-      },
-    ]
-  } else {
-    options = [
-      {
-        value: 'this',
-        label: 'Chỉ lần này',
-        description: `Chỉ cập nhật cho lần diễn ra vào ngày ${formattedDate}.`,
-      },
-      {
-        value: 'following',
-        label: 'Lần này và các lần tiếp theo',
-        description: `Cập nhật từ ngày ${formattedDate} trở đi trong chuỗi lặp.`,
-      },
-      {
-        value: 'all',
-        label: 'Tất cả các lần trong chuỗi',
-        description: 'Cập nhật cho toàn bộ các lần xuất hiện trong chuỗi lặp.',
-      },
-    ]
-  }
+  const options: RecurrenceScopeOption[] = [
+    {
+      value: 'this',
+      label: t('calendar.recurrenceScope.this'),
+      description: t(`calendar.recurrenceScope.${descKeyPrefix}This` as TranslationKey, { date: formattedDate }),
+    },
+    {
+      value: 'following',
+      label: t('calendar.recurrenceScope.following'),
+      description: t(`calendar.recurrenceScope.${descKeyPrefix}Following` as TranslationKey, { date: formattedDate }),
+    },
+    {
+      value: 'all',
+      label: t('calendar.recurrenceScope.all'),
+      description: t(`calendar.recurrenceScope.${descKeyPrefix}All` as TranslationKey),
+    },
+  ]
 
   return isFirstOccurrence ? options.filter((opt) => opt.value !== 'following') : options
 }
@@ -126,22 +81,27 @@ function RecurrenceScopeModalContent({
   onCancel,
   onConfirm,
 }: Omit<RecurrenceScopeModalProps, 'isOpen'>) {
+  const { language, t } = useTranslation()
   const safeInitialMode = isFirstOccurrence && initialMode === 'following' ? 'this' : initialMode
   const [selectedMode, setSelectedMode] = useState<RecurrenceScopeMode>(safeInitialMode)
 
   const isDelete = action === 'delete'
-  const options = getRecurrenceScopeOptions(action, targetDate, isFirstOccurrence)
-  const itemLabel = entryType === 'task' ? 'nhiệm vụ' : 'sự kiện'
+  const options = getRecurrenceScopeOptions(action, targetDate, t, interfaceLocale(language), isFirstOccurrence)
+  const itemLabel = entryType === 'task' ? t('calendar.recurrenceScope.itemTask') : t('calendar.recurrenceScope.itemEvent')
   const headingText =
     action === 'delete'
-      ? `Xóa ${itemLabel} lặp lại`
+      ? t('calendar.recurrenceScope.headingDelete', { item: itemLabel })
       : action === 'complete'
-        ? `Đánh dấu hoàn thành ${itemLabel} lặp lại`
+        ? t('calendar.recurrenceScope.headingComplete', { item: itemLabel })
         : action === 'reopen'
-          ? `Mở lại ${itemLabel} lặp lại`
-          : `Cập nhật ${itemLabel} lặp lại`
+          ? t('calendar.recurrenceScope.headingReopen', { item: itemLabel })
+          : t('calendar.recurrenceScope.headingUpdate', { item: itemLabel })
   const confirmButtonText =
-    action === 'delete' ? 'Xóa' : action === 'complete' || action === 'reopen' ? 'Xác nhận' : 'Lưu thay đổi'
+    action === 'delete'
+      ? t('calendar.recurrenceScope.confirmDelete')
+      : action === 'complete' || action === 'reopen'
+        ? t('calendar.recurrenceScope.confirmAction')
+        : t('calendar.common.saveChanges')
 
   return (
     <div
@@ -171,8 +131,8 @@ function RecurrenceScopeModalContent({
               {headingText}
             </h4>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              Mục “{title || itemLabel}” là một chuỗi lặp lại.{' '}
-              {isDelete ? 'Vui lòng chọn phạm vi xóa:' : 'Vui lòng chọn phạm vi áp dụng:'}
+              {t('calendar.recurrenceScope.subtitle', { title: title || itemLabel })}{' '}
+              {isDelete ? t('calendar.recurrenceScope.chooseDelete') : t('calendar.recurrenceScope.chooseApply')}
             </p>
           </div>
         </div>
@@ -225,7 +185,7 @@ function RecurrenceScopeModalContent({
             onClick={onCancel}
             className="min-h-10 rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10 transition-colors disabled:opacity-50"
           >
-            Hủy
+            {t('calendar.common.cancel')}
           </button>
           <button
             type="button"
@@ -237,7 +197,7 @@ function RecurrenceScopeModalContent({
                 : 'bg-blue-600 hover:bg-blue-700'
             }`}
           >
-            {isSubmitting ? 'Đang xử lý...' : confirmButtonText}
+            {isSubmitting ? t('calendar.common.processing') : confirmButtonText}
           </button>
         </div>
       </div>

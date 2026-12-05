@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
-import type { CalendarCategory, CalendarEvent, EventPriority, RecurrenceFrequency, ReminderMethod } from '../../models/calendar.types'
-import {
-  UNIFIED_EVENT_COLORS,
-  useEventModalViewModel,
-  type ReminderUnit,
-} from '../../viewmodels/useEventModalViewModel'
-import { COMMON_TIMEZONES, PRIORITY_CONFIG } from '../../models/calendarConstants'
+import type { CalendarCategory, CalendarEvent, EventPriority, ReminderMethod, ReminderUnit } from '../../models/calendar.types'
+import { resolveEventBaseId } from '../../models/calendarHelpers'
+import { useEventModalViewModel } from '../../viewmodels/useEventModalViewModel'
+import { COMMON_TIMEZONES, PRIORITY_CONFIG, UNIFIED_EVENT_COLORS } from '../../models/calendarConstants'
+import { CalendarConfirmDialog } from './CalendarConfirmDialog'
 import { RecurringConfirmationDialog } from './RecurringConfirmationDialog'
 import { RecurrenceScopeModal } from './RecurrenceScopeModal'
 import { ConfirmDeleteGoogleEventModal } from './ConfirmDeleteGoogleEventModal'
 import { ReadOnlyEventDetailCard } from './ReadOnlyEventDetailCard'
 import { EventShareModal } from './EventShareModal'
-import { calendarApi } from '../../services/calendarApi'
+import { EventTimeRecurrenceSection } from './EventTimeRecurrenceSection'
+import { EventCustomRecurrenceModal } from './EventCustomRecurrenceModal'
 import { CalendarEventLinkedNotes } from './CalendarEventLinkedNotes'
 import { useCalendarEventLinkedNotes } from '../../viewmodels/useCalendarEventLinkedNotes'
 
@@ -28,31 +27,17 @@ interface EventModalProps {
   onOpenCreateCategory?: () => void
 }
 
-const PRIORITY_ITEMS: { value: EventPriority; label: string; dotColor: string }[] = [
-  { value: 'urgent', label: 'Khẩn cấp', dotColor: 'bg-red-500' },
-  { value: 'high', label: 'Ưu tiên cao', dotColor: 'bg-amber-500' },
-  { value: 'medium', label: 'Trung bình', dotColor: 'bg-blue-500' },
-  { value: 'low', label: 'Thấp', dotColor: 'bg-slate-400' },
-]
-
-const WEEKDAY_BUTTONS: { day: number; label: string }[] = [
-  { day: 1, label: 'T2' },
-  { day: 2, label: 'T3' },
-  { day: 3, label: 'T4' },
-  { day: 4, label: 'T5' },
-  { day: 5, label: 'T6' },
-  { day: 6, label: 'T7' },
-  { day: 0, label: 'CN' },
+const PRIORITY_ITEMS: { value: EventPriority; labelKey: 'calendar.event.priority.urgent' | 'calendar.event.priority.high' | 'calendar.event.priority.medium' | 'calendar.event.priority.low'; dotColor: string }[] = [
+  { value: 'urgent', labelKey: 'calendar.event.priority.urgent', dotColor: 'bg-red-500' },
+  { value: 'high', labelKey: 'calendar.event.priority.high', dotColor: 'bg-amber-500' },
+  { value: 'medium', labelKey: 'calendar.event.priority.medium', dotColor: 'bg-blue-500' },
+  { value: 'low', labelKey: 'calendar.event.priority.low', dotColor: 'bg-slate-400' },
 ]
 
 export function EventModal(props: EventModalProps) {
   const { isOpen, initialEvent, onClose: originalOnClose, onOpenCreateCategory } = props
   const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
-  const baseEventId = initialEvent
-    ? (initialEvent as unknown as { _baseEventId?: string })._baseEventId ||
-      initialEvent.id.split('__occ_')[0] ||
-      initialEvent.id
-    : ''
+  const baseEventId = resolveEventBaseId(initialEvent)
   const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, { staged: true })
   const onClose = () => {
     setFormTouch({ eventId: '', touched: false })
@@ -72,7 +57,6 @@ export function EventModal(props: EventModalProps) {
   >(null)
   const [isShareModalOpen, setIsShareModalOpen] = useState(false)
   const [isCalendarDropdownOpen, setIsCalendarDropdownOpen] = useState(false)
-  const [handlingRequestId, setHandlingRequestId] = useState<string | null>(null)
   const formEventId = initialEvent?.id ?? ''
   const hasTouchedEventForm = formTouch.eventId === formEventId && formTouch.touched
   const markEventFormTouched = () => setFormTouch({ eventId: formEventId, touched: true })
@@ -107,6 +91,12 @@ export function EventModal(props: EventModalProps) {
 
   const isTask = vm.entryType === 'task'
   const isEditing = Boolean(initialEvent)
+  const isFirstOccurrence =
+    props.isFirstOccurrence ??
+    (!initialEvent ||
+      !props.initialDate ||
+      props.initialDate.toDateString() === new Date(initialEvent.startDate).toDateString() ||
+      props.initialDate.getTime() <= new Date(initialEvent.startDate).getTime())
   const isReadOnlyDetail = Boolean(isEditing && initialEvent && !vm.canModify && !vm.canInviteOthers)
   const googleSource = initialEvent?.googleSource
   const googlePeople = googleSource ? [
@@ -134,7 +124,7 @@ export function EventModal(props: EventModalProps) {
             }
             setPendingGoogleDeleteScope(scope)
           }}
-          title={vm.title || (isTask ? 'nhiệm vụ' : 'sự kiện')}
+          title={vm.title || t(isTask ? 'calendar.event.itemTask' : 'calendar.event.itemEvent')}
         />
       )}
 
@@ -142,6 +132,7 @@ export function EventModal(props: EventModalProps) {
         <RecurrenceScopeModal
           action="delete"
           entryType={vm.entryType}
+          isFirstOccurrence={isFirstOccurrence}
           isOpen={vm.showDeleteConfirm}
           isSubmitting={vm.isDeleting}
           onCancel={() => {
@@ -158,99 +149,37 @@ export function EventModal(props: EventModalProps) {
         />
       )}
 
-      {vm.showDeleteConfirm && !vm.isRecurring && !vm.isGoogleLinked && (
-        <div
-          aria-modal="true"
-          className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-          role="dialog"
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024] space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-3">
-              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                <Icon className="size-5" name="trash" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {`Xóa ${isTask ? 'nhiệm vụ' : 'sự kiện'} này?`}
-                </h4>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {`Bạn có chắc chắn muốn xóa "${vm.title || (isTask ? 'nhiệm vụ' : 'sự kiện')}" không? Thao tác này sẽ xóa vĩnh viễn và không thể hoàn tác.`}
-                </p>
-              </div>
-            </div>
+      <CalendarConfirmDialog
+        cancelLabel={t('calendar.common.cancel')}
+        confirmLabel={vm.isDeleting ? t('calendar.event.deleting') : t('calendar.event.confirmDelete')}
+        description={t('calendar.event.deleteConfirmDesc', {
+          title: vm.title || t(isTask ? 'calendar.event.itemTask' : 'calendar.event.itemEvent'),
+        })}
+        iconName="trash"
+        isOpen={Boolean(vm.showDeleteConfirm && !vm.isRecurring && !vm.isGoogleLinked)}
+        isSubmitting={vm.isDeleting}
+        onCancel={() => vm.setShowDeleteConfirm(false)}
+        onConfirm={() => void vm.handleDeleteEvent('all')}
+        title={t('calendar.event.deleteTitle', { item: t(isTask ? 'calendar.event.itemTask' : 'calendar.event.itemEvent') })}
+      />
 
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
-              <button
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-                disabled={vm.isDeleting}
-                onClick={() => vm.setShowDeleteConfirm(false)}
-                type="button"
-              >
-                Hủy
-              </button>
-              <button
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 disabled:opacity-50 transition-colors"
-                disabled={vm.isDeleting}
-                onClick={() => void vm.handleDeleteEvent('all')}
-                type="button"
-              >
-                {vm.isDeleting ? 'Đang xóa...' : 'Xác nhận xóa'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {vm.showLeaveConfirm && (
-        <div
-          aria-modal="true"
-          className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-          role="dialog"
-        >
-          <div
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024] space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-3">
-              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                <Icon className="size-5" name="close" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                  {vm.isRecurring ? 'Rời khỏi cả chuỗi lặp?' : 'Rời khỏi mục này?'}
-                </h4>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {vm.isRecurring ? 'Bạn sẽ rời tất cả các lần của' : 'Bạn sẽ rời khỏi'}{' '}
-                  {isTask ? 'nhiệm vụ' : 'sự kiện'} <strong>“{vm.title}”</strong> và mục này sẽ bị
-                  xóa khỏi lịch của bạn.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
-              <button
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-                disabled={vm.isDeleting}
-                onClick={() => vm.setShowLeaveConfirm(false)}
-                type="button"
-              >
-                Hủy
-              </button>
-              <button
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 disabled:opacity-50 transition-colors"
-                disabled={vm.isDeleting}
-                onClick={() => void vm.handleConfirmLeaveEvent()}
-                type="button"
-              >
-                {vm.isDeleting ? 'Đang rời...' : 'Xác nhận rời'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CalendarConfirmDialog
+        cancelLabel={t('calendar.common.cancel')}
+        confirmLabel={vm.isDeleting ? t('calendar.event.leaving') : t('calendar.event.confirmLeave')}
+        description={
+          <>
+            {vm.isRecurring ? t('calendar.event.leaveRecurringPrefix') : t('calendar.event.leaveSinglePrefix')}{' '}
+            {t(isTask ? 'calendar.event.itemTask' : 'calendar.event.itemEvent')} <strong>“{vm.title}”</strong>{' '}
+            {t('calendar.event.leaveSuffix')}
+          </>
+        }
+        iconName="close"
+        isOpen={vm.showLeaveConfirm}
+        isSubmitting={vm.isDeleting}
+        onCancel={() => vm.setShowLeaveConfirm(false)}
+        onConfirm={() => void vm.handleConfirmLeaveEvent()}
+        title={vm.isRecurring ? t('calendar.event.leaveRecurringTitle') : t('calendar.event.leaveSingleTitle')}
+      />
     </>
   )
 
@@ -260,7 +189,7 @@ export function EventModal(props: EventModalProps) {
       googleSource?.accountEmail ||
       props.categories.find((c) => c.id === vm.calendarId)?.name ||
       initialEvent.calendar?.name ||
-      'Lịch cá nhân'
+      t('calendar.event.personalCalendar')
     const resolvedTimeZone = vm.timeZone || initialEvent.timeZone || 'Asia/Ho_Chi_Minh'
     const hasChildDialogOpen = Boolean(
       vm.showDeleteConfirm ||
@@ -289,7 +218,7 @@ export function EventModal(props: EventModalProps) {
           onRequestLeave={() => vm.setShowLeaveConfirm(true)}
           onRespondInvite={(status) => void vm.handleRespondInvite(status)}
           recurrenceLabel={vm.recurrenceFreq !== 'none' ? vm.getRecurrenceLabel() : undefined}
-          removeLabel={vm.isGoogleLinked ? 'Xóa khỏi EduTrack' : 'Xóa sự kiện'}
+          removeLabel={vm.isGoogleLinked ? t('calendar.event.removeFromEduTrack') : t('calendar.event.deleteEventAction')}
         >
           <CalendarEventLinkedNotes eventId={baseEventId} />
         </ReadOnlyEventDetailCard>
@@ -320,7 +249,7 @@ export function EventModal(props: EventModalProps) {
               type="button"
             >
               <Icon className="size-3.5" name="calendar" />
-              <span>Sự kiện</span>
+              <span>{t('calendar.event.tabEvent')}</span>
             </button>
             <button
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${isTask
@@ -332,12 +261,12 @@ export function EventModal(props: EventModalProps) {
               type="button"
             >
               <Icon className="size-3.5" name="clock" />
-              <span>Nhiệm vụ & Deadline</span>
+              <span>{t('calendar.event.tabTask')}</span>
             </button>
           </div>
 
           <button
-            aria-label="Đóng"
+            aria-label={t('calendar.common.close')}
             className="grid size-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white transition-colors"
             onClick={onClose}
             type="button"
@@ -362,7 +291,7 @@ export function EventModal(props: EventModalProps) {
                 <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-blue-200/80 bg-white px-2.5 py-1.5 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/10">
                   <Icon className="size-4 shrink-0 text-blue-600 dark:text-blue-400" name="sparkles" />
                   <input
-                    aria-label="Mô tả lịch trình bằng ngôn ngữ tự nhiên"
+                    aria-label={t('calendar.event.aiInputAria')}
                     className="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 outline-hidden dark:text-white"
                     disabled={vm.isParsingAi}
                     maxLength={500}
@@ -373,7 +302,7 @@ export function EventModal(props: EventModalProps) {
                         void vm.handleParseWithAi()
                       }
                     }}
-                    placeholder="Nhập nhanh bằng AI (VD: Họp nhóm thứ 4 hằng tuần 19h30 qua Meet...)"
+                    placeholder={t('calendar.event.aiInputPlaceholder')}
                     type="text"
                     value={vm.aiPrompt}
                   />
@@ -385,7 +314,7 @@ export function EventModal(props: EventModalProps) {
                   type="button"
                 >
                   <Icon className="size-3.5" name="sparkles" />
-                  <span>{vm.isParsingAi ? 'Đang phân tích...' : 'Điền bằng AI'}</span>
+                  <span>{vm.isParsingAi ? t('calendar.event.aiAnalyzing') : t('calendar.event.aiFillButton')}</span>
                 </button>
               </div>
               {vm.aiError && (
@@ -397,7 +326,7 @@ export function EventModal(props: EventModalProps) {
           )}
           {vm.isGoogleReadOnly && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200">
-              Sự kiện từ Google Calendar đang ở chế độ <strong>chỉ xem</strong> (read-only). Bạn không thể chỉnh sửa nội dung; nếu muốn ẩn khỏi EduTrack, chọn Xóa để gỡ bản sao cục bộ.
+              {t('calendar.event.googleReadOnlyNotice')}
             </div>
           )}
 
@@ -415,14 +344,16 @@ export function EventModal(props: EventModalProps) {
                 </span>
                 <div>
                   <p className="text-xs font-bold text-blue-950 dark:text-blue-100">
-                    Bạn là khách mời của sự kiện này
+                    {t('calendar.event.guestBannerTitle')}
                   </p>
                   <p className="text-[11px] text-blue-700 dark:text-blue-300">
-                    Trạng thái:{' '}
+                    {t('calendar.event.guestStatusLabel')}{' '}
                     <span className="font-extrabold">
-                      {vm.guestStatus === 'declined' ? 'Đã từ chối' : 'Chờ bạn phản hồi'}
+                      {vm.guestStatus === 'declined'
+                        ? t('calendar.event.guestStatusDeclined')
+                        : t('calendar.event.guestStatusPending')}
                     </span>
-                    {!vm.canModify && ' • Chế độ chỉ xem'}
+                    {!vm.canModify && t('calendar.event.readOnlySuffix')}
                   </p>
                 </div>
               </div>
@@ -436,7 +367,7 @@ export function EventModal(props: EventModalProps) {
                       onClick={() => void vm.handleRespondInvite('accepted')}
                       type="button"
                     >
-                      Tham gia
+                      {t('calendar.readOnly.accept')}
                     </button>
                     <button
                       className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-100 active:scale-95 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 disabled:opacity-50"
@@ -444,7 +375,7 @@ export function EventModal(props: EventModalProps) {
                       onClick={() => void vm.handleRespondInvite('declined')}
                       type="button"
                     >
-                      Từ chối
+                      {t('calendar.readOnly.decline')}
                     </button>
                   </>
                 )}
@@ -452,7 +383,7 @@ export function EventModal(props: EventModalProps) {
                 {vm.guestStatus === 'declined' && (
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-xl bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-                      ✕ Đã từ chối
+                      {t('calendar.event.declinedBadge')}
                     </span>
                     <button
                       className="rounded-xl bg-blue-600 px-3 py-1 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-blue-700 active:scale-95 disabled:opacity-50"
@@ -460,7 +391,7 @@ export function EventModal(props: EventModalProps) {
                       onClick={() => void vm.handleRespondInvite('accepted')}
                       type="button"
                     >
-                      Tham gia lại
+                      {t('calendar.readOnly.rejoin')}
                     </button>
                   </div>
                 )}
@@ -477,7 +408,7 @@ export function EventModal(props: EventModalProps) {
               style={{ outline: 'none', boxShadow: 'none' }}
               disabled={!vm.canModify}
               onChange={(e) => vm.setTitle(e.target.value)}
-              placeholder={isTask ? 'Thêm tiêu đề nhiệm vụ...' : 'Thêm tiêu đề sự kiện...'}
+              placeholder={t(isTask ? 'calendar.event.titleTaskPlaceholder' : 'calendar.event.titleEventPlaceholder')}
               type="text"
               value={vm.title}
             />
@@ -490,120 +421,25 @@ export function EventModal(props: EventModalProps) {
 
           {!isTask ? (
             <div className="space-y-4">
-              <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/5 dark:bg-white/5">
-                <span className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Thời gian diễn ra
-                </span>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 dark:border-white/10 dark:bg-white/5 space-y-1.5 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Bắt đầu
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        aria-label="Ngày bắt đầu"
-                        className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                        disabled={!vm.canModify}
-                        onChange={(e) => vm.setStartDate(e.target.value)}
-                        type="date"
-                        value={vm.startDate}
-                      />
-                      {!vm.isAllDay && (
-                        <input
-                          aria-label="Giờ bắt đầu"
-                          className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                          disabled={!vm.canModify}
-                          onChange={(e) => vm.setStartTime(e.target.value)}
-                          type="time"
-                          value={vm.startTime}
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 dark:border-white/10 dark:bg-white/5 space-y-1.5 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Kết thúc
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        aria-label="Ngày kết thúc"
-                        className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                        disabled={!vm.canModify}
-                        onChange={(e) => vm.setEndDate(e.target.value)}
-                        type="date"
-                        value={vm.endDate}
-                      />
-                      {!vm.isAllDay && (
-                        <input
-                          aria-label="Giờ kết thúc"
-                          className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                          disabled={!vm.canModify}
-                          onChange={(e) => vm.setEndTime(e.target.value)}
-                          type="time"
-                          value={vm.endTime}
-                        />
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-white/5">
-                  <label className="flex cursor-pointer items-center gap-2 select-none" htmlFor="event-is-allday">
-                    <input
-                      checked={vm.isAllDay}
-                      className="size-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-75 disabled:cursor-not-allowed"
-                      disabled={!vm.canModify}
-                      id="event-is-allday"
-                      onChange={(e) => vm.setIsAllDay(e.target.checked)}
-                      type="checkbox"
-                    />
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Cả ngày</span>
-                  </label>
-
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <select
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                      disabled={!vm.canModify}
-                      onChange={(e) => vm.handleSelectRecurrence(e.target.value as RecurrenceFrequency)}
-                      aria-invalid={Boolean(vm.errors.recurrence)}
-                      aria-describedby={vm.errors.recurrence ? 'event-recurrence-error' : undefined}
-                      value={vm.recurrenceFreq}
-                    >
-                      <option value="none">Không lặp lại</option>
-                      <option value="daily">Hàng ngày</option>
-                      <option value="weekly">Hàng tuần</option>
-                      <option value="monthly">Hàng tháng</option>
-                      <option value="yearly">Hàng năm</option>
-                      <option value="weekdays">Mọi ngày trong tuần (T2 - T6)</option>
-                      <option value="custom">Tùy chỉnh...</option>
-                    </select>
-
-                    {vm.errors.recurrence && (
-                      <p id="event-recurrence-error" className="mt-1 text-xs text-red-600">{vm.errors.recurrence}</p>
-                    )}
-                    {vm.recurrenceFreq === 'custom' && (
-                      <button
-                        className="flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 disabled:opacity-75 disabled:cursor-not-allowed"
-                        disabled={!vm.canModify}
-                        onClick={() => vm.setIsCustomRecurrenceOpen(true)}
-                        title="Chỉnh sửa cấu hình lặp lại"
-                        type="button"
-                      >
-                        <Icon className="size-3" name="edit" />
-                        <span>{vm.getRecurrenceLabel()}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {(vm.errors.startDate || vm.errors.endDate) && (
-                  <p className="text-xs font-semibold text-rose-500">
-                    {vm.errors.startDate || vm.errors.endDate}
-                  </p>
-                )}
-              </div>
+              <EventTimeRecurrenceSection
+                canModify={vm.canModify}
+                endDate={vm.endDate}
+                endTime={vm.endTime}
+                errors={vm.errors}
+                isAllDay={vm.isAllDay}
+                mode="event"
+                onAllDayChange={vm.setIsAllDay}
+                onEndDateChange={vm.setEndDate}
+                onEndTimeChange={vm.setEndTime}
+                onOpenCustomRecurrence={() => vm.setIsCustomRecurrenceOpen(true)}
+                onSelectRecurrence={vm.handleSelectRecurrence}
+                onStartDateChange={vm.setStartDate}
+                onStartTimeChange={vm.setStartTime}
+                recurrenceFreq={vm.recurrenceFreq}
+                recurrenceLabel={vm.getRecurrenceLabel()}
+                startDate={vm.startDate}
+                startTime={vm.startTime}
+              />
 
               <div className="space-y-1">
                 <div className="flex items-center gap-3">
@@ -619,7 +455,7 @@ export function EventModal(props: EventModalProps) {
                       }`}
                     disabled={!vm.canModify}
                     onChange={(e) => vm.setOnlineMeetingUrl(e.target.value)}
-                    placeholder="Thêm hội nghị truyền hình trên Google Meet, Zoom..."
+                    placeholder={t('calendar.event.meetingPlaceholder')}
                     type="url"
                     value={vm.onlineMeetingUrl}
                   />
@@ -645,7 +481,7 @@ export function EventModal(props: EventModalProps) {
                       }`}
                     disabled={!vm.canModify}
                     onChange={(e) => vm.setLocation(e.target.value)}
-                    placeholder="Thêm vị trí, phòng học..."
+                    placeholder={t('calendar.event.locationPlaceholder')}
                     type="text"
                     value={vm.location}
                   />
@@ -659,135 +495,40 @@ export function EventModal(props: EventModalProps) {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/5 dark:bg-white/5">
-                <span className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Thời gian thực hiện
-                </span>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 dark:border-white/10 dark:bg-white/5 space-y-1.5 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Bắt đầu
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        aria-label="Ngày bắt đầu nhiệm vụ"
-                        className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                        disabled={!vm.canModify}
-                        onChange={(e) => vm.setStartDate(e.target.value)}
-                        type="date"
-                        value={vm.startDate}
-                      />
-                      {!vm.isAllDay && (
-                        <input
-                          aria-label="Giờ bắt đầu nhiệm vụ"
-                          className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                          disabled={!vm.canModify}
-                          onChange={(e) => vm.setStartTime(e.target.value)}
-                          type="time"
-                          value={vm.startTime}
-                        />
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 dark:border-white/10 dark:bg-white/5 space-y-1.5 shadow-2xs">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Kết thúc
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        aria-label="Ngày kết thúc nhiệm vụ"
-                        className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                        disabled={!vm.canModify}
-                        onChange={(e) => vm.setEndDate(e.target.value)}
-                        type="date"
-                        value={vm.endDate}
-                      />
-                      {!vm.isAllDay && (
-                        <input
-                          aria-label="Giờ kết thúc nhiệm vụ"
-                          className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                          disabled={!vm.canModify}
-                          onChange={(e) => vm.setEndTime(e.target.value)}
-                          type="time"
-                          value={vm.endTime}
-                        />
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-white/5">
-                  <label className="flex cursor-pointer items-center gap-2 select-none" htmlFor="task-is-allday">
-                    <input
-                      checked={vm.isAllDay}
-                      className="size-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-75 disabled:cursor-not-allowed"
-                      disabled={!vm.canModify}
-                      id="task-is-allday"
-                      onChange={(e) => vm.setIsAllDay(e.target.checked)}
-                      type="checkbox"
-                    />
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Cả ngày</span>
-                  </label>
-
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <select
-                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
-                      disabled={!vm.canModify}
-                      onChange={(e) => vm.handleSelectRecurrence(e.target.value as RecurrenceFrequency)}
-                      aria-invalid={Boolean(vm.errors.recurrence)}
-                      aria-describedby={vm.errors.recurrence ? 'task-recurrence-error' : undefined}
-                      value={vm.recurrenceFreq}
-                    >
-                      <option value="none">Không lặp lại</option>
-                      <option value="daily">Hàng ngày</option>
-                      <option value="weekly">Hàng tuần</option>
-                      <option value="monthly">Hàng tháng</option>
-                      <option value="yearly">Hàng năm</option>
-                      <option value="weekdays">Mọi ngày trong tuần (T2 - T6)</option>
-                      <option value="custom">Tùy chỉnh...</option>
-                    </select>
-
-                    {vm.errors.recurrence && (
-                      <p id="task-recurrence-error" className="mt-1 text-xs text-red-600">{vm.errors.recurrence}</p>
-                    )}
-                    {vm.recurrenceFreq === 'custom' && (
-                      <button
-                        className="flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 disabled:opacity-75 disabled:cursor-not-allowed"
-                        disabled={!vm.canModify}
-                        onClick={() => vm.setIsCustomRecurrenceOpen(true)}
-                        title="Chỉnh sửa cấu hình lặp lại"
-                        type="button"
-                      >
-                        <Icon className="size-3" name="edit" />
-                        <span>{vm.getRecurrenceLabel()}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {(vm.errors.startDate || vm.errors.endDate) && (
-                  <p className="text-xs font-semibold text-rose-500">
-                    {vm.errors.startDate || vm.errors.endDate}
-                  </p>
-                )}
-              </div>
+              <EventTimeRecurrenceSection
+                canModify={vm.canModify}
+                endDate={vm.endDate}
+                endTime={vm.endTime}
+                errors={vm.errors}
+                isAllDay={vm.isAllDay}
+                mode="task"
+                onAllDayChange={vm.setIsAllDay}
+                onEndDateChange={vm.setEndDate}
+                onEndTimeChange={vm.setEndTime}
+                onOpenCustomRecurrence={() => vm.setIsCustomRecurrenceOpen(true)}
+                onSelectRecurrence={vm.handleSelectRecurrence}
+                onStartDateChange={vm.setStartDate}
+                onStartTimeChange={vm.setStartTime}
+                recurrenceFreq={vm.recurrenceFreq}
+                recurrenceLabel={vm.getRecurrenceLabel()}
+                startDate={vm.startDate}
+                startTime={vm.startTime}
+              />
 
               {vm.recurrenceFreq !== 'none' ? (
                 <p className="rounded-xl border border-slate-100 bg-slate-50/70 p-3 text-[11px] italic text-slate-500 dark:border-white/5 dark:bg-white/5 dark:text-slate-400">
-                  Việc cần làm định kỳ không được có thời hạn. Chọn &quot;Không lặp lại&quot; để đặt thời hạn.
+                  {t('calendar.event.recurringNoDeadline')}
                 </p>
               ) : (
                 <div className="space-y-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-white/5 dark:bg-white/5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                        Hạn chót hoàn thành (Deadline)
+                        {t('calendar.event.deadlineTitle')}
                       </span>
                       {vm.hasDeadline && (
                         <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-                          Có deadline
+                          {t('calendar.event.hasDeadlineBadge')}
                         </span>
                       )}
                     </div>
@@ -801,14 +542,14 @@ export function EventModal(props: EventModalProps) {
                         onChange={(e) => vm.setHasDeadline(e.target.checked)}
                         type="checkbox"
                       />
-                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">Đặt hạn chót</span>
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{t('calendar.event.setDeadlineToggle')}</span>
                     </label>
                   </div>
 
                   {vm.hasDeadline ? (
                     <div className="flex items-center gap-2 text-xs">
                       <input
-                        aria-label="Ngày hạn chót"
+                        aria-label={t('calendar.event.deadlineDateAria')}
                         className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
                         disabled={!vm.canModify}
                         onChange={(e) => vm.setDeadlineDate(e.target.value)}
@@ -818,7 +559,7 @@ export function EventModal(props: EventModalProps) {
 
                       {!vm.isAllDay && (
                         <input
-                          aria-label="Giờ hạn chót"
+                          aria-label={t('calendar.event.deadlineTimeAria')}
                           className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 font-bold text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
                           disabled={!vm.canModify}
                           onChange={(e) => vm.setDeadlineTime(e.target.value)}
@@ -829,10 +570,10 @@ export function EventModal(props: EventModalProps) {
 
                       {vm.canModify && (
                         <button
-                          aria-label="Hủy hạn chót"
+                          aria-label={t('calendar.event.clearDeadlineAria')}
                           className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
                           onClick={() => vm.setHasDeadline(false)}
-                          title="Bỏ hạn chót"
+                          title={t('calendar.event.clearDeadlineTitle')}
                           type="button"
                         >
                           <Icon className="size-3.5" name="close" />
@@ -841,7 +582,7 @@ export function EventModal(props: EventModalProps) {
                     </div>
                   ) : (
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 italic">
-                      Chưa đặt hạn chót riêng cho nhiệm vụ này (áp dụng theo thời gian kết thúc ở trên).
+                      {t('calendar.event.noDeadlineHint')}
                     </p>
                   )}
                   {vm.errors.deadline && (
@@ -853,10 +594,10 @@ export function EventModal(props: EventModalProps) {
               <div>
                 <div className="flex items-center justify-between">
                   <span className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Mức độ ưu tiên
+                    {t('calendar.event.priorityTitle')}
                   </span>
                   <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                    Màu sắc & thông báo tự động theo mức
+                    {t('calendar.event.priorityHint')}
                   </span>
                 </div>
                 <div className="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -874,7 +615,7 @@ export function EventModal(props: EventModalProps) {
                         type="button"
                       >
                         <span className={`size-2.5 rounded-full ${item.dotColor}`} />
-                        <span>{item.label}</span>
+                        <span>{t(item.labelKey)}</span>
                       </button>
                     )
                   })}
@@ -885,7 +626,7 @@ export function EventModal(props: EventModalProps) {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                      Trạng thái & Tiến độ
+                      {t('calendar.event.statusProgressTitle')}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${vm.isCompleted
@@ -893,7 +634,9 @@ export function EventModal(props: EventModalProps) {
                         : 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
                         }`}
                     >
-                      {vm.isCompleted ? '✓ Đã hoàn thành' : 'Đang thực hiện'}
+                      {vm.isCompleted
+                        ? t('calendar.event.statusCompletedBadge')
+                        : t('calendar.event.statusInProgressBadge')}
                     </span>
                   </div>
 
@@ -914,14 +657,21 @@ export function EventModal(props: EventModalProps) {
                       }}
                       type="checkbox"
                     />
-                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">Đã hoàn thành</span>
+                    <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                      {t('calendar.event.statusCompletedToggle')}
+                    </span>
                   </label>
                 </div>
 
                 {vm.checklistTotalCount > 0 && (
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      <span>Tiến độ checklist ({vm.checklistCompletedCount}/{vm.checklistTotalCount} bước)</span>
+                      <span>
+                        {t('calendar.event.checklistProgress', {
+                          completed: vm.checklistCompletedCount,
+                          total: vm.checklistTotalCount,
+                        })}
+                      </span>
                       <span className="font-bold text-slate-700 dark:text-slate-300">{vm.checklistProgressPercent}%</span>
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
@@ -938,7 +688,7 @@ export function EventModal(props: EventModalProps) {
 
                 <div className="space-y-2 pt-1 border-t border-slate-200/60 dark:border-white/5">
                   <span className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Các bước cần làm (Checklist)
+                    {t('calendar.event.checklistTitle')}
                   </span>
                   {vm.errors.checklist && (
                     <p className="text-xs font-semibold text-rose-500">{vm.errors.checklist}</p>
@@ -963,7 +713,7 @@ export function EventModal(props: EventModalProps) {
                           </label>
                           {vm.canModify && (
                             <button
-                              aria-label="Xóa bước này"
+                              aria-label={t('calendar.event.removeStepAria')}
                               className="text-slate-400 hover:text-rose-500"
                               onClick={() => vm.handleRemoveSubtask(item.id)}
                               type="button"
@@ -992,7 +742,7 @@ export function EventModal(props: EventModalProps) {
                             vm.handleAddSubtask()
                           }
                         }}
-                        placeholder="Thêm bước thực hiện (ví dụ: Vẽ kiến trúc)..."
+                        placeholder={t('calendar.event.addStepPlaceholder')}
                         type="text"
                         value={vm.newSubtaskTitle}
                       />
@@ -1001,7 +751,7 @@ export function EventModal(props: EventModalProps) {
                         onClick={vm.handleAddSubtask}
                         type="button"
                       >
-                        + Thêm
+                        {t('calendar.event.addStepButton')}
                       </button>
                     </div>
                   )}
@@ -1022,7 +772,7 @@ export function EventModal(props: EventModalProps) {
                       }`}
                     disabled={!vm.canModify}
                     onChange={(e) => vm.setSubmissionUrl(e.target.value)}
-                    placeholder="Link nộp bài LMS, Google Drive, GitHub repo..."
+                    placeholder={t('calendar.event.submissionUrlPlaceholder')}
                     type="url"
                     value={vm.submissionUrl}
                   />
@@ -1049,8 +799,8 @@ export function EventModal(props: EventModalProps) {
                     onChange={(e) => vm.handleUpdateReminder(rem.id, 'method', e.target.value as ReminderMethod)}
                     value={rem.method}
                   >
-                    <option value="in-app">Thông báo</option>
-                    <option value="email">Email</option>
+                    <option value="in-app">{t('calendar.event.reminderInAppShort')}</option>
+                    <option value="email">{t('calendar.event.reminderEmailShort')}</option>
                   </select>
 
                   <input
@@ -1069,15 +819,15 @@ export function EventModal(props: EventModalProps) {
                     onChange={(e) => vm.handleUpdateReminder(rem.id, 'unit', e.target.value as ReminderUnit)}
                     value={rem.unit}
                   >
-                    <option value="minutes">phút</option>
-                    <option value="hours">giờ</option>
-                    <option value="days">ngày</option>
-                    <option value="weeks">tuần</option>
+                    <option value="minutes">{t('calendar.category.unitMinutes')}</option>
+                    <option value="hours">{t('calendar.category.unitHours')}</option>
+                    <option value="days">{t('calendar.category.unitDays')}</option>
+                    <option value="weeks">{t('calendar.category.unitWeeks')}</option>
                   </select>
 
                   {vm.canModify && (
                     <button
-                      aria-label="Xóa thông báo"
+                      aria-label={t('calendar.event.removeReminderAria')}
                       className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
                       onClick={() => vm.handleRemoveReminder(rem.id)}
                       type="button"
@@ -1094,7 +844,7 @@ export function EventModal(props: EventModalProps) {
                   onClick={vm.handleAddReminder}
                   type="button"
                 >
-                  + Thêm thông báo
+                  {t('calendar.event.addReminderButton')}
                 </button>
               )}
               {vm.errors.reminders && (
@@ -1152,7 +902,7 @@ export function EventModal(props: EventModalProps) {
                             style={{ backgroundColor: selectedCat?.color || '#2563EB' }}
                           />
                           <span className="truncate font-semibold text-slate-800 dark:text-white">
-                            {selectedCat?.name || 'Chọn lịch'}
+                            {selectedCat?.name || t('calendar.event.selectCalendarPlaceholder')}
                           </span>
                           {tzShort && (
                             <span className="hidden sm:inline-block shrink-0 rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
@@ -1161,7 +911,7 @@ export function EventModal(props: EventModalProps) {
                           )}
                           {selectedCat?.isShared && (
                             <span className="shrink-0 rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-                              Chia sẻ
+                              {t('calendar.event.sharedBadge')}
                             </span>
                           )}
                         </span>
@@ -1197,7 +947,7 @@ export function EventModal(props: EventModalProps) {
                                   style={{ backgroundColor: initialEvent.calendar.color || '#2563EB' }}
                                 />
                                 <span className="truncate font-semibold">
-                                  {initialEvent.calendar.name} (Lịch người tạo)
+                                  {initialEvent.calendar.name} {t('calendar.event.creatorCalendarSuffix')}
                                 </span>
                               </span>
                               {vm.calendarId === initialEvent.calendar.id && (
@@ -1239,7 +989,7 @@ export function EventModal(props: EventModalProps) {
                                   )}
                                   {cat.isShared && (
                                     <span className="shrink-0 rounded bg-blue-100/80 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-                                      Chia sẻ
+                                      {t('calendar.event.sharedBadge')}
                                     </span>
                                   )}
                                 </span>
@@ -1255,16 +1005,18 @@ export function EventModal(props: EventModalProps) {
                   )
                 })()}
                 {isTask && (
-                  <span className="flex-1 text-xs font-semibold text-slate-600 dark:text-slate-300">Màu thẻ nhiệm vụ</span>
+                  <span className="flex-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    {t('calendar.event.taskColorLabel')}
+                  </span>
                 )}
 
                 <div className="relative">
                   <button
-                    aria-label="Chọn màu thẻ"
+                    aria-label={t('calendar.event.pickCardColorAria')}
                     className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs transition-all hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 disabled:opacity-75 disabled:cursor-not-allowed"
                     disabled={!vm.canModify}
                     onClick={() => vm.setIsColorPickerOpen(!vm.isColorPickerOpen)}
-                    title="Tùy chỉnh màu sắc thẻ sự kiện"
+                    title={t('calendar.event.pickCardColorTitle')}
                     type="button"
                   >
                     <span
@@ -1280,7 +1032,7 @@ export function EventModal(props: EventModalProps) {
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="flex items-center justify-between pb-2 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                        <span>Màu sắc thẻ</span>
+                        <span>{t('calendar.event.cardColorTitle')}</span>
                         <button
                           aria-pressed={!vm.color}
                           className="text-blue-600 hover:underline aria-pressed:underline dark:text-blue-400"
@@ -1290,7 +1042,7 @@ export function EventModal(props: EventModalProps) {
                           }}
                           type="button"
                         >
-                          {isTask ? 'Theo mức ưu tiên' : 'Theo màu lịch'}
+                          {isTask ? t('calendar.event.colorByPriority') : t('calendar.event.colorByCalendar')}
                         </button>
                       </div>
                       <div className="grid grid-cols-6 gap-2">
@@ -1298,7 +1050,9 @@ export function EventModal(props: EventModalProps) {
                           const isSelected = vm.color.toLowerCase() === item.hex.toLowerCase()
                           return (
                             <button
-                              aria-label={item.label ? `Chọn màu ${item.label} (${item.hex})` : `Chọn màu ${item.hex}`}
+                              aria-label={t('calendar.event.pickColorAria', {
+                                label: item.label ? `${item.label} (${item.hex})` : item.hex,
+                              })}
                               aria-pressed={isSelected}
                               className={`size-6 rounded-full transition-transform hover:scale-110 ${isSelected ? 'ring-2 ring-blue-600 ring-offset-2' : ''
                                 }`}
@@ -1324,17 +1078,17 @@ export function EventModal(props: EventModalProps) {
                     onClick={onOpenCreateCategory}
                     type="button"
                   >
-                    + Lịch mới
+                    {t('calendar.event.newCalendarButton')}
                   </button>
                 )}
               </div>
             </div>
             <div className="flex min-w-0 items-center gap-2 pl-0 sm:pl-11 text-xs">
               <span className="text-slate-500 shrink-0 font-medium dark:text-slate-400">
-                Múi giờ:
+                {t('calendar.event.timezoneLabel')}
               </span>
               <select
-                aria-label="Múi giờ sự kiện"
+                aria-label={t('calendar.event.timezoneAria')}
                 className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
                 disabled={!vm.canModify}
                 onChange={(e) => vm.handleTimeZoneChange(e.target.value)}
@@ -1373,7 +1127,7 @@ export function EventModal(props: EventModalProps) {
                 ))}
                 {!googleSource && vm.creatorEmail && (
                   <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">Người tạo:</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">{t('calendar.event.creatorLabel')}</span>
                     <span className="font-medium text-blue-600 dark:text-blue-400">{vm.creatorEmail}</span>
                   </div>
                 )}
@@ -1393,7 +1147,7 @@ export function EventModal(props: EventModalProps) {
                           void vm.handleAddGuest()
                         }
                       }}
-                      placeholder="Thêm khách mời (nhập email hoặc username)..."
+                      placeholder={t('calendar.event.invitePlaceholder')}
                       type="text"
                       value={vm.newGuestEmail}
                     />
@@ -1403,17 +1157,17 @@ export function EventModal(props: EventModalProps) {
                       onClick={() => void vm.handleAddGuest()}
                       type="button"
                     >
-                      {vm.isResolvingGuest ? 'Đang kiểm tra...' : '+ Mời'}
+                      {vm.isResolvingGuest ? t('calendar.event.checkingGuest') : t('calendar.event.inviteButton')}
                     </button>
                   </div>
                 ) : (
                   <p className="text-xs text-slate-400 italic">
-                    Người tạo sự kiện không cho phép khách mời mời thêm người khác.
+                    {t('calendar.event.guestCannotInviteNotice')}
                   </p>
                 )}
                 {!isTask && vm.selectedCategorySharedCount > 0 && (
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Lịch cha đang chia sẻ với {vm.selectedCategorySharedCount} thành viên (tách biệt với danh sách khách mời riêng của sự kiện).
+                    {t('calendar.event.parentSharedNotice', { count: vm.selectedCategorySharedCount })}
                   </p>
                 )}
                 {vm.guestEmailError && (
@@ -1425,7 +1179,7 @@ export function EventModal(props: EventModalProps) {
                     {vm.canManageGuests && (
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="mr-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                          Quyền khách:
+                          {t('calendar.event.guestPermissionsLabel')}
                         </span>
                         <label
                           className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${vm.guestCanModify
@@ -1439,7 +1193,7 @@ export function EventModal(props: EventModalProps) {
                             onChange={(e) => vm.handleToggleAllGuestCanModify(e.target.checked)}
                             type="checkbox"
                           />
-                          <span>Sửa sự kiện</span>
+                          <span>{t('calendar.event.permModify')}</span>
                         </label>
                         <label
                           className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${vm.guestCanInviteOthers
@@ -1453,7 +1207,7 @@ export function EventModal(props: EventModalProps) {
                             onChange={(e) => vm.handleToggleAllGuestCanInviteOthers(e.target.checked)}
                             type="checkbox"
                           />
-                          <span>Mời người khác</span>
+                          <span>{t('calendar.event.permInvite')}</span>
                         </label>
                         <label
                           className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${vm.guestCanSeeGuestList
@@ -1467,7 +1221,7 @@ export function EventModal(props: EventModalProps) {
                             onChange={(e) => vm.handleToggleAllGuestCanSeeGuestList(e.target.checked)}
                             type="checkbox"
                           />
-                          <span>Xem danh sách</span>
+                          <span>{t('calendar.event.permSeeList')}</span>
                         </label>
                       </div>
                     )}
@@ -1487,7 +1241,7 @@ export function EventModal(props: EventModalProps) {
                             onChange={(e) => vm.setSendInviteEmails(e.target.checked)}
                             type="checkbox"
                           />
-                          <span>Gửi thông báo lời mời qua email cho khách</span>
+                          <span>{t('calendar.event.sendInviteEmails')}</span>
                         </label>
                       </div>
                     )}
@@ -1497,7 +1251,9 @@ export function EventModal(props: EventModalProps) {
                 {vm.isOwner && !isTask && (initialEvent?.joinRequests ?? []).filter((r) => r.status === 'pending').length > 0 && (
                   <div className="space-y-1.5 rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 dark:border-amber-900/40 dark:bg-amber-950/20">
                     <span className="block text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                      Yêu cầu xin tham gia ({(initialEvent?.joinRequests ?? []).filter((r) => r.status === 'pending').length})
+                      {t('calendar.event.joinRequestsTitle', {
+                        count: (initialEvent?.joinRequests ?? []).filter((r) => r.status === 'pending').length,
+                      })}
                     </span>
                     <div className="space-y-1.5">
                       {(initialEvent?.joinRequests ?? [])
@@ -1521,43 +1277,19 @@ export function EventModal(props: EventModalProps) {
                             <div className="flex items-center gap-1.5 shrink-0">
                               <button
                                 className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-blue-700 disabled:opacity-50"
-                                disabled={handlingRequestId === req.id}
-                                onClick={async () => {
-                                  if (!initialEvent) return
-                                  const realId =
-                                    (initialEvent as unknown as { _baseEventId?: string })._baseEventId ||
-                                    initialEvent.id
-                                  try {
-                                    setHandlingRequestId(req.id)
-                                    await calendarApi.respondJoinRequest(realId, req.id, 'approved')
-                                    props.onSaved()
-                                  } finally {
-                                    setHandlingRequestId(null)
-                                  }
-                                }}
+                                disabled={vm.handlingRequestId === req.id}
+                                onClick={() => void vm.handleRespondJoinRequest(req.id, 'approved')}
                                 type="button"
                               >
-                                Đồng ý
+                                {t('calendar.event.approveRequest')}
                               </button>
                               <button
                                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
-                                disabled={handlingRequestId === req.id}
-                                onClick={async () => {
-                                  if (!initialEvent) return
-                                  const realId =
-                                    (initialEvent as unknown as { _baseEventId?: string })._baseEventId ||
-                                    initialEvent.id
-                                  try {
-                                    setHandlingRequestId(req.id)
-                                    await calendarApi.respondJoinRequest(realId, req.id, 'rejected')
-                                    props.onSaved()
-                                  } finally {
-                                    setHandlingRequestId(null)
-                                  }
-                                }}
+                                disabled={vm.handlingRequestId === req.id}
+                                onClick={() => void vm.handleRespondJoinRequest(req.id, 'rejected')}
                                 type="button"
                               >
-                                Từ chối
+                                {t('calendar.event.rejectRequest')}
                               </button>
                             </div>
                           </div>
@@ -1577,20 +1309,20 @@ export function EventModal(props: EventModalProps) {
                           <span>{g.email}</span>
                           {g.status === 'accepted' ? (
                             <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                              (Đã tham gia)
+                              {t('calendar.event.guestAccepted')}
                             </span>
                           ) : g.status === 'declined' ? (
                             <span className="text-[10px] font-bold text-rose-500">
-                              (Từ chối)
+                              {t('calendar.event.guestDeclined')}
                             </span>
                           ) : (
                             <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                              (Chờ phản hồi)
+                              {t('calendar.event.guestPending')}
                             </span>
                           )}
                           {vm.canManageGuests ? (
                             <select
-                              aria-label={`Quyền của ${g.email}`}
+                              aria-label={t('calendar.event.guestPermAria', { email: g.email })}
                               className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
                               onChange={(e) =>
                                 vm.handleChangeGuestPermissionLevel(
@@ -1606,9 +1338,9 @@ export function EventModal(props: EventModalProps) {
                                     : 'viewer'
                               }
                             >
-                              <option value="viewer">Chỉ xem</option>
-                              <option value="inviter">Có thể mời khách</option>
-                              <option value="editor">Chỉnh sửa sự kiện</option>
+                              <option value="viewer">{t('calendar.event.guestPermViewer')}</option>
+                              <option value="inviter">{t('calendar.event.guestPermInviter')}</option>
+                              <option value="editor">{t('calendar.event.guestPermEditor')}</option>
                             </select>
                           ) : (
                             <span
@@ -1621,15 +1353,15 @@ export function EventModal(props: EventModalProps) {
                             >
                               •{' '}
                               {g.canModify
-                                ? 'Chỉnh sửa sự kiện'
+                                ? t('calendar.event.guestPermEditor')
                                 : g.canInviteOthers !== false
-                                  ? 'Có thể mời khách'
-                                  : 'Chỉ xem'}
+                                  ? t('calendar.event.guestPermInviter')
+                                  : t('calendar.event.guestPermViewer')}
                             </span>
                           )}
                           {vm.canManageGuests && (
                             <button
-                              aria-label={`Xóa khách ${g.email}`}
+                              aria-label={t('calendar.event.removeGuestAria', { email: g.email })}
                               className="ml-0.5 text-slate-400 hover:text-rose-600"
                               onClick={() => vm.handleRequestRemoveGuest(g.email)}
                               type="button"
@@ -1642,7 +1374,7 @@ export function EventModal(props: EventModalProps) {
                     </div>
                   )
                 ) : (
-                  <p className="text-xs text-slate-400 italic">Danh sách khách mời được ẩn bởi người tạo.</p>
+                  <p className="text-xs text-slate-400 italic">{t('calendar.event.hiddenGuestList')}</p>
                 )}
               </div>
             </div>
@@ -1659,8 +1391,8 @@ export function EventModal(props: EventModalProps) {
                 onChange={(e) => vm.setAvailability(e.target.value as 'busy' | 'free')}
                 value={vm.availability}
               >
-                <option value="busy">Bận</option>
-                <option value="free">Rảnh</option>
+                <option value="busy">{t('calendar.readOnly.availabilityBusy')}</option>
+                <option value="free">{t('calendar.readOnly.availabilityFree')}</option>
               </select>
 
               <select
@@ -1678,19 +1410,19 @@ export function EventModal(props: EventModalProps) {
                 {!isTask && (
                   <option value="default">
                     {vm.isSelectedCategoryPublic
-                      ? 'Mặc định (Công khai theo lịch cha)'
-                      : 'Mặc định (Riêng tư theo lịch cha)'}
+                      ? t('calendar.event.visibilityDefaultPublic')
+                      : t('calendar.event.visibilityDefaultPrivate')}
                   </option>
                 )}
-                <option value="private">Riêng tư (Chỉ mình tôi & khách mời)</option>
+                <option value="private">{t('calendar.event.visibilityPrivate')}</option>
                 {vm.isSelectedCategoryPublic && (
-                  <option value="public">Công khai (Mọi người có thể xem)</option>
+                  <option value="public">{t('calendar.event.visibilityPublic')}</option>
                 )}
               </select>
 
               <div className="relative">
                 <button
-                  aria-label="Trợ giúp trạng thái rảnh/bận"
+                  aria-label={t('calendar.event.availabilityHelpAria')}
                   className="grid size-6 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200"
                   onMouseEnter={() => setShowTooltip(true)}
                   onMouseLeave={() => setShowTooltip(false)}
@@ -1700,7 +1432,7 @@ export function EventModal(props: EventModalProps) {
                 </button>
                 {showTooltip && (
                   <div className="absolute bottom-full left-1/2 z-30 mb-2 w-52 -translate-x-1/2 rounded-lg bg-slate-900 p-2 text-center text-[11px] text-white shadow-lg dark:bg-slate-800">
-                    Bận / Rảnh giúp thông báo tình trạng sẵn sàng của bạn trong khung giờ này cho mọi người biết.
+                    {t('calendar.event.availabilityTooltip')}
                   </div>
                 )}
               </div>
@@ -1715,7 +1447,7 @@ export function EventModal(props: EventModalProps) {
               className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
               disabled={!vm.canModify}
               onChange={(e) => vm.setDescription(e.target.value)}
-              placeholder="Thêm nội dung mô tả, ghi chú chi tiết..."
+              placeholder={t('calendar.event.descriptionPlaceholder')}
               rows={3}
               value={vm.description}
             />
@@ -1740,7 +1472,11 @@ export function EventModal(props: EventModalProps) {
                 type="button"
               >
                 <Icon className="size-3.5" name="trash" />
-                <span>Xóa {isTask ? 'nhiệm vụ' : 'sự kiện'}</span>
+                <span>
+                  {t('calendar.event.deleteItemButton', {
+                    item: t(isTask ? 'calendar.event.itemTask' : 'calendar.event.itemEvent'),
+                  })}
+                </span>
               </button>
               {!isTask && (
                 <button
@@ -1749,7 +1485,7 @@ export function EventModal(props: EventModalProps) {
                   type="button"
                 >
                   <Icon className="size-3.5" name="calendar" />
-                  <span>Chia sẻ sự kiện</span>
+                  <span>{t('calendar.event.shareButton')}</span>
                 </button>
               )}
             </div>
@@ -1761,7 +1497,7 @@ export function EventModal(props: EventModalProps) {
               type="button"
             >
               <Icon className="size-3.5" name="close" />
-              <span>Rời khỏi sự kiện</span>
+              <span>{t('calendar.event.leaveEventButton')}</span>
             </button>
           ) : (
             <div />
@@ -1773,7 +1509,7 @@ export function EventModal(props: EventModalProps) {
               onClick={onClose}
               type="button"
             >
-              Hủy
+              {t('calendar.common.cancel')}
             </button>
             {vm.canModify || vm.canInviteOthers ? (
               <button
@@ -1783,174 +1519,39 @@ export function EventModal(props: EventModalProps) {
                 type="button"
               >
                 {vm.isSubmitting
-                  ? 'Đang lưu...'
+                  ? t('calendar.common.saving')
                   : !vm.canModify && vm.canInviteOthers
-                    ? 'Lưu khách mời'
+                    ? t('calendar.event.saveGuests')
                     : isEditing
-                      ? 'Cập nhật'
-                      : 'Lưu'}
+                      ? t('calendar.event.updateButton')
+                      : t('calendar.event.saveButton')}
               </button>
             ) : (
               <span className="rounded-xl bg-slate-100 px-4 py-1.5 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-400 select-none">
-                Chế độ chỉ xem
+                {t('calendar.event.readOnlyMode')}
               </span>
             )}
           </div>
         </div>
 
-        {
-          vm.isCustomRecurrenceOpen && (
-            <div
-              aria-modal="true"
-              className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-              role="dialog"
-            >
-              <div
-                className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024]"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Tùy chỉnh sự lặp lại
-                </h3>
-
-                <div className="flex items-center gap-3 text-xs">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Lặp lại mỗi:</span>
-                  <input
-                    className="w-16 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
-                    min={1}
-                    onChange={(e) => vm.setCustomInterval(Math.max(1, Number(e.target.value) || 1))}
-                    type="number"
-                    value={vm.customInterval}
-                  />
-                  <select
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
-                    onChange={(e) => vm.setCustomUnit(e.target.value as 'day' | 'week' | 'month' | 'year')}
-                    value={vm.customUnit}
-                  >
-                    <option value="day">ngày</option>
-                    <option value="week">tuần</option>
-                    <option value="month">tháng</option>
-                    <option value="year">năm</option>
-                  </select>
-                </div>
-
-                {vm.customUnit === 'week' && (
-                  <div className="space-y-1.5">
-                    <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                      Lặp lại vào:
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {WEEKDAY_BUTTONS.map((btn) => {
-                        const isSelected = vm.customDaysOfWeek.includes(btn.day)
-                        return (
-                          <button
-                            className={`size-8 rounded-full text-xs font-bold transition-all ${isSelected
-                              ? 'bg-blue-600 text-white shadow-xs'
-                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300'
-                              }`}
-                            key={btn.day}
-                            onClick={() => vm.handleToggleCustomDay(btn.day)}
-                            type="button"
-                          >
-                            {btn.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-2.5 pt-2">
-                  <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Kết thúc:
-                  </span>
-                  <div className="space-y-2 text-xs">
-                    <label className="flex cursor-pointer items-center gap-2" htmlFor="end-never">
-                      <input
-                        checked={vm.customEndCondition === 'never'}
-                        className="size-4 text-blue-600"
-                        id="end-never"
-                        name="endCondition"
-                        onChange={() => vm.setCustomEndCondition('never')}
-                        type="radio"
-                      />
-                      <span className="text-slate-700 dark:text-slate-300">Không bao giờ</span>
-                    </label>
-
-                    <div className="flex items-center gap-2">
-                      <label className="flex cursor-pointer items-center gap-2" htmlFor="end-until">
-                        <input
-                          checked={vm.customEndCondition === 'until'}
-                          className="size-4 text-blue-600"
-                          id="end-until"
-                          name="endCondition"
-                          onChange={() => vm.setCustomEndCondition('until')}
-                          type="radio"
-                        />
-                        <span className="text-slate-700 dark:text-slate-300">Vào ngày</span>
-                      </label>
-                      <input
-                        aria-label="Ngày kết thúc lặp lại"
-                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        disabled={vm.customEndCondition !== 'until'}
-                        onChange={(e) => vm.setCustomUntilDate(e.target.value)}
-                        type="date"
-                        value={vm.customUntilDate}
-                      />
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <label className="flex cursor-pointer items-center gap-2" htmlFor="end-count">
-                        <input
-                          checked={vm.customEndCondition === 'count'}
-                          className="size-4 text-blue-600"
-                          id="end-count"
-                          name="endCondition"
-                          onChange={() => vm.setCustomEndCondition('count')}
-                          type="radio"
-                        />
-                        <span className="text-slate-700 dark:text-slate-300">Sau</span>
-                      </label>
-                      <input
-                        aria-label="Số lần lặp lại"
-                        className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        disabled={vm.customEndCondition !== 'count'}
-                        min={1}
-                        onChange={(e) => vm.setCustomCount(Math.max(1, Number(e.target.value) || 1))}
-                        type="number"
-                        value={vm.customCount}
-                      />
-                      <span className="text-slate-500">lần lặp</span>
-                    </div>
-                  </div>
-                </div>
-
-                {vm.customRecurrenceError && (
-                  <p className="text-xs font-semibold text-rose-500" role="alert">
-                    {vm.customRecurrenceError}
-                  </p>
-                )}
-
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
-                  <button
-                    className="rounded-lg px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
-                    onClick={vm.handleCancelCustomRecurrence}
-                    type="button"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700"
-                    onClick={vm.handleConfirmCustomRecurrence}
-                    type="button"
-                  >
-                    Xong
-                  </button>
-                </div>
-              </div>
-            </div>
-          )
-        }
+        <EventCustomRecurrenceModal
+          customCount={vm.customCount}
+          customDaysOfWeek={vm.customDaysOfWeek}
+          customEndCondition={vm.customEndCondition}
+          customInterval={vm.customInterval}
+          customRecurrenceError={vm.customRecurrenceError}
+          customUnit={vm.customUnit}
+          customUntilDate={vm.customUntilDate}
+          isOpen={vm.isCustomRecurrenceOpen}
+          onCancel={vm.handleCancelCustomRecurrence}
+          onConfirm={vm.handleConfirmCustomRecurrence}
+          onCountChange={vm.setCustomCount}
+          onEndConditionChange={vm.setCustomEndCondition}
+          onIntervalChange={vm.setCustomInterval}
+          onToggleDay={vm.handleToggleCustomDay}
+          onUnitChange={vm.setCustomUnit}
+          onUntilDateChange={vm.setCustomUntilDate}
+        />
 
         {sharedActionModals}
         <EventShareModal
@@ -1963,13 +1564,7 @@ export function EventModal(props: EventModalProps) {
         <RecurrenceScopeModal
           action="update"
           entryType={vm.entryType}
-          isFirstOccurrence={
-            props.isFirstOccurrence ??
-            (!initialEvent ||
-              !props.initialDate ||
-              props.initialDate.toDateString() === new Date(initialEvent.startDate).toDateString() ||
-              props.initialDate.getTime() <= new Date(initialEvent.startDate).getTime())
-          }
+          isFirstOccurrence={isFirstOccurrence}
           isOpen={vm.showEditScopeModal}
           isSubmitting={vm.isSubmitting}
           onCancel={vm.handleCancelEditScope}
@@ -1978,52 +1573,21 @@ export function EventModal(props: EventModalProps) {
           title={vm.title}
         />
 
-        {
-          Boolean(vm.guestToRemove) && (
-            <div
-              aria-modal="true"
-              className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-              role="dialog"
-            >
-              <div
-                className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024] space-y-4"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                    <Icon className="size-5" name="trash" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Xóa khách mời khỏi sự kiện?
-                    </h4>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      Bạn có chắc chắn muốn xóa khách mời <span className="font-semibold text-slate-700 dark:text-slate-200">{vm.guestToRemove}</span> khỏi danh sách không?
-                      {isEditing ? ' Nhấn Cập nhật sự kiện sau đó để lưu thay đổi.' : ''}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
-                  <button
-                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-                    onClick={vm.handleCancelRemoveGuest}
-                    type="button"
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition-colors"
-                    onClick={vm.handleConfirmRemoveGuest}
-                    type="button"
-                  >
-                    Xác nhận xóa
-                  </button>
-                </div>
-              </div>
-            </div>
-          )
-        }
+        <CalendarConfirmDialog
+          cancelLabel={t('calendar.common.cancel')}
+          confirmLabel={t('calendar.event.confirmDelete')}
+          description={
+            <>
+              {t('calendar.event.removeGuestDesc', { email: vm.guestToRemove ?? '' })}
+              {isEditing ? t('calendar.event.removeGuestEditHint') : ''}
+            </>
+          }
+          iconName="trash"
+          isOpen={Boolean(vm.guestToRemove)}
+          onCancel={vm.handleCancelRemoveGuest}
+          onConfirm={vm.handleConfirmRemoveGuest}
+          title={t('calendar.event.removeGuestTitle')}
+        />
 
         {
           vm.pendingRecurrence && (
@@ -2039,10 +1603,10 @@ export function EventModal(props: EventModalProps) {
               >
                 <div>
                   <h4 className="text-xl sm:text-2xl font-normal text-slate-900 dark:text-white">
-                    Việc cần làm định kỳ không được có thời hạn
+                    {t('calendar.event.recurringNoDeadlineTitle')}
                   </h4>
                   <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    Khi chuyển việc cần làm này thành việc cần làm định kỳ, thời hạn sẽ bị xoá
+                    {t('calendar.event.recurringNoDeadlineDesc')}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
@@ -2051,14 +1615,14 @@ export function EventModal(props: EventModalProps) {
                     onClick={vm.handleCancelRecurrenceChange}
                     type="button"
                   >
-                    Quay lại chế độ chỉnh sửa
+                    {t('calendar.event.backToEdit')}
                   </button>
                   <button
                     className="rounded-full bg-[#0b57d0] px-6 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-[#0842a0] transition-colors"
                     onClick={vm.handleConfirmRecurrenceWithoutDeadline}
                     type="button"
                   >
-                    Vẫn chuyển thành việc cần làm định kỳ
+                    {t('calendar.event.continueRecurring')}
                   </button>
                 </div>
               </div>
@@ -2083,23 +1647,43 @@ export function EventModal(props: EventModalProps) {
                   </div>
                   <div>
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Áp dụng thông báo cho mức {PRIORITY_CONFIG[vm.pendingPriority]?.label}?
+                      {t('calendar.event.priorityDialogTitle', {
+                        priority: t(`calendar.event.priority.${vm.pendingPriority}`),
+                      })}
                     </h4>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                      Mức ưu tiên <span className="font-bold text-slate-700 dark:text-slate-200">{PRIORITY_CONFIG[vm.pendingPriority]?.label}</span> có cấu hình thông báo khuyến nghị:
+                      {t('calendar.event.priorityDialogDescPrefix')}{' '}
+                      <span className="font-bold text-slate-700 dark:text-slate-200">
+                        {t(`calendar.event.priority.${vm.pendingPriority}`)}
+                      </span>{' '}
+                      {t('calendar.event.priorityDialogDescSuffix')}
                     </p>
                     <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                       {PRIORITY_CONFIG[vm.pendingPriority]?.defaultReminders.map((r, idx) => (
                         <li className="flex items-center gap-1.5" key={idx}>
                           <span className="size-1.5 rounded-full bg-blue-500" />
                           <span>
-                            Trước {r.quantity} {r.unit === 'minutes' ? 'phút' : r.unit === 'hours' ? 'giờ' : r.unit === 'days' ? 'ngày' : 'tuần'} qua {r.method === 'email' ? 'Email' : 'Thông báo'}
+                            {t('calendar.event.priorityReminderLine', {
+                              qty: r.quantity,
+                              unit:
+                                r.unit === 'minutes'
+                                  ? t('calendar.category.unitMinutes')
+                                  : r.unit === 'hours'
+                                    ? t('calendar.category.unitHours')
+                                    : r.unit === 'days'
+                                      ? t('calendar.category.unitDays')
+                                      : t('calendar.category.unitWeeks'),
+                              method:
+                                r.method === 'email'
+                                  ? t('calendar.event.reminderEmailShort')
+                                  : t('calendar.event.reminderInAppShort'),
+                            })}
                           </span>
                         </li>
                       ))}
                     </ul>
                     <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                      Bạn có muốn áp dụng cấu hình này và thay thế danh sách thông báo hiện tại không?
+                      {t('calendar.event.priorityDialogQuestion')}
                     </p>
                   </div>
                 </div>
@@ -2110,14 +1694,14 @@ export function EventModal(props: EventModalProps) {
                     onClick={vm.handleKeepCurrentConfig}
                     type="button"
                   >
-                    Giữ nguyên thông báo
+                    {t('calendar.event.keepCurrentReminders')}
                   </button>
                   <button
                     className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"
                     onClick={vm.handleApplyPriorityConfig}
                     type="button"
                   >
-                    Áp dụng cấu hình mới
+                    {t('calendar.event.applyNewReminders')}
                   </button>
                 </div>
               </div>

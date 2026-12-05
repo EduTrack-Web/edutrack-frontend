@@ -14,6 +14,7 @@ import { chatApi } from '@/modules/chat/services/chatApi'
 import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useChatAttachmentDraft } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 
 const mergeMessages = (
@@ -43,6 +44,7 @@ export function useDirectConversationViewModel() {
   const { user } = useAuth()
   const { recordDirectMessage } = useChatLayout().vm
   const { showToast } = useToast()
+  const attachment = useChatAttachmentDraft()
   const [conversation, setConversation] = useState<DirectConversationSummary | null>(null)
   const [messages, setMessages] = useState<DirectChatMessage[]>([])
   const [nextMessageCursor, setNextMessageCursor] = useState<string | null>(null)
@@ -132,7 +134,10 @@ export function useDirectConversationViewModel() {
 
   const sendMessage = async () => {
     if (!conversationId || isSendingMessage) return
-    const validationError = validateChatMessageContent(messageDraft)
+    const validationError = validateChatMessageContent(
+      messageDraft,
+      Boolean(attachment.selectedFile),
+    )
     setMessageError(validationError)
     if (validationError) return
     setIsSendingMessage(true)
@@ -141,13 +146,17 @@ export function useDirectConversationViewModel() {
         conversationId,
         messageDraft.trim(),
         createClientMessageId(),
+        attachment.selectedFile,
       )
       setMessages((current) => mergeMessages(current, [result.data.message]))
       recordDirectMessage(result.data.message, user?.id ?? '')
       setMessageDraftState('')
       setMessageError(null)
+      attachment.clearAttachment()
     } catch (error) {
-      if (error instanceof ApiError && error.fieldErrors?.content) {
+      if (error instanceof ApiError && error.fieldErrors?.file) {
+        attachment.setAttachmentError(error.fieldErrors.file)
+      } else if (error instanceof ApiError && error.fieldErrors?.content) {
         setMessageError(error.fieldErrors.content)
       } else {
         showToast(error instanceof ApiError ? error.message : 'Không thể gửi tin nhắn.', 'error')
@@ -170,6 +179,7 @@ export function useDirectConversationViewModel() {
     messageDraft,
     messageError,
     messageCharacterCount,
+    attachment,
     hasOlderMessages: Boolean(nextMessageCursor),
     isLoading,
     isLoadingOlderMessages,

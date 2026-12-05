@@ -1,0 +1,32 @@
+import { useId } from 'react'
+
+import { Icon } from '@/shared/components/Icon'
+
+interface InfoTooltipProps {
+  text: string
+  label?: string
+}
+
+export function InfoTooltip({ text, label = 'Ghi chú' }: InfoTooltipProps) {
+  const tooltipId = useId()
+
+  return (
+    <span className="group relative inline-flex shrink-0 items-center">
+      <button
+        aria-describedby={tooltipId}
+        aria-label={`${label}: ${text}`}
+        className="inline-flex size-5 items-center justify-center rounded-full text-slate-400 transition hover:bg-palette-100 hover:text-palette-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-palette-200"
+        type="button"
+      >
+        <Icon className="size-3.5" name="info" />
+      </button>
+      <span
+        className="pointer-events-none invisible absolute bottom-full left-0 z-30 mb-2 w-64 max-w-[calc(100vw-3rem)] rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-left text-[11px] font-medium normal-case tracking-normal leading-relaxed text-white opacity-0 shadow-lg transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 dark:border-white/15 dark:bg-slate-800"
+        id={tooltipId}
+        role="tooltip"
+      >
+        {text}
+      </span>
+    </span>
+  )
+}

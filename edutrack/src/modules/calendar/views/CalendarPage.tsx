@@ -22,9 +22,12 @@ import {
   VIETNAM_HOLIDAY_DOT_CLASS,
 } from '@/modules/calendar/models/vietnameseHolidays'
 import { CALENDAR_KEYS } from '@/modules/calendar/models/calendarI18nKeys'
+import { isRecurringCalendarEvent } from '@/modules/calendar/models/calendarHelpers'
 import { useCalendarViewModel, type CalendarViewMode } from '@/modules/calendar/viewmodels/useCalendarViewModel'
+import { useCalendarDragAndResize } from '@/modules/calendar/viewmodels/useCalendarDragAndResize'
 import { interfaceLocale, type TranslationKey } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { CalendarConfirmDialog } from './components/CalendarConfirmDialog'
 import { CalendarSidebar } from './components/CalendarSidebar'
 import { CalendarDateLabel } from './components/CalendarDateLabel'
 import { CalendarSettingsModal } from './components/CalendarSettingsModal'
@@ -38,7 +41,7 @@ import { HolidayDetailModal } from './components/HolidayDetailModal'
 import { GoogleSyncConflictModal } from './components/GoogleSyncConflictModal'
 import { TaskTickButton } from './components/TaskTickButton'
 import { RecurringConfirmationDialog } from './components/RecurringConfirmationDialog'
-import { RecurrenceScopeModal, type RecurrenceScopeMode } from './components/RecurrenceScopeModal'
+import { RecurrenceScopeModal } from './components/RecurrenceScopeModal'
 import '../styles/calendarScrollbar.css'
 import {
   buildEventsByDateMap,
@@ -169,16 +172,6 @@ export function CalendarPage() {
   const shouldAutoScrollListRef = useRef(true)
   const isProgrammaticListScrollRef = useRef(false)
   const [hoveredDateCell, setHoveredDateCell] = useState<string | null>(null)
-  const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null)
-  const [dragOverTarget, setDragOverTarget] = useState<string | null>(null)
-  const [dragPreview, setDragPreview] = useState<{
-    columnKey: string
-    startMin: number
-    endMin: number
-    label: string
-  } | null>(null)
-  const dragGrabOffsetYRef = useRef(0)
-  const isSuppressClickRef = useRef(false)
 
   const [eventToDelete, setEventToDelete] = useState<CalendarEvent | null>(null)
   const [pendingListGoogleDeleteScope, setPendingListGoogleDeleteScope] = useState<
@@ -190,24 +183,29 @@ export function CalendarPage() {
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null)
   const [icsCategory, setIcsCategory] = useState<CalendarCategory | null>(null)
 
-  const [pendingRecurringAction, setPendingRecurringAction] = useState<{
-    event: CalendarEvent
-    newStartDate: string
-    newEndDate: string
-    isAllDay?: boolean
-    isSameDay: boolean
-    isResize: boolean
-    targetDate: string
-  } | null>(null)
-
-  const [resizingEvent, setResizingEvent] = useState<{
-    event: CalendarEvent
-    segmentId: string
-    initialY: number
-    initialHeight: number
-    currentHeight: number
-    previewEndDate: string
-  } | null>(null)
+  const {
+    draggedEvent,
+    dragOverTarget,
+    setDragOverTarget,
+    dragPreview,
+    setDragPreview,
+    resizingEvent,
+    pendingRecurringAction,
+    setPendingRecurringAction,
+    isSuppressClickRef,
+    handleResizeStart,
+    handleConfirmRecurringMove,
+    handleDragStart,
+    handleDragEnd,
+    handleTimedColumnDragOver,
+    handleDropOnMonthDay,
+    handleDropOnTimedColumn,
+    handleDropOnAllDaySlot,
+  } = useCalendarDragAndResize({
+    hourHeight: HOUR_HEIGHT,
+    formatMinutesToHHMM,
+    onMoveEvent: vm.handleMoveEvent,
+  })
 
   useEffect(() => {
     const timers = new WeakMap<HTMLElement, number>()
@@ -246,100 +244,6 @@ export function CalendarPage() {
   }, [])
 
   useEffect(() => {
-    if (!resizingEvent) return
-
-    const handlePointerMove = (e: PointerEvent) => {
-      isSuppressClickRef.current = true
-      const deltaY = e.clientY - resizingEvent.initialY
-      const snappedDelta = Math.round(deltaY / 12) * 12
-      const newHeight = Math.max(12, resizingEvent.initialHeight + snappedDelta)
-      const addedMinutes = Math.round(snappedDelta / 12) * 15
-      const origStart = new Date(resizingEvent.event.startDate)
-      const origEnd = new Date(resizingEvent.event.endDate)
-      const origDurationMs = Math.max(15 * 60000, origEnd.getTime() - origStart.getTime())
-      const newDurationMs = Math.max(15 * 60000, origDurationMs + addedMinutes * 60000)
-      const previewEnd = new Date(origStart.getTime() + newDurationMs).toISOString()
-      setResizingEvent((prev) =>
-        prev ? { ...prev, currentHeight: newHeight, previewEndDate: previewEnd } : null,
-      )
-    }
-
-    const handlePointerUp = async (e: PointerEvent) => {
-      isSuppressClickRef.current = true
-      window.setTimeout(() => {
-        isSuppressClickRef.current = false
-      }, 350)
-
-      const deltaY = e.clientY - resizingEvent.initialY
-      const snappedDelta = Math.round(deltaY / 12) * 12
-      const addedMinutes = Math.round(snappedDelta / 12) * 15
-
-      const event = resizingEvent.event
-      setResizingEvent(null)
-
-      if (addedMinutes === 0) return
-
-      const origStart = new Date(event.startDate)
-      const origEnd = new Date(event.endDate)
-      const origDurationMs = Math.max(15 * 60000, origEnd.getTime() - origStart.getTime())
-      const newDurationMs = Math.max(15 * 60000, origDurationMs + addedMinutes * 60000)
-      const newEnd = new Date(origStart.getTime() + newDurationMs)
-
-      const isRecurring = Boolean(
-        (event.recurrence && event.recurrence.frequency !== 'none') ||
-        (event as unknown as { _isOccurrence?: boolean })?._isOccurrence,
-      )
-
-      if (isRecurring) {
-        setPendingRecurringAction({
-          event,
-          newStartDate: event.startDate,
-          newEndDate: newEnd.toISOString(),
-          isAllDay: false,
-          isSameDay: true,
-          isResize: true,
-          targetDate: event.startDate,
-        })
-      } else {
-        await vm.handleMoveEvent(event.id, event.startDate, newEnd.toISOString(), false)
-      }
-    }
-
-    window.addEventListener('pointermove', handlePointerMove)
-    window.addEventListener('pointerup', handlePointerUp)
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove)
-      window.removeEventListener('pointerup', handlePointerUp)
-    }
-  }, [resizingEvent, vm])
-
-  const handleResizeStart = (
-    e: React.PointerEvent,
-    event: CalendarEvent,
-    segmentId: string,
-    segmentHeight?: number,
-  ) => {
-    if (event.isGoogleReadOnly) return
-    e.stopPropagation()
-    e.preventDefault()
-    isSuppressClickRef.current = true
-    const startD = new Date(event.startDate)
-    const endD = new Date(event.endDate)
-    const rawDuration = (endD.getTime() - startD.getTime()) / 60000
-    const durationMin = Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : 30
-    const initialH = segmentHeight ?? Math.max(20, (durationMin / 60) * HOUR_HEIGHT)
-
-    setResizingEvent({
-      event,
-      segmentId,
-      initialY: e.clientY,
-      initialHeight: initialH,
-      currentHeight: initialH,
-      previewEndDate: event.endDate,
-    })
-  }
-
-  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return
       const target = e.target as HTMLElement | null
@@ -367,277 +271,11 @@ export function CalendarPage() {
   ])
 
   const handleRequestToggleTask = (event: CalendarEvent) => {
-    const isRecurring = Boolean(
-      (event.recurrence && event.recurrence.frequency !== 'none') ||
-      (event as unknown as { _isOccurrence?: boolean })?._isOccurrence,
-    )
-    if (isRecurring) {
+    if (isRecurringCalendarEvent(event)) {
       setPendingToggleTask(event)
       return
     }
     void vm.handleToggleComplete(event.id, event.isCompleted)
-  }
-
-  const handleConfirmRecurringMove = async (mode: RecurrenceScopeMode) => {
-    if (!pendingRecurringAction) return
-    const action = pendingRecurringAction
-    setPendingRecurringAction(null)
-    await vm.handleMoveEvent(
-      action.event.id,
-      action.newStartDate,
-      action.newEndDate,
-      action.isAllDay,
-      mode,
-      action.targetDate,
-    )
-  }
-
-  const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
-    if (event.isGoogleReadOnly) {
-      e.preventDefault()
-      return
-    }
-    e.stopPropagation()
-    isSuppressClickRef.current = true
-    const rect = e.currentTarget.getBoundingClientRect()
-    dragGrabOffsetYRef.current = Math.max(0, Math.min(rect.height, e.clientY - rect.top))
-    setDraggedEvent(event)
-    e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('text/plain', event.id)
-  }
-
-  const handleDragEnd = () => {
-    setDraggedEvent(null)
-    setDragOverTarget(null)
-    setDragPreview(null)
-    dragGrabOffsetYRef.current = 0
-    window.setTimeout(() => {
-      isSuppressClickRef.current = false
-    }, 350)
-  }
-
-  const getSnappedMinutesFromColumn = (columnEl: HTMLElement, clientY: number): number => {
-    const rect = columnEl.getBoundingClientRect()
-    const rawTopPx = Math.max(0, Math.min(24 * HOUR_HEIGHT - 12, clientY - rect.top - dragGrabOffsetYRef.current))
-    const quarterIndex = Math.round(rawTopPx / (HOUR_HEIGHT / 4))
-    return Math.max(0, Math.min(24 * 60 - 15, quarterIndex * 15))
-  }
-
-  const handleTimedColumnDragOver = (
-    e: React.DragEvent<HTMLDivElement>,
-    columnKey: string,
-  ) => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-
-    if (!draggedEvent) return
-    const startMin = getSnappedMinutesFromColumn(e.currentTarget, e.clientY)
-    const rawDurationMin = Math.round(
-      (new Date(draggedEvent.endDate).getTime() - new Date(draggedEvent.startDate).getTime()) / 60000,
-    )
-    const durationMin = draggedEvent.isAllDay ? 60 : Math.max(15, Number.isFinite(rawDurationMin) ? rawDurationMin : 30)
-    const endMin = startMin + durationMin
-    const label = `${formatMinutesToHHMM(startMin)} – ${formatMinutesToHHMM(endMin)}`
-
-    setDragPreview((prev) => {
-      if (prev && prev.columnKey === columnKey && prev.startMin === startMin && prev.endMin === endMin && prev.label === label) {
-        return prev
-      }
-      return { columnKey, startMin, endMin, label }
-    })
-  }
-
-  const handleDropOnMonthDay = async (e: React.DragEvent, targetDate: Date) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragOverTarget(null)
-    setDragPreview(null)
-    if (!draggedEvent) return
-
-    isSuppressClickRef.current = true
-    window.setTimeout(() => {
-      isSuppressClickRef.current = false
-    }, 350)
-
-    const origStart = new Date(draggedEvent.startDate)
-    const origEnd = new Date(draggedEvent.endDate)
-    const durationMs = Math.max(0, origEnd.getTime() - origStart.getTime())
-
-    let newStart: Date
-    let newEnd: Date
-
-    if (draggedEvent.isAllDay) {
-      newStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0)
-      newEnd = new Date(newStart.getTime() + durationMs)
-    } else {
-      newStart = new Date(
-        targetDate.getFullYear(),
-        targetDate.getMonth(),
-        targetDate.getDate(),
-        origStart.getHours(),
-        origStart.getMinutes(),
-        0,
-      )
-      newEnd = new Date(newStart.getTime() + durationMs)
-    }
-
-    const isRecurring = Boolean(
-      (draggedEvent.recurrence && draggedEvent.recurrence.frequency !== 'none') ||
-      (draggedEvent as unknown as { _isOccurrence?: boolean })?._isOccurrence,
-    )
-
-    const isSameDay =
-      origStart.getFullYear() === newStart.getFullYear() &&
-      origStart.getMonth() === newStart.getMonth() &&
-      origStart.getDate() === newStart.getDate()
-
-    if (newStart.getTime() === origStart.getTime() && newEnd.getTime() === origEnd.getTime()) {
-      setDraggedEvent(null)
-      return
-    }
-
-    if (isRecurring) {
-      setPendingRecurringAction({
-        event: draggedEvent,
-        newStartDate: newStart.toISOString(),
-        newEndDate: newEnd.toISOString(),
-        isAllDay: draggedEvent.isAllDay,
-        isSameDay,
-        isResize: false,
-        targetDate: draggedEvent.startDate,
-      })
-      setDraggedEvent(null)
-    } else {
-      const targetId = draggedEvent.id
-      setDraggedEvent(null)
-      await vm.handleMoveEvent(targetId, newStart.toISOString(), newEnd.toISOString(), draggedEvent.isAllDay)
-    }
-  }
-
-  const handleDropOnTimedColumn = async (e: React.DragEvent<HTMLDivElement>, targetDate: Date) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragOverTarget(null)
-    setDragPreview(null)
-    if (!draggedEvent) return
-
-    isSuppressClickRef.current = true
-    window.setTimeout(() => {
-      isSuppressClickRef.current = false
-    }, 350)
-
-    const origStart = new Date(draggedEvent.startDate)
-    const origEnd = new Date(draggedEvent.endDate)
-    const durationMs = draggedEvent.isAllDay ? 60 * 60000 : Math.max(0, origEnd.getTime() - origStart.getTime())
-
-    const snappedStartMin = getSnappedMinutesFromColumn(e.currentTarget, e.clientY)
-    const hour = Math.floor(snappedStartMin / 60)
-    const targetMinute = snappedStartMin % 60
-    dragGrabOffsetYRef.current = 0
-
-    const newStart = new Date(
-      targetDate.getFullYear(),
-      targetDate.getMonth(),
-      targetDate.getDate(),
-      hour,
-      targetMinute,
-      0,
-    )
-    const newEnd = new Date(newStart.getTime() + durationMs)
-
-    const isRecurring = Boolean(
-      (draggedEvent.recurrence && draggedEvent.recurrence.frequency !== 'none') ||
-      (draggedEvent as unknown as { _isOccurrence?: boolean })?._isOccurrence,
-    )
-
-    const isSameDay =
-      origStart.getFullYear() === newStart.getFullYear() &&
-      origStart.getMonth() === newStart.getMonth() &&
-      origStart.getDate() === newStart.getDate()
-
-    if (newStart.getTime() === origStart.getTime() && newEnd.getTime() === origEnd.getTime()) {
-      setDraggedEvent(null)
-      return
-    }
-
-    if (isRecurring) {
-      setPendingRecurringAction({
-        event: draggedEvent,
-        newStartDate: newStart.toISOString(),
-        newEndDate: newEnd.toISOString(),
-        isAllDay: false,
-        isSameDay,
-        isResize: false,
-        targetDate: draggedEvent.startDate,
-      })
-      setDraggedEvent(null)
-    } else {
-      const targetId = draggedEvent.id
-      setDraggedEvent(null)
-      await vm.handleMoveEvent(targetId, newStart.toISOString(), newEnd.toISOString(), false)
-    }
-  }
-
-  const handleDropOnAllDaySlot = async (e: React.DragEvent, targetDate: Date) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDragOverTarget(null)
-    setDragPreview(null)
-    if (!draggedEvent) return
-
-    isSuppressClickRef.current = true
-    window.setTimeout(() => {
-      isSuppressClickRef.current = false
-    }, 350)
-
-    const origStart = new Date(draggedEvent.startDate)
-    const origEnd = new Date(draggedEvent.endDate)
-    const durationMs = Math.max(0, origEnd.getTime() - origStart.getTime())
-
-    const newStart = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0)
-    const newEnd = new Date(newStart.getTime() + durationMs)
-
-    if (
-      draggedEvent.isAllDay &&
-      origStart.getFullYear() === newStart.getFullYear() &&
-      origStart.getMonth() === newStart.getMonth() &&
-      origStart.getDate() === newStart.getDate()
-    ) {
-      setDraggedEvent(null)
-      return
-    }
-
-    const isRecurring = Boolean(
-      (draggedEvent.recurrence && draggedEvent.recurrence.frequency !== 'none') ||
-      (draggedEvent as unknown as { _isOccurrence?: boolean })?._isOccurrence,
-    )
-
-    const isSameDay =
-      origStart.getFullYear() === newStart.getFullYear() &&
-      origStart.getMonth() === newStart.getMonth() &&
-      origStart.getDate() === newStart.getDate()
-
-    if (newStart.getTime() === origStart.getTime() && newEnd.getTime() === origEnd.getTime()) {
-      setDraggedEvent(null)
-      return
-    }
-
-    if (isRecurring) {
-      setPendingRecurringAction({
-        event: draggedEvent,
-        newStartDate: newStart.toISOString(),
-        newEndDate: newEnd.toISOString(),
-        isAllDay: true,
-        isSameDay,
-        isResize: false,
-        targetDate: draggedEvent.startDate,
-      })
-      setDraggedEvent(null)
-    } else {
-      const targetId = draggedEvent.id
-      setDraggedEvent(null)
-      await vm.handleMoveEvent(targetId, newStart.toISOString(), newEnd.toISOString(), true)
-    }
   }
   const [isCalendarSettingsOpen, setIsCalendarSettingsOpen] = useState(false)
   const [isReturnToSettingsOnSelectClose, setIsReturnToSettingsOnSelectClose] = useState(false)
@@ -1343,9 +981,8 @@ export function CalendarPage() {
                         {isEndSegment && !event.isGoogleReadOnly && (
                           <div
                             aria-label="Kéo đổi thời lượng"
-                            className={`absolute bottom-0 inset-x-0 h-2.5 cursor-ns-resize transition-opacity bg-black/20 flex items-center justify-center z-30 ${
-                              isResizingThis ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100'
-                            }`}
+                            className={`absolute bottom-0 inset-x-0 h-2.5 cursor-ns-resize transition-opacity bg-black/20 flex items-center justify-center z-30 ${isResizingThis ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100'
+                              }`}
                             onClick={(e) => {
                               e.stopPropagation()
                               e.preventDefault()
@@ -1690,9 +1327,8 @@ export function CalendarPage() {
                                 {isEndSegment && !event.isGoogleReadOnly && (
                                   <div
                                     aria-label="Kéo đổi thời lượng"
-                                    className={`absolute bottom-0 inset-x-0 h-2 cursor-ns-resize transition-opacity bg-black/20 flex items-center justify-center z-30 ${
-                                      isResizingThis ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100'
-                                    }`}
+                                    className={`absolute bottom-0 inset-x-0 h-2 cursor-ns-resize transition-opacity bg-black/20 flex items-center justify-center z-30 ${isResizingThis ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100'
+                                      }`}
                                     onClick={(e) => {
                                       e.stopPropagation()
                                       e.preventDefault()
@@ -2117,9 +1753,9 @@ export function CalendarPage() {
                                         </span>
                                       ) : null}
 
-                                      {event.priority && (
+                                      {isTask && event.priority && (
                                         <span
-                                          className="rounded-md px-1.5 py-0.5 text-[10px] font-bold text-white"
+                                          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold text-white"
                                           style={{
                                             backgroundColor:
                                               event.priority === 'urgent'
@@ -2131,6 +1767,7 @@ export function CalendarPage() {
                                                     : '#64748B',
                                           }}
                                         >
+                                          <Icon className="size-2.5 shrink-0" name="flag" />
                                           {event.priority === 'urgent'
                                             ? 'Khẩn cấp'
                                             : event.priority === 'high'
@@ -2142,20 +1779,23 @@ export function CalendarPage() {
                                       )}
 
                                       {event.deadline && (
-                                        <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
-                                          ⏳ Hạn chót: {new Date(event.deadline).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}{!event.isAllDay ? ` ${new Date(event.deadline).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })}` : ''}
+                                        <span className="inline-flex items-center gap-1 rounded-md border border-rose-200/70 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:border-rose-500/20 dark:bg-rose-950/40 dark:text-rose-300">
+                                          <Icon className="size-3 shrink-0" name="clock" />
+                                          Hạn chót: {new Date(event.deadline).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}{!event.isAllDay ? ` ${new Date(event.deadline).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })}` : ''}
                                         </span>
                                       )}
 
                                       {event.availability === 'free' && (
-                                        <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                                          🟢 Rảnh
+                                        <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200/70 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                          <span className="size-1.5 rounded-full bg-emerald-500" />
+                                          Rảnh
                                         </span>
                                       )}
 
                                       {event.recurrence && event.recurrence.frequency !== 'none' && (
-                                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
-                                          🔄 Lặp lại
+                                        <span className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-100/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300">
+                                          <Icon className="size-3 shrink-0" name="refresh" />
+                                          Lặp lại
                                         </span>
                                       )}
                                     </div>
@@ -2174,9 +1814,22 @@ export function CalendarPage() {
                                           href={event.onlineMeetingUrl}
                                           rel="noreferrer"
                                           target="_blank"
+                                          title={event.onlineMeetingUrl}
                                         >
                                           <Icon className="size-3" name="link" />
-                                          Họp online
+                                          Liên kết đính kèm
+                                        </a>
+                                      )}
+                                      {event.submissionUrl && (
+                                        <a
+                                          className="flex items-center gap-1 text-blue-600 underline hover:text-blue-700 dark:text-blue-400"
+                                          href={event.submissionUrl}
+                                          rel="noreferrer"
+                                          target="_blank"
+                                          title={event.submissionUrl}
+                                        >
+                                          <Icon className="size-3" name="link" />
+                                          Link nộp bài
                                         </a>
                                       )}
                                     </div>
@@ -2247,65 +1900,35 @@ export function CalendarPage() {
         onImported={() => vm.refreshData(true)}
       />
 
-      {categoryToDelete && (() => {
-        const deletingCategory = vm.categories.find((c) => c.id === categoryToDelete)
-        return (
-        <div
-          aria-modal="true"
-          className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-          role="dialog"
-        >
-          <div
-            className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-white/10 dark:bg-[#021024]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start gap-3">
-              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                <Icon className="size-5" name="trash" />
-              </div>
-              <div>
-                <h4 className="text-base font-bold text-slate-900 dark:text-white">
-                  Xóa vĩnh viễn lịch?
-                </h4>
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Bạn sẽ xóa vĩnh viễn &quot;{deletingCategory?.name || 'lịch này'}&quot; đối với tất cả những người sử dụng lịch này. Bạn có muốn tiếp tục không?
-                </p>
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Toàn bộ sự kiện và nhiệm vụ thuộc lịch này cũng sẽ bị xóa vĩnh viễn.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-3 dark:border-white/10">
-              <button
-                type="button"
-                onClick={() => setCategoryToDelete(null)}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  const id = categoryToDelete
-                  setCategoryToDelete(null)
-                  await vm.handleDeleteCategory(id)
-                }}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition-colors"
-              >
-                Xóa vĩnh viễn
-              </button>
-            </div>
-          </div>
-        </div>
-        )
-      })()}
+      <CalendarConfirmDialog
+        cancelLabel="Hủy"
+        confirmLabel="Xóa vĩnh viễn"
+        description={
+          <>
+            <p>
+              Bạn sẽ xóa vĩnh viễn &quot;
+              {vm.categories.find((c) => c.id === categoryToDelete)?.name || 'lịch này'}
+              &quot; đối với tất cả những người sử dụng lịch này. Bạn có muốn tiếp tục không?
+            </p>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              Toàn bộ sự kiện và nhiệm vụ thuộc lịch này cũng sẽ bị xóa vĩnh viễn.
+            </p>
+          </>
+        }
+        iconName="trash"
+        isOpen={Boolean(categoryToDelete)}
+        onCancel={() => setCategoryToDelete(null)}
+        onConfirm={async () => {
+          if (!categoryToDelete) return
+          const id = categoryToDelete
+          setCategoryToDelete(null)
+          await vm.handleDeleteCategory(id)
+        }}
+        title="Xóa vĩnh viễn lịch?"
+      />
 
       {eventToDelete && (() => {
-        const isEventToDeleteRecurring = Boolean(
-          (eventToDelete.recurrence && eventToDelete.recurrence.frequency !== 'none') ||
-          (eventToDelete as unknown as { _isOccurrence?: boolean })?._isOccurrence,
-        )
+        const isEventToDeleteRecurring = isRecurringCalendarEvent(eventToDelete)
         const isGoogleLinked = Boolean(
           eventToDelete.syncOrigin === 'google' ||
           eventToDelete.hasGoogleMappings ||
@@ -2373,56 +1996,23 @@ export function CalendarPage() {
           )
         }
         return (
-          <div
-            aria-modal="true"
-            className="fixed inset-0 z-70 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-            onClick={() => setEventToDelete(null)}
-            role="dialog"
-          >
-            <div
-              className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-white/10 dark:bg-[#021024]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                  <Icon className="size-5" name="trash" />
-                </div>
-                <div>
-                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
-                    {eventToDelete.entryType === 'task' ? 'Xóa nhiệm vụ?' : 'Xóa sự kiện?'}
-                  </h4>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    {`Bạn có chắc chắn muốn xóa "${eventToDelete.title}" không? Thao tác này không thể hoàn tác.`}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-3 dark:border-white/10">
-                <button
-                  type="button"
-                  disabled={isDeletingEvent}
-                  onClick={() => setEventToDelete(null)}
-                  className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="button"
-                  disabled={isDeletingEvent}
-                  onClick={async () => {
-                    if (!eventToDelete) return
-                    setIsDeletingEvent(true)
-                    await vm.handleDeleteEvent(eventToDelete.id, undefined, eventToDelete.startDate)
-                    setIsDeletingEvent(false)
-                    setEventToDelete(null)
-                  }}
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 disabled:opacity-50 transition-colors"
-                >
-                  {isDeletingEvent ? 'Đang xóa...' : 'Xác nhận xóa'}
-                </button>
-              </div>
-            </div>
-          </div>
+          <CalendarConfirmDialog
+            cancelLabel="Hủy"
+            confirmLabel={isDeletingEvent ? 'Đang xóa...' : 'Xác nhận xóa'}
+            description={`Bạn có chắc chắn muốn xóa "${eventToDelete.title}" không? Thao tác này không thể hoàn tác.`}
+            iconName="trash"
+            isOpen={true}
+            isSubmitting={isDeletingEvent}
+            onCancel={() => setEventToDelete(null)}
+            onConfirm={async () => {
+              if (!eventToDelete) return
+              setIsDeletingEvent(true)
+              await vm.handleDeleteEvent(eventToDelete.id, undefined, eventToDelete.startDate)
+              setIsDeletingEvent(false)
+              setEventToDelete(null)
+            }}
+            title={eventToDelete.entryType === 'task' ? 'Xóa nhiệm vụ?' : 'Xóa sự kiện?'}
+          />
         )
       })()}
 
@@ -2489,10 +2079,10 @@ export function CalendarPage() {
         onBack={
           isReturnToSettingsOnSelectClose
             ? () => {
-                setIsReturnToSettingsOnSelectClose(false)
-                vm.setSelectingCalendarsIntegrationId(null)
-                setIsCalendarSettingsOpen(true)
-              }
+              setIsReturnToSettingsOnSelectClose(false)
+              vm.setSelectingCalendarsIntegrationId(null)
+              setIsCalendarSettingsOpen(true)
+            }
             : undefined
         }
         onClose={() => {

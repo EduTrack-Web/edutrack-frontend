@@ -1,5 +1,7 @@
 
 import type { CalendarEvent } from '../models/calendar.types'
+import { resolveEventBaseId } from '../models/calendarHelpers'
+import { toLocalDateKey } from '../models/lunarCalendar'
 
 export interface TimedEventSegment {
   segmentId: string
@@ -23,10 +25,7 @@ export interface PositionedTimedSegment extends TimedEventSegment {
 }
 
 export function formatDateKey(date: Date): string {
-  const m = date.getMonth() + 1
-  const d = date.getDate()
-
-  return `${date.getFullYear()}-${m < 10 ? `0${m}` : m}-${d < 10 ? `0${d}` : d}`
+  return toLocalDateKey(date)
 }
 
 export function isFirstOccurrenceInSeries(
@@ -34,11 +33,10 @@ export function isFirstOccurrenceInSeries(
   targetEvent: CalendarEvent,
   targetDate?: Date | null,
 ): boolean {
-  const baseId =
-    (targetEvent as CalendarEvent & { _baseEventId?: string })._baseEventId || targetEvent.id
+  const baseId = resolveEventBaseId(targetEvent)
   const targetMs = targetDate ? targetDate.getTime() : new Date(targetEvent.startDate).getTime()
   return !allEvents.some((item) => {
-    const itemBaseId = (item as CalendarEvent & { _baseEventId?: string })._baseEventId || item.id
+    const itemBaseId = resolveEventBaseId(item)
     if (itemBaseId !== baseId) return false
     return new Date(item.startDate).getTime() < targetMs - 1000
   })

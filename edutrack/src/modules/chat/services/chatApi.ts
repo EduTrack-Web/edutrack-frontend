@@ -1,4 +1,4 @@
-import { request } from '@/shared/api/httpClient'
+import { API_BASE_URL, request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
 import type {
   BlockedUserItem,
@@ -36,11 +36,33 @@ export const chatApi = {
         ? `?cursor=${encodeURIComponent(cursor)}`
         : anchor ? `?anchor=${encodeURIComponent(anchor)}` : ''}`,
     ),
-  sendDirectConversationMessage: (conversationId: string, content: string, clientMessageId: string) =>
-    request<ApiSuccess<{ message: DirectChatMessage }>>(`/chat/direct-conversations/${conversationId}/messages`, {
-      method: 'POST',
-      body: JSON.stringify({ content, clientMessageId }),
-    }),
+  sendDirectConversationMessage: (
+    conversationId: string,
+    content: string,
+    clientMessageId: string,
+    file?: File | null,
+  ) => {
+    if (file) {
+      const formData = new FormData()
+      formData.append('content', content)
+      formData.append('clientMessageId', clientMessageId)
+      formData.append('file', file)
+      return request<ApiSuccess<{ message: DirectChatMessage }>>(
+        `/chat/direct-conversations/${conversationId}/messages`,
+        {
+          method: 'POST',
+          body: formData,
+        },
+      )
+    }
+    return request<ApiSuccess<{ message: DirectChatMessage }>>(
+      `/chat/direct-conversations/${conversationId}/messages`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ content, clientMessageId }),
+      },
+    )
+  },
   getGroups: () => request<ApiSuccess<{ groups: ChatGroupSummary[] }>>('/chat/groups'),
   createGroup: (input: CreateChatGroupInput) =>
     request<ApiSuccess<{ group: ChatGroupDetail; invite: ChatGroupInviteResult }>>('/chat/groups', {
@@ -66,11 +88,24 @@ export const chatApi = {
         ? `?cursor=${encodeURIComponent(cursor)}`
         : anchor ? `?anchor=${encodeURIComponent(anchor)}` : ''}`,
     ),
-  sendGroupMessage: (groupId: string, content: string, clientMessageId: string) =>
-    request<ApiSuccess<{ message: ChatMessage }>>(`/chat/groups/${groupId}/messages`, {
+  sendGroupMessage: (groupId: string, content: string, clientMessageId: string, file?: File | null) => {
+    if (file) {
+      const formData = new FormData()
+      formData.append('content', content)
+      formData.append('clientMessageId', clientMessageId)
+      formData.append('file', file)
+      return request<ApiSuccess<{ message: ChatMessage }>>(`/chat/groups/${groupId}/messages`, {
+        method: 'POST',
+        body: formData,
+      })
+    }
+    return request<ApiSuccess<{ message: ChatMessage }>>(`/chat/groups/${groupId}/messages`, {
       method: 'POST',
       body: JSON.stringify({ content, clientMessageId }),
-    }),
+    })
+  },
+  getAttachmentUrl: (attachmentId: string, download = false) =>
+    `${API_BASE_URL}/chat/attachments/${encodeURIComponent(attachmentId)}${download ? '?download=1' : ''}`,
   getFriends: (query = '') =>
     request<ApiSuccess<{ friends: ChatUserSummary[] }>>(`/chat/friendships${query ? `?q=${encodeURIComponent(query)}` : ''}`),
   searchUsers: (query: string) =>

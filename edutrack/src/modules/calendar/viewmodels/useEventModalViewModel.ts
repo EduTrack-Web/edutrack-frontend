@@ -10,10 +10,18 @@ import type {
   EventVisibility,
   RecurrenceConfig,
   RecurrenceFrequency,
+  ReminderFormItem,
   ReminderItem,
   ReminderMethod,
+  ReminderUnit,
   SubtaskItem,
 } from '../models/calendar.types'
+import {
+  isRecurringCalendarEvent,
+  minutesToReminderForm,
+  reminderFormToMinutes,
+  resolveEventBaseId,
+} from '../models/calendarHelpers'
 import {
   validateChecklistStep,
   validateCustomRecurrence,
@@ -26,106 +34,6 @@ import { PRIORITY_CONFIG } from '../models/calendarConstants'
 import { calendarApi } from '../services/calendarApi'
 import { useRecurringConfirmation } from './useRecurringConfirmation'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
-
-export const GOOGLE_CALENDAR_EVENT_COLORS = [
-  { id: '1', label: 'Oải hương', hex: '#7986CB' },
-  { id: '2', label: 'Xô thơm', hex: '#33B679' },
-  { id: '3', label: 'Nho', hex: '#8E24AA' },
-  { id: '4', label: 'Hồng hạc', hex: '#E67C73' },
-  { id: '5', label: 'Chuối', hex: '#F6BF26' },
-  { id: '6', label: 'Quýt', hex: '#F4511E' },
-  { id: '7', label: 'Khổng tước', hex: '#039BE5' },
-  { id: '8', label: 'Than chì', hex: '#616161' },
-  { id: '9', label: 'Việt quất', hex: '#3F51B5' },
-  { id: '10', label: 'Húng quế', hex: '#0B8043' },
-  { id: '11', label: 'Cà chua', hex: '#D50000' },
-] as const
-
-export const EXTENDED_CALENDAR_COLORS = [
-  '#2563EB',
-  '#0284C7',
-  '#0EA5E9',
-  '#0D9488',
-  '#059669',
-  '#16A34A',
-  '#65A30D',
-  '#CA8A04',
-  '#D97706',
-  '#EA580C',
-  '#DC2626',
-  '#E11D48',
-  '#DB2777',
-  '#9333EA',
-  '#7C3AED',
-  '#4F46E5',
-  '#475569',
-  '#57534E',
-]
-
-export interface EventColorOption {
-  hex: string
-  label?: string
-}
-
-export const UNIFIED_EVENT_COLORS: readonly EventColorOption[] = (() => {
-  const seen = new Set<string>()
-  const merged: EventColorOption[] = []
-
-  for (const hex of EXTENDED_CALENDAR_COLORS) {
-    const key = hex.toLowerCase()
-    if (!seen.has(key)) {
-      seen.add(key)
-      merged.push({ hex })
-    }
-  }
-
-  for (const item of GOOGLE_CALENDAR_EVENT_COLORS) {
-    const key = item.hex.toLowerCase()
-    if (!seen.has(key)) {
-      seen.add(key)
-      merged.push({ hex: item.hex, label: item.label })
-    }
-  }
-
-  return merged
-})()
-
-export type ReminderUnit = 'minutes' | 'hours' | 'days' | 'weeks'
-
-export interface ReminderFormItem {
-  id: string
-  method: ReminderMethod
-  quantity: number
-  unit: ReminderUnit
-}
-
-export function minutesToReminderForm(minutes: number): { quantity: number; unit: ReminderUnit } {
-  if (minutes >= 10080 && minutes % 10080 === 0) {
-    return { quantity: minutes / 10080, unit: 'weeks' }
-  }
-  if (minutes >= 1440 && minutes % 1440 === 0) {
-    return { quantity: minutes / 1440, unit: 'days' }
-  }
-  if (minutes >= 60 && minutes % 60 === 0) {
-    return { quantity: minutes / 60, unit: 'hours' }
-  }
-  return { quantity: minutes, unit: 'minutes' }
-}
-
-export function reminderFormToMinutes(quantity: number, unit: ReminderUnit): number {
-  const qty = Math.max(1, Number(quantity) || 1)
-  switch (unit) {
-    case 'weeks':
-      return qty * 10080
-    case 'days':
-      return qty * 1440
-    case 'hours':
-      return qty * 60
-    case 'minutes':
-    default:
-      return qty
-  }
-}
 
 const padZero = (n: number) => (n < 10 ? `0${n}` : `${n}`)
 
@@ -140,7 +48,7 @@ const getInitialDateStrings = () => {
   const startTimeStr = `${padZero(startHour)}:00`
   const endTimeStr = `${padZero(startHour + 1)}:00`
 
-  return {
+    return {
     startDate: todayStr,
     startTime: startTimeStr,
     endDate: todayStr,
@@ -197,7 +105,7 @@ function formatInstantToWallTime(isoString: string, timeZone: string): { date: s
     const parts = Object.fromEntries(
       formatter.formatToParts(d).map(({ type, value }) => [type, value]),
     )
-    return {
+      return {
       date: `${parts.year}-${parts.month}-${parts.day}`,
       time: `${parts.hour}:${parts.minute}`,
     }
@@ -300,6 +208,7 @@ export function useEventModalViewModel({
   const [isCompleted, setIsCompleted] = useState(false)
   const [showPriorityConfirmDialog, setShowPriorityConfirmDialog] = useState(false)
   const [pendingPriority, setPendingPriority] = useState<EventPriority | null>(null)
+  const [handlingRequestId, setHandlingRequestId] = useState<string | null>(null)
   const [priority, setPriority] = useState<EventPriority>('medium')
   const [showEditScopeModal, setShowEditScopeModal] = useState(false)
   const [pendingSavePayload, setPendingSavePayload] = useState<CreateEventInput | null>(null)
@@ -415,7 +324,7 @@ export function useEventModalViewModel({
         setReminders(
           draft.reminders.map((r, idx) => {
             const converted = minutesToReminderForm(r.minutesBefore)
-            return {
+              return {
               id: `ai-rem-${Date.now()}-${idx}`,
               method: r.method,
               quantity: converted.quantity,
@@ -445,10 +354,7 @@ export function useEventModalViewModel({
     }
   }
 
-  const isRecurring = Boolean(
-    (initialEvent?.recurrence && initialEvent.recurrence.frequency !== 'none') ||
-    (initialEvent as unknown as { _isOccurrence?: boolean })?._isOccurrence,
-  )
+  const isRecurring = isRecurringCalendarEvent(initialEvent)
 
   const lastInitKeyRef = useRef<string | null>(null)
 
@@ -471,8 +377,7 @@ export function useEventModalViewModel({
         return
       }
 
-      const baseEventId =
-        (initialEvent as unknown as { _baseEventId?: string })?._baseEventId || initialEvent?.id
+      const baseEventId = resolveEventBaseId(initialEvent) || undefined
       const currentInitKey = initialEvent
         ? `edit:${baseEventId}:${initialDate ? initialDate.toISOString() : ''}:${initialEvent.updatedAt || ''}`
         : `new:${initialDate ? initialDate.toISOString() : ''}`
@@ -549,7 +454,7 @@ export function useEventModalViewModel({
           setReminders(
             initialEvent.reminders.map((r, idx) => {
               const converted = minutesToReminderForm(r.minutesBefore)
-              return {
+                return {
                 id: `rem-${idx}-${Date.now()}`,
                 method: r.method,
                 quantity: converted.quantity,
@@ -817,7 +722,7 @@ export function useEventModalViewModel({
         return null
       }
 
-      return {
+        return {
         email: resolvedEmail,
         role: canManageGuests && guestCanModify ? 'editor' : 'viewer',
         canModify: canManageGuests ? guestCanModify : false,
@@ -892,12 +797,12 @@ export function useEventModalViewModel({
       prev.map((g) => {
         if (g.email.trim().toLowerCase() !== cleanTarget) return g
         if (level === 'editor') {
-          return { ...g, role: 'editor', canModify: true, canInviteOthers: true }
+            return { ...g, role: 'editor', canModify: true, canInviteOthers: true }
         }
         if (level === 'inviter') {
-          return { ...g, role: 'viewer', canModify: false, canInviteOthers: true }
+            return { ...g, role: 'viewer', canModify: false, canInviteOthers: true }
         }
-        return { ...g, role: 'viewer', canModify: false, canInviteOthers: false }
+          return { ...g, role: 'viewer', canModify: false, canInviteOthers: false }
       }),
     )
   }
@@ -931,8 +836,7 @@ export function useEventModalViewModel({
     if (isRecurring && !await confirmRecurring(status, initialEvent.entryType, initialEvent.title)) return
     try {
       setIsSubmitting(true)
-      const realEventId =
-        (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
+      const realEventId = resolveEventBaseId(initialEvent)
       await calendarApi.respondInvite(realEventId, status)
       setGuestStatus(status)
       setGuests((prev) =>
@@ -955,8 +859,7 @@ export function useEventModalViewModel({
     if (!initialEvent) return
     try {
       setIsDeleting(true)
-      const realEventId =
-        (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
+      const realEventId = resolveEventBaseId(initialEvent)
       await calendarApi.leaveEvent(realEventId)
       onSaved()
       window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
@@ -1060,7 +963,7 @@ export function useEventModalViewModel({
     setReminders((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r
-        return { ...r, [field]: value }
+          return { ...r, [field]: value }
       }),
     )
     clearError('reminders')
@@ -1389,13 +1292,11 @@ export function useEventModalViewModel({
         !isSameRecurrence
     }
 
-    return { payload, recurrencePayload, hasEventChanges }
+      return { payload, recurrencePayload, hasEventChanges }
   }
 
   const resolveSavedEventId = (event: CalendarEvent | undefined, fallbackId = ''): string =>
-    (event as unknown as { _baseEventId?: string } | undefined)?._baseEventId ||
-    event?.id?.split('__occ_')[0] ||
-    fallbackId
+    resolveEventBaseId(event) || fallbackId
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -1542,8 +1443,7 @@ export function useEventModalViewModel({
       setIsDeleting(true)
       setGeneralError(null)
 
-      const realEventId =
-        (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
+      const realEventId = resolveEventBaseId(initialEvent)
       const targetDate = initialDate?.toISOString() ?? initialEvent.startDate
 
       if (isRecurring) {
@@ -1565,6 +1465,21 @@ export function useEventModalViewModel({
     } finally {
       setIsDeleting(false)
       setShowDeleteConfirm(false)
+    }
+  }
+
+    const handleRespondJoinRequest = async (requestId: string, decision: 'approved' | 'rejected') => {
+    if (!initialEvent) return
+    const realId = resolveEventBaseId(initialEvent)
+    if (!realId) return
+    try {
+      setHandlingRequestId(requestId)
+      await calendarApi.respondJoinRequest(realId, requestId, decision)
+      onSaved()
+    } catch (err) {
+      setGeneralError(err instanceof Error ? err.message : 'Không thể xử lý yêu cầu tham gia')
+    } finally {
+      setHandlingRequestId(null)
     }
   }
 
@@ -1735,5 +1650,7 @@ export function useEventModalViewModel({
     canManageGuests,
     editableCategories,
     handleRespondInvite,
+    handlingRequestId,
+    handleRespondJoinRequest,
   }
 }
