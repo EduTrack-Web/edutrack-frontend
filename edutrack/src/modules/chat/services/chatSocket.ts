@@ -1,7 +1,22 @@
 import { io, type Socket } from 'socket.io-client'
 
 import { API_ORIGIN } from '@/shared/api/httpClient'
-import type { ChatMessage, ChatPresence, DirectChatMessage } from '@/modules/chat/models/chat.types'
+import type {
+  ChatConversationReadEvent,
+  ChatConversationUpdatedEvent,
+  ChatGroupInvitationReceivedEvent,
+  ChatGroupMembershipAddedEvent,
+  ChatGroupMembershipRemovedEvent,
+  ChatMessage,
+  ChatMessagePinUpdatedEvent,
+  ChatMessagePollUpdatedEvent,
+  ChatMessageReactionUpdatedEvent,
+  ChatMessageUpdatedEvent,
+  ChatPresence,
+  ChatTypingEvent,
+  DirectChatMessage,
+  DirectMessageReactionUpdatedEvent,
+} from '@/modules/chat/models/chat.types'
 
 interface SocketAcknowledgement {
   success: boolean
@@ -11,7 +26,18 @@ interface SocketAcknowledgement {
 
 interface ServerToClientEvents {
   'chat:message-created': (message: ChatMessage) => void
+  'chat:message-updated': (payload: ChatMessageUpdatedEvent) => void
+  'chat:message-reaction-updated': (payload: ChatMessageReactionUpdatedEvent) => void
+  'chat:message-pin-updated': (payload: ChatMessagePinUpdatedEvent) => void
+  'chat:message-poll-updated': (payload: ChatMessagePollUpdatedEvent) => void
   'chat:direct-message-created': (message: DirectChatMessage) => void
+  'chat:direct-message-reaction-updated': (payload: DirectMessageReactionUpdatedEvent) => void
+  'chat:conversation-updated': (payload: ChatConversationUpdatedEvent) => void
+  'chat:conversation-read': (payload: ChatConversationReadEvent) => void
+  'chat:group-membership-removed': (payload: ChatGroupMembershipRemovedEvent) => void
+  'chat:group-membership-added': (payload: ChatGroupMembershipAddedEvent) => void
+  'chat:group-invitation-received': (payload: ChatGroupInvitationReceivedEvent) => void
+  'chat:typing': (payload: ChatTypingEvent) => void
   'chat:presence-changed': (presence: ChatPresence) => void
 }
 
@@ -26,6 +52,8 @@ interface ClientToServerEvents {
     acknowledge?: (result: SocketAcknowledgement) => void,
   ) => void
   'chat:leave-direct-conversation': (payload: { conversationId: string }) => void
+  'chat:typing-start': (payload: { conversationType: 'group' | 'direct'; conversationId: string }) => void
+  'chat:typing-stop': (payload: { conversationType: 'group' | 'direct'; conversationId: string }) => void
 }
 
 export type ChatSocket = Socket<ServerToClientEvents, ClientToServerEvents>

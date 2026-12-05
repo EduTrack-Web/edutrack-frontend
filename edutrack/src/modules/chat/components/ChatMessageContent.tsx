@@ -1,15 +1,65 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { ChatMessageAttachment } from '@/modules/chat/models/chat.types'
+
+import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
+import type {
+  ChatMessageAttachment,
+  ChatMessagePoll,
+  ChatUserSummary,
+} from '@/modules/chat/models/chat.types'
+import {
+  extractSharedLinks,
+  splitMessageWithMentions,
+} from '@/modules/chat/models/chatGroupInteraction'
 import { chatApi } from '@/modules/chat/services/chatApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 interface ChatMessageContentProps {
+  messageId?: string
   content: string
   attachment?: ChatMessageAttachment
+  poll?: ChatMessagePoll
   isOwnMessage?: boolean
+  mentions?: ChatUserSummary[]
+  currentUserId?: string
+  canClosePoll?: boolean
+  onVotePoll?: (messageId: string, optionIds: string[]) => Promise<void>
+  onClosePoll?: (messageId: string) => Promise<void>
 }
 
-const SHARED_EVENT_PATH_REGEX = /(?:https?:\/\/[^\s]+)?(\/calendar\/shared\/([A-Za-z0-9_-]+))/
+function FormattedMessageText({
+  text,
+  mentions,
+  isOwnMessage,
+}: {
+  text: string
+  mentions?: ChatUserSummary[]
+  isOwnMessage: boolean
+}) {
+  const segments = splitMessageWithMentions(text, mentions)
+  return (
+    <p className="whitespace-pre-wrap break-words text-sm leading-6">
+      {segments.map((segment, index) => {
+        if (!segment.mention) {
+          return <span key={index}>{segment.text}</span>
+        }
+        return (
+          <span
+            key={`${segment.mention.id}-${index}`}
+            className={`font-bold ${
+              isOwnMessage
+                ? 'text-white'
+                : 'text-[#3382f4] dark:text-[#60A5FA]'
+            }`}
+          >
+            {segment.text}
+          </span>
+        )
+      })}
+    </p>
+  )
+}
 
 const formatFileSize = (bytes: number): string => {
   if (bytes < 1024) return `${bytes} B`
@@ -23,75 +73,188 @@ const getFileBadge = (fileName: string): string => {
   return ext.slice(0, 4) || 'FILE'
 }
 
+function PollCard({
+  messageId,
+  poll,
+  isOwnMessage,
+  currentUserId,
+  canClosePoll,
+  onVotePoll,
+  onClosePoll,
+}: {
+  messageId?: string
+  poll: ChatMessagePoll
+  isOwnMessage: boolean
+  currentUserId?: string
+  canClosePoll: boolean
+  onVotePoll?: (messageId: string, optionIds: string[]) => Promise<void>
+  onClosePoll?: (messageId: string) => Promise<void>
+}) {
+  const { t } = useTranslation()
+  const [isUpdating, setIsUpdating] = useState(false)
+  const totalVotes = poll.options.reduce((sum, opt) => sum + opt.voterIds.length, 0)
+  const currentSelectedIds = currentUserId
+    ? poll.options.filter((opt) => opt.voterIds.includes(currentUserId)).map((opt) => opt.id)
+    : []
+
+  const toggleOption = async (optionId: string) => {
+    if (!messageId || !onVotePoll || poll.isClosed || isUpdating) return
+    const nextOptionIds = poll.allowsMultiple
+      ? (currentSelectedIds.includes(optionId)
+        ? currentSelectedIds.filter((id) => id !== optionId)
+        : [...currentSelectedIds, optionId])
+      : (currentSelectedIds.includes(optionId) ? [] : [optionId])
+    setIsUpdating(true)
+    try {
+      await onVotePoll(messageId, nextOptionIds)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  const handleClosePoll = async () => {
+    if (!messageId || !onClosePoll || poll.isClosed || isUpdating) return
+    setIsUpdating(true)
+    try {
+      await onClosePoll(messageId)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  return (
+    <div
+      className={`min-w-60 rounded-xl border p-3 ${
+        isOwnMessage
+          ? 'border-white/25 bg-white/12 text-white'
+          : 'border-slate-200 bg-slate-50/90 text-slate-900 dark:border-[#343740] dark:bg-[#1C1D20] dark:text-white'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-2">
+          <ChatActionIcon className="mt-0.5 size-4 shrink-0 opacity-85" name="barChart" />
+          <p className="text-sm font-extrabold leading-5">{poll.question}</p>
+        </div>
+        {poll.isClosed && (
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              isOwnMessage ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700 dark:bg-white/15 dark:text-slate-200'
+            }`}
+          >
+            {t('chat.poll.closedBadge')}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2.5 space-y-1.5">
+        {poll.options.map((opt) => {
+          const votes = opt.voterIds.length
+          const percent = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0
+          const isSelected = Boolean(currentUserId && opt.voterIds.includes(currentUserId))
+          return (
+            <button
+              aria-pressed={isSelected}
+              className={`relative w-full overflow-hidden rounded-lg border px-2.5 py-2 text-left text-xs transition disabled:cursor-default ${
+                isSelected
+                  ? (isOwnMessage
+                    ? 'border-white bg-white/22 font-extrabold text-white'
+                    : 'border-blue-600 bg-blue-50 font-extrabold text-[#052659] dark:border-[#3382f4] dark:bg-[#263244] dark:text-white')
+                  : (isOwnMessage
+                    ? 'border-white/20 bg-black/10 text-white/95 hover:bg-white/15'
+                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white/90 dark:hover:bg-[#30333A]')
+              }`}
+              disabled={poll.isClosed || isUpdating || !onVotePoll}
+              key={opt.id}
+              onClick={() => void toggleOption(opt.id)}
+              type="button"
+            >
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-0 left-0 transition-all ${
+                  isOwnMessage ? 'bg-white/18' : 'bg-blue-500/18 dark:bg-[#3382f4]/25'
+                }`}
+                style={{ width: `${percent}%` }}
+              />
+              <span className="relative flex items-center justify-between gap-2">
+                <span className="truncate">{isSelected ? `✓ ${opt.text}` : opt.text}</span>
+                <span className="shrink-0 text-[11px] font-bold opacity-85">{votes}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div className={`mt-2 flex items-center justify-between gap-2 text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-slate-500 dark:text-slate-300'}`}>
+        <span>
+          {t('chat.poll.totalVotes', { count: totalVotes })}
+          {poll.allowsMultiple && !poll.isClosed ? ` · ${t('chat.poll.multipleHint')}` : ''}
+        </span>
+        {!poll.isClosed && canClosePoll && onClosePoll && (
+          <button
+            className="font-bold underline-offset-2 hover:underline disabled:opacity-50"
+            disabled={isUpdating}
+            onClick={() => void handleClosePoll()}
+            type="button"
+          >
+            {t('chat.poll.closeAction')}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function ChatMessageContent({
+  messageId,
   content,
   attachment,
+  poll,
   isOwnMessage = false,
+  mentions,
+  currentUserId,
+  canClosePoll = false,
+  onVotePoll,
+  onClosePoll,
 }: ChatMessageContentProps) {
-  const match = content.match(SHARED_EVENT_PATH_REGEX)
-  const sharePath = match?.[1]
-  const textWithoutLink = match ? content.replace(match[0], '').trim() : content
+  const { t } = useTranslation()
+  const { eventPath, notePath, remainingText } = extractSharedLinks(content)
+  const shouldHidePlainText = Boolean(poll && remainingText === poll.question)
 
   return (
     <div className="space-y-2">
-      {textWithoutLink && (
-        <p className="whitespace-pre-wrap break-words text-sm leading-6">{textWithoutLink}</p>
+      {remainingText && !shouldHidePlainText && (
+        <FormattedMessageText
+          isOwnMessage={isOwnMessage}
+          mentions={mentions}
+          text={remainingText}
+        />
       )}
 
       {attachment && (
         attachment.kind === 'image' ? (
           <div className="overflow-hidden rounded-xl border border-black/10 dark:border-white/15">
-            <a
-              href={chatApi.getAttachmentUrl(attachment.id)}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <img
-                alt={attachment.originalName}
-                className="max-h-64 w-full object-cover"
-                loading="lazy"
-                src={chatApi.getAttachmentUrl(attachment.id)}
-              />
+            <a href={chatApi.getAttachmentUrl(attachment.id)} rel="noopener noreferrer" target="_blank">
+              <img alt={attachment.originalName} className="max-h-64 w-full object-cover" loading="lazy" src={chatApi.getAttachmentUrl(attachment.id)} />
             </a>
-            <div
-              className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] ${isOwnMessage
-                  ? 'bg-black/20 text-white/90'
-                  : 'bg-slate-50 text-slate-600 dark:bg-white/5 dark:text-slate-300'
-                }`}
-            >
+            <div className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] ${isOwnMessage ? 'bg-black/20 text-white/90' : 'bg-slate-50 text-slate-600 dark:bg-white/5 dark:text-slate-300'}`}>
               <span className="truncate">{attachment.originalName}</span>
-              <a
-                className="shrink-0 font-bold underline-offset-2 hover:underline"
-                download={attachment.originalName}
-                href={chatApi.getAttachmentUrl(attachment.id, true)}
-              >
+              <a className="shrink-0 font-bold underline-offset-2 hover:underline" download={attachment.originalName} href={chatApi.getAttachmentUrl(attachment.id, true)}>
                 Tải về
               </a>
             </div>
           </div>
         ) : (
           <a
-            className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${isOwnMessage
-                ? 'border-white/25 bg-white/15 text-white hover:bg-white/25'
-                : 'border-palette-200/80 bg-palette-50/70 text-slate-900 hover:bg-palette-100/70 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10'
-              }`}
+            className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${isOwnMessage ? 'border-white/25 bg-white/15 text-white hover:bg-white/25' : 'border-palette-200/80 bg-palette-50/70 text-slate-900 hover:bg-palette-100/70 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10'}`}
             download={attachment.originalName}
             href={chatApi.getAttachmentUrl(attachment.id, true)}
           >
-            <span
-              className={`grid h-9 min-w-9 shrink-0 place-items-center rounded-lg px-1.5 text-[10px] font-black tracking-wide ${isOwnMessage
-                  ? 'bg-white/20 text-white'
-                  : 'bg-blue-600 text-white'
-                }`}
-            >
+            <span className={`grid h-9 min-w-9 shrink-0 place-items-center rounded-lg px-1.5 text-[10px] font-black tracking-wide ${isOwnMessage ? 'bg-white/20 text-white' : 'bg-blue-600 text-white'}`}>
               {getFileBadge(attachment.originalName)}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold">{attachment.originalName}</p>
-              <p
-                className={`text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-slate-500 dark:text-slate-300'
-                  }`}
-              >
+              <p className={`text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-slate-500 dark:text-slate-300'}`}>
                 {formatFileSize(attachment.sizeBytes)} • Nhấn để tải xuống
               </p>
             </div>
@@ -99,27 +262,63 @@ export function ChatMessageContent({
         )
       )}
 
-      {match && sharePath && (
+      {poll && (
+        <PollCard
+          canClosePoll={canClosePoll}
+          currentUserId={currentUserId}
+          isOwnMessage={isOwnMessage}
+          messageId={messageId}
+          onClosePoll={onClosePoll}
+          onVotePoll={onVotePoll}
+          poll={poll}
+        />
+      )}
+
+      {eventPath && (
         <Link
-          className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${isOwnMessage
+          className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${
+            isOwnMessage
               ? 'border-white/25 bg-white/15 text-white hover:bg-white/25'
               : 'border-blue-200 bg-blue-50/70 text-slate-900 hover:bg-blue-100/70 dark:border-blue-800/50 dark:bg-blue-950/40 dark:text-white dark:hover:bg-blue-950/60'
-            }`}
-          to={sharePath}
+          }`}
+          to={eventPath}
         >
           <span
-            className={`grid size-8 shrink-0 place-items-center rounded-lg ${isOwnMessage ? 'bg-white/20 text-white' : 'bg-blue-600 text-white'
-              }`}
+            className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+              isOwnMessage ? 'bg-white/20 text-white' : 'bg-blue-600 text-white'
+            }`}
           >
             <Icon className="size-4" name="calendar" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold">Sự kiện được chia sẻ</p>
-            <p
-              className={`truncate text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-blue-700 dark:text-blue-300'
-                }`}
-            >
+            <p className={`truncate text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-blue-700 dark:text-blue-300'}`}>
               Nhấn để mở sự kiện &amp; xin tham gia →
+            </p>
+          </div>
+        </Link>
+      )}
+
+      {notePath && (
+        <Link
+          className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${
+            isOwnMessage
+              ? 'border-white/25 bg-white/15 text-white hover:bg-white/25'
+              : 'border-amber-200 bg-amber-50/80 text-slate-900 hover:bg-amber-100/80 dark:border-amber-700/50 dark:bg-amber-950/35 dark:text-white dark:hover:bg-amber-950/55'
+          }`}
+          to={notePath}
+        >
+          <span
+            className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+              isOwnMessage ? 'bg-white/20 text-white' : 'bg-amber-600 text-white'
+            }`}
+          >
+            <ChatActionIcon className="size-4" name="stickyNote" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold">{t('chat.integrations.noteCardTitle')}</p>
+            <p className={`truncate text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-amber-700 dark:text-amber-300'}`}>
+              {t('chat.integrations.noteCardHint')}
             </p>
           </div>
         </Link>

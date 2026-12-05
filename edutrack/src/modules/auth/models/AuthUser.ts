@@ -1,4 +1,5 @@
 export type UserType = 'student' | 'pupil' | 'worker' | 'teacher' | 'other'
+export type UserGender = 'male' | 'female' | 'other'
 
 export interface AuthUser {
   id: string
@@ -9,6 +10,8 @@ export interface AuthUser {
   phone?: string
   role: 'user' | 'admin'
   userType?: UserType
+  gender?: UserGender
+  dateOfBirth?: string
   organization?: string
   fieldOfStudy?: string
   profileCompleted?: boolean

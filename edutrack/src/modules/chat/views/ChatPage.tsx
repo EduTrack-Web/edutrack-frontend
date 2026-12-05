@@ -7,7 +7,7 @@ import type { ChatUserSummary, DirectConversationSummary } from '@/modules/chat/
 import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 
-const messageButtonClass = 'inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-palette-200/80 bg-white/75 px-3 text-xs font-extrabold text-palette-900 transition hover:bg-palette-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15'
+const messageButtonClass = 'inline-flex shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-extrabold text-[#052659] transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-[#343740] dark:bg-[#263244] dark:text-white dark:hover:bg-[#30333A]'
 
 export function ChatPage() {
   const { vm } = useChatLayout()
@@ -19,51 +19,97 @@ export function ChatPage() {
     ? conversationByParticipantId.get(profileTarget.id)
     : undefined
 
+  const jumpToInitial = (initial: string) => {
+    document.getElementById(`contact-section-${initial}`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }
+
   return (
-    <main className="flex h-full min-h-0 flex-col bg-white/22 dark:bg-palette-950/10">
-      <ChatSectionHeader description={`${vm.friends.length} người bạn · Sắp xếp theo A–Z`} icon="contacts" title="Danh bạ" />
+    <main className="flex h-full min-h-0 flex-col bg-slate-50/70 dark:bg-[#141416]">
+      <ChatSectionHeader description={`${vm.friends.length} người bạn · Sắp xếp A–Z`} icon="contacts" title="Danh bạ" />
 
-      <section aria-label="Danh sách danh bạ" className="min-h-0 flex-1 overflow-y-auto p-2 sm:p-4">
-        {vm.isLoading ? (
-          <div className="w-full space-y-2">{[0, 1, 2, 3, 4].map((item) => <div className="h-16 animate-pulse rounded-2xl bg-palette-100 dark:bg-white/5" key={item} />)}</div>
-        ) : vm.contactSections.length > 0 ? (
-          <div className="w-full space-y-4">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <section aria-label="Danh sách danh bạ" className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-2 sm:p-4">
+          {vm.isLoading ? (
+            <div className="w-full space-y-2">{[0, 1, 2, 3, 4].map((item) => <div className="h-16 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" key={item} />)}</div>
+          ) : vm.contactSections.length > 0 ? (
+            <div className="w-full space-y-3">
+              {vm.contactSections.map((section) => (
+                <section className="scroll-mt-2" id={`contact-section-${section.initial}`} key={section.initial}>
+                  <h2 className="mb-1.5 inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-blue-50 px-2 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]">
+                    {section.initial}
+                  </h2>
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+                    {section.users.map((friend, index) => (
+                      <ContactRow
+                        conversation={conversationByParticipantId.get(friend.id)}
+                        isLast={index === section.users.length - 1}
+                        key={friend.id}
+                        onViewProfile={() => vm.openProfile(friend)}
+                        user={friend}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <ChatEmptyState icon="friends" message="Bạn chưa có bạn bè. Hãy tìm bằng username hoặc email trong ô tìm kiếm đoạn chat để gửi lời mời." />
+          )}
+        </section>
+
+        {!vm.isLoading && vm.contactSections.length > 0 && (
+          <nav
+            aria-label="Chỉ mục chữ cái danh bạ"
+            className="auto-hide-scrollbar flex w-7 shrink-0 flex-col items-center justify-center gap-0.5 overflow-y-auto py-2 pr-1 select-none"
+          >
             {vm.contactSections.map((section) => (
-              <section className="relative pt-7" key={section.initial}>
-                <h2 className="absolute top-0 right-2 grid h-7 min-w-7 place-items-center rounded-full bg-palette-100/85 px-2 text-xs font-black text-palette-700 dark:bg-white/10 dark:text-palette-200">{section.initial}</h2>
-                <div className="overflow-hidden rounded-2xl border border-palette-200/70 bg-white/55 dark:border-white/10 dark:bg-white/5">
-                  {section.users.map((friend, index) => (
-                    <ContactRow
-                      conversation={conversationByParticipantId.get(friend.id)}
-                      isLast={index === section.users.length - 1}
-                      key={friend.id}
-                      onViewProfile={() => vm.openProfile(friend)}
-                      user={friend}
-                    />
-                  ))}
-                </div>
-              </section>
+              <button
+                aria-label={`Nhảy tới vần ${section.initial}`}
+                className="grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold text-slate-500 transition hover:bg-blue-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-white/60 dark:hover:bg-[#263244] dark:hover:text-[#93C5FD]"
+                key={section.initial}
+                onClick={() => jumpToInitial(section.initial)}
+                type="button"
+              >
+                {section.initial}
+              </button>
             ))}
-          </div>
-        ) : (
-          <ChatEmptyState icon="friends" message="Bạn chưa có bạn bè. Hãy tìm bằng username hoặc email trong ô tìm kiếm đoạn chat để gửi lời mời." />
+          </nav>
         )}
-      </section>
+      </div>
 
-      {profileTarget && <ChatUserProfileDialog conversationPath={profileConversation ? `/chat/conversations/${profileConversation.id}` : undefined} isBlocking={Boolean(vm.busyId)} onBlock={() => vm.requestBlock(profileTarget)} onClose={vm.closeProfile} user={profileTarget} />}
-      {vm.blockTarget && <BlockUserDialog isSaving={vm.busyId === vm.blockTarget.id} onCancel={vm.cancelBlock} onConfirm={() => void vm.confirmBlock()} user={vm.blockTarget} />}
+      {profileTarget && (
+        <ChatUserProfileDialog
+          conversationPath={profileConversation ? `/chat/conversations/${profileConversation.id}` : undefined}
+          isBlocking={Boolean(vm.busyId)}
+          onBlock={() => vm.requestBlock(profileTarget)}
+          onClose={vm.closeProfile}
+          onFriendRequestSent={vm.reload}
+          user={profileTarget}
+        />
+      )}
+      {vm.blockTarget && (
+        <BlockUserDialog
+          isSaving={vm.busyId === vm.blockTarget.id}
+          onCancel={vm.cancelBlock}
+          onConfirm={() => void vm.confirmBlock()}
+          user={vm.blockTarget}
+        />
+      )}
     </main>
   )
 }
 
 export function ChatSectionHeader({ title, description, icon }: { title: string; description: string; icon: 'contacts' | 'requests' | 'settings' }) {
   return (
-    <header className="flex min-h-16 shrink-0 items-center gap-2 border-b border-palette-200/70 px-2 py-2 sm:gap-3 sm:px-4 dark:border-white/10">
-      <Link aria-label="Trở lại danh sách đoạn chat" className="grid size-11 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-100 focus-visible:outline-2 focus-visible:outline-palette-700 lg:hidden dark:text-white dark:hover:bg-white/10" to="/chat"><ChatActionIcon name="back" /></Link>
-      <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200"><ChatActionIcon name={icon} /></span>
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-2 sm:gap-3 sm:px-4 dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+      <Link aria-label="Trở lại danh sách đoạn chat" className="grid size-9 shrink-0 place-items-center rounded-full text-[#052659] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 lg:hidden dark:text-white dark:hover:bg-white/10" to="/chat"><ChatActionIcon name="back" /></Link>
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]"><ChatActionIcon className="size-4.5" name={icon} /></span>
       <div className="min-w-0">
-        <h1 className="truncate text-lg font-black text-palette-900 dark:text-white">{title}</h1>
-        <p className="truncate text-xs text-slate-500 dark:text-slate-300">{description}</p>
+        <h1 className="truncate text-base font-black text-[#052659] dark:text-white">{title}</h1>
+        <p className="truncate text-[11px] text-slate-500 dark:text-white/55">{description}</p>
       </div>
     </header>
   )
@@ -73,14 +119,14 @@ function ContactRow({ user, conversation, isLast, onViewProfile }: { user: ChatU
   const avatarUrl = formatAvatarUrl(user.avatarUrl)
 
   return (
-    <article className={`flex min-w-0 items-center gap-2 p-2 sm:px-3 ${isLast ? '' : 'border-b border-palette-200/60 dark:border-white/8'}`}>
-      <button aria-label={`Xem thông tin tài khoản ${user.fullName}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700" onClick={onViewProfile} type="button">
+    <article className={`flex min-w-0 items-center gap-2 px-3 py-2 ${isLast ? '' : 'border-b border-slate-200/80 dark:border-[#2C2E33]'}`}>
+      <button aria-label={`Xem thông tin tài khoản ${user.fullName}`} className="flex min-h-10 min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600" onClick={onViewProfile} type="button">
         {avatarUrl
-          ? <img alt="" className="size-11 shrink-0 rounded-full object-cover" src={avatarUrl} />
-          : <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-palette-200 text-sm font-black text-palette-900 dark:bg-white/15 dark:text-white">{user.fullName.trim().charAt(0).toUpperCase()}</span>}
+          ? <img alt="" className="size-10 shrink-0 rounded-full object-cover" src={avatarUrl} />
+          : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-100 text-sm font-black text-[#052659] dark:bg-[#263244] dark:text-white">{user.fullName.trim().charAt(0).toUpperCase()}</span>}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-extrabold text-palette-900 dark:text-white">{user.fullName}</span>
-          <span className="block truncate text-xs text-slate-500 dark:text-slate-300">@{user.username}</span>
+          <span className="block truncate text-sm font-extrabold text-[#052659] dark:text-white">{user.fullName}</span>
+          <span className="block truncate text-xs text-slate-500 dark:text-white/55">@{user.username}</span>
         </span>
       </button>
       {conversation && <Link className={messageButtonClass} to={`/chat/conversations/${conversation.id}`}>Nhắn tin</Link>}
@@ -91,8 +137,8 @@ function ContactRow({ user, conversation, isLast, onViewProfile }: { user: ChatU
 export function ChatEmptyState({ icon, message }: { icon: 'friends' | 'requests' | 'send' | 'block' | 'settings'; message: string }) {
   return (
     <div className="flex flex-col items-center py-10 text-center">
-      <span className="grid size-12 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200"><ChatActionIcon name={icon} /></span>
-      <p className="mt-3 max-w-md text-sm text-slate-600 dark:text-slate-300">{message}</p>
+      <span className="grid size-12 place-items-center rounded-2xl bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]"><ChatActionIcon name={icon} /></span>
+      <p className="mt-3 max-w-md text-sm text-slate-600 dark:text-white/65">{message}</p>
     </div>
   )
 }
