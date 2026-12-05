@@ -5,6 +5,7 @@ import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
 import { ChatMessageContent } from '@/modules/chat/components/ChatMessageContent'
+import { ChatAttachmentButton, ChatAttachmentPreview } from '@/modules/chat/components/ChatAttachmentBar'
 import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
 import type { ChatGroupDetail, ChatGroupMemberItem, ChatMessage } from '@/modules/chat/models/chat.types'
 import { Icon } from '@/shared/components/Icon'
@@ -72,6 +73,7 @@ export function ChatGroupPage() {
           error={vm.messageError}
           hasOlderMessages={vm.hasOlderMessages}
           highlightedMessageId={vm.highlightedMessageId}
+          attachment={vm.attachment}
           isLoadingOlder={vm.isLoadingOlderMessages}
           isSending={vm.isSendingMessage}
           messages={vm.messages}
@@ -139,6 +141,13 @@ interface ChatMessagesPanelProps {
   onLoadOlder: () => Promise<void>
   onGoToLatest: () => void
   onSend: () => Promise<void>
+  attachment: {
+    selectedFile: File | null
+    previewUrl: string | null
+    attachmentError: string | null
+    selectFile: (file: File | null) => boolean
+    clearAttachment: () => void
+  }
 }
 
 function ChatMessagesPanel({
@@ -155,6 +164,7 @@ function ChatMessagesPanel({
   onLoadOlder,
   onGoToLatest,
   onSend,
+  attachment,
 }: ChatMessagesPanelProps) {
   const { language } = useLanguage()
   const listRef = useRef<HTMLDivElement>(null)
@@ -231,7 +241,15 @@ function ChatMessagesPanel({
 
       <form className="relative border-t border-palette-200/70 bg-white/55 p-3 dark:border-white/10 dark:bg-palette-950/25" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
         <ChatComposerGuide userId={currentUserId} />
-        <div className={`flex items-end gap-2 rounded-2xl border bg-white/82 p-1.5 shadow-inner transition dark:bg-white/7 ${error ? 'border-red-500' : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-3 focus-within:ring-palette-200/35 dark:border-white/15 dark:focus-within:border-palette-500'}`}>
+        <ChatAttachmentPreview
+          attachmentError={attachment.attachmentError}
+          disabled={isSending}
+          onClear={attachment.clearAttachment}
+          previewUrl={attachment.previewUrl}
+          selectedFile={attachment.selectedFile}
+        />
+        <div className={`flex items-end gap-1.5 rounded-2xl border bg-white/82 p-1.5 shadow-inner transition dark:bg-white/7 ${error ? 'border-red-500' : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-3 focus-within:ring-palette-200/35 dark:border-white/15 dark:focus-within:border-palette-500'}`}>
+          <ChatAttachmentButton disabled={isSending} onSelectFile={attachment.selectFile} />
           <label className="sr-only" htmlFor="chat-message-content">Nội dung tin nhắn</label>
           <textarea
             aria-describedby={error ? 'chat-message-error' : undefined}
@@ -274,7 +292,11 @@ function MessageBubble({ message, isOwnMessage, showSender, showTime, highlighte
         {message.isDeletedByAdmin ? (
           <p className="text-xs italic opacity-75">{message.content}</p>
         ) : (
-          <ChatMessageContent content={message.content} isOwnMessage={isOwnMessage} />
+          <ChatMessageContent
+            attachment={message.attachment}
+            content={message.content}
+            isOwnMessage={isOwnMessage}
+          />
         )}
         {showTime && <time className={`mt-0.5 block text-right text-[10px] ${isOwnMessage ? 'text-white/75' : 'text-slate-500 dark:text-slate-300'}`} dateTime={message.createdAt}>{formatMessageTime(message.createdAt, language)}</time>}
       </div>

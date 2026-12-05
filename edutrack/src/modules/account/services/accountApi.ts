@@ -71,6 +71,12 @@ export const accountApi = {
     })
   },
 
+  revokeSession: async (sessionId: string): Promise<RevokeSessionsApiResponse> => {
+    return request(`/users/me/sessions/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+    })
+  },
+
   // Xác thực 2 bước (2FA)
   send2faOtp: async (): Promise<Send2faOtpApiResponse> => {
     return request('/users/me/two-factor-challenges', {

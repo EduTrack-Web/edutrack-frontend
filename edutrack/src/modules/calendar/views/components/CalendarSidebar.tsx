@@ -15,7 +15,7 @@ import {
   sortGoogleIntegrations,
 } from '../../models/googleCalendarSync'
 import { VIETNAM_HOLIDAY_CALENDAR_COLOR } from '../../models/vietnameseHolidays'
-import { EXTENDED_CALENDAR_COLORS } from '../../viewmodels/useEventModalViewModel'
+import { EXTENDED_CALENDAR_COLORS } from '../../models/calendarConstants'
 import '../../styles/calendarScrollbar.css'
 
 interface CalendarSidebarProps {

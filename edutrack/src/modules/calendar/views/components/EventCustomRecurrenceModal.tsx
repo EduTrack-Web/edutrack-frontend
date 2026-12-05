@@ -1,0 +1,224 @@
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+
+const WEEKDAY_BUTTONS: {
+  day: number
+  labelKey:
+    | 'calendar.weekday.short.mon'
+    | 'calendar.weekday.short.tue'
+    | 'calendar.weekday.short.wed'
+    | 'calendar.weekday.short.thu'
+    | 'calendar.weekday.short.fri'
+    | 'calendar.weekday.short.sat'
+    | 'calendar.weekday.short.sun'
+}[] = [
+  { day: 1, labelKey: 'calendar.weekday.short.mon' },
+  { day: 2, labelKey: 'calendar.weekday.short.tue' },
+  { day: 3, labelKey: 'calendar.weekday.short.wed' },
+  { day: 4, labelKey: 'calendar.weekday.short.thu' },
+  { day: 5, labelKey: 'calendar.weekday.short.fri' },
+  { day: 6, labelKey: 'calendar.weekday.short.sat' },
+  { day: 0, labelKey: 'calendar.weekday.short.sun' },
+]
+
+interface EventCustomRecurrenceModalProps {
+  isOpen: boolean
+  customInterval: number
+  customUnit: 'day' | 'week' | 'month' | 'year'
+  customDaysOfWeek: number[]
+  customEndCondition: 'never' | 'until' | 'count'
+  customUntilDate: string
+  customCount: number
+  customRecurrenceError: string | null
+  onIntervalChange: (val: number) => void
+  onUnitChange: (unit: 'day' | 'week' | 'month' | 'year') => void
+  onToggleDay: (day: number) => void
+  onEndConditionChange: (cond: 'never' | 'until' | 'count') => void
+  onUntilDateChange: (val: string) => void
+  onCountChange: (val: number) => void
+  onCancel: () => void
+  onConfirm: () => void
+}
+
+export function EventCustomRecurrenceModal({
+  isOpen,
+  customInterval,
+  customUnit,
+  customDaysOfWeek,
+  customEndCondition,
+  customUntilDate,
+  customCount,
+  customRecurrenceError,
+  onIntervalChange,
+  onUnitChange,
+  onToggleDay,
+  onEndConditionChange,
+  onUntilDateChange,
+  onCountChange,
+  onCancel,
+  onConfirm,
+}: EventCustomRecurrenceModalProps) {
+  const { t } = useTranslation()
+
+  if (!isOpen) return null
+
+  return (
+    <div
+      aria-modal="true"
+      className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
+      role="dialog"
+    >
+      <div
+        className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          {t('calendar.event.customRecurrenceTitle')}
+        </h3>
+
+        <div className="flex items-center gap-3 text-xs">
+          <span className="font-semibold text-slate-700 dark:text-slate-300">
+            {t('calendar.event.repeatEvery')}
+          </span>
+          <input
+            className="w-16 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
+            min={1}
+            onChange={(e) => onIntervalChange(Math.max(1, Number(e.target.value) || 1))}
+            type="number"
+            value={customInterval}
+          />
+          <select
+            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
+            onChange={(e) => onUnitChange(e.target.value as 'day' | 'week' | 'month' | 'year')}
+            value={customUnit}
+          >
+            <option value="day">{t('calendar.event.unitDay')}</option>
+            <option value="week">{t('calendar.event.unitWeek')}</option>
+            <option value="month">{t('calendar.event.unitMonth')}</option>
+            <option value="year">{t('calendar.event.unitYear')}</option>
+          </select>
+        </div>
+
+        {customUnit === 'week' && (
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {t('calendar.event.repeatOn')}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {WEEKDAY_BUTTONS.map((btn) => {
+                const isSelected = customDaysOfWeek.includes(btn.day)
+                return (
+                  <button
+                    className={`size-8 rounded-full text-xs font-bold transition-all ${
+                      isSelected
+                        ? 'bg-blue-600 text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300'
+                    }`}
+                    key={btn.day}
+                    onClick={() => onToggleDay(btn.day)}
+                    type="button"
+                  >
+                    {t(btn.labelKey)}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-2.5 pt-2">
+          <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            {t('calendar.event.endsLabel')}
+          </span>
+          <div className="space-y-2 text-xs">
+            <label className="flex cursor-pointer items-center gap-2" htmlFor="end-never">
+              <input
+                checked={customEndCondition === 'never'}
+                className="size-4 text-blue-600"
+                id="end-never"
+                name="endCondition"
+                onChange={() => onEndConditionChange('never')}
+                type="radio"
+              />
+              <span className="text-slate-700 dark:text-slate-300">
+                {t('calendar.event.endsNever')}
+              </span>
+            </label>
+
+            <div className="flex items-center gap-2">
+              <label className="flex cursor-pointer items-center gap-2" htmlFor="end-until">
+                <input
+                  checked={customEndCondition === 'until'}
+                  className="size-4 text-blue-600"
+                  id="end-until"
+                  name="endCondition"
+                  onChange={() => onEndConditionChange('until')}
+                  type="radio"
+                />
+                <span className="text-slate-700 dark:text-slate-300">
+                  {t('calendar.event.endsUntil')}
+                </span>
+              </label>
+              <input
+                aria-label={t('calendar.event.endsUntilAria')}
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
+                disabled={customEndCondition !== 'until'}
+                onChange={(e) => onUntilDateChange(e.target.value)}
+                type="date"
+                value={customUntilDate}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="flex cursor-pointer items-center gap-2" htmlFor="end-count">
+                <input
+                  checked={customEndCondition === 'count'}
+                  className="size-4 text-blue-600"
+                  id="end-count"
+                  name="endCondition"
+                  onChange={() => onEndConditionChange('count')}
+                  type="radio"
+                />
+                <span className="text-slate-700 dark:text-slate-300">
+                  {t('calendar.event.endsAfter')}
+                </span>
+              </label>
+              <input
+                aria-label={t('calendar.event.endsCountAria')}
+                className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
+                disabled={customEndCondition !== 'count'}
+                min={1}
+                onChange={(e) => onCountChange(Math.max(1, Number(e.target.value) || 1))}
+                type="number"
+                value={customCount}
+              />
+              <span className="text-slate-500">{t('calendar.event.endsTimes')}</span>
+            </div>
+          </div>
+        </div>
+
+        {customRecurrenceError && (
+          <p className="text-xs font-semibold text-rose-500" role="alert">
+            {customRecurrenceError}
+          </p>
+        )}
+
+        <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-white/10">
+          <button
+            className="rounded-lg px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
+            onClick={onCancel}
+            type="button"
+          >
+            {t('calendar.common.cancel')}
+          </button>
+          <button
+            className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700"
+            onClick={onConfirm}
+            type="button"
+          >
+            {t('calendar.event.doneButton')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

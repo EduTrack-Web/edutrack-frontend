@@ -1,4 +1,6 @@
-const DEFAULT_EVENT_COLOR = '#2563EB'
+import { DEFAULT_CALENDAR_COLOR } from '../models/calendarConstants'
+
+const DEFAULT_EVENT_COLOR = DEFAULT_CALENDAR_COLOR
 const MAX_LUMINANCE_FOR_WHITE = 1.05 / 4.5 - 0.05
 const MEDIUM_COLOR_SHADE = 0.84
 

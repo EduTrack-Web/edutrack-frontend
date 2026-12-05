@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import {
   AlignLeft,
   Briefcase,
@@ -60,6 +61,7 @@ export function ReadOnlyEventDetailCard({
   onRespondInvite,
   onRequestLeave,
 }: ReadOnlyEventDetailCardProps) {
+  const { t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -85,12 +87,15 @@ export function ReadOnlyEventDetailCard({
 
   const visibilityLabel =
     event.visibility === 'public'
-      ? 'Công khai'
+      ? t('calendar.readOnly.visibilityPublic')
       : event.visibility === 'private'
-        ? 'Riêng tư'
-        : 'Mặc định (theo lịch)'
+        ? t('calendar.readOnly.visibilityPrivate')
+        : t('calendar.readOnly.visibilityDefault')
 
-  const availabilityLabel = event.availability === 'free' ? 'Rảnh' : 'Bận'
+  const availabilityLabel =
+    event.availability === 'free'
+      ? t('calendar.readOnly.availabilityFree')
+      : t('calendar.readOnly.availabilityBusy')
 
   const organizerEmail = event.googleSource?.organizer?.email || event.creator?.email || event.creatorEmail || ''
   const organizerDisplay =
@@ -127,7 +132,7 @@ export function ReadOnlyEventDetailCard({
               <button
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
-                aria-label="Tùy chọn sự kiện"
+                aria-label={t('calendar.readOnly.optionsAria')}
                 className="grid min-h-11 min-w-11 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
                 onClick={() => setMenuOpen((prev) => !prev)}
                 type="button"
@@ -158,7 +163,7 @@ export function ReadOnlyEventDetailCard({
           )}
 
           <button
-            aria-label="Đóng"
+            aria-label={t('calendar.common.close')}
             className="grid min-h-11 min-w-11 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
             onClick={onClose}
             type="button"
@@ -261,7 +266,7 @@ export function ReadOnlyEventDetailCard({
           >
             {guestStatus !== 'accepted' && (
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {guestStatus === 'declined' ? 'Bạn đã từ chối' : 'Phản hồi lời mời'}
+                {guestStatus === 'declined' ? t('calendar.readOnly.declined') : t('calendar.readOnly.respondInvite')}
               </span>
             )}
             <div className="flex items-center gap-2">
@@ -273,7 +278,7 @@ export function ReadOnlyEventDetailCard({
                     onClick={() => onRespondInvite('accepted')}
                     type="button"
                   >
-                    Tham gia
+                    {t('calendar.readOnly.accept')}
                   </button>
                   <button
                     className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/10"
@@ -281,7 +286,7 @@ export function ReadOnlyEventDetailCard({
                     onClick={() => onRespondInvite('declined')}
                     type="button"
                   >
-                    Từ chối
+                    {t('calendar.readOnly.decline')}
                   </button>
                 </>
               )}
@@ -292,7 +297,7 @@ export function ReadOnlyEventDetailCard({
                   onClick={onRequestLeave}
                   type="button"
                 >
-                  Rời sự kiện
+                  {t('calendar.readOnly.leaveEvent')}
                 </button>
               )}
               {guestStatus === 'declined' && (
@@ -302,7 +307,7 @@ export function ReadOnlyEventDetailCard({
                   onClick={() => onRespondInvite('accepted')}
                   type="button"
                 >
-                  Tham gia lại
+                  {t('calendar.readOnly.rejoin')}
                 </button>
               )}
             </div>
