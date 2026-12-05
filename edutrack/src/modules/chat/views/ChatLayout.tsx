@@ -1,67 +1,41 @@
-import { Outlet, useMatch, useNavigate } from 'react-router-dom'
+import { Outlet, useMatch } from 'react-router-dom'
 
 import { ChatGroupSidebar } from '@/modules/chat/components/ChatGroupSidebar'
 import { CreateChatGroupDialog } from '@/modules/chat/components/CreateChatGroupDialog'
-import { chatApi } from '@/modules/chat/services/chatApi'
 import { useChatViewModel } from '@/modules/chat/viewmodels/useChatViewModel'
-import { useToast } from '@/shared/viewmodels/useToast'
 
 export function ChatLayout() {
-  const navigate = useNavigate()
-  const { showToast } = useToast()
+  const vm = useChatViewModel()
   const directConversationMatch = useMatch('/chat/conversations/:conversationId')
   const groupMatch = useMatch('/chat/groups/:groupId')
-  const vm = useChatViewModel({
-    groupId: groupMatch?.params.groupId,
-    directConversationId: directConversationMatch?.params.conversationId,
-  })
   const contactsMatch = useMatch('/chat/contacts')
   const requestsMatch = useMatch('/chat/requests')
   const settingsMatch = useMatch('/chat/settings')
   const isContentOpen = Boolean(directConversationMatch || groupMatch || contactsMatch || requestsMatch || settingsMatch)
 
-  const handleOpenSelfChat = async () => {
-    try {
-      const response = await chatApi.openSelfDirectConversation()
-      vm.recordDirectConversation(response.data.conversation)
-      navigate(`/chat/conversations/${response.data.conversation.id}`)
-    } catch {
-      showToast('Không thể mở cuộc trò chuyện với chính mình.', 'error')
-    }
-  }
-
   return (
     <>
-      <div className="content-card flex h-full min-h-0 w-full max-w-none flex-col overflow-hidden lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)] dark:border-[#2C2E33] dark:bg-[#141416]">
-        <div className={isContentOpen ? 'hidden min-h-0 lg:block' : 'flex min-h-0 flex-1 flex-col lg:block'}>
+      <div className="content-card w-full max-w-none overflow-hidden lg:grid lg:h-full lg:min-h-0 lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className={isContentOpen ? 'hidden min-h-0 lg:block' : 'min-h-0'}>
           <ChatGroupSidebar
             currentDirectConversationId={directConversationMatch?.params.conversationId}
             currentGroupId={groupMatch?.params.groupId}
-            currentUserId={vm.currentUserId}
             directConversations={vm.directConversations}
-            groupInvitationCount={vm.groupInvitationCount}
             groups={vm.groups}
             isLoading={vm.isLoading}
             incomingRequestCount={vm.incomingRequestCount}
             onCreateGroup={vm.openCreateGroup}
-            onFriendRequestSent={vm.silentReload}
-            onOpenSelfChat={handleOpenSelfChat}
+            onFriendRequestSent={vm.reload}
             outgoingRequestCount={vm.outgoingRequestCount}
           />
         </div>
 
-        <div className={isContentOpen ? 'h-full min-h-0 min-w-0 flex-1' : 'hidden min-h-0 min-w-0 lg:block lg:h-full'}>
+        <div className="min-h-0 min-w-0 lg:h-full">
           <Outlet context={{ vm }} />
         </div>
       </div>
 
-      {vm.isCreateGroupOpen && (
-        <CreateChatGroupDialog
-          friends={vm.friends}
-          onClose={vm.closeCreateGroup}
-          onCreated={vm.handleGroupCreated}
-        />
-      )}
+      {vm.isCreateGroupOpen && <CreateChatGroupDialog friends={vm.friends} onClose={vm.closeCreateGroup} />}
     </>
   )
 }

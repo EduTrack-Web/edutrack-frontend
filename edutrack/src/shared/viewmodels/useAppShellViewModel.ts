@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
-import { useChatUnread } from '@/modules/chat/viewmodels/chatUnreadContext'
 import type { NavigationItem } from '@/shared/models/navigation'
 
 const baseNavigationItems: readonly NavigationItem[] = [
@@ -14,21 +13,15 @@ const baseNavigationItems: readonly NavigationItem[] = [
 
 export function useAppShellViewModel() {
   const { user } = useAuth()
-  const { unreadConversationCount } = useChatUnread()
   const navigationItems = useMemo<readonly NavigationItem[]>(() => {
-    const withBadge = baseNavigationItems.map((item) =>
-      item.to === '/chat' && unreadConversationCount > 0
-        ? { ...item, badge: unreadConversationCount }
-        : item,
-    )
     if (user?.role === 'admin') {
       return [
-        ...withBadge,
+        ...baseNavigationItems,
         { label: 'Quản trị', icon: 'admin', to: '/admin', available: true },
       ]
     }
-    return withBadge
-  }, [unreadConversationCount, user?.role])
+    return baseNavigationItems
+  }, [user?.role])
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const stored = localStorage.getItem('edutrack-sidebar')
     if (stored) return stored === 'collapsed'

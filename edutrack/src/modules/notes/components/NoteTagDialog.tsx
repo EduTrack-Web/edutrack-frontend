@@ -35,7 +35,7 @@ export function NoteTagDialog(props: NoteTagDialogProps) {
   const isCustomColor = !NOTE_TAG_COLOR_OPTIONS.includes(selectedColor as (typeof NOTE_TAG_COLOR_OPTIONS)[number])
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" role="presentation" onMouseDown={() => { if (!busy && !props.tagPendingDelete) props.onCancel() }}>
-      <section aria-labelledby="note-tag-dialog-title" aria-modal="true" className="content-card auto-hide-scrollbar max-h-[min(720px,calc(100dvh-32px))] w-full max-w-lg overflow-y-auto p-4 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+      <section aria-labelledby="note-tag-dialog-title" aria-modal="true" className="content-card max-h-[min(720px,calc(100dvh-32px))] w-full max-w-lg overflow-y-auto p-4 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
         <div className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-palette-100 text-palette-800 dark:bg-white/10 dark:text-palette-100"><NoteActionIcon name="tag" /></span>
           <div>
@@ -74,7 +74,7 @@ export function NoteTagDialog(props: NoteTagDialogProps) {
           ) : props.availableTags.length === 0 ? (
             <p className="mt-3 rounded-xl border border-dashed border-palette-300 p-4 text-center text-sm text-slate-500 dark:border-white/15 dark:text-slate-300">Chưa có thẻ. Hãy tạo thẻ đầu tiên.</p>
           ) : (
-            <div className="auto-hide-scrollbar mt-2 flex max-h-60 flex-wrap content-start gap-2 overflow-y-auto p-1">
+            <div className="mt-2 flex max-h-60 flex-wrap content-start gap-2 overflow-y-auto p-1">
               {props.availableTags.map((tag) => {
                 const selected = props.selectedTagIds.includes(tag.id)
                 const textColor = getTagTextColor(tag.color)
