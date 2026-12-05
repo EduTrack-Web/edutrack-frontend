@@ -5,7 +5,7 @@ import { validateChatGroupForm } from '@/modules/chat/models/chatGroupValidation
 describe('validateChatGroupForm', () => {
   it('returns every field error in one validation pass', () => {
     const errors = validateChatGroupForm({
-      name: 'A',
+      name: '   ',
       description: 'x'.repeat(501),
       participantIds: ['one'],
     })
@@ -15,9 +15,9 @@ describe('validateChatGroupForm', () => {
     expect(errors.participantIds).toBeDefined()
   })
 
-  it('accepts a group with two distinct selected users', () => {
+  it('accepts a single-character group name with two distinct selected users', () => {
     expect(validateChatGroupForm({
-      name: 'Nhóm học tập',
+      name: 'A',
       description: '',
       participantIds: ['one', 'two'],
     })).toEqual({})

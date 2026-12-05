@@ -1,9 +1,9 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
-import type { UserType } from '@/modules/auth/models/AuthUser'
+import type { UserGender, UserType } from '@/modules/auth/models/AuthUser'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import type { SessionItem, UserProfile } from '@/modules/account/models/account.types'
 import { validateProfileForm } from '@/modules/account/models/accountValidation'
@@ -61,6 +61,8 @@ export function useAccountViewModel() {
   const [username, setUsername] = useState(user?.username ?? '')
   const [phone, setPhone] = useState(user?.phone ?? '')
   const [userType, setUserType] = useState<UserType>(user?.userType ?? 'student')
+  const [gender, setGender] = useState<UserGender | ''>(user?.gender ?? '')
+  const [dateOfBirth, setDateOfBirth] = useState(user?.dateOfBirth ?? '')
   const [organization, setOrganization] = useState(user?.organization ?? '')
   const [fieldOfStudy, setFieldOfStudy] = useState(user?.fieldOfStudy ?? '')
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
@@ -95,6 +97,8 @@ export function useAccountViewModel() {
       setUsername(user.username)
       setPhone(user.phone ?? '')
       setUserType(user.userType ?? 'student')
+      setGender(user.gender ?? '')
+      setDateOfBirth(user.dateOfBirth ?? '')
       setOrganization(user.organization ?? '')
       setFieldOfStudy(user.fieldOfStudy ?? '')
       setAvatarPreview(null)
@@ -219,6 +223,8 @@ export function useAccountViewModel() {
     const usernameChanged = username.trim().toLowerCase() !== user.username
     const phoneChanged = phone.trim() !== (user.phone ?? '')
     const userTypeChanged = userType !== (user.userType ?? 'student')
+    const genderChanged = gender !== (user.gender ?? '')
+    const dobChanged = dateOfBirth.trim() !== (user.dateOfBirth ?? '')
     const orgChanged = organization.trim() !== (user.organization ?? '')
     const fieldChanged = fieldOfStudy.trim() !== (user.fieldOfStudy ?? '')
     const avatarChanged = avatarFile !== null
@@ -227,11 +233,13 @@ export function useAccountViewModel() {
       usernameChanged ||
       phoneChanged ||
       userTypeChanged ||
+      genderChanged ||
+      dobChanged ||
       orgChanged ||
       fieldChanged ||
       avatarChanged
     )
-  }, [user, fullName, username, phone, userType, organization, fieldOfStudy, avatarFile])
+  }, [user, fullName, username, phone, userType, gender, dateOfBirth, organization, fieldOfStudy, avatarFile])
 
   // Bắt đầu chỉnh sửa
   const handleStartEdit = () => {
@@ -254,13 +262,15 @@ export function useAccountViewModel() {
 
   // Xóa lỗi của từng trường khi người dùng gõ
   const handleFieldChange = (
-    field: 'fullName' | 'username' | 'phone' | 'userType' | 'organization' | 'fieldOfStudy',
+    field: 'fullName' | 'username' | 'phone' | 'userType' | 'gender' | 'dateOfBirth' | 'organization' | 'fieldOfStudy',
     value: string,
   ) => {
     if (field === 'fullName') setFullName(value)
     if (field === 'username') setUsername(value)
     if (field === 'phone') setPhone(value)
     if (field === 'userType') setUserType(value as UserType)
+    if (field === 'gender') setGender(value as UserGender | '')
+    if (field === 'dateOfBirth') setDateOfBirth(value)
     if (field === 'organization') setOrganization(value)
     if (field === 'fieldOfStudy') setFieldOfStudy(value)
 
@@ -304,6 +314,7 @@ export function useAccountViewModel() {
       fullName,
       username,
       phone,
+      dateOfBirth,
       organization,
       fieldOfStudy,
     })
@@ -338,6 +349,8 @@ export function useAccountViewModel() {
         phone: trimmedPhone,
         avatarUrl: uploadedAvatarUrl,
         userType,
+        gender,
+        dateOfBirth: dateOfBirth.trim(),
         organization: organization.trim() || undefined,
         fieldOfStudy: fieldOfStudy.trim() || undefined,
       })
@@ -540,6 +553,8 @@ export function useAccountViewModel() {
       username,
       phone,
       userType,
+      gender,
+      dateOfBirth,
       organization,
       fieldOfStudy,
     },

@@ -105,7 +105,7 @@ export function NoteTagFilterDropdown({
             {query && <button aria-label="Xóa tìm kiếm thẻ" className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500 dark:text-slate-300" onClick={() => setQuery('')} type="button"><NoteActionIcon className="size-4" name="close" /></button>}
           </div>
 
-          <div className="mt-2 overflow-y-auto overscroll-contain pr-1" style={{ maxHeight: position.listMaxHeight }}>
+          <div className="auto-hide-scrollbar mt-2 overflow-y-auto overscroll-contain" style={{ maxHeight: position.listMaxHeight }}>
             {filteredTags.length === 0 ? (
               <p className="px-3 py-5 text-center text-sm text-slate-500 dark:text-slate-300">Không tìm thấy thẻ phù hợp.</p>
             ) : filteredTags.map((tag) => {

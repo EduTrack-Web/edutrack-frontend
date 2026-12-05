@@ -45,7 +45,7 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/45 p-4" role="presentation" onMouseDown={vm.close}>
-      <section aria-labelledby="note-share-title" aria-modal="true" className="content-card max-h-[calc(100dvh-32px)] w-full max-w-xl overflow-y-auto p-4 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+      <section aria-labelledby="note-share-title" aria-modal="true" className="content-card auto-hide-scrollbar max-h-[calc(100dvh-32px)] w-full max-w-xl overflow-y-auto p-4 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-2xl bg-palette-100 text-palette-900 dark:bg-white/10 dark:text-palette-100"><NoteActionIcon name="share" /></span>

@@ -26,7 +26,7 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
     <div
       aria-labelledby="report-message-title"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-palette-950/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
       role="dialog"
     >
       <form
@@ -37,18 +37,18 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3
-              className="text-lg font-bold text-palette-950 dark:text-white"
+              className="text-lg font-bold text-[#052659] dark:text-white"
               id="report-message-title"
             >
               Báo cáo tin nhắn vi phạm
             </h3>
-            <p className="mt-1 text-xs text-palette-950/70 dark:text-palette-100/75">
+            <p className="mt-1 text-xs text-slate-500 dark:text-white/60">
               Người gửi: <span className="font-semibold">{target.senderName}</span>
             </p>
           </div>
           <button
             aria-label="Đóng hộp thoại báo cáo"
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-palette-950/70 hover:bg-palette-950/10 dark:text-palette-100/80 dark:hover:bg-white/10"
+            className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-slate-500 hover:bg-blue-50 dark:text-white/70 dark:hover:bg-white/10"
             disabled={vm.isSubmitting}
             onClick={vm.handleClose}
             type="button"
@@ -57,23 +57,23 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
           </button>
         </div>
 
-        <blockquote className="mt-3 line-clamp-3 rounded-2xl border border-palette-950/10 bg-palette-950/5 p-3 text-xs text-palette-950/80 dark:border-white/10 dark:bg-white/5 dark:text-palette-100/80">
+        <blockquote className="mt-3 line-clamp-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-[#343740] dark:bg-[#27292E] dark:text-white/80">
           {target.contentPreview}
         </blockquote>
 
         <div className="mt-4 space-y-3">
           <fieldset className="space-y-2">
-            <legend className="text-sm font-semibold text-palette-950 dark:text-white">
+            <legend className="text-sm font-semibold text-[#052659] dark:text-white">
               Lý do báo cáo
             </legend>
             {reasonOptions.map((option) => (
               <label
                 key={option.value}
-                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl border border-palette-950/10 px-3 py-2 text-sm text-palette-950 hover:bg-palette-950/5 dark:border-white/10 dark:text-white dark:hover:bg-white/5"
+                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl border border-slate-200 px-3 py-2 text-sm text-slate-900 hover:bg-blue-50/50 dark:border-[#343740] dark:text-white dark:hover:bg-white/5"
               >
                 <input
                   checked={vm.reasonCategory === option.value}
-                  className="size-4 accent-palette-900 dark:accent-palette-400"
+                  className="size-4 accent-blue-600 dark:accent-[#3382f4]"
                   name="reasonCategory"
                   onChange={() => vm.handleReasonChange(option.value)}
                   type="radio"
@@ -86,7 +86,7 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
 
           <div className="space-y-1.5">
             <label
-              className="block text-sm font-semibold text-palette-950 dark:text-white"
+              className="block text-sm font-semibold text-[#052659] dark:text-white"
               htmlFor="report-message-description"
             >
               Mô tả thêm{' '}
@@ -95,10 +95,10 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
             <textarea
               aria-describedby={vm.descriptionError ? 'report-message-description-error' : undefined}
               aria-invalid={Boolean(vm.descriptionError)}
-              className={`min-h-24 w-full rounded-2xl border bg-white/80 px-3.5 py-2.5 text-sm text-palette-950 outline-none transition dark:bg-palette-950/60 dark:text-white ${
+              className={`min-h-24 w-full rounded-2xl border bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition dark:bg-[#27292E] dark:text-white ${
                 vm.descriptionError
                   ? 'border-rose-500 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/25'
-                  : 'border-palette-950/15 focus:border-palette-600 focus:ring-2 focus:ring-palette-400/30 dark:border-white/15'
+                  : 'border-slate-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:border-[#343740] dark:focus:border-[#3382f4]'
               }`}
               id="report-message-description"
               maxLength={500}
@@ -119,7 +119,7 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button
-            className="min-h-11 rounded-2xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+            className="min-h-11 rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-[#052659] hover:bg-blue-50 disabled:opacity-50 dark:border-[#343740] dark:text-white dark:hover:bg-white/10"
             disabled={vm.isSubmitting}
             onClick={vm.handleClose}
             type="button"
