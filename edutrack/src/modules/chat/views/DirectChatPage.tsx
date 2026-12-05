@@ -1,52 +1,108 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
+import { ChatArchivePanel } from '@/modules/chat/components/ChatArchivePanel'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
-import { ChatMessageContent } from '@/modules/chat/components/ChatMessageContent'
 import { ChatAttachmentButton, ChatAttachmentPreview } from '@/modules/chat/components/ChatAttachmentBar'
+import { ChatComposerIntegrationsMenu } from '@/modules/chat/components/ChatComposerIntegrationsMenu'
+import { ChatCreateFromMessageDialog } from '@/modules/chat/components/ChatCreateFromMessageDialog'
+import { ChatEmojiPickerButton } from '@/modules/chat/components/ChatEmojiPickerButton'
+import { ChatMessageBubble } from '@/modules/chat/components/ChatMessageBubble'
+import { ChatMessageExtraActions } from '@/modules/chat/components/ChatMessageQuickActions'
+import { ChatPinnedBanner } from '@/modules/chat/components/ChatPinnedBanner'
+import { ChatUserProfileDialog } from '@/modules/chat/components/ChatUserProfileDialog'
 import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
-import { Icon } from '@/shared/components/Icon'
 import { ChatPresenceAvatar, ChatPresenceLabel } from '@/modules/chat/components/ChatPresence'
-import type { DirectChatMessage, DirectConversationSummary } from '@/modules/chat/models/chat.types'
+import type {
+  ChatArchiveResponse,
+  ChatMessageReactionEmoji,
+  ChatPinnedMessageItem,
+  ChatUserSummary,
+  DirectChatMessage,
+  DirectConversationSummary,
+} from '@/modules/chat/models/chat.types'
 import {
   endsMessageRun,
   formatMessageDate,
-  formatMessageTime,
   startsMessageDate,
   startsMessageRun,
 } from '@/modules/chat/models/chatMessageDisplay'
-import { CHAT_MESSAGE_TEXT_MAX_LENGTH } from '@/modules/chat/models/chatMessageValidation'
+import type { StoredReplyPreview } from '@/modules/chat/services/chatDraftStorage'
 import { useDirectConversationViewModel } from '@/modules/chat/viewmodels/useDirectConversationViewModel'
+import { useSmartMessageScroll } from '@/modules/chat/viewmodels/useSmartMessageScroll'
+import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
-import { formatAvatarUrl } from '@/shared/api/httpClient'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 export function DirectChatPage() {
   const vm = useDirectConversationViewModel()
-  if (vm.isLoading) return <div className="content-card mx-auto h-[calc(100dvh-9rem)] max-w-[96rem] animate-pulse" aria-label="Đang tải cuộc trò chuyện" />
+  const [isInformationOpen, setIsInformationOpen] = useState(false)
+  const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
+
+  useEffect(() => {
+    if (!isInformationOpen) return undefined
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsInformationOpen(false)
+    }
+    const desktopQuery = window.matchMedia('(min-width: 1536px)')
+    const closeAtDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setIsInformationOpen(false)
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    desktopQuery.addEventListener('change', closeAtDesktop)
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      desktopQuery.removeEventListener('change', closeAtDesktop)
+    }
+  }, [isInformationOpen])
+
+  if (vm.isLoading) return <div className="content-card mx-auto h-full max-w-[96rem] animate-pulse" aria-label="Đang tải cuộc trò chuyện" />
   if (vm.loadError || !vm.conversation) return (
     <section className="content-card mx-auto max-w-xl p-6 text-center">
-      <h1 className="text-xl font-black text-palette-900 dark:text-white">Không thể mở cuộc trò chuyện</h1>
-      <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{vm.loadError}</p>
+      <h1 className="text-xl font-black text-[#052659] dark:text-white">Không thể mở cuộc trò chuyện</h1>
+      <p className="mt-2 text-sm text-slate-600 dark:text-white/70">{vm.loadError}</p>
       <div className="mt-5 flex justify-center gap-3"><button className="secondary-button" onClick={vm.goBack} type="button">Về danh sách</button><button className="primary-button" onClick={() => void vm.retry()} type="button">Thử lại</button></div>
     </section>
   )
 
   const conversation = vm.conversation
+  const isSelfConversation = conversation.participant.id === vm.currentUserId
+  const displayTitle = isSelfConversation ? 'Tin nhắn của tôi' : conversation.participant.fullName
+
   return (
     <div className="grid h-full min-h-0 min-w-0 2xl:grid-cols-[minmax(28rem,1fr)_19rem]">
-      <section className="flex min-h-[calc(100dvh-9rem)] min-w-0 flex-col bg-white/30 lg:min-h-0 dark:bg-palette-950/10" aria-label={`Trò chuyện với ${conversation.participant.fullName}`}>
-        <header className="flex min-h-18 items-center gap-3 border-b border-palette-200/70 px-3 py-3 sm:px-4 dark:border-white/10">
-          <button aria-label="Trở lại danh sách đoạn chat" className="grid size-11 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 lg:hidden dark:text-white dark:hover:bg-white/10" onClick={vm.goBack} type="button"><ChatActionIcon name="back" /></button>
-          <ChatPresenceAvatar user={conversation.participant} />
-          <div className="min-w-0 flex-1"><h1 className="truncate text-base font-black text-palette-900 sm:text-lg dark:text-white">{conversation.participant.fullName}</h1><ChatPresenceLabel className="block truncate text-xs text-slate-500 dark:text-slate-300" user={conversation.participant} /></div>
-          <details className="group relative 2xl:hidden">
-            <summary aria-label="Mở thông tin trò chuyện" className="grid size-11 cursor-pointer list-none place-items-center rounded-full text-palette-700 transition hover:bg-palette-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 [&::-webkit-details-marker]:hidden dark:text-palette-200 dark:hover:bg-white/10"><ChatActionIcon name="info" /></summary>
-            <div className="absolute top-13 right-0 z-30 w-[min(20rem,calc(100vw-2rem))] rounded-2xl border border-palette-200/80 bg-white/96 p-4 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-palette-950/96"><ConversationInformation conversation={conversation} /></div>
-          </details>
+      <section className="flex h-full min-h-0 min-w-0 flex-col bg-slate-50/60 dark:bg-[#141416]" aria-label={`Trò chuyện với ${displayTitle}`}>
+        <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+          <button aria-label="Trở lại danh sách đoạn chat" className="grid size-9 shrink-0 place-items-center rounded-full text-[#052659] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:hidden dark:text-white dark:hover:bg-white/10" onClick={vm.goBack} type="button"><ChatActionIcon name="back" /></button>
+          <button
+            aria-label={`Xem thông tin ${displayTitle}`}
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-blue-600"
+            onClick={() => setProfileUser(conversation.participant)}
+            type="button"
+          >
+            <ChatPresenceAvatar size="compact" user={conversation.participant} />
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-sm font-black text-[#052659] sm:text-base dark:text-white">{displayTitle}</h1>
+              {isSelfConversation
+                ? <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">Lưu trữ tin nhắn cá nhân</span>
+                : <ChatPresenceLabel className="block truncate text-[11px] text-slate-500 dark:text-white/55" user={conversation.participant} />}
+            </div>
+          </button>
+          <button aria-expanded={isInformationOpen} aria-label="Mở thông tin trò chuyện" className="grid size-9 shrink-0 place-items-center rounded-full text-blue-600 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 2xl:hidden dark:text-[#60A5FA] dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
         </header>
 
+        <ChatPinnedBanner
+          canManagePins
+          onJumpToMessage={(messageId) => void vm.jumpToMessage(messageId)}
+          onUnpin={vm.unpinMessageById}
+          pinnedMessages={vm.pinnedMessages}
+        />
+
         <DirectMessagesPanel
-          characterCount={vm.messageCharacterCount}
+          key={conversation.id}
+          conversationId={conversation.id}
+          canSend={vm.canSend}
           currentUserId={vm.currentUserId}
           draft={vm.messageDraft}
           error={vm.messageError}
@@ -56,33 +112,113 @@ export function DirectChatPage() {
           isLoadingOlder={vm.isLoadingOlderMessages}
           isSending={vm.isSendingMessage}
           messages={vm.messages}
+          onCancelReply={vm.cancelReply}
           onDraftChange={vm.setMessageDraft}
-          onLoadOlder={vm.loadOlderMessages}
+          onEditMessage={vm.editMessage}
           onGoToLatest={vm.goToLatestMessages}
+          onJumpToMessage={vm.jumpToMessage}
+          onLoadOlder={vm.loadOlderMessages}
+          onRecallMessage={vm.recallMessage}
+          onDeleteForMe={vm.deleteMessageForMe}
+          onReply={vm.startReply}
           onSend={vm.sendMessage}
+          onShareLink={vm.sendQuickMessage}
+          onTogglePin={vm.togglePinMessage}
+          onToggleReaction={vm.toggleReaction}
+          participantLastReadAt={conversation.participantLastReadAt}
+          pinningMessageIds={vm.pinningMessageIds}
+          reactingMessageIds={vm.reactingMessageIds}
+          replyTarget={vm.replyTarget}
+          typingUsers={vm.typingUsers}
         />
       </section>
 
-      <aside className="hidden min-h-0 overflow-y-auto border-l border-palette-200/70 bg-white/35 p-4 2xl:block dark:border-white/10 dark:bg-palette-950/20" aria-label="Thông tin trò chuyện">
-        <ConversationInformation conversation={conversation} />
+      <aside className="hidden min-h-0 border-l border-slate-200 bg-white 2xl:flex 2xl:flex-col dark:border-[#2C2E33] dark:bg-[#1C1D20]" aria-label="Thông tin trò chuyện">
+        <header className="flex h-14 shrink-0 items-center border-b border-slate-200 px-4 dark:border-[#2C2E33]">
+          <h2 className="text-sm font-black text-[#052659] dark:text-white">Thông tin đoạn chat</h2>
+        </header>
+        <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5">
+          <ConversationInformation
+            archive={vm.archive}
+            conversation={conversation}
+            isLoadingArchive={vm.isLoadingArchive}
+            isSelfConversation={isSelfConversation}
+            onJumpToMessage={(messageId) => void vm.jumpToMessage(messageId)}
+            onOpenProfile={() => setProfileUser(conversation.participant)}
+            onUnpin={vm.unpinMessageById}
+            pinnedMessages={vm.pinnedMessages}
+          />
+        </div>
       </aside>
+
+      {isInformationOpen && createPortal(
+        <div className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-[2px] 2xl:hidden" onMouseDown={() => setIsInformationOpen(false)} role="presentation">
+          <aside aria-label="Thông tin trò chuyện" aria-modal="true" className="absolute top-2 right-2 bottom-2 flex w-[min(22rem,calc(100vw-1rem))] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+            <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 dark:border-[#2C2E33]">
+              <h2 className="text-sm font-black text-[#052659] dark:text-white">Thông tin đoạn chat</h2>
+              <button aria-label="Đóng thông tin trò chuyện" className="grid size-9 place-items-center rounded-full text-[#052659] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-white dark:hover:bg-white/10" onClick={() => setIsInformationOpen(false)} type="button"><ChatActionIcon name="close" /></button>
+            </header>
+            <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5">
+              <ConversationInformation
+                archive={vm.archive}
+                conversation={conversation}
+                isLoadingArchive={vm.isLoadingArchive}
+                isSelfConversation={isSelfConversation}
+                onJumpToMessage={(messageId) => {
+                  setIsInformationOpen(false)
+                  void vm.jumpToMessage(messageId)
+                }}
+                onOpenProfile={() => {
+                  setIsInformationOpen(false)
+                  setProfileUser(conversation.participant)
+                }}
+                onUnpin={vm.unpinMessageById}
+                pinnedMessages={vm.pinnedMessages}
+              />
+            </div>
+          </aside>
+        </div>,
+        document.body,
+      )}
+
+      {profileUser && (
+        <ChatUserProfileDialog
+          conversationPath={`/chat/conversations/${conversation.id}`}
+          onClose={() => setProfileUser(null)}
+          user={profileUser}
+        />
+      )}
     </div>
   )
 }
 
 interface DirectMessagesPanelProps {
+  conversationId: string
   messages: DirectChatMessage[]
   currentUserId: string
   draft: string
   error: string | null
-  characterCount: number
+  canSend: boolean
+  replyTarget: StoredReplyPreview | null
+  reactingMessageIds: ReadonlySet<string>
+  pinningMessageIds: ReadonlySet<string>
+  typingUsers: Array<{ userId: string; fullName: string }>
+  participantLastReadAt?: string
   hasOlderMessages: boolean
   highlightedMessageId: string
   isLoadingOlder: boolean
   isSending: boolean
   onDraftChange: (value: string) => void
+  onReply: (message: DirectChatMessage) => void
+  onCancelReply: () => void
+  onTogglePin: (message: DirectChatMessage) => Promise<void>
+  onEditMessage: (messageId: string, nextContent: string) => Promise<void>
+  onRecallMessage: (messageId: string) => Promise<void>
+  onDeleteForMe: (messageId: string) => Promise<void>
+  onToggleReaction: (messageId: string, emoji: ChatMessageReactionEmoji) => Promise<void>
+  onJumpToMessage: (messageId: string) => Promise<void>
   onLoadOlder: () => Promise<void>
-  onGoToLatest: () => void
+  onGoToLatest: () => Promise<void>
   onSend: () => Promise<void>
   attachment: {
     selectedFile: File | null
@@ -91,13 +227,55 @@ interface DirectMessagesPanelProps {
     selectFile: (file: File | null) => boolean
     clearAttachment: () => void
   }
+  onShareLink: (content: string) => Promise<void>
 }
 
-function DirectMessagesPanel({ messages, currentUserId, draft, error, characterCount, hasOlderMessages, highlightedMessageId, isLoadingOlder, isSending, onDraftChange, onLoadOlder, onGoToLatest, onSend, attachment }: DirectMessagesPanelProps) {
+function DirectMessagesPanel({
+  conversationId,
+  messages,
+  currentUserId,
+  draft,
+  error,
+  attachment,
+  canSend,
+  replyTarget,
+  reactingMessageIds,
+  pinningMessageIds,
+  typingUsers,
+  participantLastReadAt,
+  hasOlderMessages,
+  highlightedMessageId,
+  isLoadingOlder,
+  isSending,
+  onDraftChange,
+  onReply,
+  onCancelReply,
+  onTogglePin,
+  onEditMessage,
+  onRecallMessage,
+  onDeleteForMe,
+  onToggleReaction,
+  onJumpToMessage,
+  onLoadOlder,
+  onGoToLatest,
+  onSend,
+  onShareLink,
+}: DirectMessagesPanelProps) {
   const { language } = useLanguage()
-  const listRef = useRef<HTMLDivElement>(null)
-  const previousLastMessageId = useRef<string | undefined>(undefined)
-  const lastMessageId = messages.at(-1)?.id
+  const { t } = useTranslation()
+  const { showReadReceipts } = useChatPrivacyState()
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const lastMessage = messages.at(-1)
+  const { listRef, isNearBottom, pendingNewCount, handleScroll, scrollToBottom } = useSmartMessageScroll(
+    lastMessage?.id,
+    lastMessage?.sender.id,
+    currentUserId,
+    highlightedMessageId,
+    messages.length,
+    conversationId,
+  )
+  const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null)
+  const [calendarSourceText, setCalendarSourceText] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<{
     targetType: 'direct_message'
     messageId: string
@@ -106,103 +284,285 @@ function DirectMessagesPanel({ messages, currentUserId, draft, error, characterC
   } | null>(null)
 
   useEffect(() => {
-    if (!lastMessageId || previousLastMessageId.current === lastMessageId) return
-    previousLastMessageId.current = lastMessageId
-    const frame = window.requestAnimationFrame(() => {
-      const list = listRef.current
-      if (list) list.scrollTop = list.scrollHeight
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [lastMessageId])
+    if (!openReactionMessageId) return undefined
+    const closePicker = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null
+      if (!target?.closest('[data-reaction-picker-root="true"]')) {
+        setOpenReactionMessageId(null)
+      }
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenReactionMessageId(null)
+    }
+    document.addEventListener('pointerdown', closePicker)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closePicker)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [openReactionMessageId])
 
-  useEffect(() => {
-    if (!highlightedMessageId) return
-    const frame = window.requestAnimationFrame(() => {
-      document.getElementById(`chat-message-${highlightedMessageId}`)?.scrollIntoView({
-        block: 'center',
-        behavior: 'smooth',
-      })
+  const insertEmojiAtCursor = (emoji: string) => {
+    const textarea = textareaRef.current
+    const start = textarea?.selectionStart ?? draft.length
+    const end = textarea?.selectionEnd ?? draft.length
+    const nextValue = `${draft.slice(0, start)}${emoji}${draft.slice(end)}`
+    const nextCursor = start + emoji.length
+    onDraftChange(nextValue)
+    window.requestAnimationFrame(() => {
+      const el = textareaRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(nextCursor, nextCursor)
     })
-    return () => window.cancelAnimationFrame(frame)
-  }, [highlightedMessageId, messages])
+  }
 
-  return <div className="flex min-h-0 flex-1 flex-col">
-    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-gradient-to-b from-palette-100/20 via-transparent to-palette-100/15 p-3 sm:p-4 dark:from-palette-950/15 dark:to-palette-900/15" ref={listRef}>
-      {hasOlderMessages && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-palette-200/80 bg-white/80 px-4 text-xs font-bold text-palette-900 shadow-sm disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-palette-100" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">{isLoadingOlder ? 'Đang tải…' : 'Xem tin nhắn trước đó'}</button></div>}
-      {highlightedMessageId && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-palette-200/80 bg-white/80 px-4 text-xs font-bold text-palette-900 shadow-sm dark:border-white/15 dark:bg-white/10 dark:text-palette-100" onClick={onGoToLatest} type="button">Về tin nhắn mới nhất</button></div>}
-      {messages.length === 0 ? <div className="grid h-full min-h-64 place-items-center text-center"><div><span className="mx-auto grid size-14 place-items-center rounded-full bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200"><ChatActionIcon name="message" /></span><p className="mt-3 text-sm font-bold text-palette-900 dark:text-white">Bắt đầu cuộc trò chuyện</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-300">Gửi tin nhắn đầu tiên cho bạn bè.</p></div></div> : messages.map((message, index) => <Fragment key={message.id}>
-        {startsMessageDate(messages, index) && <div className="flex justify-center py-2"><time className="rounded-full bg-slate-500/18 px-3 py-1 text-[11px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300" dateTime={message.createdAt}>{formatMessageDate(message.createdAt, language)}</time></div>}
-        <DirectMessageBubble
-          language={language}
-          isOwnMessage={message.sender.id === currentUserId}
-          message={message}
-          highlighted={message.id === highlightedMessageId}
-          onReport={(msg) =>
-            setReportTarget({
-              targetType: 'direct_message',
-              messageId: msg.id,
-              senderName: msg.sender.fullName,
-              contentPreview: msg.content,
-            })
-          }
-          showAvatar={startsMessageRun(messages, index)}
-          showTime={endsMessageRun(messages, index)}
-        />
-      </Fragment>)}
-    </div>
-    <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
-    <form className="relative border-t border-palette-200/70 bg-white/55 p-3 dark:border-white/10 dark:bg-palette-950/25" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
-      <ChatComposerGuide userId={currentUserId} />
-      <ChatAttachmentPreview
-        attachmentError={attachment.attachmentError}
-        disabled={isSending}
-        onClear={attachment.clearAttachment}
-        previewUrl={attachment.previewUrl}
-        selectedFile={attachment.selectedFile}
-      />
-      <div className={`flex items-end gap-1.5 rounded-2xl border bg-white/82 p-1.5 shadow-inner transition dark:bg-white/7 ${error ? 'border-red-500' : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-3 focus-within:ring-palette-200/35 dark:border-white/15 dark:focus-within:border-palette-500'}`}>
-        <ChatAttachmentButton disabled={isSending} onSelectFile={attachment.selectFile} />
-        <label className="sr-only" htmlFor="direct-chat-message-content">Nội dung tin nhắn</label>
-        <textarea aria-describedby={error ? 'direct-chat-message-error' : undefined} aria-invalid={Boolean(error)} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-sm leading-6 text-palette-900 outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-slate-400" id="direct-chat-message-content" onChange={(event) => onDraftChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void onSend() } }} placeholder="Nhập tin nhắn…" rows={1} value={draft} />
-        <button aria-label="Gửi tin nhắn" className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-palette-900 to-palette-700 text-white shadow-sm disabled:opacity-50" disabled={isSending} type="submit"><ChatActionIcon name="send" /></button>
+  const readCutoffMs = showReadReceipts && participantLastReadAt ? Date.parse(participantLastReadAt) : Number.NaN
+  let lastSeenOwnMessageId: string | null = null
+  if (!Number.isNaN(readCutoffMs)) {
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const msg = messages[index]!
+      if (msg.sender.id === currentUserId && Date.parse(msg.createdAt) <= readCutoffMs) {
+        lastSeenOwnMessageId = msg.id
+        break
+      }
+    }
+  }
+
+  const typingText = typingUsers.length > 0
+    ? t('chat.typing.single', { name: typingUsers[0]!.fullName })
+    : ''
+
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          className="gcal-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-3 sm:p-4 dark:bg-[#141416]"
+          onScroll={handleScroll}
+          ref={listRef}
+        >
+        {hasOlderMessages && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">{isLoadingOlder ? 'Đang tải…' : 'Xem tin nhắn trước đó'}</button></div>}
+        {highlightedMessageId && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-white" onClick={() => void onGoToLatest()} type="button">Về tin nhắn mới nhất</button></div>}
+        {messages.length === 0 ? (
+          <div className="grid h-full min-h-64 place-items-center text-center">
+            <div>
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]"><ChatActionIcon name="message" /></span>
+              <p className="mt-3 text-sm font-bold text-[#052659] dark:text-white">Bắt đầu cuộc trò chuyện</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-white/55">Gửi tin nhắn đầu tiên cho bạn bè.</p>
+            </div>
+          </div>
+        ) : messages.map((message, index) => <Fragment key={message.id}>
+          {startsMessageDate(messages, index) && <div className="flex justify-center py-2"><time className="rounded-full bg-slate-500/18 px-3 py-1 text-[11px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300" dateTime={message.createdAt}>{formatMessageDate(message.createdAt, language)}</time></div>}
+          <ChatMessageBubble
+            canManagePins
+            currentUserId={currentUserId}
+            highlighted={message.id === highlightedMessageId}
+            isOwnMessage={message.sender.id === currentUserId}
+            isPinBusy={pinningMessageIds.has(message.id)}
+            isReactionBusy={reactingMessageIds.has(message.id)}
+            isReactionPickerOpen={openReactionMessageId === message.id}
+            language={language}
+            message={message}
+            extraActions={(msg, closeMenu) => (
+              <ChatMessageExtraActions
+                message={msg}
+                onAfterAction={closeMenu}
+                onOpenCalendarDialog={setCalendarSourceText}
+              />
+            )}
+            onEdit={onEditMessage}
+            onJumpToReply={(replyId) => void onJumpToMessage(replyId)}
+            onRecall={onRecallMessage}
+            onDeleteForMe={onDeleteForMe}
+            onReply={(target) => {
+              onReply(target)
+              window.requestAnimationFrame(() => textareaRef.current?.focus())
+            }}
+            onReport={(msg) =>
+              setReportTarget({
+                targetType: 'direct_message',
+                messageId: msg.id,
+                senderName: msg.sender.fullName,
+                contentPreview: msg.content,
+              })
+            }
+            onSelectReaction={(emoji) => {
+              setOpenReactionMessageId(null)
+              void onToggleReaction(message.id, emoji)
+            }}
+            onTogglePin={onTogglePin}
+            onToggleReactionPicker={() =>
+              setOpenReactionMessageId((current) => (current === message.id ? null : message.id))
+            }
+            reactActionLabel={t('chat.group.reactAction')}
+            replyActionLabel={t('chat.group.replyAction')}
+            replyUnavailableLabel={t('chat.group.replyUnavailable')}
+            showAvatar={startsMessageRun(messages, index)}
+            showTime={endsMessageRun(messages, index)}
+          />
+          {message.id === lastSeenOwnMessageId && (
+            <p className="pr-1 text-right text-[10px] font-bold text-blue-600 dark:text-[#60A5FA]">
+              {t('chat.read.seen')}
+            </p>
+          )}
+        </Fragment>)}
+        </div>
+
+        {typingText && (
+          <div className="pointer-events-none absolute bottom-2 left-3 z-20">
+            <p aria-live="polite" className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-blue-600 shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-[#60A5FA]">
+              {typingText}
+            </p>
+          </div>
+        )}
+
+        {(!isNearBottom || pendingNewCount > 0) && messages.length > 0 && (
+          <div className="pointer-events-none absolute right-3 bottom-2 z-20 flex justify-end">
+            <button
+              className="pointer-events-auto min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-extrabold text-[#052659] shadow-lg transition hover:bg-blue-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+              onClick={() => scrollToBottom('smooth')}
+              type="button"
+            >
+              ↓ {pendingNewCount > 0 ? t('chat.scroll.newMessages', { count: pendingNewCount }) : t('chat.scroll.latest')}
+            </button>
+          </div>
+        )}
       </div>
-      {(draft.length > 0 || error) && <div className="mt-1.5 flex items-start justify-between gap-3 px-1 text-[11px]"><div className="min-w-0 flex-1">{error && <p className="font-semibold text-red-600 dark:text-red-300" id="direct-chat-message-error">{error}</p>}</div><p className={characterCount > CHAT_MESSAGE_TEXT_MAX_LENGTH ? 'font-semibold text-red-600 dark:text-red-300' : 'text-slate-500 dark:text-slate-400'}>{characterCount.toLocaleString('vi-VN')}/{CHAT_MESSAGE_TEXT_MAX_LENGTH.toLocaleString('vi-VN')}</p></div>}
-    </form>
-  </div>
-}
 
-function DirectMessageBubble({ message, isOwnMessage, showAvatar, showTime, highlighted, language, onReport }: { message: DirectChatMessage; isOwnMessage: boolean; showAvatar: boolean; showTime: boolean; highlighted: boolean; language: 'VI' | 'EN'; onReport: (message: DirectChatMessage) => void }) {
-  const avatarUrl = formatAvatarUrl(message.sender.avatarUrl)
-  return <article className={`group flex scroll-m-20 items-end gap-2 rounded-2xl transition ${isOwnMessage ? 'justify-end' : 'justify-start'} ${highlighted ? 'ring-2 ring-palette-500 ring-offset-4 ring-offset-transparent' : ''}`} id={`chat-message-${message.id}`}>
-    {!isOwnMessage && (showAvatar
-      ? (avatarUrl ? <img alt="" className="size-9 shrink-0 rounded-full object-cover" src={avatarUrl} /> : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-palette-200 text-xs font-black text-palette-950 dark:bg-white/12 dark:text-white">{message.sender.fullName.charAt(0).toUpperCase()}</span>)
-      : <span aria-hidden="true" className="size-9 shrink-0" />)}
-    <div className={`max-w-[82%] rounded-2xl px-3 py-2 sm:max-w-[72%] ${isOwnMessage ? 'rounded-br-md bg-gradient-to-br from-palette-900 to-palette-700 text-white shadow-sm' : 'rounded-bl-md border border-palette-200/50 bg-white/92 text-palette-900 shadow-sm dark:border-white/8 dark:bg-white/10 dark:text-white'}`}>
-      {message.isDeletedByAdmin ? (
-        <p className="text-xs italic opacity-75">{message.content}</p>
-      ) : (
-        <ChatMessageContent
-          attachment={message.attachment}
-          content={message.content}
-          isOwnMessage={isOwnMessage}
+      <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
+      {calendarSourceText !== null && (
+        <ChatCreateFromMessageDialog
+          key={calendarSourceText}
+          messageContent={calendarSourceText}
+          onClose={() => setCalendarSourceText(null)}
         />
       )}
-      {showTime && <time className={`mt-0.5 block text-right text-[10px] ${isOwnMessage ? 'text-white/75' : 'text-slate-500 dark:text-slate-300'}`} dateTime={message.createdAt}>{formatMessageTime(message.createdAt, language)}</time>}
+
+      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-[#2C2E33] dark:bg-[#1C1D20]" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
+        <ChatComposerGuide userId={currentUserId} />
+        <ChatAttachmentPreview
+          attachmentError={attachment.attachmentError}
+          disabled={isSending}
+          onClear={attachment.clearAttachment}
+          previewUrl={attachment.previewUrl}
+          selectedFile={attachment.selectedFile}
+        />
+
+        {replyTarget && (
+          <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-blue-600 bg-blue-50 px-3 py-2 dark:border-[#3382f4] dark:bg-[#27292E]">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-extrabold text-[#052659] dark:text-[#93C5FD]">
+                {t('chat.group.replyingTo', { name: replyTarget.senderName })}
+              </p>
+              <p className="truncate text-xs text-slate-600 dark:text-white/70">{replyTarget.contentPreview}</p>
+            </div>
+            <button
+              aria-label={t('chat.group.cancelReply')}
+              className="grid size-8 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-black/8 hover:text-slate-900 dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
+              onClick={onCancelReply}
+              type="button"
+            >
+              <ChatActionIcon className="size-4" name="close" />
+            </button>
+          </div>
+        )}
+
+        <div className="flex items-end gap-1.5">
+          <ChatAttachmentButton disabled={isSending} onSelectFile={attachment.selectFile} />
+          <ChatComposerIntegrationsMenu
+            disabled={isSending}
+            onShareLink={onShareLink}
+          />
+          <div className={`flex min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-[#27292E] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 dark:border-[#343740] dark:focus-within:border-[#3382f4] dark:focus-within:ring-[#3382f4]/20'}`}>
+            <label className="sr-only" htmlFor="direct-chat-message-content">Nội dung tin nhắn</label>
+            <textarea
+              aria-describedby={error ? 'direct-chat-message-error' : undefined}
+              aria-invalid={Boolean(error)}
+              className="gcal-scrollbar max-h-28 min-h-9 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-1.5 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-white/45"
+              id="direct-chat-message-content"
+              onChange={(event) => onDraftChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  void onSend()
+                }
+              }}
+              placeholder={t('chat.composer.placeholder')}
+              ref={textareaRef}
+              rows={1}
+              value={draft}
+            />
+            <div className="pb-0.5 pr-1">
+              <ChatEmojiPickerButton
+                disabled={isSending}
+                label={t('chat.composer.emojiLabel')}
+                onSelectEmoji={insertEmojiAtCursor}
+              />
+            </div>
+          </div>
+          <button
+            aria-label="Gửi tin nhắn"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={isSending || !canSend}
+            type="submit"
+          >
+            <ChatActionIcon className="size-4" name="send" />
+          </button>
+        </div>
+        {error && (
+          <p className="mt-1.5 px-1 text-[11px] font-semibold text-red-600 dark:text-red-300" id="direct-chat-message-error">
+            {error}
+          </p>
+        )}
+      </form>
     </div>
-    {!isOwnMessage && !message.isDeletedByAdmin && (
-      <button
-        aria-label={`Báo cáo tin nhắn của ${message.sender.fullName}`}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full text-slate-400 opacity-80 transition hover:bg-rose-500/10 hover:text-rose-600 focus:opacity-100 md:opacity-0 md:group-hover:opacity-100 dark:text-slate-400 dark:hover:text-rose-400"
-        onClick={() => onReport(message)}
-        title="Báo cáo vi phạm"
-        type="button"
-      >
-        <Icon className="size-3.5" name="flag" />
-      </button>
-    )}
-  </article>
+  )
 }
 
-function ConversationInformation({ conversation }: { conversation: DirectConversationSummary }) {
-  return <div className="text-center"><span className="inline-flex"><ChatPresenceAvatar size="large" user={conversation.participant} /></span><h2 className="mt-3 break-words text-lg font-black text-palette-900 dark:text-white">{conversation.participant.fullName}</h2><p className="mt-1 text-sm text-slate-500 dark:text-slate-300">@{conversation.participant.username}</p><ChatPresenceLabel className="mt-1 block text-xs font-semibold text-palette-700 dark:text-palette-200" user={conversation.participant} /><div className="mt-5 border-t border-palette-200/70 pt-4 text-left dark:border-white/10"><h3 className="text-sm font-extrabold text-palette-900 dark:text-white">Thông tin trò chuyện</h3><p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-300">Đoạn chat được tạo tự động khi hai tài khoản trở thành bạn bè.</p></div></div>
+function ConversationInformation({
+  conversation,
+  archive,
+  pinnedMessages,
+  isLoadingArchive,
+  isSelfConversation,
+  onOpenProfile,
+  onJumpToMessage,
+  onUnpin,
+}: {
+  conversation: DirectConversationSummary
+  archive: ChatArchiveResponse
+  pinnedMessages: ChatPinnedMessageItem[]
+  isLoadingArchive: boolean
+  isSelfConversation: boolean
+  onOpenProfile: () => void
+  onJumpToMessage: (messageId: string) => void
+  onUnpin: (messageId: string) => Promise<void>
+}) {
+  return (
+    <div className="space-y-5">
+      <div className="text-center">
+        <button className="inline-flex flex-col items-center rounded-2xl p-2 transition hover:bg-slate-100/80 dark:hover:bg-white/6" onClick={onOpenProfile} type="button">
+          <ChatPresenceAvatar size="large" user={conversation.participant} />
+          <h2 className="mt-3 break-words text-lg font-black text-[#052659] dark:text-white">
+            {isSelfConversation ? 'Tin nhắn của tôi' : conversation.participant.fullName}
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-white/55">@{conversation.participant.username}</p>
+        </button>
+        {!isSelfConversation && (
+          <ChatPresenceLabel className="mt-0.5 block text-xs font-semibold text-blue-600 dark:text-[#60A5FA]" user={conversation.participant} />
+        )}
+      </div>
+
+      <div className="border-t border-slate-200 pt-4 dark:border-[#2C2E33]">
+        <ChatArchivePanel
+          archive={archive}
+          canManagePins
+          isLoading={isLoadingArchive}
+          onJumpToMessage={onJumpToMessage}
+          onUnpin={onUnpin}
+          pinnedMessages={pinnedMessages}
+        />
+      </div>
+    </div>
+  )
 }

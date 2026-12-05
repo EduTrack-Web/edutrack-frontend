@@ -59,7 +59,7 @@ export function NoteCommentsPanel({
       </div>
 
       {comments.length > 0 && (
-        <ul className="gcal-scrollbar max-h-72 space-y-2 overflow-y-auto pr-1">
+        <ul className="auto-hide-scrollbar max-h-72 space-y-2 overflow-y-auto">
           {comments.map((comment) => {
             const avatarSrc = formatAvatarUrl(comment.author.avatarUrl)
             return (
