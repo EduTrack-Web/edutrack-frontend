@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/shared/api/httpClient'
@@ -11,11 +11,6 @@ import { accountApi } from '@/modules/account/services/accountApi'
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024 // 5MB
 
-export interface AccountFeedback {
-  type: 'success' | 'info'
-  text: string
-}
-
 export function useAccountViewModel() {
   const { user, logout, setAuthenticatedUser } = useAuth()
   const { showToast } = useToast()
@@ -27,7 +22,6 @@ export function useAccountViewModel() {
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [feedbackMessage, setFeedbackMessage] = useState<AccountFeedback | null>(null)
 
   // Quản lý Modal đổi mật khẩu & đăng xuất
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
@@ -55,6 +49,7 @@ export function useAccountViewModel() {
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [isLoadingSessions, setIsLoadingSessions] = useState(false)
   const [isRevokingSessions, setIsRevokingSessions] = useState(false)
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null)
 
   // Form state
   const [fullName, setFullName] = useState(user?.fullName ?? '')
@@ -66,27 +61,6 @@ export function useAccountViewModel() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-
-  const feedbackTimerRef = useRef<number | null>(null)
-
-  const showFeedback = useCallback((type: 'success' | 'info', text: string) => {
-    if (feedbackTimerRef.current) {
-      window.clearTimeout(feedbackTimerRef.current)
-    }
-    setFeedbackMessage({ type, text })
-    feedbackTimerRef.current = window.setTimeout(() => {
-      setFeedbackMessage(null)
-      feedbackTimerRef.current = null
-    }, 5000)
-  }, [])
-
-  const dismissFeedback = useCallback(() => {
-    if (feedbackTimerRef.current) {
-      window.clearTimeout(feedbackTimerRef.current)
-      feedbackTimerRef.current = null
-    }
-    setFeedbackMessage(null)
-  }, [])
 
   // Khôi phục form từ thông tin user
   const syncFormFromUser = useCallback(() => {
@@ -185,7 +159,6 @@ export function useAccountViewModel() {
       if (oauthSuccess === 'GOOGLE_LINKED') {
         showToast('Liên kết tài khoản Google thành công!', 'success')
         window.setTimeout(() => {
-          showFeedback('success', 'Đã liên kết thành công với tài khoản Google.')
           void fetchProfileDetails()
         }, 0)
       }
@@ -210,7 +183,7 @@ export function useAccountViewModel() {
       searchParams.delete('oauthError')
       setSearchParams(searchParams, { replace: true })
     }
-  }, [searchParams, setSearchParams, showToast, showFeedback, fetchProfileDetails])
+  }, [searchParams, setSearchParams, showToast, fetchProfileDetails])
 
   // Kiểm tra xem người dùng có thực hiện thay đổi nào so với dữ liệu gốc không
   const hasChanges = useMemo(() => {
@@ -236,7 +209,6 @@ export function useAccountViewModel() {
   // Bắt đầu chỉnh sửa
   const handleStartEdit = () => {
     syncFormFromUser()
-    dismissFeedback()
     setIsEditing(true)
   }
 
@@ -348,7 +320,6 @@ export function useAccountViewModel() {
 
       setAuthenticatedUser(updateResult.data.user)
       setIsEditing(false)
-      showFeedback('success', successText)
       showToast(successText, 'success')
       void fetchProfileDetails()
     } catch (err) {
@@ -376,6 +347,20 @@ export function useAccountViewModel() {
       showToast(err instanceof ApiError ? err.message : 'Không thể đăng xuất các thiết bị khác lúc này.', 'error')
     } finally {
       setIsRevokingSessions(false)
+    }
+  }
+
+  // Đăng xuất một phiên cụ thể
+  const handleRevokeSession = async (sessionId: string) => {
+    setRevokingSessionId(sessionId)
+    try {
+      const response = await accountApi.revokeSession(sessionId)
+      setSessions((prev) => prev.filter((item) => item.id !== sessionId))
+      showToast(response.message ?? 'Đã đăng xuất khỏi thiết bị đã chọn.', 'success')
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Không thể đăng xuất thiết bị này lúc này.', 'error')
+    } finally {
+      setRevokingSessionId(null)
     }
   }
 
@@ -424,7 +409,6 @@ export function useAccountViewModel() {
       setAuthenticatedUser({ ...user, twoFactorEnabled: true })
     }
     setProfileDetails((prev) => (prev ? { ...prev, twoFactorEnabled: true } : null))
-    showFeedback('success', 'Đã bật xác thực 2 bước (2FA) thành công.')
   }
 
   // Luồng Tắt 2FA: Nếu không có mật khẩu thì gửi OTP trước
@@ -457,7 +441,6 @@ export function useAccountViewModel() {
       setAuthenticatedUser({ ...user, twoFactorEnabled: false })
     }
     setProfileDetails((prev) => (prev ? { ...prev, twoFactorEnabled: false } : null))
-    showFeedback('info', 'Đã tắt xác thực 2 bước (2FA).')
   }
 
   // Google Account Linking / Unlinking
@@ -480,7 +463,6 @@ export function useAccountViewModel() {
       const response = await accountApi.unlinkGoogle()
       setProfileDetails((prev) => (prev ? { ...prev, isGoogleLinked: false } : null))
       showToast(response.message ?? 'Đã hủy liên kết tài khoản Google thành công.', 'success')
-      showFeedback('success', 'Đã hủy liên kết tài khoản Google thành công.')
       closeConfirmUnlinkGoogleModal()
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Không thể hủy liên kết Google lúc này.'
@@ -533,8 +515,6 @@ export function useAccountViewModel() {
     isUploadingAvatar,
     isLoggingOut,
     hasChanges,
-    feedbackMessage,
-    dismissFeedback,
     formData: {
       fullName,
       username,
@@ -549,7 +529,9 @@ export function useAccountViewModel() {
     sessions,
     isLoadingSessions,
     isRevokingSessions,
+    revokingSessionId,
     handleRevokeOtherSessions,
+    handleRevokeSession,
     fetchSessions,
     // Modals
     isChangePasswordOpen,

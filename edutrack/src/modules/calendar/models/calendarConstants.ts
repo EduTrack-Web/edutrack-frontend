@@ -60,3 +60,68 @@ export const COMMON_TIMEZONES = [
   { value: 'America/Los_Angeles', label: 'Los Angeles, San Francisco (GMT-8 / GMT-7)' },
   { value: 'UTC', label: 'Giờ phối hợp quốc tế (UTC)' },
 ]
+
+export const DEFAULT_CALENDAR_COLOR = '#2563EB'
+
+export const GOOGLE_CALENDAR_EVENT_COLORS = [
+  { id: '1', label: 'Oải hương', hex: '#7986CB' },
+  { id: '2', label: 'Xô thơm', hex: '#33B679' },
+  { id: '3', label: 'Nho', hex: '#8E24AA' },
+  { id: '4', label: 'Hồng hạc', hex: '#E67C73' },
+  { id: '5', label: 'Chuối', hex: '#F6BF26' },
+  { id: '6', label: 'Quýt', hex: '#F4511E' },
+  { id: '7', label: 'Khổng tước', hex: '#039BE5' },
+  { id: '8', label: 'Than chì', hex: '#616161' },
+  { id: '9', label: 'Việt quất', hex: '#3F51B5' },
+  { id: '10', label: 'Húng quế', hex: '#0B8043' },
+  { id: '11', label: 'Cà chua', hex: '#D50000' },
+] as const
+
+export const EXTENDED_CALENDAR_COLORS = [
+  '#2563EB',
+  '#0284C7',
+  '#0EA5E9',
+  '#0D9488',
+  '#059669',
+  '#16A34A',
+  '#65A30D',
+  '#CA8A04',
+  '#D97706',
+  '#EA580C',
+  '#DC2626',
+  '#E11D48',
+  '#DB2777',
+  '#9333EA',
+  '#7C3AED',
+  '#4F46E5',
+  '#475569',
+  '#57534E',
+]
+
+export interface EventColorOption {
+  hex: string
+  label?: string
+}
+
+export const UNIFIED_EVENT_COLORS: readonly EventColorOption[] = (() => {
+  const seen = new Set<string>()
+  const merged: EventColorOption[] = []
+
+  for (const hex of EXTENDED_CALENDAR_COLORS) {
+    const key = hex.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      merged.push({ hex })
+    }
+  }
+
+  for (const item of GOOGLE_CALENDAR_EVENT_COLORS) {
+    const key = item.hex.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      merged.push({ hex: item.hex, label: item.label })
+    }
+  }
+
+  return merged
+})()

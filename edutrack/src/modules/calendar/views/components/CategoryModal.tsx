@@ -1,61 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
-import { useAuth } from '@/modules/auth/viewmodels/useAuth'
-import { validateEmailWhileTyping } from '@/shared/models/emailValidation'
-import type { CalendarCategory, CalendarSettings, CategoryMember, CreateCategoryInput, ReminderItem, ReminderMethod } from '../../models/calendar.types'
-import { validateCategoryForm, validateGuestInput, validateGuestInputWhileTyping } from '../../models/calendarValidation'
-import { COMMON_TIMEZONES } from '../../models/calendarConstants'
-import { calendarApi } from '../../services/calendarApi'
-import { EXTENDED_CALENDAR_COLORS, type ReminderUnit } from '../../viewmodels/useEventModalViewModel'
-
-const DEFAULT_SETTINGS: CalendarSettings = {
-  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh',
-  weekStartsOn: 0,
-  workingHoursStart: '08:00',
-  workingHoursEnd: '17:00',
-  defaultDurationMinutes: 60,
-  reminders: [{ method: 'in-app', minutesBefore: 15 }],
-  privacy: 'private',
-  archived: false,
-  sharedWith: [],
-}
+import type { CalendarCategory, ReminderMethod, ReminderUnit } from '../../models/calendar.types'
+import { COMMON_TIMEZONES, EXTENDED_CALENDAR_COLORS } from '../../models/calendarConstants'
+import { useCategoryModalViewModel } from '../../viewmodels/useCategoryModalViewModel'
+import { CalendarConfirmDialog } from './CalendarConfirmDialog'
 
 const QUICK_DURATIONS = [15, 30, 45, 60, 90, 120]
-
-interface ReminderFormRow {
-  id: string
-  method: ReminderMethod
-  quantity: number
-  unit: ReminderUnit
-}
-
-function minutesToFormRow(minutes: number, method: ReminderMethod, id: string): ReminderFormRow {
-  if (minutes >= 10080 && minutes % 10080 === 0) {
-    return { id, method, quantity: minutes / 10080, unit: 'weeks' }
-  }
-  if (minutes >= 1440 && minutes % 1440 === 0) {
-    return { id, method, quantity: minutes / 1440, unit: 'days' }
-  }
-  if (minutes >= 60 && minutes % 60 === 0) {
-    return { id, method, quantity: minutes / 60, unit: 'hours' }
-  }
-  return { id, method, quantity: Math.max(1, minutes), unit: 'minutes' }
-}
-
-function formRowToMinutes(quantity: number, unit: ReminderUnit): number {
-  const qty = Math.max(1, Number(quantity) || 1)
-  switch (unit) {
-    case 'weeks':
-      return qty * 10080
-    case 'days':
-      return qty * 1440
-    case 'hours':
-      return qty * 60
-    case 'minutes':
-    default:
-      return qty
-  }
-}
 
 interface CategoryModalProps {
   isOpen: boolean
@@ -70,329 +20,66 @@ export function CategoryModal({
   onClose,
   onSaved,
 }: CategoryModalProps) {
-  const { user } = useAuth()
-  const [name, setName] = useState('')
-  const [color, setColor] = useState(EXTENDED_CALENDAR_COLORS[0] ?? '#2563EB')
-  const [description, setDescription] = useState('')
-
-  const [timeZone, setTimeZone] = useState(DEFAULT_SETTINGS.timeZone)
-  const [defaultDurationMinutes, setDefaultDurationMinutes] = useState(DEFAULT_SETTINGS.defaultDurationMinutes)
-
-  const [reminderRows, setReminderRows] = useState<ReminderFormRow[]>([])
-
-  const [privacy, setPrivacy] = useState<'private' | 'public'>('private')
-  const [publicToken, setPublicToken] = useState<string | null>(null)
-  const [isRegeneratingPublicToken, setIsRegeneratingPublicToken] = useState(false)
-  const [publicLinkCopied, setPublicLinkCopied] = useState(false)
-  const [archived, setArchived] = useState(false)
-  const [sharedWith, setSharedWith] = useState<CategoryMember[]>([])
-  const [newGuestEmail, setNewGuestEmail] = useState('')
-  const [newGuestRole, setNewGuestRole] = useState<'viewer' | 'editor' | 'admin'>('viewer')
-  const [guestEmailError, setGuestEmailError] = useState<string | null>(null)
-  const [isResolvingGuest, setIsResolvingGuest] = useState(false)
-
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [generalError, setGeneralError] = useState<string | null>(null)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
-  const [memberToRemove, setMemberToRemove] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-    const timer = window.setTimeout(() => {
-      if (!active) return
-
-      if (isOpen) {
-        setErrors({})
-        setGeneralError(null)
-        setShowDeleteConfirm(false)
-        setShowLeaveConfirm(false)
-        setMemberToRemove(null)
-        setNewGuestEmail('')
-        setGuestEmailError(null)
-
-        if (initialCategory) {
-          setName(initialCategory.name)
-          setColor(initialCategory.color || EXTENDED_CALENDAR_COLORS[0] || '#2563EB')
-          setDescription(initialCategory.description ?? '')
-
-          const s = initialCategory.settings ?? DEFAULT_SETTINGS
-          setTimeZone(s.timeZone || DEFAULT_SETTINGS.timeZone)
-          setDefaultDurationMinutes(s.defaultDurationMinutes || DEFAULT_SETTINGS.defaultDurationMinutes)
-          setPrivacy(s.privacy || 'private')
-          setPublicToken(initialCategory.publicToken ?? null)
-          setPublicLinkCopied(false)
-          setArchived(Boolean(s.archived))
-          setSharedWith(initialCategory.sharedWith ?? s.sharedWith ?? [])
-
-          if (Array.isArray(s.reminders) && s.reminders.length > 0) {
-            setReminderRows(
-              s.reminders.map((r, i) => minutesToFormRow(r.minutesBefore, r.method, `rem-${i}-${Date.now()}`)),
-            )
-          } else {
-            setReminderRows([{ id: 'rem-default', method: 'in-app', quantity: 15, unit: 'minutes' }])
-          }
-        } else {
-          setName('')
-          setColor(EXTENDED_CALENDAR_COLORS[0] || '#2563EB')
-          setDescription('')
-          setTimeZone(DEFAULT_SETTINGS.timeZone)
-          setDefaultDurationMinutes(DEFAULT_SETTINGS.defaultDurationMinutes)
-          setPrivacy('private')
-          setPublicToken(null)
-          setPublicLinkCopied(false)
-          setArchived(false)
-          setSharedWith([])
-          setReminderRows([{ id: 'rem-default', method: 'in-app', quantity: 15, unit: 'minutes' }])
-        }
-      }
-    }, 0)
-
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [isOpen, initialCategory])
+  const { t } = useTranslation()
+  const vm = useCategoryModalViewModel({ isOpen, initialCategory, onClose, onSaved })
 
   if (!isOpen) return null
 
-  const isEditing = Boolean(initialCategory)
-  const myRole = initialCategory?.myRole ?? (initialCategory?.isShared ? 'viewer' : 'owner')
-  const canEditCategory = !initialCategory || myRole === 'owner' || myRole === 'admin'
-  const canDeleteCategory = Boolean(initialCategory && myRole === 'owner')
-
-  const handleAddReminder = () => {
-    if (reminderRows.length >= 10) return
-    const newRow: ReminderFormRow = {
-      id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      method: 'in-app',
-      quantity: 15,
-      unit: 'minutes',
-    }
-    setReminderRows((prev) => [...prev, newRow])
-  }
-
-  const handleRemoveReminder = (id: string) => {
-    setReminderRows((prev) => prev.filter((r) => r.id !== id))
-  }
-
-  const handleUpdateReminder = (
-    id: string,
-    field: 'method' | 'quantity' | 'unit',
-    val: ReminderMethod | number | ReminderUnit,
-  ) => {
-    setReminderRows((prev) =>
-      prev.map((r) => {
-        if (r.id !== id) return r
-        return { ...r, [field]: val }
-      }),
-    )
-  }
-
-  const resolveSharedMember = async (rawInput: string): Promise<CategoryMember | null> => {
-    const liveEmailError = validateEmailWhileTyping(
-      rawInput,
-      'Email không đúng định dạng. Ví dụ: ten@example.com.',
-      'Email hoặc username',
-    )
-    if (liveEmailError) {
-      setGuestEmailError(liveEmailError)
-      return null
-    }
-
-    const error = validateGuestInput(
-      rawInput,
-      sharedWith.map((g) => ({ email: g.email })),
-      user?.email,
-      undefined,
-      true,
-    )
-    if (error) {
-      setGuestEmailError(error)
-      return null
-    }
-
-    try {
-      setIsResolvingGuest(true)
-      const res = await calendarApi.resolveGuest(rawInput.trim())
-      const resolvedEmail = res.data?.email?.trim().toLowerCase()
-      if (!resolvedEmail) {
-        setGuestEmailError('Không tìm thấy người dùng')
-        return null
-      }
-      if (sharedWith.some((g) => g.email.trim().toLowerCase() === resolvedEmail)) {
-        setGuestEmailError('Người này đã có trong danh sách chia sẻ')
-        return null
-      }
-      return { email: resolvedEmail, role: newGuestRole }
-    } catch (err: unknown) {
-      const maybeErr = err as { message?: string }
-      setGuestEmailError(maybeErr.message || 'Không tìm thấy người dùng')
-      return null
-    } finally {
-      setIsResolvingGuest(false)
-    }
-  }
-
-  const handleAddGuest = async () => {
-    if (!canEditCategory || isResolvingGuest) return
-    const resolved = await resolveSharedMember(newGuestEmail)
-    if (!resolved) return
-    setSharedWith((prev) => [...prev, resolved])
-    setNewGuestEmail('')
-    setGuestEmailError(null)
-  }
-
-  const handleRemoveGuest = (email: string) => {
-    setSharedWith((prev) => prev.filter((g) => g.email !== email))
-  }
-
-  const handleConfirmRemoveMember = () => {
-    if (memberToRemove) {
-      handleRemoveGuest(memberToRemove)
-      setMemberToRemove(null)
-    }
-  }
-
-  const handleUpdateGuestRole = (email: string, role: 'viewer' | 'editor' | 'admin') => {
-    setSharedWith((prev) => prev.map((g) => (g.email === email ? { ...g, role } : g)))
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!canEditCategory) return
-    setGeneralError(null)
-
-    let finalSharedWith = [...sharedWith]
-    if (newGuestEmail.trim()) {
-      const resolved = await resolveSharedMember(newGuestEmail)
-      if (!resolved) return
-      finalSharedWith = [...finalSharedWith, resolved]
-      setSharedWith(finalSharedWith)
-      setNewGuestEmail('')
-      setGuestEmailError(null)
-    }
-
-    const convertedReminders: ReminderItem[] = reminderRows.map((r) => ({
-      method: r.method,
-      minutesBefore: formRowToMinutes(r.quantity, r.unit),
-    }))
-
-    const settingsPayload: CalendarSettings = {
-      timeZone,
-      weekStartsOn: 0,
-      workingHoursStart: '08:00',
-      workingHoursEnd: '17:00',
-      defaultDurationMinutes: Math.max(5, Math.min(1440, Number(defaultDurationMinutes) || 60)),
-      reminders: convertedReminders,
-      privacy,
-      archived,
-      sharedWith: finalSharedWith,
-    }
-
-    const payload: CreateCategoryInput = {
-      name,
-      color,
-      description,
-      settings: settingsPayload,
-      sharedWith: finalSharedWith,
-    }
-
-    const valErrors = validateCategoryForm(payload)
-    if (Object.keys(valErrors).length > 0) {
-      setErrors(valErrors)
-      return
-    }
-
-    try {
-      setIsSubmitting(true)
-      if (initialCategory) {
-        await calendarApi.updateCategory(initialCategory.id, payload)
-      } else {
-        await calendarApi.createCategory(payload)
-      }
-      onSaved()
-      onClose()
-    } catch (err: unknown) {
-      const maybeErr = err as { fieldErrors?: Record<string, string>; message?: string }
-      if (maybeErr.fieldErrors) {
-        setErrors(maybeErr.fieldErrors)
-      } else {
-        setGeneralError(maybeErr.message || 'Không thể lưu lịch lúc này.')
-      }
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
+  const {
+    isEditing,
+    myRole,
+    canEditCategory,
+    canDeleteCategory,
+    name,
+    handleNameChange,
+    color,
+    setColor,
+    description,
+    setDescription,
+    timeZone,
+    setTimeZone,
+    defaultDurationMinutes,
+    setDefaultDurationMinutes,
+    reminderRows,
+    handleAddReminder,
+    handleRemoveReminder,
+    handleUpdateReminder,
+    privacy,
+    setPrivacy,
+    publicToken,
+    isRegeneratingPublicToken,
+    publicLinkCopied,
+    handleCopyPublicLink,
+    handleRegeneratePublicToken,
+    archived,
+    setArchived,
+    sharedWith,
+    newGuestEmail,
+    handleGuestInputChange,
+    newGuestRole,
+    setNewGuestRole,
+    guestEmailError,
+    isResolvingGuest,
+    handleAddGuest,
+    handleUpdateGuestRole,
+    memberToRemove,
+    setMemberToRemove,
+    handleConfirmRemoveMember,
+    errors,
+    isSubmitting,
+    generalError,
+    showDeleteConfirm,
+    setShowDeleteConfirm,
+    handleConfirmDeleteCalendar,
+    showLeaveConfirm,
+    setShowLeaveConfirm,
+    handleConfirmLeaveCategory,
+    handleSubmit,
+  } = vm
 
   const handleDeleteCalendar = () => {
     if (!initialCategory) return
     setShowDeleteConfirm(true)
-  }
-
-  const handleConfirmDeleteCalendar = async () => {
-    if (!initialCategory) return
-    try {
-      setIsSubmitting(true)
-      await calendarApi.deleteCategory(initialCategory.id)
-      setShowDeleteConfirm(false)
-      onSaved()
-      onClose()
-    } catch {
-      setGeneralError('Không thể xóa lịch lúc này. Vui lòng thử lại.')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const handleConfirmLeaveCategory = async () => {
-    if (!initialCategory) return
-    try {
-      setIsSubmitting(true)
-      if (initialCategory.isSubscribed) {
-        await calendarApi.unsubscribePublicCalendar(initialCategory.id)
-      } else {
-        await calendarApi.leaveCategory(initialCategory.id)
-      }
-      setShowLeaveConfirm(false)
-      onSaved()
-      onClose()
-    } catch (err: unknown) {
-      const maybeErr = err as { message?: string }
-      setGeneralError(maybeErr.message || 'Không thể rời khỏi lịch lúc này. Vui lòng thử lại.')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-  const handleCopyPublicLink = async () => {
-    if (!publicToken) return
-    const url = `${window.location.origin}/calendar/public/${publicToken}`
-    try {
-      await navigator.clipboard.writeText(url)
-      setPublicLinkCopied(true)
-      window.setTimeout(() => setPublicLinkCopied(false), 2000)
-    } catch {
-      // ignore clipboard errors
-    }
-  }
-
-  const handleRegeneratePublicToken = async () => {
-    if (!initialCategory) return
-    try {
-      setIsRegeneratingPublicToken(true)
-      const res = await calendarApi.regeneratePublicToken(initialCategory.id)
-      if (res.data?.publicToken) {
-        setPublicToken(res.data.publicToken)
-        onSaved()
-      }
-    } catch (err: unknown) {
-      const maybeErr = err as { message?: string }
-      setGeneralError(maybeErr.message || 'Không thể tạo liên kết công khai mới.')
-    } finally {
-      setIsRegeneratingPublicToken(false)
-    }
   }
 
   return (
@@ -420,16 +107,18 @@ export function CategoryModal({
             </span>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                {isEditing ? `Cài đặt lịch: ${initialCategory?.name}` : 'Tạo lịch mới'}
+                {isEditing
+                  ? t('calendar.category.titleEdit', { name: initialCategory?.name ?? '' })
+                  : t('calendar.category.titleCreate')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tùy chỉnh thông tin, múi giờ, thông báo và chia sẻ khách
+                {t('calendar.category.subtitle')}
               </p>
             </div>
           </div>
 
           <button
-            aria-label="Đóng"
+            aria-label={t('calendar.common.close')}
             className="grid size-8 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
             onClick={onClose}
             type="button"
@@ -454,14 +143,14 @@ export function CategoryModal({
                   1
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                  Thông tin chung
+                  {t('calendar.category.sectionGeneral')}
                 </h3>
               </div>
 
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="category-name">
-                  Tên lịch <span className="text-rose-500">*</span>
+                  {t('calendar.category.nameLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   aria-describedby={errors.name ? 'category-name-error' : undefined}
@@ -471,15 +160,8 @@ export function CategoryModal({
                   disabled={!canEditCategory}
                   id="category-name"
                   maxLength={100}
-                  onChange={(e) => {
-                    setName(e.target.value)
-                    setErrors((prev) => {
-                      const next = { ...prev }
-                      delete next.name
-                      return next
-                    })
-                  }}
-                  placeholder="Ví dụ: Lịch học kỳ 1, Ôn thi chứng chỉ, CLB Tin học..."
+                  onChange={(e) => handleNameChange(e.target.value)}
+                  placeholder={t('calendar.category.namePlaceholder')}
                   type="text"
                   value={name}
                 />
@@ -494,13 +176,13 @@ export function CategoryModal({
               <div>
                 <div className="flex items-center justify-between">
                   <span className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    Màu sắc nhận diện
+                    {t('calendar.category.colorLabel')}
                   </span>
                   <label className={`flex items-center gap-1.5 text-xs font-semibold ${canEditCategory ? 'cursor-pointer text-blue-600 hover:text-blue-700 dark:text-blue-400' : 'opacity-50 cursor-not-allowed text-slate-400'}`}>
                     <Icon className="size-3.5" name="palette" />
-                    <span>Màu tùy chọn</span>
+                    <span>{t('calendar.category.customColor')}</span>
                     <input
-                      aria-label="Chọn màu tùy chọn"
+                      aria-label={t('calendar.category.customColorAria')}
                       className="sr-only"
                       disabled={!canEditCategory}
                       onChange={(e) => setColor(e.target.value)}
@@ -515,7 +197,7 @@ export function CategoryModal({
                     const isSelected = (color || '').toLowerCase() === c.toLowerCase()
                     return (
                       <button
-                        aria-label={`Màu ${c}`}
+                        aria-label={t('calendar.category.colorAria', { color: c })}
                         className={`size-8 rounded-full transition-transform flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed ${canEditCategory ? 'hover:scale-110' : ''
                           } ${isSelected ? 'ring-2 ring-blue-600 ring-offset-2 scale-110' : ''
                           }`}
@@ -533,13 +215,13 @@ export function CategoryModal({
 
 
                 <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 dark:border-white/5 dark:bg-white/5">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">Xem trước hiển thị:</span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">{t('calendar.category.previewLabel')}</span>
                   <span
                     className="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-white shadow-2xs"
                     style={{ backgroundColor: color }}
                   >
                     <span className="size-2 rounded-full bg-white/80" />
-                    <span>{name.trim() || 'Tên lịch của bạn'}</span>
+                    <span>{name.trim() || t('calendar.category.previewPlaceholder')}</span>
                   </span>
                 </div>
               </div>
@@ -547,7 +229,7 @@ export function CategoryModal({
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="category-desc">
-                  Mô tả / Ghi chú mục đích
+                  {t('calendar.category.descLabel')}
                 </label>
                 <textarea
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
@@ -555,7 +237,7 @@ export function CategoryModal({
                   id="category-desc"
                   maxLength={500}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Thêm mô tả về loại sự kiện và kế hoạch trong lịch này..."
+                  placeholder={t('calendar.category.descPlaceholder')}
                   rows={2}
                   value={description}
                 />
@@ -569,14 +251,14 @@ export function CategoryModal({
                   2
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                  Thời gian & Múi giờ
+                  {t('calendar.category.sectionTimezone')}
                 </h3>
               </div>
 
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="time-zone">
-                  Múi giờ của lịch
+                  {t('calendar.category.timezoneLabel')}
                 </label>
                 <select
                   className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
@@ -595,14 +277,14 @@ export function CategoryModal({
                   )}
                 </select>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  Các sự kiện thuộc lịch này sẽ tự động áp dụng múi giờ đã chọn để tính toán giờ nhắc và lịch học.
+                  {t('calendar.category.timezoneHint')}
                 </p>
               </div>
 
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="default-duration">
-                  Thời lượng sự kiện mặc định khi tạo mới
+                  {t('calendar.category.defaultDurationLabel')}
                 </label>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   {QUICK_DURATIONS.map((mins) => {
@@ -618,13 +300,18 @@ export function CategoryModal({
                         onClick={() => setDefaultDurationMinutes(mins)}
                         type="button"
                       >
-                        {mins} phút {mins === 45 ? '(1 tiết)' : mins === 90 ? '(1 ca)' : ''}
+                        {mins} {t('calendar.category.durationUnit')}{' '}
+                        {mins === 45
+                          ? t('calendar.category.durationPeriod')
+                          : mins === 90
+                            ? t('calendar.category.durationSession')
+                            : ''}
                       </button>
                     )
                   })}
                   <div className="flex items-center gap-1.5">
                     <input
-                      aria-label="Nhập số phút tùy chỉnh"
+                      aria-label={t('calendar.category.durationCustomAria')}
                       className="w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-900 outline-hidden focus:border-blue-600 disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
                       disabled={!canEditCategory}
                       id="default-duration"
@@ -634,7 +321,7 @@ export function CategoryModal({
                       type="number"
                       value={defaultDurationMinutes}
                     />
-                    <span className="text-xs text-slate-500">phút</span>
+                    <span className="text-xs text-slate-500">{t('calendar.category.durationUnit')}</span>
                   </div>
                 </div>
               </div>
@@ -648,7 +335,7 @@ export function CategoryModal({
                     3
                   </span>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                    Thông báo mặc định ({reminderRows.length}/10)
+                    {t('calendar.category.sectionReminders', { count: reminderRows.length })}
                   </h3>
                 </div>
                 {canEditCategory && reminderRows.length < 10 && (
@@ -658,14 +345,14 @@ export function CategoryModal({
                     type="button"
                   >
                     <Icon className="size-3.5" name="plus" />
-                    <span>Thêm mốc nhắc</span>
+                    <span>{t('calendar.category.addReminder')}</span>
                   </button>
                 )}
               </div>
 
               {reminderRows.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400 dark:border-white/10">
-                  Chưa có mốc nhắc tự động. Nhấn "Thêm mốc nhắc" để thiết lập.
+                  {t('calendar.category.emptyReminders')}
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -678,21 +365,21 @@ export function CategoryModal({
 
 
                       <select
-                        aria-label="Kênh thông báo"
+                        aria-label={t('calendar.category.reminderMethodAria')}
                         className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-white"
                         disabled={!canEditCategory}
                         onChange={(e) => handleUpdateReminder(row.id, 'method', e.target.value as ReminderMethod)}
                         value={row.method}
                       >
-                        <option value="in-app">Thông báo ứng dụng</option>
-                        <option value="email">Gửi Email</option>
+                        <option value="in-app">{t('calendar.category.reminderInApp')}</option>
+                        <option value="email">{t('calendar.category.reminderEmail')}</option>
                       </select>
 
-                      <span className="text-xs text-slate-500">trước</span>
+                      <span className="text-xs text-slate-500">{t('calendar.category.reminderBefore')}</span>
 
 
                       <input
-                        aria-label="Số lượng thời gian"
+                        aria-label={t('calendar.category.reminderQtyAria')}
                         className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-800 outline-hidden focus:border-blue-600 disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-white"
                         disabled={!canEditCategory}
                         max={999}
@@ -704,21 +391,21 @@ export function CategoryModal({
 
 
                       <select
-                        aria-label="Đơn vị thời gian"
+                        aria-label={t('calendar.category.reminderUnitAria')}
                         className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-white"
                         disabled={!canEditCategory}
                         onChange={(e) => handleUpdateReminder(row.id, 'unit', e.target.value as ReminderUnit)}
                         value={row.unit}
                       >
-                        <option value="minutes">phút</option>
-                        <option value="hours">giờ</option>
-                        <option value="days">ngày</option>
-                        <option value="weeks">tuần</option>
+                        <option value="minutes">{t('calendar.category.unitMinutes')}</option>
+                        <option value="hours">{t('calendar.category.unitHours')}</option>
+                        <option value="days">{t('calendar.category.unitDays')}</option>
+                        <option value="weeks">{t('calendar.category.unitWeeks')}</option>
                       </select>
 
                       {canEditCategory && (
                         <button
-                          aria-label="Xóa mốc nhắc"
+                          aria-label={t('calendar.category.removeReminderAria')}
                           className="ml-auto grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                           onClick={() => handleRemoveReminder(row.id)}
                           type="button"
@@ -739,14 +426,14 @@ export function CategoryModal({
                   4
                 </span>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                  Quyền riêng tư, Mời khách & Quản lý
+                  {t('calendar.category.sectionPrivacy')}
                 </h3>
               </div>
 
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="category-privacy">
-                  Chế độ hiển thị lịch
+                  {t('calendar.category.visibilityLabel')}
                 </label>
                 <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
@@ -760,7 +447,7 @@ export function CategoryModal({
                   >
                     <Icon className="size-4 text-slate-500 shrink-0" name="lock" />
                     <span className="block text-xs font-bold text-slate-900 dark:text-white">
-                      Riêng tư (Chỉ mình tôi & khách mời)
+                      {t('calendar.category.privateOption')}
                     </span>
                   </button>
 
@@ -775,7 +462,7 @@ export function CategoryModal({
                   >
                     <Icon className="size-4 text-blue-600 shrink-0" name="globe" />
                     <span className="block text-xs font-bold text-slate-900 dark:text-white">
-                      Công khai (Mọi người có thể xem)
+                      {t('calendar.category.publicOption')}
                     </span>
                   </button>
                 </div>
@@ -784,7 +471,7 @@ export function CategoryModal({
                   <div className="mt-2.5 rounded-xl border border-blue-200 bg-blue-50/50 p-3 dark:border-blue-900/40 dark:bg-blue-950/20 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-slate-800 dark:text-white">
-                        Liên kết lịch công khai
+                        {t('calendar.category.publicLinkTitle')}
                       </span>
                       {isEditing && publicToken && (
                         <button
@@ -793,7 +480,9 @@ export function CategoryModal({
                           onClick={() => void handleRegeneratePublicToken()}
                           type="button"
                         >
-                          {isRegeneratingPublicToken ? 'Đang tạo...' : 'Đổi link mới'}
+                          {isRegeneratingPublicToken
+                            ? t('calendar.category.regeneratingLink')
+                            : t('calendar.category.regenerateLink')}
                         </button>
                       )}
                     </div>
@@ -801,7 +490,7 @@ export function CategoryModal({
                     {isEditing && publicToken ? (
                       <div className="flex items-center gap-2">
                         <input
-                          aria-label="Liên kết lịch công khai"
+                          aria-label={t('calendar.category.publicLinkAria')}
                           className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 outline-hidden dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
                           readOnly
                           type="text"
@@ -812,12 +501,16 @@ export function CategoryModal({
                           onClick={() => void handleCopyPublicLink()}
                           type="button"
                         >
-                          {publicLinkCopied ? '✓ Đã chép' : 'Sao chép'}
+                          {publicLinkCopied ? t('calendar.common.copied') : t('calendar.common.copy')}
                         </button>
                       </div>
                     ) : (
                       <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                        Nhấn <strong>{isEditing ? 'Lưu thay đổi' : 'Tạo lịch'}</strong> để hệ thống tạo liên kết công khai cho lịch này.
+                        {t('calendar.category.publicLinkPendingPrefix')}{' '}
+                        <strong>
+                          {isEditing ? t('calendar.common.saveChanges') : t('calendar.category.createButton')}
+                        </strong>{' '}
+                        {t('calendar.category.publicLinkPendingSuffix')}
                       </p>
                     )}
                   </div>
@@ -829,17 +522,22 @@ export function CategoryModal({
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-xs font-bold text-slate-800 dark:text-white">
-                      Mời khách / Chia sẻ lịch với người khác
+                      {t('calendar.category.shareTitle')}
                     </h4>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Cấp quyền cho bạn bè, giảng viên hoặc thành viên nhóm áp dụng cho toàn bộ lịch này
+                      {t('calendar.category.shareSubtitle')}
                     </p>
                   </div>
                 </div>
 
                 {!canEditCategory && (
                   <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
-                    Bạn đang xem lịch được chia sẻ với quyền {myRole === 'editor' ? 'Chỉnh sửa sự kiện' : 'Chỉ xem'}. Chỉ chủ sở hữu hoặc Quản lý mới có thể thay đổi cấu hình lịch.
+                    {t('calendar.category.sharedReadOnlyNotice', {
+                      role:
+                        myRole === 'editor'
+                          ? t('calendar.category.roleEditor')
+                          : t('calendar.category.roleViewer'),
+                    })}
                   </p>
                 )}
 
@@ -848,44 +546,34 @@ export function CategoryModal({
                   <input
                     aria-describedby={guestEmailError ? 'category-guest-error' : undefined}
                     aria-invalid={Boolean(guestEmailError)}
-                    aria-label="Email hoặc username khách mời"
+                    aria-label={t('calendar.category.guestInputAria')}
                     className={`flex-1 min-w-[200px] rounded-lg border bg-white px-3 py-1.5 text-xs text-slate-900 outline-hidden transition-all disabled:opacity-60 disabled:cursor-not-allowed dark:bg-white/10 dark:text-white ${guestEmailError
                       ? 'border-rose-500 focus:border-rose-500'
                       : 'border-slate-200 focus:border-blue-600 dark:border-white/10'
                       }`}
                     disabled={!canEditCategory || isResolvingGuest}
-                    onChange={(e) => {
-                      const nextValue = e.target.value
-                      setNewGuestEmail(nextValue)
-                      setGuestEmailError(
-                        validateGuestInputWhileTyping(
-                          nextValue,
-                          sharedWith.map((g) => ({ email: g.email })),
-                          user?.email,
-                        ),
-                      )
-                    }}
+                    onChange={(e) => handleGuestInputChange(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault()
                         void handleAddGuest()
                       }
                     }}
-                    placeholder="Nhập email hoặc username (ví dụ: colleague@hcmute.edu.vn)..."
+                    placeholder={t('calendar.category.guestInputPlaceholder')}
                     type="text"
                     value={newGuestEmail}
                   />
 
                   <select
-                    aria-label="Quyền của khách"
+                    aria-label={t('calendar.category.guestRoleAria')}
                     className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-white"
                     disabled={!canEditCategory || isResolvingGuest}
                     onChange={(e) => setNewGuestRole(e.target.value as 'viewer' | 'editor' | 'admin')}
                     value={newGuestRole}
                   >
-                    <option value="viewer">Chỉ xem</option>
-                    <option value="editor">Chỉnh sửa sự kiện</option>
-                    <option value="admin">Quản lý toàn diện</option>
+                    <option value="viewer">{t('calendar.category.roleViewer')}</option>
+                    <option value="editor">{t('calendar.category.roleEditor')}</option>
+                    <option value="admin">{t('calendar.category.roleAdmin')}</option>
                   </select>
 
                   <button
@@ -894,7 +582,7 @@ export function CategoryModal({
                     onClick={() => void handleAddGuest()}
                     type="button"
                   >
-                    {isResolvingGuest ? 'Đang kiểm tra...' : '+ Thêm khách'}
+                    {isResolvingGuest ? t('calendar.category.checkingGuest') : t('calendar.category.addGuest')}
                   </button>
                 </div>
                 {guestEmailError && (
@@ -907,7 +595,7 @@ export function CategoryModal({
                 {sharedWith.length > 0 && (
                   <div className="space-y-1.5 pt-2 border-t border-slate-200/60 dark:border-white/5">
                     <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                      Khách đã được mời ({sharedWith.length})
+                      {t('calendar.category.invitedGuests', { count: sharedWith.length })}
                     </span>
                     <div className="space-y-1.5">
                       {sharedWith.map((guest) => (
@@ -921,7 +609,7 @@ export function CategoryModal({
 
                           <div className="flex items-center gap-2 shrink-0">
                             <select
-                              aria-label={`Đổi quyền cho ${guest.email}`}
+                              aria-label={t('calendar.category.changeGuestRoleAria', { email: guest.email })}
                               className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 outline-hidden disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
                               disabled={!canEditCategory}
                               onChange={(e) =>
@@ -929,14 +617,14 @@ export function CategoryModal({
                               }
                               value={guest.role}
                             >
-                              <option value="viewer">Chỉ xem</option>
-                              <option value="editor">Chỉnh sửa</option>
-                              <option value="admin">Quản lý</option>
+                              <option value="viewer">{t('calendar.category.roleViewer')}</option>
+                              <option value="editor">{t('calendar.category.roleEditorShort')}</option>
+                              <option value="admin">{t('calendar.category.roleAdminShort')}</option>
                             </select>
 
                             {canEditCategory && (
                               <button
-                                aria-label={`Xóa khách ${guest.email}`}
+                                aria-label={t('calendar.category.removeGuestAria', { email: guest.email })}
                                 className="grid size-6 place-items-center rounded text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                                 onClick={() => setMemberToRemove(guest.email)}
                                 type="button"
@@ -957,10 +645,12 @@ export function CategoryModal({
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-200/70 bg-rose-50/40 p-3.5 dark:border-rose-900/30 dark:bg-rose-950/20">
                   <div>
                     <p className="text-xs font-bold text-slate-800 dark:text-white">
-                      {initialCategory.isSubscribed ? 'Bỏ theo dõi lịch công khai' : 'Rời khỏi lịch được chia sẻ'}
+                      {initialCategory.isSubscribed
+                        ? t('calendar.category.unsubscribeTitle')
+                        : t('calendar.category.leaveTitle')}
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Bạn sẽ không còn thấy lịch này và các sự kiện thuộc lịch này trên màn hình của mình.
+                      {t('calendar.category.leaveDesc')}
                     </p>
                   </div>
                   <button
@@ -969,7 +659,9 @@ export function CategoryModal({
                     onClick={() => setShowLeaveConfirm(true)}
                     type="button"
                   >
-                    {initialCategory.isSubscribed ? 'Bỏ theo dõi' : 'Rời lịch'}
+                    {initialCategory.isSubscribed
+                      ? t('calendar.category.unsubscribeButton')
+                      : t('calendar.category.leaveButton')}
                   </button>
                 </div>
               )}
@@ -985,7 +677,7 @@ export function CategoryModal({
                       onClick={() => setArchived(!archived)}
                       type="button"
                     >
-                      {archived ? 'Đã lưu trữ (Bấm để mở lại)' : 'Lưu trữ lịch này'}
+                      {archived ? t('calendar.category.unarchiveButton') : t('calendar.category.archiveButton')}
                     </button>
                   </div>
 
@@ -995,7 +687,7 @@ export function CategoryModal({
                       onClick={handleDeleteCalendar}
                       type="button"
                     >
-                      Xóa vĩnh viễn lịch
+                      {t('calendar.category.deleteButton')}
                     </button>
                   )}
                 </div>
@@ -1010,7 +702,7 @@ export function CategoryModal({
               onClick={onClose}
               type="button"
             >
-              {canEditCategory ? 'Hủy' : 'Đóng'}
+              {canEditCategory ? t('calendar.common.cancel') : t('calendar.common.close')}
             </button>
             {canEditCategory && (
               <button
@@ -1018,144 +710,59 @@ export function CategoryModal({
                 disabled={isSubmitting}
                 type="submit"
               >
-                {isSubmitting ? 'Đang lưu...' : isEditing ? 'Lưu thay đổi' : 'Tạo lịch'}
+                {isSubmitting
+                  ? t('calendar.common.saving')
+                  : isEditing
+                    ? t('calendar.common.saveChanges')
+                    : t('calendar.category.createButton')}
               </button>
             )}
           </div>
         </form>
 
-        {showDeleteConfirm && initialCategory && (
-          <div
-            aria-modal="true"
-            className="fixed inset-0 z-80 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-            role="dialog"
-          >
-            <div
-              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024] space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                  <Icon className="size-5" name="trash" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Xác nhận xóa lịch &quot;{initialCategory.name}&quot;?
-                  </h4>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Hành động này sẽ xóa vĩnh viễn lịch này. Các sự kiện thuộc lịch này sẽ không bị xóa mà được tách thành sự kiện độc lập.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
-                <button
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-                  disabled={isSubmitting}
-                  onClick={() => setShowDeleteConfirm(false)}
-                  type="button"
-                >
-                  Hủy
-                </button>
-                <button
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition-colors disabled:opacity-50"
-                  disabled={isSubmitting}
-                  onClick={handleConfirmDeleteCalendar}
-                  type="button"
-                >
-                  {isSubmitting ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <CalendarConfirmDialog
+          cancelLabel={t('calendar.common.cancel')}
+          confirmLabel={isSubmitting ? t('calendar.category.deleting') : t('calendar.category.deletePermanent')}
+          description={t('calendar.category.deleteConfirmDesc')}
+          iconName="trash"
+          isOpen={Boolean(showDeleteConfirm && initialCategory)}
+          isSubmitting={isSubmitting}
+          onCancel={() => setShowDeleteConfirm(false)}
+          onConfirm={handleConfirmDeleteCalendar}
+          title={t('calendar.category.deleteConfirmTitle', { name: initialCategory?.name ?? '' })}
+          zIndexClass="z-80"
+        />
 
-        {memberToRemove && (
-          <div
-            aria-modal="true"
-            className="fixed inset-0 z-80 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-            role="dialog"
-          >
-            <div
-              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024] space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                  <Icon className="size-5" name="trash" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Xác nhận xóa thành viên khỏi lịch?
-                  </h4>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Thành viên <span className="font-semibold text-slate-700 dark:text-slate-200">{memberToRemove}</span> sẽ bị gỡ khỏi danh sách chia sẻ sau khi bạn lưu thay đổi.
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
-                <button
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-                  onClick={() => setMemberToRemove(null)}
-                  type="button"
-                >
-                  Hủy
-                </button>
-                <button
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition-colors"
-                  onClick={handleConfirmRemoveMember}
-                  type="button"
-                >
-                  Xóa thành viên
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <CalendarConfirmDialog
+          cancelLabel={t('calendar.common.cancel')}
+          confirmLabel={t('calendar.category.removeMemberButton')}
+          description={
+            <>
+              {t('calendar.category.removeMemberPrefix')}{' '}
+              <span className="font-semibold text-slate-700 dark:text-slate-200">{memberToRemove}</span>{' '}
+              {t('calendar.category.removeMemberSuffix')}
+            </>
+          }
+          iconName="trash"
+          isOpen={Boolean(memberToRemove)}
+          onCancel={() => setMemberToRemove(null)}
+          onConfirm={handleConfirmRemoveMember}
+          title={t('calendar.category.removeMemberTitle')}
+          zIndexClass="z-80"
+        />
 
-        {showLeaveConfirm && initialCategory && (
-          <div
-            aria-modal="true"
-            className="fixed inset-0 z-80 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-2xs"
-            role="dialog"
-          >
-            <div
-              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024] space-y-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
-                  <Icon className="size-5" name="close" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Xác nhận rời khỏi lịch &quot;{initialCategory.name}&quot;?
-                  </h4>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                    Bạn sẽ không còn truy cập được lịch này và các sự kiện thuộc lịch này (trừ sự kiện bạn được mời riêng).
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
-                <button
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-                  disabled={isSubmitting}
-                  onClick={() => setShowLeaveConfirm(false)}
-                  type="button"
-                >
-                  Hủy
-                </button>
-                <button
-                  className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 transition-colors disabled:opacity-50"
-                  disabled={isSubmitting}
-                  onClick={() => void handleConfirmLeaveCategory()}
-                  type="button"
-                >
-                  {isSubmitting ? 'Đang xử lý...' : 'Rời lịch'}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        <CalendarConfirmDialog
+          cancelLabel={t('calendar.common.cancel')}
+          confirmLabel={isSubmitting ? t('calendar.common.processing') : t('calendar.category.leaveButton')}
+          description={t('calendar.category.leaveConfirmDesc')}
+          iconName="close"
+          isOpen={Boolean(showLeaveConfirm && initialCategory)}
+          isSubmitting={isSubmitting}
+          onCancel={() => setShowLeaveConfirm(false)}
+          onConfirm={() => void handleConfirmLeaveCategory()}
+          title={t('calendar.category.leaveConfirmTitle', { name: initialCategory?.name ?? '' })}
+          zIndexClass="z-80"
+        />
       </div>
     </div>
   )

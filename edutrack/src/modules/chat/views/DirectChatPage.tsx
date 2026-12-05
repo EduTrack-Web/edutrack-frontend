@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
 import { ChatMessageContent } from '@/modules/chat/components/ChatMessageContent'
+import { ChatAttachmentButton, ChatAttachmentPreview } from '@/modules/chat/components/ChatAttachmentBar'
 import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
 import { Icon } from '@/shared/components/Icon'
 import { ChatPresenceAvatar, ChatPresenceLabel } from '@/modules/chat/components/ChatPresence'
@@ -51,6 +52,7 @@ export function DirectChatPage() {
           error={vm.messageError}
           hasOlderMessages={vm.hasOlderMessages}
           highlightedMessageId={vm.highlightedMessageId}
+          attachment={vm.attachment}
           isLoadingOlder={vm.isLoadingOlderMessages}
           isSending={vm.isSendingMessage}
           messages={vm.messages}
@@ -82,9 +84,16 @@ interface DirectMessagesPanelProps {
   onLoadOlder: () => Promise<void>
   onGoToLatest: () => void
   onSend: () => Promise<void>
+  attachment: {
+    selectedFile: File | null
+    previewUrl: string | null
+    attachmentError: string | null
+    selectFile: (file: File | null) => boolean
+    clearAttachment: () => void
+  }
 }
 
-function DirectMessagesPanel({ messages, currentUserId, draft, error, characterCount, hasOlderMessages, highlightedMessageId, isLoadingOlder, isSending, onDraftChange, onLoadOlder, onGoToLatest, onSend }: DirectMessagesPanelProps) {
+function DirectMessagesPanel({ messages, currentUserId, draft, error, characterCount, hasOlderMessages, highlightedMessageId, isLoadingOlder, isSending, onDraftChange, onLoadOlder, onGoToLatest, onSend, attachment }: DirectMessagesPanelProps) {
   const { language } = useLanguage()
   const listRef = useRef<HTMLDivElement>(null)
   const previousLastMessageId = useRef<string | undefined>(undefined)
@@ -144,7 +153,15 @@ function DirectMessagesPanel({ messages, currentUserId, draft, error, characterC
     <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
     <form className="relative border-t border-palette-200/70 bg-white/55 p-3 dark:border-white/10 dark:bg-palette-950/25" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
       <ChatComposerGuide userId={currentUserId} />
-      <div className={`flex items-end gap-2 rounded-2xl border bg-white/82 p-1.5 shadow-inner transition dark:bg-white/7 ${error ? 'border-red-500' : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-3 focus-within:ring-palette-200/35 dark:border-white/15 dark:focus-within:border-palette-500'}`}>
+      <ChatAttachmentPreview
+        attachmentError={attachment.attachmentError}
+        disabled={isSending}
+        onClear={attachment.clearAttachment}
+        previewUrl={attachment.previewUrl}
+        selectedFile={attachment.selectedFile}
+      />
+      <div className={`flex items-end gap-1.5 rounded-2xl border bg-white/82 p-1.5 shadow-inner transition dark:bg-white/7 ${error ? 'border-red-500' : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-3 focus-within:ring-palette-200/35 dark:border-white/15 dark:focus-within:border-palette-500'}`}>
+        <ChatAttachmentButton disabled={isSending} onSelectFile={attachment.selectFile} />
         <label className="sr-only" htmlFor="direct-chat-message-content">Nội dung tin nhắn</label>
         <textarea aria-describedby={error ? 'direct-chat-message-error' : undefined} aria-invalid={Boolean(error)} className="max-h-32 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-sm leading-6 text-palette-900 outline-none placeholder:text-slate-500 dark:text-white dark:placeholder:text-slate-400" id="direct-chat-message-content" onChange={(event) => onDraftChange(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void onSend() } }} placeholder="Nhập tin nhắn…" rows={1} value={draft} />
         <button aria-label="Gửi tin nhắn" className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-palette-900 to-palette-700 text-white shadow-sm disabled:opacity-50" disabled={isSending} type="submit"><ChatActionIcon name="send" /></button>
@@ -164,7 +181,11 @@ function DirectMessageBubble({ message, isOwnMessage, showAvatar, showTime, high
       {message.isDeletedByAdmin ? (
         <p className="text-xs italic opacity-75">{message.content}</p>
       ) : (
-        <ChatMessageContent content={message.content} isOwnMessage={isOwnMessage} />
+        <ChatMessageContent
+          attachment={message.attachment}
+          content={message.content}
+          isOwnMessage={isOwnMessage}
+        />
       )}
       {showTime && <time className={`mt-0.5 block text-right text-[10px] ${isOwnMessage ? 'text-white/75' : 'text-slate-500 dark:text-slate-300'}`} dateTime={message.createdAt}>{formatMessageTime(message.createdAt, language)}</time>}
     </div>

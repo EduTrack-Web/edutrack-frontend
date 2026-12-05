@@ -5,7 +5,15 @@ export type EventVisibility = 'default' | 'public' | 'private'
 export type RecurrenceFrequency = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'weekdays' | 'custom'
 export type RecurringUpdateMode = 'this' | 'following' | 'all' | 'all_this_weekday'
 export type ReminderMethod = 'in-app' | 'email'
+export type ReminderUnit = 'minutes' | 'hours' | 'days' | 'weeks'
 export type WeekStartDay = 0 | 1
+
+export interface ReminderFormItem {
+  id: string
+  method: ReminderMethod
+  quantity: number
+  unit: ReminderUnit
+}
 
 export interface CalendarPreferences {
   showLunarCalendar: boolean
@@ -212,6 +220,8 @@ export interface CalendarEvent {
   shareToken?: string | null
   isShareEnabled?: boolean
   joinRequests?: EventJoinRequestItem[]
+  _baseEventId?: string
+  _isOccurrence?: boolean
   createdAt?: string
   updatedAt?: string
 }
