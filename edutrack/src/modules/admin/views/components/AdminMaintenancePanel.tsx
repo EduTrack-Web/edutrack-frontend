@@ -4,6 +4,11 @@ import type {
   MaintenanceDetailTarget,
   MaintenanceSummary,
 } from '@/modules/admin/models/admin.types'
+import { AdminErrorBanner } from '@/modules/admin/views/components/AdminErrorBanner'
+import { AdminInfoHint } from '@/modules/admin/views/components/AdminInfoHint'
+import { AdminModalShell } from '@/modules/admin/views/components/AdminModalShell'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 interface AdminMaintenancePanelProps {
@@ -26,24 +31,14 @@ interface AdminMaintenancePanelProps {
   onConfirmCleanup: () => void
 }
 
-const targetTitleMap: Readonly<Record<CleanupTarget, string>> = {
-  pending_users: 'Tài khoản chưa kích hoạt',
-  expired_sessions_otps: 'Phiên & mã xác nhận cũ',
-  expired_notes: 'Ghi chú hết hạn trong thùng rác',
-  old_notifications: 'Thông báo đã đọc cũ',
-  all: 'Tất cả dữ liệu thừa',
-}
-
-function InfoHint({ text }: { text: string }) {
-  return (
-    <span
-      aria-label={text}
-      className="ml-1 inline-flex size-4 cursor-help items-center justify-center rounded-full bg-palette-950/10 text-[10px] font-bold text-palette-950/70 dark:bg-white/15 dark:text-palette-100"
-      title={text}
-    >
-      *
-    </span>
-  )
+const targetTitleKeyMap: Readonly<
+  Record<CleanupTarget, `admin.maintenance.target.${CleanupTarget}`>
+> = {
+  pending_users: 'admin.maintenance.target.pending_users',
+  expired_sessions_otps: 'admin.maintenance.target.expired_sessions_otps',
+  expired_notes: 'admin.maintenance.target.expired_notes',
+  old_notifications: 'admin.maintenance.target.old_notifications',
+  all: 'admin.maintenance.target.all',
 }
 
 export function AdminMaintenancePanel({
@@ -65,38 +60,40 @@ export function AdminMaintenancePanel({
   onCancelCleanup,
   onConfirmCleanup,
 }: AdminMaintenancePanelProps) {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const sessionsAndOtpsCount = summary
     ? summary.counts.expiredSessions + summary.counts.expiredOtps
     : 0
 
   return (
-    <section aria-label="Dọn dẹp dữ liệu thừa" className="space-y-4 sm:space-y-6">
+    <section aria-label={t('admin.maintenance.title')} className="space-y-4 sm:space-y-6">
       <div className="glass-panel flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="space-y-1">
           <h2 className="text-lg font-bold text-palette-950 dark:text-white">
-            Dọn dẹp dữ liệu thừa hệ thống
+            {t('admin.maintenance.title')}
           </h2>
           <p className="text-xs text-palette-950/70 dark:text-palette-100/75 sm:text-sm">
-            Tổng bản ghi có thể dọn an toàn:{' '}
+            {t('admin.maintenance.subtitle')}{' '}
             <span className="font-bold text-palette-950 dark:text-white">
-              {summary ? summary.totalCleanableItems.toLocaleString('vi-VN') : '—'}
+              {summary ? summary.totalCleanableItems.toLocaleString(locale) : '—'}
             </span>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/12 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/20 disabled:opacity-50 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/12 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-500/20 disabled:opacity-50 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300"
             disabled={!summary || summary.totalCleanableItems === 0 || isRunningCleanup || isLoading}
             onClick={() => onRequestCleanup('all')}
             type="button"
           >
             <Icon className="size-3.5" name="trash" />
-            <span>Dọn tất cả</span>
+            <span>{t('admin.maintenance.cleanAll')}</span>
           </button>
           <button
-            aria-label="Quét lại dữ liệu thừa"
-            className="flex size-9 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+            aria-label={t('admin.common.refresh')}
+            className="flex size-11 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
             disabled={isLoading}
             onClick={onRefresh}
             type="button"
@@ -107,64 +104,62 @@ export function AdminMaintenancePanel({
       </div>
 
       {error && (
-        <div className="glass-panel flex flex-col gap-3 rounded-3xl border border-rose-500/30 p-4 text-sm text-rose-700 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Icon className="size-5 shrink-0" name="error" />
-            <span>{error}</span>
-          </div>
-          <button
-            className="min-h-11 rounded-xl bg-rose-500/15 px-4 py-2 text-xs font-bold hover:bg-rose-500/25"
-            onClick={onRefresh}
-            type="button"
-          >
-            Thử lại
-          </button>
-        </div>
+        <AdminErrorBanner message={error} onRetry={onRefresh} retryLabel={t('admin.common.retry')} />
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {isLoading && !summary ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {[1, 2, 3, 4].map((skeleton) => (
+            <div
+              key={skeleton}
+              className="glass-panel h-40 animate-pulse rounded-3xl p-5"
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* 1. Tài khoản pending quá hạn */}
         <article className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5">
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-base font-bold text-palette-950 dark:text-white">
-              {targetTitleMap.pending_users}
-              <InfoHint text="Xóa các tài khoản đăng ký nhưng chưa xác nhận email quá ngưỡng ngày đã chọn. Không ảnh hưởng tài khoản đang hoạt động hoặc bị khóa." />
+              {t(targetTitleKeyMap.pending_users)}
+              <AdminInfoHint text={t('admin.maintenance.hint.pendingUsers')} />
             </h3>
             <span className="shrink-0 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-              {summary?.counts.pendingUsers ?? 0} tài khoản
+              {t('admin.maintenance.count.users', { count: summary?.counts.pendingUsers ?? 0 })}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-palette-950/10 pt-3 dark:border-white/10">
             <label className="flex items-center gap-2 text-xs font-semibold text-palette-950/80 dark:text-palette-100/80">
-              <span>Quá hạn:</span>
+              <span>{t('admin.maintenance.overdueLabel')}</span>
               <select
-                aria-label="Ngưỡng ngày tài khoản chờ xác minh"
+                aria-label={t(targetTitleKeyMap.pending_users)}
                 className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-2.5 text-xs text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
                 onChange={(event) => onPendingDaysChange(Number(event.target.value))}
                 value={pendingDays}
               >
-                <option value={7}>7 ngày</option>
-                <option value={14}>14 ngày</option>
-                <option value={30}>30 ngày</option>
+                <option value={7}>{t('admin.maintenance.daysOption', { days: 7 })}</option>
+                <option value={14}>{t('admin.maintenance.daysOption', { days: 14 })}</option>
+                <option value={30}>{t('admin.maintenance.daysOption', { days: 30 })}</option>
               </select>
             </label>
             <div className="flex items-center gap-2">
               <button
-                className="min-h-8 rounded-lg border border-palette-950/15 px-2.5 py-1 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-11 rounded-lg border border-palette-950/15 px-2.5 py-1 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 disabled={!summary || summary.counts.pendingUsers === 0}
                 onClick={() => onViewDetail('pending_users')}
                 type="button"
               >
-                Chi tiết
+                {t('admin.common.detail')}
               </button>
               <button
-                className="min-h-8 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-400 dark:text-palette-950"
+                className="min-h-11 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-400 dark:text-palette-950"
                 disabled={!summary || summary.counts.pendingUsers === 0 || isRunningCleanup}
                 onClick={() => onRequestCleanup('pending_users')}
                 type="button"
               >
-                Dọn mục này
+                {t('admin.maintenance.cleanThis')}
               </button>
             </div>
           </div>
@@ -174,32 +169,35 @@ export function AdminMaintenancePanel({
         <article className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5">
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-base font-bold text-palette-950 dark:text-white">
-              {targetTitleMap.expired_sessions_otps}
-              <InfoHint
-                text={`Xóa phiên đã đăng xuất/hết hạn (${summary?.counts.expiredSessions ?? 0}) và mã xác nhận đã dùng hoặc quá hạn (${summary?.counts.expiredOtps ?? 0}).`}
+              {t(targetTitleKeyMap.expired_sessions_otps)}
+              <AdminInfoHint
+                text={t('admin.maintenance.hint.sessionsOtps', {
+                  sessions: summary?.counts.expiredSessions ?? 0,
+                  otps: summary?.counts.expiredOtps ?? 0,
+                })}
               />
             </h3>
             <span className="shrink-0 rounded-full bg-palette-950/10 px-3 py-1 text-xs font-bold text-palette-950 dark:bg-white/10 dark:text-white">
-              {sessionsAndOtpsCount} mục
+              {t('admin.maintenance.count.items', { count: sessionsAndOtpsCount })}
             </span>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-palette-950/10 pt-3 dark:border-white/10">
             <button
-              className="min-h-8 rounded-lg border border-palette-950/15 px-2.5 py-1 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              className="min-h-11 rounded-lg border border-palette-950/15 px-2.5 py-1 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               disabled={sessionsAndOtpsCount === 0}
               onClick={() => onViewDetail('expired_sessions_otps')}
               type="button"
             >
-              Chi tiết
+              {t('admin.common.detail')}
             </button>
             <button
-              className="min-h-8 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-400 dark:text-palette-950"
+              className="min-h-11 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-400 dark:text-palette-950"
               disabled={sessionsAndOtpsCount === 0 || isRunningCleanup}
               onClick={() => onRequestCleanup('expired_sessions_otps')}
               type="button"
             >
-              Dọn mục này
+              {t('admin.maintenance.cleanThis')}
             </button>
           </div>
         </article>
@@ -208,30 +206,32 @@ export function AdminMaintenancePanel({
         <article className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5">
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-base font-bold text-palette-950 dark:text-white">
-              {targetTitleMap.expired_notes}
-              <InfoHint text="Xóa vĩnh viễn các ghi chú trong thùng rác đã quá thời hạn lưu trữ và ảnh đính kèm." />
+              {t(targetTitleKeyMap.expired_notes)}
+              <AdminInfoHint text={t('admin.maintenance.hint.expiredNotes')} />
             </h3>
             <span className="shrink-0 rounded-full bg-palette-950/10 px-3 py-1 text-xs font-bold text-palette-950 dark:bg-white/10 dark:text-white">
-              {summary?.counts.expiredTrashedNotes ?? 0} ghi chú
+              {t('admin.maintenance.count.notes', {
+                count: summary?.counts.expiredTrashedNotes ?? 0,
+              })}
             </span>
           </div>
 
           <div className="flex justify-end gap-2 border-t border-palette-950/10 pt-3 dark:border-white/10">
             <button
-              className="min-h-8 rounded-lg border border-palette-950/15 px-2.5 py-1 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              className="min-h-11 rounded-lg border border-palette-950/15 px-2.5 py-1 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               disabled={!summary || summary.counts.expiredTrashedNotes === 0}
               onClick={() => onViewDetail('expired_notes')}
               type="button"
             >
-              Chi tiết
+              {t('admin.common.detail')}
             </button>
             <button
-              className="min-h-8 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-400 dark:text-palette-950"
+              className="min-h-11 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-400 dark:text-palette-950"
               disabled={!summary || summary.counts.expiredTrashedNotes === 0 || isRunningCleanup}
               onClick={() => onRequestCleanup('expired_notes')}
               type="button"
             >
-              Dọn mục này
+              {t('admin.maintenance.cleanThis')}
             </button>
           </div>
         </article>
@@ -240,151 +240,133 @@ export function AdminMaintenancePanel({
         <article className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5">
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-base font-bold text-palette-950 dark:text-white">
-              {targetTitleMap.old_notifications}
-              <InfoHint text="Xóa các thông báo đã đọc cũ hơn ngưỡng ngày đã chọn. Thông báo chưa đọc luôn được giữ lại." />
+              {t(targetTitleKeyMap.old_notifications)}
+              <AdminInfoHint text={t('admin.maintenance.hint.oldNotifications')} />
             </h3>
             <span className="shrink-0 rounded-full bg-palette-950/10 px-3 py-1 text-xs font-bold text-palette-950 dark:bg-white/10 dark:text-white">
-              {summary?.counts.oldReadNotifications ?? 0} thông báo
+              {t('admin.maintenance.count.notifications', {
+                count: summary?.counts.oldReadNotifications ?? 0,
+              })}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-palette-950/10 pt-3 dark:border-white/10">
             <label className="flex items-center gap-2 text-xs font-semibold text-palette-950/80 dark:text-palette-100/80">
-              <span>Cũ hơn:</span>
+              <span>{t('admin.maintenance.olderThanLabel')}</span>
               <select
-                aria-label="Ngưỡng ngày thông báo đã đọc"
-                className="min-h-9 rounded-xl border border-palette-950/15 bg-white/80 px-2.5 text-xs text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
+                aria-label={t(targetTitleKeyMap.old_notifications)}
+                className="min-h-11 rounded-xl border border-palette-950/15 bg-white/80 px-2.5 text-xs text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
                 onChange={(event) => onNotificationDaysChange(Number(event.target.value))}
                 value={notificationDays}
               >
-                <option value={30}>30 ngày</option>
-                <option value={60}>60 ngày</option>
-                <option value={90}>90 ngày</option>
+                <option value={30}>{t('admin.maintenance.daysOption', { days: 30 })}</option>
+                <option value={60}>{t('admin.maintenance.daysOption', { days: 60 })}</option>
+                <option value={90}>{t('admin.maintenance.daysOption', { days: 90 })}</option>
               </select>
             </label>
             <div className="flex items-center gap-2">
               <button
-                className="min-h-8 rounded-lg border border-palette-950/15 px-2.5 py-1 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-11 rounded-lg border border-palette-950/15 px-2.5 py-1 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 disabled={!summary || summary.counts.oldReadNotifications === 0}
                 onClick={() => onViewDetail('old_notifications')}
                 type="button"
               >
-                Chi tiết
+                {t('admin.common.detail')}
               </button>
               <button
-                className="min-h-8 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-400 dark:text-palette-950"
+                className="min-h-11 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-400 dark:text-palette-950"
                 disabled={!summary || summary.counts.oldReadNotifications === 0 || isRunningCleanup}
                 onClick={() => onRequestCleanup('old_notifications')}
                 type="button"
               >
-                Dọn mục này
+                {t('admin.maintenance.cleanThis')}
               </button>
             </div>
           </div>
         </article>
       </div>
-
-      {(detail || isLoadingDetail) && (
-        <div
-          aria-labelledby="admin-cleanup-detail-title"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-palette-950/50 p-4 backdrop-blur-xs"
-          role="dialog"
-        >
-          <div className="glass-panel max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3
-                  className="text-lg font-bold text-palette-950 dark:text-white"
-                  id="admin-cleanup-detail-title"
-                >
-                  {detail ? targetTitleMap[detail.target] : 'Đang tải danh sách...'}
-                </h3>
-                {detail && (
-                  <p className="mt-0.5 text-xs text-palette-950/70 dark:text-palette-100/75">
-                    Hiển thị {detail.items.length} / {detail.totalCount.toLocaleString('vi-VN')} mục
-                  </p>
-                )}
-              </div>
-              <button
-                aria-label="Đóng chi tiết dữ liệu thừa"
-                className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-palette-950/70 hover:bg-palette-950/10 dark:text-palette-100/80 dark:hover:bg-white/10"
-                onClick={onCloseDetail}
-                type="button"
-              >
-                <Icon className="size-5" name="close" />
-              </button>
-            </div>
-
-            {isLoadingDetail && !detail ? (
-              <div className="py-10 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
-                Đang tải danh sách chi tiết...
-              </div>
-            ) : detail && detail.items.length === 0 ? (
-              <div className="py-10 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
-                Không có mục nào cần dọn.
-              </div>
-            ) : (
-              detail && (
-                <ul className="mt-4 divide-y divide-palette-950/10 rounded-2xl border border-palette-950/10 dark:divide-white/10 dark:border-white/10">
-                  {detail.items.map((item) => (
-                    <li
-                      key={item.id}
-                      className="flex flex-col gap-1 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-bold text-palette-950 dark:text-white">
-                          {item.primaryText}
-                        </p>
-                        <p className="truncate text-palette-950/70 dark:text-palette-100/75">
-                          {item.secondaryText}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="rounded-full bg-palette-950/10 px-2.5 py-0.5 font-semibold text-palette-950 dark:bg-white/10 dark:text-white">
-                          {item.badgeText}
-                        </span>
-                        <span className="text-palette-950/65 dark:text-palette-100/65">
-                          {new Date(item.timestamp).toLocaleDateString('vi-VN')}
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )
-            )}
-
-            <div className="mt-5 flex justify-end border-t border-palette-950/10 pt-4 dark:border-white/10">
-              <button
-                className="min-h-11 rounded-2xl border border-palette-950/15 px-5 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
-                onClick={onCloseDetail}
-                type="button"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
-      {confirmTarget && (
-        <div
-          aria-labelledby="admin-cleanup-confirm-title"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-palette-950/50 p-4 backdrop-blur-xs"
-          role="dialog"
-        >
-          <div className="glass-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6">
-            <h3
-              className="text-lg font-bold text-palette-950 dark:text-white"
-              id="admin-cleanup-confirm-title"
-            >
-              Xác nhận dọn dữ liệu thừa
-            </h3>
+      <AdminModalShell
+        closeLabel={t('admin.common.close')}
+        isOpen={Boolean(detail || isLoadingDetail)}
+        maxWidthClass="max-w-2xl"
+        onClose={onCloseDetail}
+        subtitle={
+          detail
+            ? t('admin.maintenance.detailSummary', {
+                shown: detail.items.length,
+                total: detail.totalCount.toLocaleString(locale),
+              })
+            : undefined
+        }
+        title={detail ? t(targetTitleKeyMap[detail.target]) : t('admin.maintenance.detailLoading')}
+        titleId="admin-cleanup-detail-title"
+      >
+        {isLoadingDetail && !detail ? (
+          <div className="py-10 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
+            {t('admin.maintenance.detailLoading')}
+          </div>
+        ) : detail && detail.items.length === 0 ? (
+          <div className="py-10 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
+            {t('admin.maintenance.detailEmpty')}
+          </div>
+        ) : (
+          detail && (
+            <ul className="mt-4 divide-y divide-palette-950/10 rounded-2xl border border-palette-950/10 dark:divide-white/10 dark:border-white/10">
+              {detail.items.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-col gap-1 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-palette-950 dark:text-white">
+                      {item.primaryText}
+                    </p>
+                    <p className="truncate text-palette-950/70 dark:text-palette-100/75">
+                      {item.secondaryText}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="rounded-full bg-palette-950/10 px-2.5 py-0.5 font-semibold text-palette-950 dark:bg-white/10 dark:text-white">
+                      {item.badgeText}
+                    </span>
+                    <span className="text-palette-950/65 dark:text-palette-100/65">
+                      {new Date(item.timestamp).toLocaleDateString(locale)}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+
+        <div className="mt-5 flex justify-end border-t border-palette-950/10 pt-4 dark:border-white/10">
+          <button
+            className="min-h-11 rounded-2xl border border-palette-950/15 px-5 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+            onClick={onCloseDetail}
+            type="button"
+          >
+            {t('admin.common.close')}
+          </button>
+        </div>
+      </AdminModalShell>
+
+      <AdminModalShell
+        closeLabel={t('admin.common.close')}
+        isBusy={isRunningCleanup}
+        isOpen={Boolean(confirmTarget)}
+        maxWidthClass="max-w-md"
+        onClose={onCancelCleanup}
+        title={t('admin.maintenance.confirmTitle')}
+        titleId="admin-cleanup-confirm-title"
+      >
+        {confirmTarget && (
+          <>
             <p className="mt-2 text-sm text-palette-950/80 dark:text-palette-100/80">
-              Bạn sắp xóa dữ liệu thuộc mục{' '}
-              <span className="font-semibold">{targetTitleMap[confirmTarget]}</span>. Thao tác này
-              không thể hoàn tác.
+              {t('admin.maintenance.confirmDesc', {
+                target: t(targetTitleKeyMap[confirmTarget]),
+              })}
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
@@ -393,7 +375,7 @@ export function AdminMaintenancePanel({
                 onClick={onCancelCleanup}
                 type="button"
               >
-                Hủy
+                {t('admin.common.cancel')}
               </button>
               <button
                 className="min-h-11 rounded-2xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
@@ -401,12 +383,14 @@ export function AdminMaintenancePanel({
                 onClick={onConfirmCleanup}
                 type="button"
               >
-                {isRunningCleanup ? 'Đang dọn...' : 'Xác nhận dọn'}
+                {isRunningCleanup
+                  ? t('admin.maintenance.cleaning')
+                  : t('admin.maintenance.confirmBtn')}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </AdminModalShell>
     </section>
   )
 }

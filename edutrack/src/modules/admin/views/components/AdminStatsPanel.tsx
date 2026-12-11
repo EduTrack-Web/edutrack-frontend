@@ -5,6 +5,9 @@ import type {
   StatsPreset,
   StatsTimeseriesPoint,
 } from '@/modules/admin/models/admin.types'
+import { AdminErrorBanner } from '@/modules/admin/views/components/AdminErrorBanner'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 interface AdminStatsPanelProps {
@@ -65,6 +68,8 @@ export function AdminStatsPanel({
   onRefresh,
   onExportCsv,
 }: AdminStatsPanelProps) {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const [selectedMetric, setSelectedMetric] = useState<ChartMetric>('total')
 
   const handleCustomSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -91,7 +96,7 @@ export function AdminStatsPanel({
             {presetButtons.map((item) => (
               <button
                 key={item.value}
-                className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   preset === item.value
                     ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
                     : 'border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10'
@@ -99,30 +104,30 @@ export function AdminStatsPanel({
                 onClick={() => onSelectPreset(item.value)}
                 type="button"
               >
-                {item.label}
+                {t(`admin.stats.preset.${item.value}`)}
               </button>
             ))}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-60 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-60 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300"
               disabled={isExporting || isLoading}
               onClick={onExportCsv}
               type="button"
             >
-              <span>{isExporting ? 'Đang xuất...' : 'Xuất CSV (Excel)'}</span>
+              <span>{isExporting ? t('admin.stats.exportingCsv') : t('admin.stats.exportCsv')}</span>
             </button>
             <button
-              className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-palette-950/15 px-3.5 py-2 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               onClick={() => window.print()}
               type="button"
             >
-              <span>In / Lưu PDF</span>
+              <span>{t('admin.stats.print')}</span>
             </button>
             <button
-              aria-label="Làm mới số liệu thống kê"
-              className="flex size-9 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              aria-label={t('admin.common.refresh')}
+              className="flex size-11 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               disabled={isLoading}
               onClick={onRefresh}
               type="button"
@@ -142,7 +147,7 @@ export function AdminStatsPanel({
               className="block text-xs font-semibold text-palette-950/75 dark:text-palette-100/80"
               htmlFor="stats-from-date"
             >
-              Từ ngày
+              {t('admin.stats.fromDate')}
             </label>
             <input
               aria-describedby={dateErrors.from ? 'stats-from-error' : undefined}
@@ -169,7 +174,7 @@ export function AdminStatsPanel({
               className="block text-xs font-semibold text-palette-950/75 dark:text-palette-100/80"
               htmlFor="stats-to-date"
             >
-              Đến ngày
+              {t('admin.stats.toDate')}
             </label>
             <input
               aria-describedby={dateErrors.to ? 'stats-to-error' : undefined}
@@ -193,30 +198,18 @@ export function AdminStatsPanel({
 
           <div className="sm:pt-5">
             <button
-              className="min-h-9 w-full rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+              className="min-h-11 w-full rounded-xl bg-palette-900 px-4 py-2 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
               disabled={isLoading}
               type="submit"
             >
-              Áp dụng khoảng ngày
+              {t('admin.stats.applyRange')}
             </button>
           </div>
         </form>
       </div>
 
       {error && (
-        <div className="glass-panel flex flex-col gap-3 rounded-3xl border border-rose-500/30 p-4 text-sm text-rose-700 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Icon className="size-5 shrink-0" name="error" />
-            <span>{error}</span>
-          </div>
-          <button
-            className="min-h-11 rounded-xl bg-rose-500/15 px-4 py-2 text-xs font-bold hover:bg-rose-500/25"
-            onClick={onRefresh}
-            type="button"
-          >
-            Thử lại
-          </button>
-        </div>
+        <AdminErrorBanner message={error} onRetry={onRefresh} retryLabel={t('admin.common.retry')} />
       )}
 
       {isLoading && !stats ? (
@@ -232,51 +225,59 @@ export function AdminStatsPanel({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
               <article className="glass-panel rounded-3xl p-4 sm:p-5">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
-                  Tổng tài khoản
+                  {t('admin.stats.kpi.usersTitle')}
                 </p>
                 <p className="mt-1 text-2xl font-extrabold text-palette-950 dark:text-white">
-                  {stats.users.total.toLocaleString('vi-VN')}
+                  {stats.users.total.toLocaleString(locale)}
                 </p>
                 <p className="mt-1.5 text-xs text-palette-950/70 dark:text-palette-100/75">
-                  Mới trong kỳ: <span className="font-bold text-emerald-600 dark:text-emerald-300">+{stats.users.newInPeriod}</span> · Hoạt động:{' '}
+                  {t('admin.stats.kpi.newInPeriod')}{' '}
+                  <span className="font-bold text-emerald-600 dark:text-emerald-300">+{stats.users.newInPeriod}</span> ·{' '}
+                  {t('admin.stats.kpi.activeInPeriod')}{' '}
                   <span className="font-bold">{stats.users.activeInPeriod}</span>
                 </p>
               </article>
 
               <article className="glass-panel rounded-3xl p-4 sm:p-5">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
-                  Lịch & Công việc (trong kỳ)
+                  {t('admin.stats.kpi.calendarTitle')}
                 </p>
                 <p className="mt-1 text-2xl font-extrabold text-palette-950 dark:text-white">
-                  {(stats.features.eventsCreated + stats.features.tasksCreated).toLocaleString('vi-VN')}
+                  {(stats.features.eventsCreated + stats.features.tasksCreated).toLocaleString(locale)}
                 </p>
                 <p className="mt-1.5 text-xs text-palette-950/70 dark:text-palette-100/75">
-                  {stats.features.eventsCreated} sự kiện · {stats.features.tasksCreated} việc (xong{' '}
-                  {stats.features.taskCompletionRate}%)
+                  {t('admin.stats.kpi.calendarSub', {
+                    events: stats.features.eventsCreated,
+                    tasks: stats.features.tasksCreated,
+                    rate: stats.features.taskCompletionRate,
+                  })}
                 </p>
               </article>
 
               <article className="glass-panel rounded-3xl p-4 sm:p-5">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
-                  Ghi chú & Tin nhắn (trong kỳ)
+                  {t('admin.stats.kpi.notesChatTitle')}
                 </p>
                 <p className="mt-1 text-2xl font-extrabold text-palette-950 dark:text-white">
-                  {(stats.features.notesCreated + stats.features.messagesSent).toLocaleString('vi-VN')}
+                  {(stats.features.notesCreated + stats.features.messagesSent).toLocaleString(locale)}
                 </p>
                 <p className="mt-1.5 text-xs text-palette-950/70 dark:text-palette-100/75">
-                  {stats.features.notesCreated} ghi chú · {stats.features.messagesSent} tin nhắn
+                  {t('admin.stats.kpi.notesChatSub', {
+                    notes: stats.features.notesCreated,
+                    messages: stats.features.messagesSent,
+                  })}
                 </p>
               </article>
 
               <article className="glass-panel rounded-3xl p-4 sm:p-5">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
-                  Báo cáo vi phạm
+                  {t('admin.stats.kpi.reportsTitle')}
                 </p>
                 <p className="mt-1 text-2xl font-extrabold text-amber-600 dark:text-amber-300">
-                  {stats.moderation.pendingReportsTotal.toLocaleString('vi-VN')}
+                  {stats.moderation.pendingReportsTotal.toLocaleString(locale)}
                 </p>
                 <p className="mt-1.5 text-xs text-palette-950/70 dark:text-palette-100/75">
-                  Đang chờ xử lý · Phát sinh kỳ này: {stats.moderation.totalReportsInPeriod}
+                  {t('admin.stats.kpi.reportsSub', { count: stats.moderation.totalReportsInPeriod })}
                 </p>
               </article>
             </div>
@@ -286,11 +287,13 @@ export function AdminStatsPanel({
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold text-palette-950 dark:text-white sm:text-lg">
-                    Xu hướng theo {stats.range.granularity === 'day' ? 'ngày' : 'tháng'}
+                    {stats.range.granularity === 'day'
+                      ? t('admin.stats.chart.byDay')
+                      : t('admin.stats.chart.byMonth')}
                   </h2>
                   <p className="text-xs text-palette-950/70 dark:text-palette-100/75">
-                    {activeMetricMeta.label}: tổng cộng{' '}
-                    <span className="font-bold">{totalInChart.toLocaleString('vi-VN')}</span> lượt
+                    {t(`admin.stats.metric.${selectedMetric}`)}:{' '}
+                    <span className="font-bold">{totalInChart.toLocaleString(locale)}</span>
                   </p>
                 </div>
 
@@ -298,7 +301,7 @@ export function AdminStatsPanel({
                   {metricOptions.map((option) => (
                     <button
                       key={option.value}
-                      className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                         selectedMetric === option.value
                           ? 'bg-palette-900 text-white dark:bg-palette-400 dark:text-palette-950'
                           : 'bg-palette-950/5 text-palette-950/80 hover:bg-palette-950/10 dark:bg-white/10 dark:text-palette-100'
@@ -306,7 +309,7 @@ export function AdminStatsPanel({
                       onClick={() => setSelectedMetric(option.value)}
                       type="button"
                     >
-                      {option.label}
+                      {t(`admin.stats.metric.${option.value}`)}
                     </button>
                   ))}
                 </div>
@@ -314,7 +317,7 @@ export function AdminStatsPanel({
 
               {totalInChart === 0 ? (
                 <div className="rounded-2xl border border-dashed border-palette-950/15 py-10 text-center text-sm text-palette-950/65 dark:border-white/15 dark:text-palette-100/65">
-                  Chưa có dữ liệu phát sinh cho chỉ số này trong khoảng thời gian đã chọn.
+                  {t('admin.stats.chart.empty')}
                 </div>
               ) : (
                 <div className="overflow-x-auto pb-2">
@@ -325,10 +328,11 @@ export function AdminStatsPanel({
                       return (
                         <div
                           key={point.key}
-                          className="group flex h-full min-w-5 flex-1 flex-col items-center justify-end gap-1.5"
+                          className="group flex h-full min-w-5 flex-1 flex-col items-center justify-end gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-palette-600"
+                          tabIndex={0}
                           title={`${point.key}: ${val}`}
                         >
-                          <span className="text-[10px] font-bold text-palette-950/75 opacity-0 transition group-hover:opacity-100 dark:text-palette-100">
+                          <span className="text-[10px] font-bold text-palette-950/75 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 dark:text-palette-100">
                             {val}
                           </span>
                           <div
