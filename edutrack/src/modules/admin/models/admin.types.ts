@@ -46,12 +46,17 @@ export interface AdminUsersListData {
   summary: AdminUsersSummary
 }
 
+export type AdminUserSortBy = 'createdAt' | 'fullName' | 'status' | 'role'
+export type AdminUserSortOrder = 'asc' | 'desc'
+
 export interface AdminUsersQueryParams {
   page: number
   limit: number
   search: string
   status: AdminUserStatusFilter
   role: AdminUserRoleFilter
+  sortBy?: AdminUserSortBy
+  sortOrder?: AdminUserSortOrder
 }
 
 export type ServiceHealthStatus = 'healthy' | 'degraded' | 'unconfigured' | 'down'

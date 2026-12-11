@@ -33,6 +33,12 @@ export const adminApi = {
     if (params.search.trim()) {
       searchParams.set('search', params.search.trim())
     }
+    if (params.sortBy) {
+      searchParams.set('sortBy', params.sortBy)
+    }
+    if (params.sortOrder) {
+      searchParams.set('sortOrder', params.sortOrder)
+    }
     return request<ApiSuccess<AdminUsersListData>>(`/admin/users?${searchParams.toString()}`)
   },
 

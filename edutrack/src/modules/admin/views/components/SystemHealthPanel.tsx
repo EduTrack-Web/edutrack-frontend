@@ -1,4 +1,8 @@
 import type { ServiceHealthStatus, SystemHealthReport } from '@/modules/admin/models/admin.types'
+import { AdminErrorBanner } from '@/modules/admin/views/components/AdminErrorBanner'
+import { AdminInfoHint } from '@/modules/admin/views/components/AdminInfoHint'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon, type IconName } from '@/shared/components/Icon'
 
 interface SystemHealthPanelProps {
@@ -9,43 +13,63 @@ interface SystemHealthPanelProps {
 }
 
 const statusMeta: Readonly<
-  Record<ServiceHealthStatus, { label: string; badgeClass: string; dotClass: string }>
+  Record<
+    ServiceHealthStatus,
+    {
+      labelKey:
+        | 'admin.health.status.healthy'
+        | 'admin.health.status.degraded'
+        | 'admin.health.status.unconfigured'
+        | 'admin.health.status.down'
+      badgeClass: string
+      dotClass: string
+    }
+  >
 > = {
   healthy: {
-    label: 'Hoạt động tốt',
+    labelKey: 'admin.health.status.healthy',
     badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
     dotClass: 'bg-emerald-500',
   },
   degraded: {
-    label: 'Cảnh báo',
+    labelKey: 'admin.health.status.degraded',
     badgeClass: 'bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
     dotClass: 'bg-amber-500',
   },
   unconfigured: {
-    label: 'Chưa cấu hình',
+    labelKey: 'admin.health.status.unconfigured',
     badgeClass: 'bg-slate-500/15 text-slate-700 dark:bg-slate-400/20 dark:text-slate-300',
     dotClass: 'bg-slate-400',
   },
   down: {
-    label: 'Ngừng hoạt động',
+    labelKey: 'admin.health.status.down',
     badgeClass: 'bg-rose-500/15 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
     dotClass: 'bg-rose-500',
   },
 }
 
 const overallMeta: Readonly<
-  Record<SystemHealthReport['overallStatus'], { label: string; badgeClass: string }>
+  Record<
+    SystemHealthReport['overallStatus'],
+    {
+      labelKey:
+        | 'admin.health.overall.healthy'
+        | 'admin.health.overall.degraded'
+        | 'admin.health.overall.down'
+      badgeClass: string
+    }
+  >
 > = {
   healthy: {
-    label: 'Hệ thống ổn định',
+    labelKey: 'admin.health.overall.healthy',
     badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
   },
   degraded: {
-    label: 'Có dịch vụ cần chú ý',
+    labelKey: 'admin.health.overall.degraded',
     badgeClass: 'bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
   },
   down: {
-    label: 'Sự cố dịch vụ lõi',
+    labelKey: 'admin.health.overall.down',
     badgeClass: 'bg-rose-500/15 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
   },
 }
@@ -57,29 +81,43 @@ const iconByService: Readonly<Record<string, IconName>> = {
   socketIo: 'activity',
 }
 
-const serviceTitleMap: Readonly<Record<string, string>> = {
-  mongodb: 'Cơ sở dữ liệu',
-  email: 'Dịch vụ gửi Email',
-  googleOAuth: 'Đăng nhập Google',
-  socketIo: 'Nhắn tin thời gian thực',
-}
+const serviceTitleKeyMap = {
+  mongodb: 'admin.health.service.mongodb',
+  email: 'admin.health.service.email',
+  googleOAuth: 'admin.health.service.googleOAuth',
+  socketIo: 'admin.health.service.socketIo',
+} as const
 
-const detailLabelMap: Readonly<Record<string, string>> = {
-  readyState: 'Trạng thái',
-  connected: 'Đã kết nối',
-  databaseName: 'Kho dữ liệu',
-  provider: 'Dịch vụ',
-  configured: 'Đã thiết lập',
-  sender: 'Email gửi',
-  hasApiKey: 'Khóa kết nối',
-  hasFromEmail: 'Địa chỉ gửi',
-  hasClientId: 'Mã ứng dụng',
-  hasClientSecret: 'Khóa bí mật',
-  hasCallbackUrl: 'Đường dẫn chuyển hướng',
-  running: 'Đang chạy',
-  connectedSockets: 'Kết nối đang mở',
-  onlineUsers: 'Người dùng trực tuyến',
-}
+const detailLabelKeyMap = {
+  readyState: 'admin.health.detail.readyState',
+  connected: 'admin.health.detail.connected',
+  databaseName: 'admin.health.detail.databaseName',
+  provider: 'admin.health.detail.provider',
+  configured: 'admin.health.detail.configured',
+  sender: 'admin.health.detail.sender',
+  hasApiKey: 'admin.health.detail.hasApiKey',
+  hasFromEmail: 'admin.health.detail.hasFromEmail',
+  hasClientId: 'admin.health.detail.hasClientId',
+  hasClientSecret: 'admin.health.detail.hasClientSecret',
+  hasCallbackUrl: 'admin.health.detail.hasCallbackUrl',
+  running: 'admin.health.detail.running',
+  connectedSockets: 'admin.health.detail.connectedSockets',
+  onlineUsers: 'admin.health.detail.onlineUsers',
+} as const
+
+const getServiceTitleKey = (
+  key: string,
+): (typeof serviceTitleKeyMap)[keyof typeof serviceTitleKeyMap] | undefined =>
+  key in serviceTitleKeyMap
+    ? serviceTitleKeyMap[key as keyof typeof serviceTitleKeyMap]
+    : undefined
+
+const getDetailLabelKey = (
+  key: string,
+): (typeof detailLabelKeyMap)[keyof typeof detailLabelKeyMap] | undefined =>
+  key in detailLabelKeyMap
+    ? detailLabelKeyMap[key as keyof typeof detailLabelKeyMap]
+    : undefined
 
 const formatUptime = (seconds: number): string => {
   const days = Math.floor(seconds / 86_400)
@@ -90,8 +128,12 @@ const formatUptime = (seconds: number): string => {
   return `${minutes}m ${seconds % 60}s`
 }
 
-const formatDetailValue = (value: string | number | boolean): string => {
-  if (typeof value === 'boolean') return value ? 'Có' : 'Không'
+const formatDetailValue = (
+  value: string | number | boolean,
+  yesLabel: string,
+  noLabel: string,
+): string => {
+  if (typeof value === 'boolean') return value ? yesLabel : noLabel
   return String(value)
 }
 
@@ -101,60 +143,53 @@ export function SystemHealthPanel({
   error,
   onRefresh,
 }: SystemHealthPanelProps) {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
+
   return (
-    <section aria-label="Giám sát sức khỏe hệ thống" className="space-y-4 sm:space-y-6">
+    <section aria-label={t('admin.health.title')} className="space-y-4 sm:space-y-6">
       <div className="glass-panel flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-bold text-palette-950 dark:text-white">
-              Tình trạng vận hành
+              {t('admin.health.title')}
             </h2>
             {report && (
               <span
                 className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${overallMeta[report.overallStatus].badgeClass}`}
               >
-                {overallMeta[report.overallStatus].label}
+                {t(overallMeta[report.overallStatus].labelKey)}
               </span>
             )}
           </div>
           {report ? (
             <p className="text-xs text-palette-950/70 dark:text-palette-100/75 sm:text-sm">
-              Môi trường: <span className="font-semibold">{report.environment}</span> · Thời gian chạy:{' '}
-              <span className="font-semibold">{formatUptime(report.uptimeSeconds)}</span> · Kiểm tra lúc:{' '}
-              {new Date(report.checkedAt).toLocaleTimeString('vi-VN')}
+              {t('admin.health.meta', {
+                env: report.environment,
+                uptime: formatUptime(report.uptimeSeconds),
+                time: new Date(report.checkedAt).toLocaleTimeString(locale),
+              })}
             </p>
           ) : (
             <p className="text-xs text-palette-950/70 dark:text-palette-100/75 sm:text-sm">
-              Theo dõi kết nối MongoDB, dịch vụ Email OTP, Google OAuth và máy chủ Socket.io.
+              {t('admin.health.subtitle')}
             </p>
           )}
         </div>
 
         <button
-          className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-palette-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100"
           disabled={isLoading}
           onClick={onRefresh}
           type="button"
         >
           <Icon className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`} name="refresh" />
-          <span>{isLoading ? 'Đang kiểm tra...' : 'Kiểm tra lại'}</span>
+          <span>{isLoading ? t('admin.health.rechecking') : t('admin.health.recheck')}</span>
         </button>
       </div>
 
       {error && (
-        <div className="glass-panel flex flex-col gap-3 rounded-3xl border border-rose-500/30 p-4 text-sm text-rose-700 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div className="flex items-center gap-2.5">
-            <Icon className="size-5 shrink-0" name="error" />
-            <span>{error}</span>
-          </div>
-          <button
-            className="min-h-11 rounded-xl bg-rose-500/15 px-4 py-2 text-xs font-bold text-rose-700 hover:bg-rose-500/25 dark:text-rose-200"
-            onClick={onRefresh}
-            type="button"
-          >
-            Thử lại
-          </button>
-        </div>
+        <AdminErrorBanner message={error} onRetry={onRefresh} retryLabel={t('admin.common.retry')} />
       )}
 
       {isLoading && !report ? (
@@ -165,6 +200,10 @@ export function SystemHealthPanel({
               className="glass-panel h-44 animate-pulse rounded-3xl p-5"
             />
           ))}
+        </div>
+      ) : report && report.services.length === 0 ? (
+        <div className="glass-panel rounded-3xl p-8 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
+          {t('admin.health.empty')}
         </div>
       ) : (
         report && (
@@ -183,14 +222,11 @@ export function SystemHealthPanel({
                       </div>
                       <div>
                         <h3 className="text-base font-bold text-palette-950 dark:text-white">
-                          {serviceTitleMap[service.key] ?? service.name}
-                          <span
-                            aria-label={service.summary}
-                            className="ml-1.5 inline-flex size-4 cursor-help items-center justify-center rounded-full bg-palette-950/10 text-[10px] font-bold text-palette-950/70 dark:bg-white/15 dark:text-palette-100"
-                            title={service.summary}
-                          >
-                            *
-                          </span>
+                          {(() => {
+                            const titleKey = getServiceTitleKey(service.key)
+                            return titleKey ? t(titleKey) : service.name
+                          })()}
+                          <AdminInfoHint text={service.summary} />
                         </h3>
                       </div>
                     </div>
@@ -199,29 +235,34 @@ export function SystemHealthPanel({
                       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badgeClass}`}
                     >
                       <span className={`size-2 rounded-full ${meta.dotClass}`} />
-                      {meta.label}
+                      {t(meta.labelKey)}
                     </span>
                   </div>
 
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl bg-palette-950/5 p-3 text-xs dark:bg-white/5">
                     {typeof service.latencyMs === 'number' && (
                       <>
-                        <dt className="text-palette-950/65 dark:text-palette-100/65">Độ trễ ping</dt>
+                        <dt className="text-palette-950/65 dark:text-palette-100/65">
+                          {t('admin.health.pingLatency')}
+                        </dt>
                         <dd className="text-right font-semibold text-palette-950 dark:text-white">
                           {service.latencyMs} ms
                         </dd>
                       </>
                     )}
-                    {Object.entries(service.details).map(([key, value]) => (
-                      <div key={key} className="contents">
-                        <dt className="truncate text-palette-950/65 dark:text-palette-100/65">
-                          {detailLabelMap[key] ?? key}
-                        </dt>
-                        <dd className="truncate text-right font-semibold text-palette-950 dark:text-white">
-                          {formatDetailValue(value)}
-                        </dd>
-                      </div>
-                    ))}
+                    {Object.entries(service.details).map(([key, value]) => {
+                      const detailKey = getDetailLabelKey(key)
+                      return (
+                        <div key={key} className="contents">
+                          <dt className="truncate text-palette-950/65 dark:text-palette-100/65">
+                            {detailKey ? t(detailKey) : key}
+                          </dt>
+                          <dd className="truncate text-right font-semibold text-palette-950 dark:text-white">
+                            {formatDetailValue(value, t('admin.health.yes'), t('admin.health.no'))}
+                          </dd>
+                        </div>
+                      )
+                    })}
                   </dl>
                 </article>
               )

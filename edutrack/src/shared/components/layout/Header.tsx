@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
-import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useNotifications } from '@/modules/notifications/viewmodels/useNotifications'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -53,7 +52,6 @@ interface HeaderProps {
 
 export function Header({ onOpenSidebar }: HeaderProps) {
   const { user, logout } = useAuth()
-  const { t } = useTranslation()
   const { notifications, unreadCount, refresh, markAsRead, markAllAsRead, respondInvitation, respondJoinRequest } =
     useNotifications()
   const { showToast } = useToast()
@@ -179,16 +177,10 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                   ) : (
                     notifications.map((item) => {
                       const isCalendarNotif = item.type.startsWith('event_') || Boolean(item.eventId)
-                      const isPriorityMention = item.type === 'chat_mention' || item.metadata?.priority === 'high'
                       return (
                         <div
-                          className={`flex flex-col gap-2 p-2.5 rounded-xl cursor-pointer transition ${
-                            !item.isRead
-                              ? (isPriorityMention
-                                ? 'bg-amber-50/90 ring-1 ring-amber-300/70 dark:bg-amber-500/12 dark:ring-amber-400/30'
-                                : 'bg-palette-100/60 dark:bg-white/5')
-                              : 'hover:bg-black/5 dark:hover:bg-white/5'
-                          }`}
+                          className={`flex flex-col gap-2 p-2.5 rounded-xl cursor-pointer transition ${!item.isRead ? 'bg-palette-100/60 dark:bg-white/5' : 'hover:bg-black/5 dark:hover:bg-white/5'
+                            }`}
                           key={item.id}
                           onClick={() => {
                             if (!item.isRead) void markAsRead(item.id)
@@ -201,126 +193,115 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                             }
                           }}
                         >
-                        <div className="flex items-start gap-2.5">
-                          <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ${
-                            isPriorityMention
-                              ? 'bg-amber-500/20 text-amber-700 dark:bg-amber-400/20 dark:text-amber-300'
-                              : 'bg-palette-200/80 text-palette-700 dark:bg-white/10 dark:text-palette-200'
-                          }`}>
-                            <Icon
-                              className="size-3.5"
-                              name={item.type === 'event_invitation' ? 'account' : item.type === 'chat_mention' ? 'chat' : 'clock'}
-                            />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <p className="min-w-0 flex-1 text-xs font-bold text-palette-950 dark:text-white leading-tight">
+                          <div className="flex items-start gap-2.5">
+                            <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-palette-200/80 text-palette-700 dark:bg-white/10 dark:text-palette-200">
+                              <Icon
+                                className="size-3.5"
+                                name={item.type === 'event_invitation' ? 'account' : 'clock'}
+                              />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-palette-950 dark:text-white leading-tight">
                                 {item.title}
                               </p>
-                              {isPriorityMention && (
-                                <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">
-                                  {t('chat.mention.priorityBadge')}
+                              <p className="mt-0.5 text-[11px] text-palette-800 dark:text-palette-200 line-clamp-2">
+                                {item.message}
+                              </p>
+                              <p className="mt-1 text-[10px] text-palette-500 dark:text-palette-400">
+                                {formatTimeAgo(item.createdAt)}
+                              </p>
+                            </div>
+                            {!item.isRead && (
+                              <span className="mt-1 size-2 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400" />
+                            )}
+                          </div>
+
+                          {item.type === 'event_invitation' && item.eventId && (
+                            <div className="ml-9 flex items-center gap-2 pt-1">
+                              {item.metadata?.status === 'accepted' ? (
+                                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                                  ✓ Đã chấp nhận tham gia
                                 </span>
+                              ) : item.metadata?.status === 'declined' ? (
+                                <span className="text-[11px] font-bold text-rose-500">
+                                  ✕ Đã từ chối lời mời
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 active:scale-95"
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void respondInvitation(item.id, item.eventId!, 'accepted')
+                                    }}
+                                  >
+                                    Tham gia
+                                  </button>
+                                  <button
+                                    className="rounded-lg border border-palette-300 bg-white/50 px-2.5 py-1 text-[11px] font-semibold text-palette-700 transition hover:bg-palette-200/60 dark:border-white/10 dark:bg-white/10 dark:text-palette-200"
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void respondInvitation(item.id, item.eventId!, 'declined')
+                                    }}
+                                  >
+                                    Từ chối
+                                  </button>
+                                </>
                               )}
                             </div>
-                            <p className="mt-0.5 text-[11px] text-palette-800 dark:text-palette-200 line-clamp-2">
-                              {item.message}
-                            </p>
-                            <p className="mt-1 text-[10px] text-palette-500 dark:text-palette-400">
-                              {formatTimeAgo(item.createdAt)}
-                            </p>
-                          </div>
-                          {!item.isRead && (
-                            <span className="mt-1 size-2 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400" />
+                          )}
+
+                          {item.type === 'event_join_request' && item.eventId && typeof item.metadata?.requestId === 'string' && (
+                            <div className="ml-9 flex items-center gap-2 pt-1">
+                              {item.metadata?.status === 'approved' ? (
+                                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                                  ✓ Đã đồng ý yêu cầu
+                                </span>
+                              ) : item.metadata?.status === 'rejected' ? (
+                                <span className="text-[11px] font-bold text-rose-500">
+                                  ✕ Đã từ chối yêu cầu
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 active:scale-95"
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void respondJoinRequest(
+                                        item.id,
+                                        item.eventId!,
+                                        String(item.metadata!.requestId),
+                                        'approved',
+                                      )
+                                    }}
+                                  >
+                                    Đồng ý
+                                  </button>
+                                  <button
+                                    className="rounded-lg border border-palette-300 bg-white/50 px-2.5 py-1 text-[11px] font-semibold text-palette-700 transition hover:bg-palette-200/60 dark:border-white/10 dark:bg-white/10 dark:text-palette-200"
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void respondJoinRequest(
+                                        item.id,
+                                        item.eventId!,
+                                        String(item.metadata!.requestId),
+                                        'rejected',
+                                      )
+                                    }}
+                                  >
+                                    Từ chối
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           )}
                         </div>
-
-                        {item.type === 'event_invitation' && item.eventId && (
-                          <div className="ml-9 flex items-center gap-2 pt-1">
-                            {item.metadata?.status === 'accepted' ? (
-                              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                ✓ Đã chấp nhận tham gia
-                              </span>
-                            ) : item.metadata?.status === 'declined' ? (
-                              <span className="text-[11px] font-bold text-rose-500">
-                                ✕ Đã từ chối lời mời
-                              </span>
-                            ) : (
-                              <>
-                                <button
-                                  className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 active:scale-95"
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void respondInvitation(item.id, item.eventId!, 'accepted')
-                                  }}
-                                >
-                                  Tham gia
-                                </button>
-                                <button
-                                  className="rounded-lg border border-palette-300 bg-white/50 px-2.5 py-1 text-[11px] font-semibold text-palette-700 transition hover:bg-palette-200/60 dark:border-white/10 dark:bg-white/10 dark:text-palette-200"
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void respondInvitation(item.id, item.eventId!, 'declined')
-                                  }}
-                                >
-                                  Từ chối
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-
-                        {item.type === 'event_join_request' && item.eventId && typeof item.metadata?.requestId === 'string' && (
-                          <div className="ml-9 flex items-center gap-2 pt-1">
-                            {item.metadata?.status === 'approved' ? (
-                              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                ✓ Đã đồng ý yêu cầu
-                              </span>
-                            ) : item.metadata?.status === 'rejected' ? (
-                              <span className="text-[11px] font-bold text-rose-500">
-                                ✕ Đã từ chối yêu cầu
-                              </span>
-                            ) : (
-                              <>
-                                <button
-                                  className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 active:scale-95"
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void respondJoinRequest(
-                                      item.id,
-                                      item.eventId!,
-                                      String(item.metadata!.requestId),
-                                      'approved',
-                                    )
-                                  }}
-                                >
-                                  Đồng ý
-                                </button>
-                                <button
-                                  className="rounded-lg border border-palette-300 bg-white/50 px-2.5 py-1 text-[11px] font-semibold text-palette-700 transition hover:bg-palette-200/60 dark:border-white/10 dark:bg-white/10 dark:text-palette-200"
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void respondJoinRequest(
-                                      item.id,
-                                      item.eventId!,
-                                      String(item.metadata!.requestId),
-                                      'rejected',
-                                    )
-                                  }}
-                                >
-                                  Từ chối
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  }))}
+                      )
+                    }))}
                 </div>
 
                 <div className="mt-2 border-t border-palette-200/70 pt-2 text-center dark:border-white/10">
@@ -394,6 +375,16 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                     <Icon name="calendar" />
                     <span>Lịch học của tôi</span>
                   </Link>
+                  {user?.role === 'admin' && (
+                    <Link
+                      className="account-menu-item"
+                      to="/admin"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <Icon name="admin" />
+                      <span>Quản trị hệ thống</span>
+                    </Link>
+                  )}
                 </div>
 
                 <div className="border-t border-palette-200/70 pt-1 dark:border-white/10">
