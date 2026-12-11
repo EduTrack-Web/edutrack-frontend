@@ -172,6 +172,10 @@ export const router = createBrowserRouter([
           const { AdminPage } = await import('@/modules/admin/views/AdminPage')
           return { Component: () => <RequireAdmin><AdminPage /></RequireAdmin> }
         },
+        children: [
+          { index: true, element: null },
+          { path: ':tab', element: null },
+        ],
       },
     ],
   },

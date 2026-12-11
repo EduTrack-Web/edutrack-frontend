@@ -2,11 +2,13 @@ import type {
   AdminReportListItem,
   AdminReportsSummary,
   AdminUsersPagination,
-  ReportReasonCategory,
   ViolationReportReasonFilter,
   ViolationReportStatus,
   ViolationReportStatusFilter,
 } from '@/modules/admin/models/admin.types'
+import { AdminErrorBanner } from '@/modules/admin/views/components/AdminErrorBanner'
+import { AdminPagination } from '@/modules/admin/views/components/AdminPagination'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 interface AdminReportsPanelProps {
@@ -24,26 +26,27 @@ interface AdminReportsPanelProps {
   onOpenDetail: (reportId: string) => void
 }
 
-const statusMeta: Readonly<Record<ViolationReportStatus, { label: string; className: string }>> = {
+const statusMeta: Readonly<
+  Record<
+    ViolationReportStatus,
+    {
+      labelKey: 'admin.reports.status.pending' | 'admin.reports.status.resolved' | 'admin.reports.status.dismissed'
+      className: string
+    }
+  >
+> = {
   pending: {
-    label: 'Chờ xử lý',
+    labelKey: 'admin.reports.status.pending',
     className: 'bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
   },
   resolved: {
-    label: 'Đã xử lý',
+    labelKey: 'admin.reports.status.resolved',
     className: 'bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
   },
   dismissed: {
-    label: 'Không vi phạm',
+    labelKey: 'admin.reports.status.dismissed',
     className: 'bg-slate-500/15 text-slate-700 dark:bg-slate-400/20 dark:text-slate-300',
   },
-}
-
-const reasonLabelMap: Readonly<Record<ReportReasonCategory, string>> = {
-  spam: 'Spam',
-  harassment: 'Quấy rối',
-  inappropriate: 'Phản cảm',
-  other: 'Khác',
 }
 
 export function AdminReportsPanel({
@@ -60,14 +63,15 @@ export function AdminReportsPanel({
   onRefresh,
   onOpenDetail,
 }: AdminReportsPanelProps) {
+  const { t } = useTranslation()
   return (
     <section aria-label="Xử lý nội dung vi phạm" className="space-y-4 sm:space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {[
-          { label: 'Tổng báo cáo', value: summary.total, accent: 'text-palette-950 dark:text-white' },
-          { label: 'Đang chờ xử lý', value: summary.pending, accent: 'text-amber-600 dark:text-amber-300' },
-          { label: 'Đã xử lý', value: summary.resolved, accent: 'text-emerald-600 dark:text-emerald-300' },
-          { label: 'Không vi phạm', value: summary.dismissed, accent: 'text-slate-600 dark:text-slate-300' },
+          { label: t('admin.reports.summary.total'), value: summary.total, accent: 'text-palette-950 dark:text-white' },
+          { label: t('admin.reports.summary.pending'), value: summary.pending, accent: 'text-amber-600 dark:text-amber-300' },
+          { label: t('admin.reports.summary.resolved'), value: summary.resolved, accent: 'text-emerald-600 dark:text-emerald-300' },
+          { label: t('admin.reports.summary.dismissed'), value: summary.dismissed, accent: 'text-slate-600 dark:text-slate-300' },
         ].map((card) => (
           <div key={card.label} className="glass-panel rounded-3xl p-4 sm:p-5">
             <p className="text-xs font-medium text-palette-950/70 dark:text-palette-100/75">
@@ -81,67 +85,55 @@ export function AdminReportsPanel({
       <div className="glass-panel flex flex-col gap-3 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:flex sm:items-center">
           <select
-            aria-label="Lọc theo trạng thái báo cáo"
+            aria-label={t('admin.reports.filter.statusAll')}
             className="min-h-11 rounded-2xl border border-palette-950/15 bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
             onChange={(event) => onStatusChange(event.target.value as ViolationReportStatusFilter)}
             value={statusFilter}
           >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="pending">Chờ xử lý</option>
-            <option value="resolved">Đã xử lý</option>
-            <option value="dismissed">Không vi phạm</option>
+            <option value="all">{t('admin.reports.filter.statusAll')}</option>
+            <option value="pending">{t('admin.reports.status.pending')}</option>
+            <option value="resolved">{t('admin.reports.status.resolved')}</option>
+            <option value="dismissed">{t('admin.reports.status.dismissed')}</option>
           </select>
 
           <select
-            aria-label="Lọc theo nhóm lý do"
+            aria-label={t('admin.reports.filter.reasonAll')}
             className="min-h-11 rounded-2xl border border-palette-950/15 bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
             onChange={(event) => onReasonChange(event.target.value as ViolationReportReasonFilter)}
             value={reasonFilter}
           >
-            <option value="all">Tất cả lý do</option>
-            <option value="spam">Spam</option>
-            <option value="harassment">Quấy rối / Xúc phạm</option>
-            <option value="inappropriate">Nội dung không phù hợp</option>
-            <option value="other">Lý do khác</option>
+            <option value="all">{t('admin.reports.filter.reasonAll')}</option>
+            <option value="spam">{t('admin.reports.reason.spam')}</option>
+            <option value="harassment">{t('admin.reports.reason.harassment')}</option>
+            <option value="inappropriate">{t('admin.reports.reason.inappropriate')}</option>
+            <option value="other">{t('admin.reports.reason.other')}</option>
           </select>
         </div>
 
         <button
-          aria-label="Làm mới danh sách báo cáo"
-          className="inline-flex min-h-9 items-center justify-center gap-2 rounded-xl border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+          aria-label={t('admin.common.refresh')}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-palette-950/15 px-4 py-2 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
           disabled={isLoading}
           onClick={onRefresh}
           type="button"
         >
           <Icon className={`size-4 ${isLoading ? 'animate-spin' : ''}`} name="refresh" />
-          <span>Làm mới</span>
+          <span>{t('admin.common.refresh')}</span>
         </button>
       </div>
 
       {error && (
-        <div className="glass-panel flex flex-col gap-3 rounded-3xl border border-rose-500/30 p-4 text-sm text-rose-700 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <Icon className="size-5 shrink-0" name="error" />
-            <span>{error}</span>
-          </div>
-          <button
-            className="min-h-11 rounded-xl bg-rose-500/15 px-4 py-2 text-xs font-bold hover:bg-rose-500/25"
-            onClick={onRefresh}
-            type="button"
-          >
-            Thử lại
-          </button>
-        </div>
+        <AdminErrorBanner message={error} onRetry={onRefresh} retryLabel={t('admin.common.retry')} />
       )}
 
       <div className="glass-panel overflow-hidden rounded-3xl">
         {isLoading && reports.length === 0 ? (
           <div className="p-6 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
-            Đang tải danh sách báo cáo vi phạm...
+            {t('admin.reports.loading')}
           </div>
         ) : reports.length === 0 ? (
           <div className="p-8 text-center text-sm text-palette-950/75 dark:text-palette-100/80">
-            Hiện không có báo cáo vi phạm nào phù hợp với bộ lọc.
+            {t('admin.reports.empty')}
           </div>
         ) : (
           <>
@@ -158,11 +150,13 @@ export function AdminReportsPanel({
                         </p>
                         <p className="text-xs text-palette-950/70 dark:text-palette-100/75">
                           @{report.reportedUser.username} ·{' '}
-                          {report.targetType === 'group_message' ? 'Nhóm' : 'Trực tiếp'}
+                          {report.targetType === 'group_message'
+                            ? t('admin.reports.modal.groupMsg')
+                            : t('admin.reports.modal.directMsg')}
                         </p>
                       </div>
                       <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${meta.className}`}>
-                        {meta.label}
+                        {t(meta.labelKey)}
                       </span>
                     </div>
                     <p className="line-clamp-2 rounded-xl bg-palette-950/5 p-2.5 text-xs text-palette-950/85 dark:bg-white/5 dark:text-palette-100/85">
@@ -170,14 +164,17 @@ export function AdminReportsPanel({
                     </p>
                     <div className="flex items-center justify-between text-xs text-palette-950/70 dark:text-palette-100/75">
                       <span>
-                        {reasonLabelMap[report.primaryReasonCategory]} · {report.reportCount} lượt
+                        {t(`admin.reports.reason.${report.primaryReasonCategory}`)} ·{' '}
+                        {t('admin.reports.reportCountText', { count: report.reportCount })}
                       </span>
                       <button
                         className="min-h-11 rounded-2xl bg-palette-900 px-3.5 py-2 text-xs font-semibold text-white dark:bg-palette-400 dark:text-palette-950"
                         onClick={() => onOpenDetail(report.id)}
                         type="button"
                       >
-                        Xem & xử lý
+                        {report.status === 'pending'
+                          ? t('admin.reports.actionReview')
+                          : t('admin.common.detail')}
                       </button>
                     </div>
                   </article>
@@ -190,11 +187,13 @@ export function AdminReportsPanel({
               <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="border-b border-palette-950/10 bg-palette-950/5 text-xs uppercase tracking-wider text-palette-950/70 dark:border-white/10 dark:bg-white/5 dark:text-palette-100/75">
                   <tr>
-                    <th className="px-5 py-3.5 font-semibold">Người bị báo cáo</th>
-                    <th className="px-4 py-3.5 font-semibold">Nội dung</th>
-                    <th className="px-4 py-3.5 font-semibold">Lý do / Lượt</th>
-                    <th className="px-4 py-3.5 font-semibold">Trạng thái</th>
-                    <th className="px-5 py-3.5 text-right font-semibold">Thao tác</th>
+                    <th className="px-5 py-3.5 font-semibold">{t('admin.reports.table.reportedUser')}</th>
+                    <th className="px-4 py-3.5 font-semibold">{t('admin.reports.table.content')}</th>
+                    <th className="px-4 py-3.5 font-semibold">
+                      {t('admin.reports.table.reason')} / {t('admin.reports.table.count')}
+                    </th>
+                    <th className="px-4 py-3.5 font-semibold">{t('admin.reports.table.status')}</th>
+                    <th className="px-5 py-3.5 text-right font-semibold">{t('admin.reports.table.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-palette-950/10 dark:divide-white/10">
@@ -211,7 +210,9 @@ export function AdminReportsPanel({
                           </p>
                           <p className="text-xs text-palette-950/70 dark:text-palette-100/75">
                             @{report.reportedUser.username} ·{' '}
-                            {report.targetType === 'group_message' ? 'Chat nhóm' : 'Chat 1-1'}
+                            {report.targetType === 'group_message'
+                              ? t('admin.reports.modal.groupMsg')
+                              : t('admin.reports.modal.directMsg')}
                           </p>
                         </td>
                         <td className="max-w-xs px-4 py-3.5">
@@ -221,24 +222,26 @@ export function AdminReportsPanel({
                         </td>
                         <td className="px-4 py-3.5 text-xs">
                           <span className="font-semibold text-palette-950 dark:text-white">
-                            {reasonLabelMap[report.primaryReasonCategory]}
+                            {t(`admin.reports.reason.${report.primaryReasonCategory}`)}
                           </span>
                           <p className="text-palette-950/65 dark:text-palette-100/65">
-                            {report.reportCount} lượt báo cáo
+                            {t('admin.reports.reportCountText', { count: report.reportCount })}
                           </p>
                         </td>
                         <td className="px-4 py-3.5">
                           <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${meta.className}`}>
-                            {meta.label}
+                            {t(meta.labelKey)}
                           </span>
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           <button
-                            className="min-h-8 rounded-lg bg-palette-900 px-3 py-1 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100"
+                            className="min-h-11 rounded-lg bg-palette-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100"
                             onClick={() => onOpenDetail(report.id)}
                             type="button"
                           >
-                            {report.status === 'pending' ? 'Xem & xử lý' : 'Xem chi tiết'}
+                            {report.status === 'pending'
+                              ? t('admin.reports.actionReview')
+                              : t('admin.common.detail')}
                           </button>
                         </td>
                       </tr>
@@ -250,32 +253,20 @@ export function AdminReportsPanel({
           </>
         )}
 
-        {pagination.totalPages > 1 && (
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-palette-950/10 px-4 py-3 text-xs dark:border-white/10 sm:flex-row sm:px-5">
-            <p className="text-palette-950/70 dark:text-palette-100/75">
-              Trang <span className="font-bold">{pagination.page}</span> / {pagination.totalPages} (
-              {pagination.totalItems} báo cáo)
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                className="min-h-11 rounded-xl border border-palette-950/15 px-3.5 py-2 font-semibold text-palette-950 disabled:opacity-40 dark:border-white/15 dark:text-white"
-                disabled={pagination.page <= 1 || isLoading}
-                onClick={() => onPageChange(pagination.page - 1)}
-                type="button"
-              >
-                Trước
-              </button>
-              <button
-                className="min-h-11 rounded-xl border border-palette-950/15 px-3.5 py-2 font-semibold text-palette-950 disabled:opacity-40 dark:border-white/15 dark:text-white"
-                disabled={pagination.page >= pagination.totalPages || isLoading}
-                onClick={() => onPageChange(pagination.page + 1)}
-                type="button"
-              >
-                Sau
-              </button>
-            </div>
-          </div>
-        )}
+        <AdminPagination
+          isLoading={isLoading}
+          nextLabel={t('admin.common.next')}
+          onPageChange={onPageChange}
+          page={pagination.page}
+          prevLabel={t('admin.common.prev')}
+          summaryText={t('admin.common.pagination', {
+            page: pagination.page,
+            totalPages: pagination.totalPages,
+            totalItems: pagination.totalItems,
+            unit: t('admin.reports.unit'),
+          })}
+          totalPages={pagination.totalPages}
+        />
       </div>
     </section>
   )
