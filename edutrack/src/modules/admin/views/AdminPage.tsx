@@ -6,10 +6,12 @@ import { AdminStatsPanel } from '@/modules/admin/views/components/AdminStatsPane
 import { AdminUserModals } from '@/modules/admin/views/components/AdminUserModals'
 import { AdminUsersPanel } from '@/modules/admin/views/components/AdminUsersPanel'
 import { SystemHealthPanel } from '@/modules/admin/views/components/SystemHealthPanel'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 export function AdminPage() {
   const vm = useAdminViewModel()
+  const { t } = useTranslation()
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
@@ -20,22 +22,19 @@ export function AdminPage() {
           </div>
           <div>
             <h1 className="text-xl font-extrabold text-palette-950 dark:text-white sm:text-2xl">
-              Quản trị hệ thống
+              {t('admin.page.title')}
             </h1>
-            <p className="text-xs text-palette-950/70 dark:text-palette-100/75 sm:text-sm">
-              Quản lý người dùng, kiểm duyệt và vận hành EduTrack.
-            </p>
           </div>
         </div>
 
         <div
-          aria-label="Chuyển mục quản trị"
+          aria-label={t('admin.page.tabListLabel')}
           className="inline-flex flex-wrap rounded-2xl bg-palette-950/5 p-1 dark:bg-white/10"
           role="tablist"
         >
           <button
             aria-selected={vm.activeTab === 'users'}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'users'
                 ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
@@ -45,12 +44,12 @@ export function AdminPage() {
             type="button"
           >
             <Icon className="size-4" name="account" />
-            <span>Người dùng</span>
+            <span>{t('admin.tabs.users')}</span>
           </button>
 
           <button
             aria-selected={vm.activeTab === 'reports'}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'reports'
                 ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
@@ -60,7 +59,7 @@ export function AdminPage() {
             type="button"
           >
             <Icon className="size-4" name="flag" />
-            <span>Vi phạm</span>
+            <span>{t('admin.tabs.reports')}</span>
             {vm.reportsSummary.pending > 0 && (
               <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-200">
                 {vm.reportsSummary.pending}
@@ -70,7 +69,7 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'stats'}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'stats'
                 ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
@@ -80,12 +79,12 @@ export function AdminPage() {
             type="button"
           >
             <Icon className="size-4" name="trendUp" />
-            <span>Thống kê</span>
+            <span>{t('admin.tabs.stats')}</span>
           </button>
 
           <button
             aria-selected={vm.activeTab === 'maintenance'}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'maintenance'
                 ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
@@ -95,12 +94,12 @@ export function AdminPage() {
             type="button"
           >
             <Icon className="size-4" name="trash" />
-            <span>Dọn dữ liệu</span>
+            <span>{t('admin.tabs.maintenance')}</span>
           </button>
 
           <button
             aria-selected={vm.activeTab === 'health'}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'health'
                 ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
@@ -110,7 +109,7 @@ export function AdminPage() {
             type="button"
           >
             <Icon className="size-4" name="activity" />
-            <span>Tình trạng</span>
+            <span>{t('admin.tabs.health')}</span>
           </button>
         </div>
       </header>
@@ -128,11 +127,14 @@ export function AdminPage() {
           onResetFilters={vm.resetFilters}
           onRoleChange={vm.handleRoleFilterChange}
           onSearchInputChange={vm.setSearchInput}
+          onSortChange={vm.handleSortChange}
           onStatusChange={vm.handleStatusFilterChange}
           onViewDetail={vm.setDetailUser}
           pagination={vm.pagination}
           roleFilter={vm.roleFilter}
           searchInput={vm.searchInput}
+          sortBy={vm.sortBy}
+          sortOrder={vm.sortOrder}
           statusFilter={vm.statusFilter}
           summary={vm.summary}
           users={vm.users}
@@ -199,6 +201,7 @@ export function AdminPage() {
       )}
 
       <AdminReportDetailModal
+        currentUserId={vm.currentUserId}
         fieldErrors={vm.reportFieldErrors}
         isLoading={vm.isLoadingReportDetail}
         isSubmitting={vm.isResolvingReport}

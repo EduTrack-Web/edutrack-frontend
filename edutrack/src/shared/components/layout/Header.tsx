@@ -158,13 +158,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                       const localized = localizeNotification(item, language, t)
                       return (
                         <div
-                          className={`flex flex-col gap-2 p-2.5 rounded-xl cursor-pointer transition ${
-                            !item.isRead
-                              ? (isPriorityMention
-                                ? 'bg-amber-50/90 ring-1 ring-amber-300/70 dark:bg-amber-500/12 dark:ring-amber-400/30'
-                                : 'bg-palette-100/60 dark:bg-white/5')
-                              : 'hover:bg-black/5 dark:hover:bg-white/5'
-                          }`}
+                          className={`flex flex-col gap-2 p-2.5 rounded-xl cursor-pointer transition ${!item.isRead ? 'bg-palette-100/60 dark:bg-white/5' : 'hover:bg-black/5 dark:hover:bg-white/5'
+                            }`}
                           key={item.id}
                           onClick={() => {
                             if (!item.isRead) void markAsRead(item.id)
@@ -382,6 +377,16 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                     <Icon name="calendar" />
                     <span>{t('header.account.calendar')}</span>
                   </Link>
+                  {user?.role === 'admin' && (
+                    <Link
+                      className="account-menu-item"
+                      to="/admin"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <Icon name="admin" />
+                      <span>{t('admin.page.title')}</span>
+                    </Link>
+                  )}
                 </div>
 
                 <div className="border-t border-palette-200/70 pt-1 dark:border-white/10">
