@@ -3,6 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import {
+  formatNotificationTimeAgo,
+  localizeNotification,
+} from '@/modules/notifications/models/notificationI18n'
 import { useNotifications } from '@/modules/notifications/viewmodels/useNotifications'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -18,42 +22,13 @@ const initials = (name: string): string =>
     .map((part) => part[0]?.toUpperCase())
     .join('') || 'U'
 
-const formatTimeAgo = (dateStr: string): string => {
-  const diffMs = Date.now() - new Date(dateStr).getTime()
-  const diffSec = Math.floor(diffMs / 1000)
-  if (diffSec < 60) return 'Vừa xong'
-  const diffMin = Math.floor(diffSec / 60)
-  if (diffMin < 60) return `${diffMin} phút trước`
-  const diffHours = Math.floor(diffMin / 60)
-  if (diffHours < 24) return `${diffHours} giờ trước`
-  const diffDays = Math.floor(diffHours / 24)
-  if (diffDays < 7) return `${diffDays} ngày trước`
-  return new Date(dateStr).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
-}
-
-const getUserTypeLabel = (type?: string): string => {
-  switch (type) {
-    case 'pupil':
-      return 'Học sinh'
-    case 'worker':
-      return 'Người đi làm'
-    case 'teacher':
-      return 'Giảng viên'
-    case 'other':
-      return 'Tự do / Tự học'
-    case 'student':
-    default:
-      return 'Sinh viên'
-  }
-}
-
 interface HeaderProps {
   onOpenSidebar: () => void
 }
 
 export function Header({ onOpenSidebar }: HeaderProps) {
   const { user, logout } = useAuth()
-  const { t } = useTranslation()
+  const { language, t } = useTranslation()
   const { notifications, unreadCount, refresh, markAsRead, markAllAsRead, respondInvitation, respondJoinRequest } =
     useNotifications()
   const { showToast } = useToast()
@@ -82,7 +57,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const todayText = new Date().toLocaleDateString('vi-VN', {
+  const todayText = new Date().toLocaleDateString(language === 'EN' ? 'en-US' : 'vi-VN', {
     weekday: 'long',
     day: 'numeric',
     month: 'numeric',
@@ -92,10 +67,10 @@ export function Header({ onOpenSidebar }: HeaderProps) {
     setIsLoggingOut(true)
     try {
       await logout()
-      showToast('Bạn đã đăng xuất khỏi EduTrack.', 'success')
+      showToast(t('header.account.logoutSuccess'), 'success')
       navigate('/login')
     } catch {
-      showToast('Không thể đăng xuất lúc này. Vui lòng thử lại.', 'error')
+      showToast(t('header.account.logoutError'), 'error')
     } finally {
       setIsLoggingOut(false)
       setIsLogoutModalOpen(false)
@@ -106,7 +81,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
     <>
       <header className="glass-header sticky top-3 z-30 mx-3 mt-3 flex min-h-16 items-center rounded-[22px] px-4 sm:mx-4 sm:px-6">
         <button
-          aria-label="Mở thanh điều hướng"
+          aria-label={t('header.sidebar.open')}
           className="mr-3 grid size-11 shrink-0 place-items-center rounded-2xl text-palette-950 transition hover:bg-palette-100/70 dark:text-palette-100 dark:hover:bg-white/10 md:hidden"
           type="button"
           onClick={onOpenSidebar}
@@ -117,14 +92,14 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         <div className="hidden min-w-0 sm:block">
           <div className="flex items-center gap-2">
             <p className="truncate text-sm font-extrabold text-palette-950 dark:text-white">
-              Không gian học tập
+              {t('header.workspace.title')}
             </p>
             <span className="hidden rounded-full border border-palette-500/20 bg-palette-100/70 px-2 py-0.5 text-[10px] font-bold text-palette-700 capitalize lg:inline-block dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
               {todayText}
             </span>
           </div>
           <p className="truncate text-xs text-palette-700 dark:text-palette-200">
-            Chào {user?.fullName ?? 'bạn'}, chúc bạn học tập hiệu quả!
+            {t('header.workspace.greeting', { name: user?.fullName ?? t('header.workspace.guestName') })}
           </p>
         </div>
 
@@ -132,7 +107,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
           <div className="relative" ref={notifRef}>
             <button
               aria-expanded={notifOpen}
-              aria-label="Xem thông báo"
+              aria-label={t('header.notifications.ariaLabel')}
               className="glass-icon-button relative size-11"
               type="button"
               onClick={() => {
@@ -158,7 +133,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
               <div className="glass-panel absolute right-0 top-14 w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
                 <div className="flex items-center justify-between border-b border-palette-200/70 pb-2.5 px-2 dark:border-white/10">
                   <span className="text-xs font-black uppercase tracking-wider text-palette-900 dark:text-white">
-                    Thông báo học tập
+                    {t('header.notifications.title')}
                   </span>
                   {unreadCount > 0 && (
                     <button
@@ -166,7 +141,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                       type="button"
                       onClick={markAllAsRead}
                     >
-                      Đánh dấu đã đọc
+                      {t('header.notifications.markAllRead')}
                     </button>
                   )}
                 </div>
@@ -174,12 +149,13 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                 <div className="mt-2 max-h-80 overflow-y-auto divide-y divide-palette-200/50 dark:divide-white/5">
                   {notifications.length === 0 ? (
                     <div className="py-6 text-center text-xs text-palette-600 dark:text-palette-300">
-                      Hiện tại bạn không có thông báo nào.
+                      {t('header.notifications.empty')}
                     </div>
                   ) : (
                     notifications.map((item) => {
                       const isCalendarNotif = item.type.startsWith('event_') || Boolean(item.eventId)
                       const isPriorityMention = item.type === 'chat_mention' || item.metadata?.priority === 'high'
+                      const localized = localizeNotification(item, language, t)
                       return (
                         <div
                           className={`flex flex-col gap-2 p-2.5 rounded-xl cursor-pointer transition ${
@@ -215,7 +191,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               <p className="min-w-0 flex-1 text-xs font-bold text-palette-950 dark:text-white leading-tight">
-                                {item.title}
+                                {localized.title}
                               </p>
                               {isPriorityMention && (
                                 <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">
@@ -224,10 +200,10 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                               )}
                             </div>
                             <p className="mt-0.5 text-[11px] text-palette-800 dark:text-palette-200 line-clamp-2">
-                              {item.message}
+                              {localized.message}
                             </p>
                             <p className="mt-1 text-[10px] text-palette-500 dark:text-palette-400">
-                              {formatTimeAgo(item.createdAt)}
+                              {formatNotificationTimeAgo(item.createdAt, language, t)}
                             </p>
                           </div>
                           {!item.isRead && (
@@ -239,11 +215,11 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                           <div className="ml-9 flex items-center gap-2 pt-1">
                             {item.metadata?.status === 'accepted' ? (
                               <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                ✓ Đã chấp nhận tham gia
+                                {t('header.notifications.invitationAccepted')}
                               </span>
                             ) : item.metadata?.status === 'declined' ? (
                               <span className="text-[11px] font-bold text-rose-500">
-                                ✕ Đã từ chối lời mời
+                                {t('header.notifications.invitationDeclined')}
                               </span>
                             ) : (
                               <>
@@ -255,7 +231,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                                     void respondInvitation(item.id, item.eventId!, 'accepted')
                                   }}
                                 >
-                                  Tham gia
+                                  {t('header.notifications.accept')}
                                 </button>
                                 <button
                                   className="rounded-lg border border-palette-300 bg-white/50 px-2.5 py-1 text-[11px] font-semibold text-palette-700 transition hover:bg-palette-200/60 dark:border-white/10 dark:bg-white/10 dark:text-palette-200"
@@ -265,7 +241,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                                     void respondInvitation(item.id, item.eventId!, 'declined')
                                   }}
                                 >
-                                  Từ chối
+                                  {t('header.notifications.decline')}
                                 </button>
                               </>
                             )}
@@ -276,11 +252,11 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                           <div className="ml-9 flex items-center gap-2 pt-1">
                             {item.metadata?.status === 'approved' ? (
                               <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                ✓ Đã đồng ý yêu cầu
+                                {t('header.notifications.joinApproved')}
                               </span>
                             ) : item.metadata?.status === 'rejected' ? (
                               <span className="text-[11px] font-bold text-rose-500">
-                                ✕ Đã từ chối yêu cầu
+                                {t('header.notifications.joinRejected')}
                               </span>
                             ) : (
                               <>
@@ -297,7 +273,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                                     )
                                   }}
                                 >
-                                  Đồng ý
+                                  {t('header.notifications.approve')}
                                 </button>
                                 <button
                                   className="rounded-lg border border-palette-300 bg-white/50 px-2.5 py-1 text-[11px] font-semibold text-palette-700 transition hover:bg-palette-200/60 dark:border-white/10 dark:bg-white/10 dark:text-palette-200"
@@ -312,7 +288,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                                     )
                                   }}
                                 >
-                                  Từ chối
+                                  {t('header.notifications.reject')}
                                 </button>
                               </>
                             )}
@@ -329,7 +305,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                     to="/calendar"
                     onClick={() => setNotifOpen(false)}
                   >
-                    Xem tất cả lời nhắc trên lịch →
+                    {t('header.notifications.viewAllCalendar')}
                   </Link>
                 </div>
               </div>
@@ -341,7 +317,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
           <div className="relative" ref={menuRef}>
             <button
               aria-expanded={menuOpen}
-              aria-label="Mở menu tài khoản"
+              aria-label={t('header.account.openMenu')}
               className="avatar-button relative"
               type="button"
               onClick={() => {
@@ -351,7 +327,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             >
               {user?.avatarUrl ? (
                 <img
-                  alt={`Avatar của ${user.fullName}`}
+                  alt={t('header.account.avatarAlt', { name: user.fullName })}
                   className="size-full rounded-full object-cover"
                   referrerPolicy="no-referrer"
                   src={formatAvatarUrl(user.avatarUrl)}
@@ -369,7 +345,19 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                       {user?.fullName}
                     </p>
                     <span className="rounded-full bg-palette-100 px-2 py-0.5 text-[9px] font-black uppercase text-palette-700 dark:bg-white/10 dark:text-palette-200">
-                      {user?.role === 'admin' ? 'Admin' : getUserTypeLabel(user?.userType)}
+                      {user?.role === 'admin'
+                        ? 'Admin'
+                        : t(
+                            user?.userType === 'pupil'
+                              ? 'header.userType.pupil'
+                              : user?.userType === 'worker'
+                                ? 'header.userType.worker'
+                                : user?.userType === 'teacher'
+                                  ? 'header.userType.teacher'
+                                  : user?.userType === 'other'
+                                    ? 'header.userType.other'
+                                    : 'header.userType.student',
+                          )}
                     </span>
                   </div>
                   <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
@@ -384,7 +372,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                     onClick={() => setMenuOpen(false)}
                   >
                     <Icon name="account" />
-                    <span>Trang cá nhân</span>
+                    <span>{t('header.account.profile')}</span>
                   </Link>
                   <Link
                     className="account-menu-item"
@@ -392,7 +380,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                     onClick={() => setMenuOpen(false)}
                   >
                     <Icon name="calendar" />
-                    <span>Lịch học của tôi</span>
+                    <span>{t('header.account.calendar')}</span>
                   </Link>
                 </div>
 
@@ -406,7 +394,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                     }}
                   >
                     <Icon name="login" />
-                    <span>Đăng xuất</span>
+                    <span>{t('header.account.logout')}</span>
                   </button>
                 </div>
               </div>
