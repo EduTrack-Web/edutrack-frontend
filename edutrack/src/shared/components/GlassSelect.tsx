@@ -11,6 +11,7 @@ interface GlassSelectProps<T extends string> {
   value: T
   options: readonly GlassSelectOption<T>[]
   onChange: (value: T) => void
+  displayLabel?: string
   disabled?: boolean
   className?: string
   menuClassName?: string
@@ -21,6 +22,7 @@ export function GlassSelect<T extends string>({
   value,
   options,
   onChange,
+  displayLabel,
   disabled = false,
   className = '',
   menuClassName = '',
@@ -38,18 +40,34 @@ export function GlassSelect<T extends string>({
       if (!triggerRef.current?.contains(target) && !menuRef.current?.contains(target)) setIsOpen(false)
     }
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false) }
-    const closeOnViewportChange = () => setIsOpen(false)
+    const recalculatePosition = () => {
+      const rect = triggerRef.current?.getBoundingClientRect()
+      if (!rect) return
+      const margin = 12
+      const maxViewportWidth = Math.max(160, window.innerWidth - margin * 2)
+      const width = Math.min(Math.max(rect.width, 176), maxViewportWidth)
+      const estimatedHeight = Math.min(options.length * 48 + 12, 280)
+      const left = Math.min(Math.max(margin, rect.left), Math.max(margin, window.innerWidth - width - margin))
+      const top = rect.bottom + 8 + estimatedHeight <= window.innerHeight - margin
+        ? rect.bottom + 8
+        : Math.max(margin, rect.top - estimatedHeight - 8)
+      setPosition({ left, top, width })
+    }
+    const closeOnViewportScroll = (event?: Event) => {
+      if (event && event.target instanceof Node && menuRef.current?.contains(event.target)) return
+      setIsOpen(false)
+    }
     document.addEventListener('pointerdown', closeOnOutside)
     document.addEventListener('keydown', closeOnEscape)
-    window.addEventListener('resize', closeOnViewportChange)
-    window.addEventListener('scroll', closeOnViewportChange, true)
+    window.addEventListener('resize', recalculatePosition)
+    window.addEventListener('scroll', closeOnViewportScroll, true)
     return () => {
       document.removeEventListener('pointerdown', closeOnOutside)
       document.removeEventListener('keydown', closeOnEscape)
-      window.removeEventListener('resize', closeOnViewportChange)
-      window.removeEventListener('scroll', closeOnViewportChange, true)
+      window.removeEventListener('resize', recalculatePosition)
+      window.removeEventListener('scroll', closeOnViewportScroll, true)
     }
-  }, [isOpen])
+  }, [isOpen, options.length])
 
   const toggle = () => {
     if (disabled) return
@@ -60,9 +78,10 @@ export function GlassSelect<T extends string>({
     const rect = triggerRef.current?.getBoundingClientRect()
     if (rect) {
       const margin = 12
-      const width = Math.min(Math.max(rect.width, 176), window.innerWidth - margin * 2)
+      const maxViewportWidth = Math.max(160, window.innerWidth - margin * 2)
+      const width = Math.min(Math.max(rect.width, 176), maxViewportWidth)
       const estimatedHeight = Math.min(options.length * 48 + 12, 280)
-      const left = Math.min(Math.max(margin, rect.left), window.innerWidth - width - margin)
+      const left = Math.min(Math.max(margin, rect.left), Math.max(margin, window.innerWidth - width - margin))
       const top = rect.bottom + 8 + estimatedHeight <= window.innerHeight - margin
         ? rect.bottom + 8
         : Math.max(margin, rect.top - estimatedHeight - 8)
@@ -74,7 +93,7 @@ export function GlassSelect<T extends string>({
   return (
     <>
       <button aria-expanded={isOpen} aria-haspopup="listbox" aria-label={ariaLabel} className={`glass-select-trigger ${className}`} disabled={disabled} onClick={toggle} ref={triggerRef} type="button">
-        <span className="truncate">{selected?.label ?? value}</span>
+        <span className="truncate">{displayLabel ?? selected?.label ?? value}</span>
         <svg aria-hidden="true" className={`size-4 shrink-0 transition ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" /></svg>
       </button>
       {isOpen && createPortal(
