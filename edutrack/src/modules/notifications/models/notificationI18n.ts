@@ -1,0 +1,93 @@
+import type { InterfaceLanguage, TranslationParameters } from '@/modules/i18n/models/i18n.types'
+import type { TranslationKey } from '@/modules/i18n/services/translator'
+import type { NotificationItem } from '@/modules/notifications/models/notification.types'
+
+type TranslatorFn = (key: TranslationKey, params?: TranslationParameters) => string
+
+const extractAfterColon = (text: string): string => {
+  const idx = text.indexOf(':')
+  return idx >= 0 ? text.slice(idx + 1).trim() : text
+}
+
+export const formatNotificationTimeAgo = (
+  dateStr: string,
+  language: InterfaceLanguage,
+  t: TranslatorFn,
+): string => {
+  const diffMs = Date.now() - new Date(dateStr).getTime()
+  const diffSec = Math.max(0, Math.floor(diffMs / 1000))
+  if (diffSec < 60) return t('notifications.time.justNow')
+  const diffMin = Math.floor(diffSec / 60)
+  if (diffMin < 60) return t('notifications.time.minutesAgo', { count: diffMin })
+  const diffHours = Math.floor(diffMin / 60)
+  if (diffHours < 24) return t('notifications.time.hoursAgo', { count: diffHours })
+  const diffDays = Math.floor(diffHours / 24)
+  if (diffDays < 7) return t('notifications.time.daysAgo', { count: diffDays })
+  return new Date(dateStr).toLocaleDateString(language === 'EN' ? 'en-US' : 'vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+  })
+}
+
+export const localizeNotification = (
+  item: NotificationItem,
+  language: InterfaceLanguage,
+  t: TranslatorFn,
+): { title: string; message: string } => {
+  if (language === 'VI') {
+    return { title: item.title, message: item.message }
+  }
+
+  const subject = extractAfterColon(item.title)
+
+  switch (item.type) {
+    case 'event_invitation':
+      return {
+        title: t('notifications.item.invitationTitle', { event: subject }),
+        message: item.message.includes('mời bạn tham gia')
+          ? t('notifications.item.invitationFallback', { event: subject })
+          : item.message,
+      }
+    case 'event_response':
+      return {
+        title: t('notifications.item.responseTitle', { event: subject }),
+        message: item.message
+          .replace(' đã chấp nhận lời mời tham gia sự kiện ', ' accepted the invitation to ')
+          .replace(' đã từ chối lời mời tham gia sự kiện ', ' declined the invitation to '),
+      }
+    case 'event_reminder':
+      return {
+        title: t('notifications.item.reminderTitle', { event: subject }),
+        message: item.message.includes('sắp diễn ra')
+          ? t('notifications.item.reminderFallback', { event: subject })
+          : item.message,
+      }
+    case 'event_update':
+      return {
+        title: t('notifications.item.updateTitle', { event: subject }),
+        message: t('notifications.item.updateFallback', { event: subject }),
+      }
+    case 'event_join_request':
+      return {
+        title: t('notifications.item.joinRequestTitle', { event: subject }),
+        message: item.message.replace(
+          ' đã yêu cầu tham gia sự kiện ',
+          ' requested to join ',
+        ),
+      }
+    case 'event_join_response':
+      return {
+        title: t('notifications.item.joinResponseTitle', { event: subject }),
+        message: item.message
+          .replace('đã được chấp nhận', 'was approved')
+          .replace('đã bị từ chối', 'was rejected'),
+      }
+    case 'calendar_shared':
+      return {
+        title: t('notifications.item.calendarSharedTitle', { calendar: subject }),
+        message: item.message,
+      }
+    default:
+      return { title: item.title, message: item.message }
+  }
+}

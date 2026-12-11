@@ -144,8 +144,28 @@ export function CalendarPage() {
   const vm = useCalendarViewModel()
   const [searchParams, setSearchParams] = useSearchParams()
   const linkedEventId = searchParams.get('linkedEventId')
+  const shouldCreateEvent = searchParams.get('create') === '1'
   const openedLinkedEventIdRef = useRef<string | null>(null)
-  const { handleOpenLinkedEvent, isLoading: isCalendarLoading } = vm
+  const openedCreateEventRef = useRef(false)
+  const { handleOpenCreateEvent, handleOpenLinkedEvent, isLoading: isCalendarLoading } = vm
+
+  useEffect(() => {
+    if (!shouldCreateEvent) {
+      openedCreateEventRef.current = false
+      return
+    }
+    if (isCalendarLoading || openedCreateEventRef.current) return
+    const timer = window.setTimeout(() => {
+      openedCreateEventRef.current = true
+      handleOpenCreateEvent()
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current)
+        next.delete('create')
+        return next
+      }, { replace: true })
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [shouldCreateEvent, isCalendarLoading, handleOpenCreateEvent, setSearchParams])
 
   useEffect(() => {
     if (!linkedEventId) {
