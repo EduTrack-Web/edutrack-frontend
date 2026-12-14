@@ -155,7 +155,7 @@ export function CategoryModal({
                 <input
                   aria-describedby={errors.name ? 'category-name-error' : undefined}
                   aria-invalid={Boolean(errors.name)}
-                  className={`mt-1.5 w-full rounded-xl border bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed dark:bg-white/5 dark:text-white ${errors.name ? 'border-rose-500 dark:border-rose-500' : 'border-slate-200 dark:border-white/10'
+                  className={`mt-1.5 w-full rounded-xl border bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 disabled:cursor-default dark:bg-white/5 dark:text-white ${errors.name ? 'border-rose-500 dark:border-rose-500' : 'border-slate-200 dark:border-white/10'
                     }`}
                   disabled={!canEditCategory}
                   id="category-name"
@@ -178,7 +178,7 @@ export function CategoryModal({
                   <span className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     {t('calendar.category.colorLabel')}
                   </span>
-                  <label className={`flex items-center gap-1.5 text-xs font-semibold ${canEditCategory ? 'cursor-pointer text-blue-600 hover:text-blue-700 dark:text-blue-400' : 'opacity-50 cursor-not-allowed text-slate-400'}`}>
+                  <label className={`flex items-center gap-1.5 text-xs font-semibold ${canEditCategory ? 'cursor-pointer text-blue-600 hover:text-blue-700 dark:text-blue-400' : 'opacity-50 cursor-default text-slate-400'}`}>
                     <Icon className="size-3.5" name="palette" />
                     <span>{t('calendar.category.customColor')}</span>
                     <input
@@ -198,7 +198,7 @@ export function CategoryModal({
                     return (
                       <button
                         aria-label={t('calendar.category.colorAria', { color: c })}
-                        className={`size-8 rounded-full transition-transform flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed ${canEditCategory ? 'hover:scale-110' : ''
+                        className={`size-8 rounded-full transition-transform flex items-center justify-center disabled:opacity-60 disabled:cursor-default ${canEditCategory ? 'hover:scale-110' : ''
                           } ${isSelected ? 'ring-2 ring-blue-600 ring-offset-2 scale-110' : ''
                           }`}
                         disabled={!canEditCategory}
@@ -232,7 +232,7 @@ export function CategoryModal({
                   {t('calendar.category.descLabel')}
                 </label>
                 <textarea
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] focus:ring-2 focus:ring-blue-500/20 disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/5 dark:text-white"
                   disabled={!canEditCategory}
                   id="category-desc"
                   maxLength={500}
@@ -261,7 +261,7 @@ export function CategoryModal({
                   {t('calendar.category.timezoneLabel')}
                 </label>
                 <select
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/5 dark:text-white"
                   disabled={!canEditCategory}
                   id="time-zone"
                   onChange={(e) => setTimeZone(e.target.value)}
@@ -291,7 +291,7 @@ export function CategoryModal({
                     const isSelected = defaultDurationMinutes === mins
                     return (
                       <button
-                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all disabled:opacity-60 disabled:cursor-not-allowed ${isSelected
+                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all disabled:opacity-60 disabled:cursor-default ${isSelected
                           ? 'bg-blue-600 text-white shadow-xs'
                           : 'border border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                           }`}
@@ -312,7 +312,7 @@ export function CategoryModal({
                   <div className="flex items-center gap-1.5">
                     <input
                       aria-label={t('calendar.category.durationCustomAria')}
-                      className="w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-900 outline-hidden focus:border-blue-600 disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
+                      className="w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-900 outline-hidden focus:border-blue-600 disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/5 dark:text-white"
                       disabled={!canEditCategory}
                       id="default-duration"
                       max={1440}
@@ -366,7 +366,7 @@ export function CategoryModal({
 
                       <select
                         aria-label={t('calendar.category.reminderMethodAria')}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-white"
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-white"
                         disabled={!canEditCategory}
                         onChange={(e) => handleUpdateReminder(row.id, 'method', e.target.value as ReminderMethod)}
                         value={row.method}
@@ -380,7 +380,7 @@ export function CategoryModal({
 
                       <input
                         aria-label={t('calendar.category.reminderQtyAria')}
-                        className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-800 outline-hidden focus:border-blue-600 disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-white"
+                        className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-800 outline-hidden focus:border-blue-600 disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-white"
                         disabled={!canEditCategory}
                         max={999}
                         min={1}
@@ -392,7 +392,7 @@ export function CategoryModal({
 
                       <select
                         aria-label={t('calendar.category.reminderUnitAria')}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-white"
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-white"
                         disabled={!canEditCategory}
                         onChange={(e) => handleUpdateReminder(row.id, 'unit', e.target.value as ReminderUnit)}
                         value={row.unit}
@@ -437,7 +437,7 @@ export function CategoryModal({
                 </label>
                 <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
-                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-not-allowed ${privacy === 'private'
+                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-default ${privacy === 'private'
                       ? 'border-blue-600 bg-blue-50/40 ring-1 ring-blue-600/30 dark:bg-blue-950/30'
                       : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-white/5'
                       }`}
@@ -452,7 +452,7 @@ export function CategoryModal({
                   </button>
 
                   <button
-                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-not-allowed ${privacy === 'public'
+                    className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-default ${privacy === 'public'
                       ? 'border-blue-600 bg-blue-50/40 ring-1 ring-blue-600/30 dark:bg-blue-950/30'
                       : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-white/5'
                       }`}
@@ -547,7 +547,7 @@ export function CategoryModal({
                     aria-describedby={guestEmailError ? 'category-guest-error' : undefined}
                     aria-invalid={Boolean(guestEmailError)}
                     aria-label={t('calendar.category.guestInputAria')}
-                    className={`flex-1 min-w-[200px] rounded-lg border bg-white px-3 py-1.5 text-xs text-slate-900 outline-hidden transition-all disabled:opacity-60 disabled:cursor-not-allowed dark:bg-white/10 dark:text-white ${guestEmailError
+                    className={`flex-1 min-w-[200px] rounded-lg border bg-white px-3 py-1.5 text-xs text-slate-900 outline-hidden transition-all disabled:opacity-60 disabled:cursor-default dark:bg-white/10 dark:text-white ${guestEmailError
                       ? 'border-rose-500 focus:border-rose-500'
                       : 'border-slate-200 focus:border-blue-600 dark:border-white/10'
                       }`}
@@ -566,7 +566,7 @@ export function CategoryModal({
 
                   <select
                     aria-label={t('calendar.category.guestRoleAria')}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-white"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-white"
                     disabled={!canEditCategory || isResolvingGuest}
                     onChange={(e) => setNewGuestRole(e.target.value as 'viewer' | 'editor' | 'admin')}
                     value={newGuestRole}
@@ -577,7 +577,7 @@ export function CategoryModal({
                   </select>
 
                   <button
-                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-default"
                     disabled={!canEditCategory || isResolvingGuest}
                     onClick={() => void handleAddGuest()}
                     type="button"
@@ -610,7 +610,7 @@ export function CategoryModal({
                           <div className="flex items-center gap-2 shrink-0">
                             <select
                               aria-label={t('calendar.category.changeGuestRoleAria', { email: guest.email })}
-                              className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 outline-hidden disabled:opacity-60 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
+                              className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 outline-hidden disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
                               disabled={!canEditCategory}
                               onChange={(e) =>
                                 handleUpdateGuestRole(guest.email, e.target.value as 'viewer' | 'editor' | 'admin')

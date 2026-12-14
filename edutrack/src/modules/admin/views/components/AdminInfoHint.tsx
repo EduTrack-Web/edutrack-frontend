@@ -9,11 +9,11 @@ export function AdminInfoHint({ text, label = 'Ghi chú' }: AdminInfoHintProps) 
   const tooltipId = useId()
 
   return (
-    <span className="group relative ml-1.5 inline-flex align-middle">
+    <span className="group relative ml-0.5 inline-flex align-super">
       <button
         aria-describedby={tooltipId}
         aria-label={`${label}: ${text}`}
-        className="inline-flex size-5 items-center justify-center rounded-full bg-palette-950/10 text-[11px] font-bold text-palette-900 transition hover:bg-palette-950/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:bg-white/15 dark:text-palette-100 dark:hover:bg-white/25"
+        className="inline-flex cursor-help items-center px-0.5 text-xs font-bold leading-none text-palette-700/85 transition hover:text-palette-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-palette-300 dark:hover:text-white"
         type="button"
       >
         *

@@ -71,7 +71,7 @@ export function AdminModalShell({
           </div>
           <button
             aria-label={closeLabel}
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-palette-950/70 transition hover:bg-palette-950/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-palette-100/80 dark:hover:bg-white/10"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-palette-950/70 transition hover:bg-palette-950/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-palette-100/80 dark:hover:bg-white/10"
             disabled={isBusy}
             onClick={onClose}
             type="button"

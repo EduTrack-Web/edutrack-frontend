@@ -116,7 +116,7 @@ function AdminReportDetailModalBody({
           </div>
           <button
             aria-label={t('admin.reports.modal.close')}
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-palette-950/70 hover:bg-palette-950/10 dark:text-palette-100/80 dark:hover:bg-white/10"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-palette-950/70 hover:bg-palette-950/10 dark:text-palette-100/80 dark:hover:bg-white/10"
             disabled={isSubmitting}
             onClick={onClose}
             type="button"
@@ -293,7 +293,7 @@ function AdminReportDetailModalBody({
                         return (
                           <label
                             key={item}
-                            className={`flex min-h-11 items-center gap-2 rounded-2xl border border-palette-950/10 px-3 py-2 text-xs font-semibold text-palette-950 dark:border-white/10 dark:text-white ${
+                            className={`flex min-h-10 items-center gap-2 rounded-xl border border-palette-950/10 px-3 py-2 text-xs font-semibold text-palette-950 dark:border-white/10 dark:text-white ${
                               isLockDisabled
                                 ? 'cursor-not-allowed opacity-50'
                                 : 'cursor-pointer hover:bg-palette-950/5 dark:hover:bg-white/5'
@@ -349,7 +349,7 @@ function AdminReportDetailModalBody({
                       <input
                         aria-describedby={mergedErrors.lockReason ? 'report-lock-reason-error' : undefined}
                         aria-invalid={Boolean(mergedErrors.lockReason)}
-                        className={`min-h-11 w-full rounded-2xl border bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
+                        className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
                           mergedErrors.lockReason
                             ? 'border-rose-500 focus:border-rose-500'
                             : 'border-palette-950/15 focus:border-palette-600 dark:border-white/15'
@@ -423,7 +423,7 @@ function AdminReportDetailModalBody({
 
                   <div className="flex flex-wrap justify-end gap-2">
                     <button
-                      className="min-h-11 rounded-2xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                      className="min-h-10 rounded-xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                       disabled={isSubmitting}
                       onClick={onClose}
                       type="button"
@@ -431,7 +431,7 @@ function AdminReportDetailModalBody({
                       {t('admin.reports.modal.closeBtn')}
                     </button>
                     <button
-                      className="min-h-11 rounded-2xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100"
+                      className="min-h-10 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                       disabled={isSubmitting}
                       type="submit"
                     >

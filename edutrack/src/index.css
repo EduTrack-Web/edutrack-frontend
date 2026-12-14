@@ -25,8 +25,14 @@
 
 * { box-sizing: border-box; }
 
-html { min-width: 320px; min-height: 100%; background: #f3fbff; }
-html.dark { background: #021024; }
+html { min-width: 320px; min-height: 100%; background: #f3fbff; color-scheme: light; }
+html.dark { background: #021024; color-scheme: dark; }
+
+html.dark select option,
+html.dark select optgroup {
+  background-color: #052659;
+  color: #e3f5ff;
+}
 
 *,
 *::before,

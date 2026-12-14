@@ -209,10 +209,11 @@ describe('isFirstOccurrenceInSeries', () => {
   })
 })
 
-describe('optional event title validation', () => {
-  it('allows empty and whitespace-only titles without returning an error', () => {
-    expect(validateEventTitle('')).toBeUndefined()
-    expect(validateEventTitle('   ')).toBeUndefined()
+describe('required event title validation', () => {
+  it('rejects empty, whitespace-only, and over-length titles while accepting valid titles', () => {
+    expect(validateEventTitle('')).toBeTruthy()
+    expect(validateEventTitle('   ')).toBeTruthy()
+    expect(validateEventTitle('Họp nhóm')).toBeUndefined()
     expect(validateEventTitle('a'.repeat(151))).toBeTruthy()
   })
 })

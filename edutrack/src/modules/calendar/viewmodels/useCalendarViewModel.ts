@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type {
   CalendarCategory,
   CalendarEvent,
@@ -41,6 +41,29 @@ import { useRecurringConfirmation } from './useRecurringConfirmation'
 
 export type CalendarViewMode = 'day' | 'week' | 'month' | 'year' | 'list'
 
+const VALID_CALENDAR_VIEWS: readonly CalendarViewMode[] = ['day', 'week', 'month', 'year', 'list']
+const CALENDAR_LAST_VIEW_STORAGE_KEY = 'edutrack_calendar_last_view'
+
+const isCalendarViewMode = (value: string | undefined): value is CalendarViewMode =>
+  Boolean(value && (VALID_CALENDAR_VIEWS as readonly string[]).includes(value))
+
+const getStoredCalendarView = (): CalendarViewMode => {
+  try {
+    const raw = window.sessionStorage.getItem(CALENDAR_LAST_VIEW_STORAGE_KEY)
+    return isCalendarViewMode(raw ?? undefined) ? (raw as CalendarViewMode) : 'month'
+  } catch {
+    return 'month'
+  }
+}
+
+const saveStoredCalendarView = (view: CalendarViewMode): void => {
+  try {
+    window.sessionStorage.setItem(CALENDAR_LAST_VIEW_STORAGE_KEY, view)
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
 export interface CalendarUndoAction {
   id: number
   label: string
@@ -61,6 +84,9 @@ export function useCalendarViewModel() {
   const { confirmation, confirmRecurring } = useRecurringConfirmation()
   const { showToast } = useToast()
   const { language, t } = useTranslation()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { view: viewParam } = useParams<{ view?: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [categories, setCategories] = useState<CalendarCategory[]>([])
@@ -138,7 +164,30 @@ export function useCalendarViewModel() {
   const isLunarOutOfRangeNoticeShownRef = useRef(false)
   const isHolidayOutOfRangeNoticeShownRef = useRef(false)
 
-  const [viewMode, setViewMode] = useState<CalendarViewMode>('month')
+  const viewMode: CalendarViewMode = isCalendarViewMode(viewParam)
+    ? viewParam
+    : viewParam
+      ? 'month'
+      : getStoredCalendarView()
+
+  useEffect(() => {
+    if (!isCalendarViewMode(viewParam)) {
+      const targetView = viewParam ? 'month' : getStoredCalendarView()
+      void navigate(`/calendar/${targetView}${location.search}`, { replace: true })
+      return
+    }
+    saveStoredCalendarView(viewParam)
+  }, [location.search, navigate, viewParam])
+
+  const setViewMode = useCallback(
+    (nextView: CalendarViewMode) => {
+      saveStoredCalendarView(nextView)
+      if (viewParam !== nextView) {
+        void navigate(`/calendar/${nextView}${location.search}`)
+      }
+    },
+    [location.search, navigate, viewParam],
+  )
 
   const [activeFilterTab, setActiveFilterTab] = useState<'all' | EntryType>('all')
 
@@ -146,6 +195,7 @@ export function useCalendarViewModel() {
 
   const [isEventModalOpen, setIsEventModalOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
+  const [duplicateSourceEvent, setDuplicateSourceEvent] = useState<CalendarEvent | null>(null)
   const [selectedModalDate, setSelectedModalDate] = useState<Date | null>(null)
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
@@ -465,7 +515,18 @@ export function useCalendarViewModel() {
 
   const handleOpenCreateEvent = (forDate?: Date) => {
     setEditingEvent(null)
+    setDuplicateSourceEvent(null)
     setSelectedModalDate(forDate ?? currentDate)
+    setIsEventModalOpen(true)
+  }
+
+  const handleDuplicateEvent = (event: CalendarEvent) => {
+    const eventWithMeta = event as CalendarEvent & { _isOccurrence?: boolean; _baseEventId?: string }
+    const baseId = eventWithMeta._baseEventId || event.id.split('__occ_')[0] || event.id
+    const resolvedSource = events.find((item) => item.id === baseId) ?? event
+    setEditingEvent(null)
+    setDuplicateSourceEvent(resolvedSource)
+    setSelectedModalDate(new Date(event.startDate))
     setIsEventModalOpen(true)
   }
 
@@ -480,6 +541,7 @@ export function useCalendarViewModel() {
       }
     }).catch(() => { })
 
+    setDuplicateSourceEvent(null)
     setEditingEvent(events.find((item) => item.id === baseId) ?? event)
     setSelectedModalDate(new Date(event.startDate))
     setIsEventModalOpen(true)
@@ -1389,14 +1451,19 @@ export function useCalendarViewModel() {
     handleDeleteCategory,
     isEventModalOpen,
     editingEvent,
+    duplicateSourceEvent,
     selectedModalDate,
     isCategoryModalOpen,
     editingCategory,
     setIsCategoryModalOpen,
     handleOpenCreateEvent,
     handleOpenEditEvent,
+    handleDuplicateEvent,
     handleOpenLinkedEvent,
-    handleCloseEventModal: () => setIsEventModalOpen(false),
+    handleCloseEventModal: () => {
+      setIsEventModalOpen(false)
+      setDuplicateSourceEvent(null)
+    },
     handleOpenCreateCategory,
     handleOpenEditCategory,
     handleToggleComplete,

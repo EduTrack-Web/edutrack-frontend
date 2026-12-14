@@ -14,7 +14,7 @@ export function AdminErrorBanner({ message, retryLabel, onRetry }: AdminErrorBan
         <span>{message}</span>
       </div>
       <button
-        className="min-h-11 rounded-xl bg-rose-500/15 px-4 py-2 text-xs font-bold transition hover:bg-rose-500/25"
+        className="min-h-10 rounded-xl bg-rose-500/15 px-4 py-2 text-sm font-bold transition hover:bg-rose-500/25"
         onClick={onRetry}
         type="button"
       >

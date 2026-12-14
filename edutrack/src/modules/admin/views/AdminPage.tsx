@@ -17,7 +17,7 @@ export function AdminPage() {
     <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
       <header className="glass-panel flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-center gap-3">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-palette-900 text-white dark:bg-palette-400 dark:text-palette-950">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-palette-900 text-white dark:bg-palette-200 dark:text-palette-950">
             <Icon className="size-6" name="admin" />
           </div>
           <div>
@@ -34,9 +34,9 @@ export function AdminPage() {
         >
           <button
             aria-selected={vm.activeTab === 'users'}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
               vm.activeTab === 'users'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
+                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('users')}
@@ -49,9 +49,9 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'reports'}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
               vm.activeTab === 'reports'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
+                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('reports')}
@@ -69,9 +69,9 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'stats'}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
               vm.activeTab === 'stats'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
+                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('stats')}
@@ -84,9 +84,9 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'maintenance'}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
               vm.activeTab === 'maintenance'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
+                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('maintenance')}
@@ -99,9 +99,9 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'health'}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition sm:text-sm ${
+            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
               vm.activeTab === 'health'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
+                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
                 : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('health')}
@@ -120,6 +120,7 @@ export function AdminPage() {
           error={vm.usersError}
           isLoading={vm.isLoadingUsers}
           onApplySearch={vm.applySearch}
+          onLimitChange={vm.setLimit}
           onPageChange={vm.setPage}
           onRefresh={() => void vm.fetchUsers()}
           onRequestLock={vm.openLockModal}
@@ -142,15 +143,22 @@ export function AdminPage() {
       ) : vm.activeTab === 'reports' ? (
         <AdminReportsPanel
           error={vm.reportsError}
+          isBulkResolving={vm.isBulkResolving}
           isLoading={vm.isLoadingReports}
+          onBulkResolve={vm.submitBulkResolve}
+          onClearSelection={vm.clearSelectedReports}
+          onLimitChange={vm.setReportLimit}
           onOpenDetail={(reportId) => void vm.openReportDetail(reportId)}
           onPageChange={vm.setReportPage}
           onReasonChange={vm.handleReportReasonChange}
           onRefresh={() => void vm.fetchReports()}
           onStatusChange={vm.handleReportStatusChange}
+          onToggleSelect={vm.toggleReportSelection}
+          onToggleSelectAllPending={vm.toggleSelectAllPendingReports}
           pagination={vm.reportsPagination}
           reasonFilter={vm.reportReasonFilter}
           reports={vm.reports}
+          selectedReportIds={vm.selectedReportIds}
           statusFilter={vm.reportStatusFilter}
           summary={vm.reportsSummary}
         />
@@ -162,7 +170,7 @@ export function AdminPage() {
           isExporting={vm.isExportingStats}
           isLoading={vm.isLoadingStats}
           onApplyCustomRange={vm.applyCustomStatsRange}
-          onExportCsv={() => void vm.handleExportStatsCsv()}
+          onExport={vm.handleExportStats}
           onFromDateChange={vm.handleStatsFromDateChange}
           onRefresh={() => void vm.fetchStats()}
           onSelectPreset={vm.handleSelectStatsPreset}

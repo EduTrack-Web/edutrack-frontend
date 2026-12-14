@@ -5,6 +5,7 @@ import type {
   AdminReportListItem,
   AdminReportsSummary,
   AdminUsersPagination,
+  BulkResolveReportsPayload,
   ResolveReportPayload,
   ViolationReportReasonFilter,
   ViolationReportStatusFilter,
@@ -42,11 +43,14 @@ export function useAdminReportsViewModel({
     useState<ViolationReportStatusFilter>('pending')
   const [reportReasonFilter, setReportReasonFilter] = useState<ViolationReportReasonFilter>('all')
   const [reportPage, setReportPage] = useState(1)
+  const [reportLimit, setReportLimit] = useState(15)
   const [isLoadingReports, setIsLoadingReports] = useState(false)
   const [reportsError, setReportsError] = useState<string | null>(null)
   const [selectedReportDetail, setSelectedReportDetail] = useState<AdminReportDetail | null>(null)
   const [isLoadingReportDetail, setIsLoadingReportDetail] = useState(false)
   const [isResolvingReport, setIsResolvingReport] = useState(false)
+  const [isBulkResolving, setIsBulkResolving] = useState(false)
+  const [selectedReportIds, setSelectedReportIds] = useState<string[]>([])
   const [reportFieldErrors, setReportFieldErrors] = useState<Record<string, string>>({})
 
   const requestSeqRef = useRef(0)
@@ -58,7 +62,7 @@ export function useAdminReportsViewModel({
     try {
       const response = await adminApi.getReports({
         page: reportPage,
-        limit: 15,
+        limit: reportLimit,
         status: reportStatusFilter,
         reasonCategory: reportReasonFilter,
       })
@@ -76,7 +80,7 @@ export function useAdminReportsViewModel({
         setIsLoadingReports(false)
       }
     }
-  }, [reportPage, reportReasonFilter, reportStatusFilter])
+  }, [reportLimit, reportPage, reportReasonFilter, reportStatusFilter])
 
   useEffect(() => {
     if (!enabled) return
@@ -92,15 +96,48 @@ export function useAdminReportsViewModel({
   const handleReportStatusChange = (nextStatus: ViolationReportStatusFilter) => {
     setReportStatusFilter(nextStatus)
     setReportPage(1)
+    setSelectedReportIds([])
   }
 
   const handleReportReasonChange = (nextReason: ViolationReportReasonFilter) => {
     setReportReasonFilter(nextReason)
     setReportPage(1)
+    setSelectedReportIds([])
   }
 
   const handleReportPageChange = (nextPage: number) => {
     setReportPage(nextPage)
+    setSelectedReportIds([])
+  }
+
+  const handleReportLimitChange = (nextLimit: number) => {
+    setReportLimit(nextLimit)
+    setReportPage(1)
+    setSelectedReportIds([])
+  }
+
+  const toggleReportSelection = (reportId: string) => {
+    setSelectedReportIds((prev) =>
+      prev.includes(reportId) ? prev.filter((id) => id !== reportId) : [...prev, reportId],
+    )
+  }
+
+  const toggleSelectAllPendingReports = () => {
+    const pendingIds = reports.filter((item) => item.status === 'pending').map((item) => item.id)
+    if (pendingIds.length === 0) return
+    setSelectedReportIds((prev) => {
+      const allSelected = pendingIds.every((id) => prev.includes(id))
+      if (allSelected) {
+        return prev.filter((id) => !pendingIds.includes(id))
+      }
+      const next = new Set(prev)
+      pendingIds.forEach((id) => next.add(id))
+      return Array.from(next)
+    })
+  }
+
+  const clearSelectedReports = () => {
+    setSelectedReportIds([])
   }
 
   const openReportDetail = async (reportId: string) => {
@@ -166,6 +203,30 @@ export function useAdminReportsViewModel({
     }
   }
 
+  const submitBulkResolve = async (payload: BulkResolveReportsPayload): Promise<boolean> => {
+    if (isBulkResolving) return false
+    setIsBulkResolving(true)
+    try {
+      const response = await adminApi.bulkResolveReports(payload)
+      const { resolvedCount, skippedCount, failedCount } = response.data
+      const summaryParts = [`Đã xử lý ${resolvedCount} báo cáo`]
+      if (skippedCount > 0) summaryParts.push(`bỏ qua ${skippedCount} báo cáo đã xử lý`)
+      if (failedCount > 0) summaryParts.push(`lỗi ${failedCount}`)
+      showToast(summaryParts.join(', ') + '.', resolvedCount > 0 ? 'success' : 'warning')
+      setSelectedReportIds([])
+      await fetchReports()
+      return true
+    } catch (error: unknown) {
+      showToast(
+        error instanceof ApiError ? error.message : 'Không thể xử lý hàng loạt báo cáo.',
+        'error',
+      )
+      return false
+    } finally {
+      setIsBulkResolving(false)
+    }
+  }
+
   return {
     reports,
     reportsPagination,
@@ -178,6 +239,13 @@ export function useAdminReportsViewModel({
     handleReportStatusChange,
     handleReportReasonChange,
     setReportPage: handleReportPageChange,
+    setReportLimit: handleReportLimitChange,
+    selectedReportIds,
+    isBulkResolving,
+    toggleReportSelection,
+    toggleSelectAllPendingReports,
+    clearSelectedReports,
+    submitBulkResolve,
     selectedReportDetail,
     isLoadingReportDetail,
     isResolvingReport,

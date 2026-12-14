@@ -388,7 +388,7 @@ function CalendarEventLinkedNotesView({
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t('notes.events.searchNotes')}
                 <input
-                  className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white"
                   onChange={(event) => vm.setQuery(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
@@ -404,7 +404,7 @@ function CalendarEventLinkedNotesView({
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {t('notes.events.sharePermissionLabel')}
                 <select
-                  className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white"
                   onChange={(event) =>
                     vm.setPickerPermission(event.target.value as NoteEventSharePermission)
                   }

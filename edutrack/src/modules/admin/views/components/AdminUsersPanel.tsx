@@ -36,6 +36,7 @@ interface AdminUsersPanelProps {
   onRoleChange: (role: AdminUserRoleFilter) => void
   onSortChange: (sortBy: AdminUserSortBy, sortOrder: AdminUserSortOrder) => void
   onPageChange: (page: number) => void
+  onLimitChange: (limit: number) => void
   onRefresh: () => void
   onViewDetail: (user: AdminUserItem) => void
   onRequestLock: (user: AdminUserItem) => void
@@ -78,7 +79,7 @@ function UserAvatar({ user }: { user: AdminUserItem }) {
   }
   const initial = user.fullName.trim().charAt(0).toUpperCase() || 'U'
   return (
-    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-palette-900 text-sm font-bold text-white dark:bg-palette-400 dark:text-palette-950">
+    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-palette-900 text-sm font-bold text-white dark:bg-palette-200 dark:text-palette-950">
       {initial}
     </div>
   )
@@ -103,6 +104,7 @@ export function AdminUsersPanel({
   onRoleChange,
   onSortChange,
   onPageChange,
+  onLimitChange,
   onRefresh,
   onViewDetail,
   onRequestLock,
@@ -154,7 +156,7 @@ export function AdminUsersPanel({
             />
             <input
               aria-label={t('admin.users.searchPlaceholder')}
-              className="min-h-11 w-full rounded-2xl border border-palette-950/15 bg-white/80 py-2 pr-3.5 pl-10 text-sm text-palette-950 outline-none transition focus:border-palette-600 focus:ring-2 focus:ring-palette-400/30 dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
+              className="min-h-10 w-full rounded-xl border border-palette-950/15 bg-white/80 py-2 pr-3.5 pl-10 text-sm font-medium text-palette-950 outline-none transition focus:border-palette-600 focus:ring-2 focus:ring-palette-400/30 dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
               onChange={(event) => onSearchInputChange(event.target.value)}
               placeholder={t('admin.users.searchPlaceholder')}
               type="search"
@@ -165,7 +167,7 @@ export function AdminUsersPanel({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:items-center">
             <select
               aria-label={t('admin.users.filter.statusAll')}
-              className="min-h-11 rounded-2xl border border-palette-950/15 bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
+              className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
               onChange={(event) => onStatusChange(event.target.value as AdminUserStatusFilter)}
               value={statusFilter}
             >
@@ -177,7 +179,7 @@ export function AdminUsersPanel({
 
             <select
               aria-label={t('admin.users.filter.roleAll')}
-              className="min-h-11 rounded-2xl border border-palette-950/15 bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
+              className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
               onChange={(event) => onRoleChange(event.target.value as AdminUserRoleFilter)}
               value={roleFilter}
             >
@@ -188,7 +190,7 @@ export function AdminUsersPanel({
 
             <select
               aria-label={t('admin.users.sort.newest')}
-              className="min-h-11 rounded-2xl border border-palette-950/15 bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
+              className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
               onChange={(event) => {
                 const [nextSortBy, nextSortOrder] = event.target.value.split(':') as [
                   AdminUserSortBy,
@@ -209,13 +211,13 @@ export function AdminUsersPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              className="min-h-11 flex-1 rounded-xl bg-palette-900 px-4 py-2 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100 sm:flex-none"
+              className="min-h-10 flex-1 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:flex-none"
               type="submit"
             >
               {t('admin.users.searchButton')}
             </button>
             <button
-              className="min-h-11 rounded-xl border border-palette-950/15 px-3.5 py-2 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              className="min-h-10 rounded-xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               onClick={onResetFilters}
               type="button"
             >
@@ -223,7 +225,7 @@ export function AdminUsersPanel({
             </button>
             <button
               aria-label={t('admin.common.refresh')}
-              className="flex size-11 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              className="flex size-10 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               disabled={isLoading}
               onClick={onRefresh}
               type="button"
@@ -250,7 +252,7 @@ export function AdminUsersPanel({
               {t('admin.users.empty')}
             </p>
             <button
-              className="min-h-11 rounded-2xl bg-palette-900/10 px-4 py-2 text-sm font-semibold text-palette-900 hover:bg-palette-900/20 dark:bg-white/10 dark:text-white"
+              className="min-h-10 rounded-xl bg-palette-900/10 px-4 py-2 text-sm font-semibold text-palette-900 hover:bg-palette-900/20 dark:bg-white/10 dark:text-white"
               onClick={onResetFilters}
               type="button"
             >
@@ -303,7 +305,7 @@ export function AdminUsersPanel({
 
                     <div className="flex flex-wrap gap-2">
                       <button
-                        className="min-h-11 flex-1 rounded-xl border border-palette-950/15 px-3 py-2 text-xs font-semibold text-palette-950 dark:border-white/15 dark:text-white"
+                        className="min-h-9 flex-1 rounded-xl border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 dark:border-white/15 dark:text-white"
                         onClick={() => onViewDetail(item)}
                         type="button"
                       >
@@ -311,7 +313,7 @@ export function AdminUsersPanel({
                       </button>
                       {canLockUser(item) && (
                         <button
-                          className="min-h-11 flex-1 rounded-xl border border-rose-500/35 bg-rose-500/12 px-3 py-2 text-xs font-semibold text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300"
+                          className="min-h-9 flex-1 rounded-xl border border-rose-500/35 bg-rose-500/12 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300"
                           onClick={() => onRequestLock(item)}
                           type="button"
                         >
@@ -320,7 +322,7 @@ export function AdminUsersPanel({
                       )}
                       {canUnlockUser(item) && (
                         <button
-                          className="min-h-11 flex-1 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-2 text-xs font-semibold text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300"
+                          className="min-h-9 flex-1 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200"
                           onClick={() => onRequestUnlock(item)}
                           type="button"
                         >
@@ -370,7 +372,7 @@ export function AdminUsersPanel({
                         <td className="px-4 py-3.5">
                           <span
                             className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${item.role === 'admin'
-                              ? 'bg-palette-900/15 text-palette-900 dark:bg-palette-400/20 dark:text-palette-100'
+                              ? 'bg-palette-900/15 text-palette-900 dark:bg-palette-200/20 dark:text-palette-100'
                               : 'bg-palette-950/5 text-palette-950/80 dark:bg-white/10 dark:text-palette-100'
                               }`}
                           >
@@ -400,7 +402,7 @@ export function AdminUsersPanel({
                         <td className="px-5 py-3.5">
                           <div className="flex items-center justify-end gap-2">
                             <button
-                              className="min-h-11 rounded-lg border border-palette-950/15 px-3 py-2 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                              className="min-h-9 rounded-lg border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                               onClick={() => onViewDetail(item)}
                               type="button"
                             >
@@ -409,7 +411,7 @@ export function AdminUsersPanel({
                             {canLockUser(item) && (
                               <button
                                 aria-label={`${t('admin.users.actions.lock')} ${item.username}`}
-                                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/12 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
+                                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-rose-500/35 bg-rose-500/12 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                                 onClick={() => onRequestLock(item)}
                                 type="button"
                               >
@@ -420,7 +422,7 @@ export function AdminUsersPanel({
                             {canUnlockUser(item) && (
                               <button
                                 aria-label={`${t('admin.users.actions.unlock')} ${item.username}`}
-                                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
                                 onClick={() => onRequestUnlock(item)}
                                 type="button"
                               >
@@ -441,17 +443,13 @@ export function AdminUsersPanel({
 
         <AdminPagination
           isLoading={isLoading}
-          nextLabel={t('admin.common.next')}
+          limit={pagination.limit}
+          onLimitChange={onLimitChange}
           onPageChange={onPageChange}
           page={pagination.page}
-          prevLabel={t('admin.common.prev')}
-          summaryText={t('admin.common.pagination', {
-            page: pagination.page,
-            totalPages: pagination.totalPages,
-            totalItems: pagination.totalItems,
-            unit: t('admin.users.unit'),
-          })}
+          totalItems={pagination.totalItems}
           totalPages={pagination.totalPages}
+          unitLabel={t('admin.users.unit')}
         />
       </div>
     </section>

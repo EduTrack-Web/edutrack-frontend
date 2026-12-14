@@ -5,7 +5,17 @@ import type {
   AdminStatsQueryParams,
   StatsPreset,
 } from '@/modules/admin/models/admin.types'
+import {
+  downloadAdminStatsCsv,
+  downloadAdminStatsExcel,
+  downloadAdminStatsPdf,
+  printAdminStatsReport,
+  type AdminStatsExportConfig,
+  type AdminStatsExportLabels,
+} from '@/modules/admin/models/adminStatsExport'
 import { adminApi } from '@/modules/admin/services/admin.api'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 
 interface UseAdminStatsViewModelParams {
@@ -14,6 +24,8 @@ interface UseAdminStatsViewModelParams {
 }
 
 export function useAdminStatsViewModel({ enabled, showToast }: UseAdminStatsViewModelParams) {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const [statsOverview, setStatsOverview] = useState<AdminStatsOverview | null>(null)
   const [statsPreset, setStatsPreset] = useState<StatsPreset>('30d')
   const [statsFromDate, setStatsFromDate] = useState('')
@@ -122,17 +134,70 @@ export function useAdminStatsViewModel({ enabled, showToast }: UseAdminStatsView
     })
   }
 
-  const handleExportStatsCsv = async () => {
-    if (isExportingStats) return
+  const handleExportStats = async (config: AdminStatsExportConfig): Promise<boolean> => {
+    if (isExportingStats || !statsOverview) return false
     setIsExportingStats(true)
+    const labels: AdminStatsExportLabels = {
+      reportTitle: t('admin.stats.exportLabels.reportTitle'),
+      periodLabel: t('admin.stats.exportLabels.periodLabel'),
+      generatedAtLabel: t('admin.stats.exportLabels.generatedAtLabel'),
+      sectionGroupCol: t('admin.stats.exportLabels.sectionGroupCol'),
+      metricCol: t('admin.stats.exportLabels.metricCol'),
+      valueCol: t('admin.stats.exportLabels.valueCol'),
+      groupUsers: t('admin.stats.exportLabels.groupUsers'),
+      groupFeatures: t('admin.stats.exportLabels.groupFeatures'),
+      groupModeration: t('admin.stats.exportLabels.groupModeration'),
+      usersTotal: t('admin.stats.exportLabels.usersTotal'),
+      usersActive: t('admin.stats.exportLabels.usersActive'),
+      usersPending: t('admin.stats.exportLabels.usersPending'),
+      usersLocked: t('admin.stats.exportLabels.usersLocked'),
+      usersNewInPeriod: t('admin.stats.exportLabels.usersNewInPeriod'),
+      usersActiveInPeriod: t('admin.stats.exportLabels.usersActiveInPeriod'),
+      eventsCreated: t('admin.stats.exportLabels.eventsCreated'),
+      tasksCreated: t('admin.stats.exportLabels.tasksCreated'),
+      tasksCompleted: t('admin.stats.exportLabels.tasksCompleted'),
+      taskCompletionRate: t('admin.stats.exportLabels.taskCompletionRate'),
+      notesCreated: t('admin.stats.exportLabels.notesCreated'),
+      messagesSent: t('admin.stats.exportLabels.messagesSent'),
+      reportsInPeriod: t('admin.stats.exportLabels.reportsInPeriod'),
+      reportsPending: t('admin.stats.exportLabels.reportsPending'),
+      reportsResolved: t('admin.stats.exportLabels.reportsResolved'),
+      reportsDismissed: t('admin.stats.exportLabels.reportsDismissed'),
+      sheetSummaryName: t('admin.stats.exportLabels.sheetSummaryName'),
+      sheetTimeseriesName: t('admin.stats.exportLabels.sheetTimeseriesName'),
+      timeCol: t('admin.stats.exportLabels.timeCol'),
+      newUsersCol: t('admin.stats.metric.newUsers'),
+      eventsCol: t('admin.stats.metric.events'),
+      tasksCol: t('admin.stats.metric.tasks'),
+      notesCol: t('admin.stats.metric.notes'),
+      messagesCol: t('admin.stats.metric.messages'),
+      totalCol: t('admin.stats.exportLabels.totalCol'),
+      totalRowLabel: t('admin.stats.exportLabels.totalRowLabel'),
+      headerBrand: t('admin.stats.exportLabels.headerBrand'),
+      pageLabel: t('admin.stats.exportLabels.pageLabel'),
+    }
+
     try {
-      await adminApi.exportStatsCsv(appliedStatsQuery)
-      showToast('Đã tải xuống báo cáo thống kê CSV.', 'success')
+      if (config.format === 'pdf' && config.action === 'print') {
+        printAdminStatsReport(statsOverview, config, labels, locale)
+        showToast(t('admin.stats.exportSuccess.print'), 'success')
+      } else if (config.format === 'pdf') {
+        await downloadAdminStatsPdf(statsOverview, config, labels, locale)
+        showToast(t('admin.stats.exportSuccess.pdf'), 'success')
+      } else if (config.format === 'xlsx') {
+        await downloadAdminStatsExcel(statsOverview, labels, locale)
+        showToast(t('admin.stats.exportSuccess.xlsx'), 'success')
+      } else {
+        downloadAdminStatsCsv(statsOverview, labels, locale)
+        showToast(t('admin.stats.exportSuccess.csv'), 'success')
+      }
+      return true
     } catch (error: unknown) {
       showToast(
-        error instanceof ApiError ? error.message : 'Không thể xuất báo cáo CSV.',
+        error instanceof ApiError ? error.message : t('admin.stats.exportError'),
         'error',
       )
+      return false
     } finally {
       setIsExportingStats(false)
     }
@@ -152,6 +217,6 @@ export function useAdminStatsViewModel({ enabled, showToast }: UseAdminStatsView
     handleStatsFromDateChange,
     handleStatsToDateChange,
     applyCustomStatsRange,
-    handleExportStatsCsv,
+    handleExportStats,
   }
 }
