@@ -43,6 +43,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
   const [sortBy, setSortBy] = useState<AdminUserSortBy>('createdAt')
   const [sortOrder, setSortOrder] = useState<AdminUserSortOrder>('desc')
   const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(15)
   const [isLoadingUsers, setIsLoadingUsers] = useState(false)
   const [usersError, setUsersError] = useState<string | null>(null)
 
@@ -67,7 +68,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
     try {
       const response = await adminApi.getUsers({
         page,
-        limit: 15,
+        limit,
         search: appliedSearch,
         status: statusFilter,
         role: roleFilter,
@@ -87,7 +88,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
         setIsLoadingUsers(false)
       }
     }
-  }, [appliedSearch, page, roleFilter, sortBy, sortOrder, statusFilter])
+  }, [appliedSearch, limit, page, roleFilter, sortBy, sortOrder, statusFilter])
 
   useEffect(() => {
     if (!enabled) return
@@ -282,6 +283,11 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
     }
   }
 
+  const handleLimitChange = (nextLimit: number) => {
+    setLimit(nextLimit)
+    setPage(1)
+  }
+
   return {
     users,
     pagination,
@@ -302,6 +308,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
     handleRoleFilterChange,
     handleSortChange,
     setPage: handlePageChange,
+    setLimit: handleLimitChange,
     detailUser,
     setDetailUser,
     lockTarget,

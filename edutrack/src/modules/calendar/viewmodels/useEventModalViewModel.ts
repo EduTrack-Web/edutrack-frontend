@@ -17,6 +17,7 @@ import type {
   SubtaskItem,
 } from '../models/calendar.types'
 import {
+  buildDuplicateEventDraft,
   isRecurringCalendarEvent,
   minutesToReminderForm,
   reminderFormToMinutes,
@@ -48,7 +49,7 @@ const getInitialDateStrings = () => {
   const startTimeStr = `${padZero(startHour)}:00`
   const endTimeStr = `${padZero(startHour + 1)}:00`
 
-    return {
+  return {
     startDate: todayStr,
     startTime: startTimeStr,
     endDate: todayStr,
@@ -61,6 +62,8 @@ const getInitialDateStrings = () => {
 interface UseEventModalViewModelProps {
   isOpen: boolean
   initialEvent?: CalendarEvent | null
+  duplicateSourceEvent?: CalendarEvent | null
+  duplicateTitlePrefix?: string
   initialDate?: Date | null
   categories: CalendarCategory[]
   hasPendingLinkedNotesChanges?: boolean
@@ -105,7 +108,7 @@ function formatInstantToWallTime(isoString: string, timeZone: string): { date: s
     const parts = Object.fromEntries(
       formatter.formatToParts(d).map(({ type, value }) => [type, value]),
     )
-      return {
+    return {
       date: `${parts.year}-${parts.month}-${parts.day}`,
       time: `${parts.hour}:${parts.minute}`,
     }
@@ -126,6 +129,8 @@ function serializeEventTime(
 export function useEventModalViewModel({
   isOpen,
   initialEvent,
+  duplicateSourceEvent,
+  duplicateTitlePrefix,
   initialDate,
   categories,
   hasPendingLinkedNotesChanges = false,
@@ -164,9 +169,16 @@ export function useEventModalViewModel({
   const canSeeGuestList = isOwner || isCategoryEditor || Boolean(currentGuest && currentGuest.canSeeGuestList !== false)
   const canManageGuests = isOwner || isCategoryEditor
 
-  const editableCategories = categories.filter(
+  const TASK_DEFAULT_CATEGORY_NAME = 'Nhiệm vụ & Deadline'
+  const taskCategory = categories.find((c) => c.name === TASK_DEFAULT_CATEGORY_NAME)
+  const rawEditableCategories = categories.filter(
     (c) => !c.isShared || c.myRole === 'admin' || c.myRole === 'editor' || c.id === initialEvent?.calendarId,
   )
+  const nonTaskEditableCategories = rawEditableCategories.filter(
+    (c) => c.name !== TASK_DEFAULT_CATEGORY_NAME,
+  )
+  const editableCategories =
+    nonTaskEditableCategories.length > 0 ? nonTaskEditableCategories : rawEditableCategories
 
   const [guestStatus, setGuestStatus] = useState<'pending' | 'accepted' | 'declined'>('pending')
 
@@ -324,7 +336,7 @@ export function useEventModalViewModel({
         setReminders(
           draft.reminders.map((r, idx) => {
             const converted = minutesToReminderForm(r.minutesBefore)
-              return {
+            return {
               id: `ai-rem-${Date.now()}-${idx}`,
               method: r.method,
               quantity: converted.quantity,
@@ -454,7 +466,7 @@ export function useEventModalViewModel({
           setReminders(
             initialEvent.reminders.map((r, idx) => {
               const converted = minutesToReminderForm(r.minutesBefore)
-                return {
+              return {
                 id: `rem-${idx}-${Date.now()}`,
                 method: r.method,
                 quantity: converted.quantity,
@@ -498,6 +510,100 @@ export function useEventModalViewModel({
         } else {
           setRecurrenceFreq('none')
         }
+      } else if (duplicateSourceEvent) {
+        const draft = buildDuplicateEventDraft(duplicateSourceEvent, {
+          titlePrefix: duplicateTitlePrefix || 'Bản sao - ',
+        })
+        const defaultCalendar =
+          categories.find(
+            (c) =>
+              c.name !== TASK_DEFAULT_CATEGORY_NAME &&
+              (!c.isShared || c.myRole === 'admin' || c.myRole === 'editor'),
+          ) ??
+          categories.find((c) => !c.isShared || c.myRole === 'admin' || c.myRole === 'editor') ??
+          categories[0]
+        const taskCat = categories.find((c) => c.name === TASK_DEFAULT_CATEGORY_NAME)
+        const sourceCat = duplicateSourceEvent.calendarId
+          ? categories.find((c) => c.id === duplicateSourceEvent.calendarId)
+          : undefined
+        const canWriteSourceCat = Boolean(
+          sourceCat &&
+          sourceCat.name !== TASK_DEFAULT_CATEGORY_NAME &&
+          (!sourceCat.isShared || sourceCat.myRole === 'admin' || sourceCat.myRole === 'editor'),
+        )
+
+        setEntryType(draft.entryType)
+        setTitle(draft.title)
+        setCalendarId(
+          draft.entryType === 'task'
+            ? (taskCat?.id ?? '')
+            : (canWriteSourceCat && sourceCat ? sourceCat.id : (defaultCalendar?.id ?? '')),
+        )
+        setPriority(draft.priority)
+        setStartDate(draft.startDate)
+        setStartTime(draft.startTime)
+        setEndDate(draft.endDate)
+        setEndTime(draft.endTime)
+        setDeadlineDate(draft.deadlineDate)
+        setDeadlineTime(draft.deadlineTime)
+        setHasDeadline(draft.hasDeadline)
+        setIsCompleted(false)
+        setShowPriorityConfirmDialog(false)
+        setPendingPriority(null)
+        setIsAllDay(draft.isAllDay)
+        setLocation(draft.location)
+        setOnlineMeetingUrl(draft.onlineMeetingUrl)
+        setSubmissionUrl(draft.submissionUrl)
+        setDescription(draft.description)
+        setColor(draft.color)
+        setAvailability(draft.availability)
+        setVisibility(draft.visibility)
+        setTimeZone(draft.timeZone)
+        setGuests([])
+        setGuestStatus('pending')
+        setNewGuestEmail('')
+        setGuestEmailError(null)
+        setGuestCanModify(false)
+        setGuestCanInviteOthers(true)
+        setGuestCanSeeGuestList(true)
+        setChecklist(draft.checklist)
+        setNewSubtaskTitle('')
+        setReminders(draft.reminders)
+
+        if (draft.recurrence.frequency !== 'none') {
+          const isCustomRec =
+            (draft.recurrence.interval && draft.recurrence.interval > 1) ||
+            (draft.recurrence.daysOfWeek && draft.recurrence.daysOfWeek.length > 0) ||
+            Boolean(draft.recurrence.until) ||
+            Boolean(draft.recurrence.count)
+          setRecurrenceFreq(isCustomRec ? 'custom' : draft.recurrence.frequency)
+          const draftFreq = draft.recurrence.frequency
+          setCustomUnit(
+            draftFreq === 'daily'
+              ? 'day'
+              : draftFreq === 'monthly'
+                ? 'month'
+                : draftFreq === 'yearly'
+                  ? 'year'
+                  : 'week',
+          )
+          setCustomInterval(draft.recurrence.interval || 1)
+          setCustomDaysOfWeek(draft.recurrence.daysOfWeek ?? [new Date(draft.startDate).getDay()])
+          if (draft.recurrence.until) {
+            const untilD = new Date(draft.recurrence.until)
+            setCustomEndCondition('until')
+            setCustomUntilDate(
+              `${untilD.getFullYear()}-${padZero(untilD.getMonth() + 1)}-${padZero(untilD.getDate())}`,
+            )
+          } else if (draft.recurrence.count) {
+            setCustomEndCondition('count')
+            setCustomCount(draft.recurrence.count)
+          } else {
+            setCustomEndCondition('never')
+          }
+        } else {
+          setRecurrenceFreq('none')
+        }
       } else {
         const def = getInitialDateStrings()
         if (initialDate) {
@@ -519,7 +625,13 @@ export function useEventModalViewModel({
         setEntryType('event')
         setTitle('')
         const defaultCalendar =
-          categories.find((c) => !c.isShared || c.myRole === 'admin' || c.myRole === 'editor') ?? categories[0]
+          categories.find(
+            (c) =>
+              c.name !== TASK_DEFAULT_CATEGORY_NAME &&
+              (!c.isShared || c.myRole === 'admin' || c.myRole === 'editor'),
+          ) ??
+          categories.find((c) => !c.isShared || c.myRole === 'admin' || c.myRole === 'editor') ??
+          categories[0]
         setCalendarId(defaultCalendar?.id ?? '')
         setPriority('medium')
         setStartDate(def.startDate)
@@ -578,7 +690,7 @@ export function useEventModalViewModel({
       active = false
       window.clearTimeout(timer)
     }
-  }, [isOpen, initialEvent, initialDate, categories, user?.email])
+  }, [isOpen, initialEvent, duplicateSourceEvent, duplicateTitlePrefix, initialDate, categories, user?.email])
 
   const clearError = (field: string) => {
     setErrors((prev) => {
@@ -595,7 +707,7 @@ export function useEventModalViewModel({
     clearError('entryType')
     if (nextType === 'task') {
       setHasDeadline(false)
-      setCalendarId('')
+      setCalendarId(taskCategory?.id ?? '')
       const config = PRIORITY_CONFIG[priority]
       if (config) {
         setColor(config.color)
@@ -609,7 +721,7 @@ export function useEventModalViewModel({
         )
       }
     } else {
-      if (!calendarId && editableCategories.length > 0) {
+      if ((!calendarId || calendarId === taskCategory?.id) && editableCategories.length > 0) {
         const firstCat = editableCategories[0]
         if (firstCat) {
           setCalendarId(firstCat.id)
@@ -620,15 +732,10 @@ export function useEventModalViewModel({
   }
 
   const handleCalendarSelect = (id: string) => {
+    if (entryType === 'task') return
     setCalendarId(id)
     clearError('calendarId')
-    if (!id) {
-      if (entryType === 'task') {
-        const config = PRIORITY_CONFIG[priority]
-        if (config) setColor(config.color)
-      }
-      return
-    }
+    if (!id) return
     const newCategory = categories.find((category) => category.id === id)
     const settings = newCategory?.settings
     if (settings?.privacy !== 'public' && visibility === 'public') {
@@ -722,7 +829,7 @@ export function useEventModalViewModel({
         return null
       }
 
-        return {
+      return {
         email: resolvedEmail,
         role: canManageGuests && guestCanModify ? 'editor' : 'viewer',
         canModify: canManageGuests ? guestCanModify : false,
@@ -797,12 +904,12 @@ export function useEventModalViewModel({
       prev.map((g) => {
         if (g.email.trim().toLowerCase() !== cleanTarget) return g
         if (level === 'editor') {
-            return { ...g, role: 'editor', canModify: true, canInviteOthers: true }
+          return { ...g, role: 'editor', canModify: true, canInviteOthers: true }
         }
         if (level === 'inviter') {
-            return { ...g, role: 'viewer', canModify: false, canInviteOthers: true }
+          return { ...g, role: 'viewer', canModify: false, canInviteOthers: true }
         }
-          return { ...g, role: 'viewer', canModify: false, canInviteOthers: false }
+        return { ...g, role: 'viewer', canModify: false, canInviteOthers: false }
       }),
     )
   }
@@ -913,9 +1020,7 @@ export function useEventModalViewModel({
     setPendingPriority(null)
   }
 
-  const handleKeepCurrentConfig = () => {
-    if (!pendingPriority) return
-    setPriority(pendingPriority)
+  const handleCancelPriorityChange = () => {
     setShowPriorityConfirmDialog(false)
     setPendingPriority(null)
   }
@@ -963,7 +1068,7 @@ export function useEventModalViewModel({
     setReminders((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r
-          return { ...r, [field]: value }
+        return { ...r, [field]: value }
       }),
     )
     clearError('reminders')
@@ -1186,7 +1291,7 @@ export function useEventModalViewModel({
       clearError('checklist')
     }
 
-    const normalizedTitle = title.trim() || 'Không có tiêu đề'
+    const normalizedTitle = title.trim()
 
     const payload: CreateEventInput = {
       title: normalizedTitle,
@@ -1196,7 +1301,7 @@ export function useEventModalViewModel({
       endDate: endIso,
       deadline: deadlineIso,
       isAllDay,
-      calendarId: entryType === 'task' ? null : calendarId || null,
+      calendarId: entryType === 'task' ? (taskCategory?.id || calendarId || null) : calendarId || null,
       location: entryType === 'event' ? location : '',
       onlineMeetingUrl: entryType === 'event' ? onlineMeetingUrl : '',
       submissionUrl: entryType === 'task' ? submissionUrl : '',
@@ -1292,7 +1397,7 @@ export function useEventModalViewModel({
         !isSameRecurrence
     }
 
-      return { payload, recurrencePayload, hasEventChanges }
+    return { payload, recurrencePayload, hasEventChanges }
   }
 
   const resolveSavedEventId = (event: CalendarEvent | undefined, fallbackId = ''): string =>
@@ -1468,7 +1573,7 @@ export function useEventModalViewModel({
     }
   }
 
-    const handleRespondJoinRequest = async (requestId: string, decision: 'approved' | 'rejected') => {
+  const handleRespondJoinRequest = async (requestId: string, decision: 'approved' | 'rejected') => {
     if (!initialEvent) return
     const realId = resolveEventBaseId(initialEvent)
     if (!realId) return
@@ -1485,6 +1590,7 @@ export function useEventModalViewModel({
 
   return {
     entryType,
+    taskCategory,
     confirmation,
     handleTabChange,
     title,
@@ -1498,7 +1604,7 @@ export function useEventModalViewModel({
     setShowPriorityConfirmDialog,
     pendingPriority,
     handleApplyPriorityConfig,
-    handleKeepCurrentConfig,
+    handleCancelPriorityChange,
     hasDeadline,
     setHasDeadline,
     isCompleted,

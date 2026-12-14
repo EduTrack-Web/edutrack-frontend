@@ -38,6 +38,7 @@ export const DEFAULT_EVENT_TITLE = 'Không có tiêu đề'
 export const validateEventTitle = (rawTitle: string): string | undefined => {
   const title = rawTitle.trim()
   return firstFailure(
+    failIf(!title, 'Vui lòng nhập tiêu đề'),
     failIf(title.length > MAX_TITLE_LENGTH, `Tiêu đề không được vượt quá ${MAX_TITLE_LENGTH} ký tự`),
   )
 }

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { Copy } from 'lucide-react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
-import type { CalendarCategory, CalendarEvent, EventPriority, ReminderMethod, ReminderUnit } from '../../models/calendar.types'
+import type { CalendarCategory, CalendarEvent, EventPriority } from '../../models/calendar.types'
 import { resolveEventBaseId } from '../../models/calendarHelpers'
 import { useEventModalViewModel } from '../../viewmodels/useEventModalViewModel'
 import { COMMON_TIMEZONES, PRIORITY_CONFIG, UNIFIED_EVENT_COLORS } from '../../models/calendarConstants'
@@ -11,6 +12,9 @@ import { RecurrenceScopeModal } from './RecurrenceScopeModal'
 import { ConfirmDeleteGoogleEventModal } from './ConfirmDeleteGoogleEventModal'
 import { ReadOnlyEventDetailCard } from './ReadOnlyEventDetailCard'
 import { EventShareModal } from './EventShareModal'
+import { EventAiQuickFillSection } from './EventAiQuickFillSection'
+import { EventAttendeesSection } from './EventAttendeesSection'
+import { EventRemindersSection } from './EventRemindersSection'
 import { EventTimeRecurrenceSection } from './EventTimeRecurrenceSection'
 import { EventCustomRecurrenceModal } from './EventCustomRecurrenceModal'
 import { CalendarEventLinkedNotes } from './CalendarEventLinkedNotes'
@@ -19,12 +23,14 @@ import { useCalendarEventLinkedNotes } from '../../viewmodels/useCalendarEventLi
 interface EventModalProps {
   isOpen: boolean
   initialEvent?: CalendarEvent | null
+  duplicateSourceEvent?: CalendarEvent | null
   initialDate?: Date | null
   isFirstOccurrence?: boolean
   categories: CalendarCategory[]
   onClose: () => void
   onSaved: () => void
   onOpenCreateCategory?: () => void
+  onDuplicate?: (event: CalendarEvent) => void
 }
 
 const PRIORITY_ITEMS: { value: EventPriority; labelKey: 'calendar.event.priority.urgent' | 'calendar.event.priority.high' | 'calendar.event.priority.medium' | 'calendar.event.priority.low'; dotColor: string }[] = [
@@ -35,7 +41,8 @@ const PRIORITY_ITEMS: { value: EventPriority; labelKey: 'calendar.event.priority
 ]
 
 export function EventModal(props: EventModalProps) {
-  const { isOpen, initialEvent, onClose: originalOnClose, onOpenCreateCategory } = props
+  const { isOpen, initialEvent, duplicateSourceEvent, onClose: originalOnClose, onOpenCreateCategory, onDuplicate } = props
+  const { t } = useTranslation()
   const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
   const baseEventId = resolveEventBaseId(initialEvent)
   const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, { staged: true })
@@ -46,11 +53,12 @@ export function EventModal(props: EventModalProps) {
   }
   const vm = useEventModalViewModel({
     ...props,
+    duplicateSourceEvent,
+    duplicateTitlePrefix: t('calendar.event.duplicateTitlePrefix'),
     hasPendingLinkedNotesChanges: linkedNotesVm.hasPendingChanges,
     onCommitLinkedNotes: linkedNotesVm.commitChanges,
     onClose,
   })
-  const { t } = useTranslation()
   const [showTooltip, setShowTooltip] = useState(false)
   const [pendingGoogleDeleteScope, setPendingGoogleDeleteScope] = useState<
     'local_only' | 'both' | null
@@ -214,6 +222,7 @@ export function EventModal(props: EventModalProps) {
           isGuest={vm.isGuest}
           isSubmitting={vm.isSubmitting}
           onClose={onClose}
+          onDuplicate={onDuplicate ? () => onDuplicate(initialEvent) : undefined}
           onRequestDelete={() => vm.setShowDeleteConfirm(true)}
           onRequestLeave={() => vm.setShowLeaveConfirm(true)}
           onRespondInvite={(status) => void vm.handleRespondInvite(status)}
@@ -243,7 +252,7 @@ export function EventModal(props: EventModalProps) {
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${!isTask
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                } ${!vm.canModify || (isEditing && isTask) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                } ${!vm.canModify || (isEditing && isTask) ? 'opacity-50 cursor-default' : ''}`}
               disabled={!vm.canModify || (isEditing && isTask)}
               onClick={() => vm.handleTabChange('event')}
               type="button"
@@ -255,7 +264,7 @@ export function EventModal(props: EventModalProps) {
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${isTask
                 ? 'bg-blue-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                } ${!vm.canModify || (isEditing && !isTask) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                } ${!vm.canModify || (isEditing && !isTask) ? 'opacity-50 cursor-default' : ''}`}
               disabled={!vm.canModify || (isEditing && !isTask)}
               onClick={() => vm.handleTabChange('task')}
               type="button"
@@ -286,43 +295,14 @@ export function EventModal(props: EventModalProps) {
           onSubmit={vm.handleSubmit}
         >
           {!isEditing && !vm.isGoogleReadOnly && (
-            <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 dark:border-blue-900/50 dark:bg-blue-950/25">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-blue-200/80 bg-white px-2.5 py-1.5 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/10">
-                  <Icon className="size-4 shrink-0 text-blue-600 dark:text-blue-400" name="sparkles" />
-                  <input
-                    aria-label={t('calendar.event.aiInputAria')}
-                    className="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 outline-hidden dark:text-white"
-                    disabled={vm.isParsingAi}
-                    maxLength={500}
-                    onChange={(e) => vm.setAiPrompt(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        void vm.handleParseWithAi()
-                      }
-                    }}
-                    placeholder={t('calendar.event.aiInputPlaceholder')}
-                    type="text"
-                    value={vm.aiPrompt}
-                  />
-                </div>
-                <button
-                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-blue-700 disabled:opacity-60"
-                  disabled={vm.isParsingAi}
-                  onClick={() => void vm.handleParseWithAi()}
-                  type="button"
-                >
-                  <Icon className="size-3.5" name="sparkles" />
-                  <span>{vm.isParsingAi ? t('calendar.event.aiAnalyzing') : t('calendar.event.aiFillButton')}</span>
-                </button>
-              </div>
-              {vm.aiError && (
-                <p className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
-                  {vm.aiError}
-                </p>
-              )}
-            </div>
+            <EventAiQuickFillSection
+              aiError={vm.aiError}
+              aiPrompt={vm.aiPrompt}
+              isParsingAi={vm.isParsingAi}
+              onChangeAiPrompt={vm.setAiPrompt}
+              onParseWithAi={() => void vm.handleParseWithAi()}
+              t={t}
+            />
           )}
           {vm.isGoogleReadOnly && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200">
@@ -404,7 +384,11 @@ export function EventModal(props: EventModalProps) {
               ref={titleInputRef}
               aria-describedby={vm.errors.title ? 'title-error' : undefined}
               aria-invalid={Boolean(vm.errors.title)}
-              className="w-full border-0 border-b border-slate-200 pb-2 text-xl font-bold text-slate-900 placeholder:text-slate-400 focus:border-slate-400 dark:border-white/15 dark:focus:border-white/30 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 shadow-none transition-colors"
+              className={`w-full border-0 border-b pb-2 text-xl font-bold text-slate-900 placeholder:text-slate-400 dark:text-white disabled:opacity-75 disabled:cursor-default outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 shadow-none transition-colors ${
+                vm.errors.title
+                  ? 'border-rose-500 focus:border-rose-500 dark:border-rose-500 dark:focus:border-rose-500'
+                  : 'border-slate-200 focus:border-slate-400 dark:border-white/15 dark:focus:border-white/30'
+              }`}
               style={{ outline: 'none', boxShadow: 'none' }}
               disabled={!vm.canModify}
               onChange={(e) => vm.setTitle(e.target.value)}
@@ -449,7 +433,7 @@ export function EventModal(props: EventModalProps) {
                   <input
                     aria-describedby={vm.errors.onlineMeetingUrl ? 'online-meeting-url-error' : undefined}
                     aria-invalid={Boolean(vm.errors.onlineMeetingUrl)}
-                    className={`w-full rounded-xl border bg-slate-50/70 px-3 py-2 text-xs text-slate-800 outline-hidden transition-all focus:bg-white dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed ${vm.errors.onlineMeetingUrl
+                    className={`w-full rounded-xl border bg-slate-50/70 px-3 py-2 text-xs text-slate-800 outline-hidden transition-all focus:bg-white dark:focus:bg-[#071c3d] dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default ${vm.errors.onlineMeetingUrl
                       ? 'border-rose-500 focus:border-rose-500'
                       : 'border-slate-200 focus:border-blue-600 dark:border-white/10'
                       }`}
@@ -475,7 +459,7 @@ export function EventModal(props: EventModalProps) {
                   <input
                     aria-describedby={vm.errors.location ? 'location-error' : undefined}
                     aria-invalid={Boolean(vm.errors.location)}
-                    className={`w-full rounded-xl border bg-slate-50/70 px-3 py-2 text-xs text-slate-800 outline-hidden transition-all focus:bg-white dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed ${vm.errors.location
+                    className={`w-full rounded-xl border bg-slate-50/70 px-3 py-2 text-xs text-slate-800 outline-hidden transition-all focus:bg-white dark:focus:bg-[#071c3d] dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default ${vm.errors.location
                       ? 'border-rose-500 focus:border-rose-500'
                       : 'border-slate-200 focus:border-blue-600 dark:border-white/10'
                       }`}
@@ -536,7 +520,7 @@ export function EventModal(props: EventModalProps) {
                     <label className="flex cursor-pointer items-center gap-1.5 select-none" htmlFor="toggle-has-deadline">
                       <input
                         checked={vm.hasDeadline}
-                        className="size-3.5 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-75 disabled:cursor-not-allowed"
+                        className="size-3.5 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-75 disabled:cursor-default"
                         disabled={!vm.canModify}
                         id="toggle-has-deadline"
                         onChange={(e) => vm.setHasDeadline(e.target.checked)}
@@ -550,7 +534,7 @@ export function EventModal(props: EventModalProps) {
                     <div className="flex items-center gap-2 text-xs">
                       <input
                         aria-label={t('calendar.event.deadlineDateAria')}
-                        className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
+                        className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
                         disabled={!vm.canModify}
                         onChange={(e) => vm.setDeadlineDate(e.target.value)}
                         type="date"
@@ -560,7 +544,7 @@ export function EventModal(props: EventModalProps) {
                       {!vm.isAllDay && (
                         <input
                           aria-label={t('calendar.event.deadlineTimeAria')}
-                          className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 font-bold text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
+                          className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 font-bold text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
                           disabled={!vm.canModify}
                           onChange={(e) => vm.setDeadlineTime(e.target.value)}
                           type="time"
@@ -608,7 +592,7 @@ export function EventModal(props: EventModalProps) {
                         className={`flex items-center justify-center gap-2 rounded-xl border py-2 px-2 text-xs font-bold transition-all ${isSelected
                           ? 'border-blue-600 bg-blue-50/70 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 ring-2 ring-blue-600/30'
                           : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
-                          } ${!vm.canModify ? 'opacity-70 cursor-not-allowed' : ''}`}
+                          } ${!vm.canModify ? 'opacity-70 cursor-default' : ''}`}
                         disabled={!vm.canModify}
                         key={item.value}
                         onClick={() => vm.handleSelectPriority(item.value)}
@@ -644,12 +628,12 @@ export function EventModal(props: EventModalProps) {
                     className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 select-none transition-colors ${vm.isCompleted
                       ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40'
                       : 'border-slate-200 bg-white hover:border-emerald-500 dark:border-white/10 dark:bg-white/5'
-                      } ${!vm.canModify ? 'cursor-not-allowed opacity-70' : ''}`}
+                      } ${!vm.canModify ? 'cursor-default opacity-70' : ''}`}
                     htmlFor="toggle-task-complete"
                   >
                     <input
                       checked={vm.isCompleted}
-                      className="size-4 rounded-sm border-slate-300 text-emerald-600 focus:ring-emerald-500 disabled:cursor-not-allowed"
+                      className="size-4 rounded-sm border-slate-300 text-emerald-600 focus:ring-emerald-500 disabled:cursor-default"
                       disabled={!vm.canModify}
                       id="toggle-task-complete"
                       onChange={() => {
@@ -701,7 +685,7 @@ export function EventModal(props: EventModalProps) {
                           <label className="flex flex-1 cursor-pointer items-center gap-2 select-none" htmlFor={`check-${item.id}`}>
                             <input
                               checked={item.isCompleted}
-                              className="size-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-75 disabled:cursor-not-allowed"
+                              className="size-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-75 disabled:cursor-default"
                               disabled={!vm.canModify}
                               id={`check-${item.id}`}
                               onChange={() => vm.handleToggleSubtask(item.id)}
@@ -766,7 +750,7 @@ export function EventModal(props: EventModalProps) {
                   <input
                     aria-describedby={vm.errors.submissionUrl ? 'submission-url-error' : undefined}
                     aria-invalid={Boolean(vm.errors.submissionUrl)}
-                    className={`w-full rounded-xl border bg-slate-50/70 px-3 py-2 text-xs text-slate-800 outline-hidden transition-all focus:bg-white dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed ${vm.errors.submissionUrl
+                    className={`w-full rounded-xl border bg-slate-50/70 px-3 py-2 text-xs text-slate-800 outline-hidden transition-all focus:bg-white dark:focus:bg-[#071c3d] dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default ${vm.errors.submissionUrl
                       ? 'border-rose-500 focus:border-rose-500'
                       : 'border-slate-200 focus:border-blue-600 dark:border-white/10'
                       }`}
@@ -786,72 +770,15 @@ export function EventModal(props: EventModalProps) {
             </div>
           )}
 
-          <div className="flex items-start gap-3">
-            <span className="mt-1 grid size-8 shrink-0 place-items-center text-slate-400">
-              <Icon className="size-4.5" name="bell" />
-            </span>
-            <div className="min-w-0 flex-1 space-y-2">
-              {vm.reminders.map((rem) => (
-                <div className="flex flex-wrap items-center gap-2" key={rem.id}>
-                  <select
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:opacity-75 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
-                    disabled={!vm.canModify}
-                    onChange={(e) => vm.handleUpdateReminder(rem.id, 'method', e.target.value as ReminderMethod)}
-                    value={rem.method}
-                  >
-                    <option value="in-app">{t('calendar.event.reminderInAppShort')}</option>
-                    <option value="email">{t('calendar.event.reminderEmailShort')}</option>
-                  </select>
-
-                  <input
-                    className="w-16 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:opacity-75 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
-                    disabled={!vm.canModify}
-                    max={999}
-                    min={1}
-                    onChange={(e) => vm.handleUpdateReminder(rem.id, 'quantity', Math.max(1, Number(e.target.value) || 1))}
-                    type="number"
-                    value={rem.quantity}
-                  />
-
-                  <select
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:opacity-75 disabled:cursor-not-allowed dark:border-white/10 dark:bg-white/5 dark:text-white"
-                    disabled={!vm.canModify}
-                    onChange={(e) => vm.handleUpdateReminder(rem.id, 'unit', e.target.value as ReminderUnit)}
-                    value={rem.unit}
-                  >
-                    <option value="minutes">{t('calendar.category.unitMinutes')}</option>
-                    <option value="hours">{t('calendar.category.unitHours')}</option>
-                    <option value="days">{t('calendar.category.unitDays')}</option>
-                    <option value="weeks">{t('calendar.category.unitWeeks')}</option>
-                  </select>
-
-                  {vm.canModify && (
-                    <button
-                      aria-label={t('calendar.event.removeReminderAria')}
-                      className="grid size-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
-                      onClick={() => vm.handleRemoveReminder(rem.id)}
-                      type="button"
-                    >
-                      <Icon className="size-3.5" name="close" />
-                    </button>
-                  )}
-                </div>
-              ))}
-
-              {vm.canModify && (
-                <button
-                  className="text-xs font-bold text-blue-600 hover:underline dark:text-blue-400"
-                  onClick={vm.handleAddReminder}
-                  type="button"
-                >
-                  {t('calendar.event.addReminderButton')}
-                </button>
-              )}
-              {vm.errors.reminders && (
-                <p className="text-xs font-semibold text-rose-500">{vm.errors.reminders}</p>
-              )}
-            </div>
-          </div>
+          <EventRemindersSection
+            canModify={vm.canModify}
+            error={vm.errors.reminders}
+            onAddReminder={vm.handleAddReminder}
+            onRemoveReminder={vm.handleRemoveReminder}
+            onUpdateReminder={vm.handleUpdateReminder}
+            reminders={vm.reminders}
+            t={t}
+          />
 
           <div className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-white/10">
             <div className="flex items-center gap-3">
@@ -873,6 +800,24 @@ export function EventModal(props: EventModalProps) {
                     />
                   </div>
                 )}
+                {isTask && !googleSource && (
+                  <div
+                    aria-disabled="true"
+                    className="flex flex-1 min-w-0 cursor-default items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-100/80 px-3 py-2 text-left text-xs opacity-85 dark:border-white/10 dark:bg-white/5"
+                    title={vm.taskCategory?.name || 'Nhiệm vụ & Deadline'}
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="h-4 w-1 shrink-0 rounded-full"
+                        style={{ backgroundColor: vm.taskCategory?.color || '#3B82F6' }}
+                      />
+                      <span className="truncate font-semibold text-slate-800 dark:text-white">
+                        {vm.taskCategory?.name || 'Nhiệm vụ & Deadline'}
+                      </span>
+                    </span>
+                    <Icon className="size-3.5 shrink-0 text-slate-400" name="lock" />
+                  </div>
+                )}
                 {!isTask && !googleSource && (() => {
                   const selectedCat =
                     vm.editableCategories.find((cat) => cat.id === vm.calendarId) ??
@@ -891,7 +836,7 @@ export function EventModal(props: EventModalProps) {
                       <button
                         aria-expanded={isCalendarDropdownOpen}
                         aria-haspopup="listbox"
-                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-left text-xs transition-all hover:bg-white focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 disabled:opacity-75 disabled:cursor-not-allowed"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-left text-xs transition-all hover:bg-white focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 disabled:opacity-75 disabled:cursor-default"
                         disabled={!vm.canModify}
                         onClick={() => setIsCalendarDropdownOpen((prev) => !prev)}
                         type="button"
@@ -1013,7 +958,7 @@ export function EventModal(props: EventModalProps) {
                 <div className="relative">
                   <button
                     aria-label={t('calendar.event.pickCardColorAria')}
-                    className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs transition-all hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 disabled:opacity-75 disabled:cursor-not-allowed"
+                    className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs transition-all hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 disabled:opacity-75 disabled:cursor-default"
                     disabled={!vm.canModify}
                     onClick={() => vm.setIsColorPickerOpen(!vm.isColorPickerOpen)}
                     title={t('calendar.event.pickCardColorTitle')}
@@ -1089,7 +1034,7 @@ export function EventModal(props: EventModalProps) {
               </span>
               <select
                 aria-label={t('calendar.event.timezoneAria')}
-                className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
                 disabled={!vm.canModify}
                 onChange={(e) => vm.handleTimeZoneChange(e.target.value)}
                 value={vm.timeZone}
@@ -1106,279 +1051,14 @@ export function EventModal(props: EventModalProps) {
             </div>
           </div >
 
-          <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-white/10">
-            <div className="flex items-start gap-3">
-              <span className="mt-0.5 grid size-8 shrink-0 place-items-center text-slate-400">
-                <Icon className="size-4.5" name="account" />
-              </span>
-              <div className="min-w-0 flex-1 space-y-2">
-                {googlePeople.map(({ label, person }) => (
-                  person?.email || person?.displayName ? (
-                    <div className="flex flex-wrap items-baseline gap-1.5 text-xs text-slate-500 dark:text-slate-400" key={label}>
-                      <span className="font-semibold text-slate-700 dark:text-slate-300">{label}:</span>
-                      <span className="break-all font-medium text-blue-600 dark:text-blue-400">
-                        {person.displayName || person.email}
-                      </span>
-                      {person.displayName && person.email && person.displayName !== person.email && (
-                        <span className="break-all">({person.email})</span>
-                      )}
-                    </div>
-                  ) : null
-                ))}
-                {!googleSource && vm.creatorEmail && (
-                  <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">{t('calendar.event.creatorLabel')}</span>
-                    <span className="font-medium text-blue-600 dark:text-blue-400">{vm.creatorEmail}</span>
-                  </div>
-                )}
-                {vm.canInviteOthers ? (
-                  <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-                    <input
-                      aria-describedby={vm.guestEmailError ? 'guest-email-error' : undefined}
-                      aria-invalid={Boolean(vm.guestEmailError)}
-                      className={`min-w-0 flex-1 rounded-xl border bg-slate-50/70 px-3 py-1.5 text-xs text-slate-800 outline-hidden transition-all focus:bg-white dark:bg-white/5 dark:text-white ${vm.guestEmailError
-                        ? 'border-rose-500 focus:border-rose-500'
-                        : 'border-slate-200 focus:border-blue-600 dark:border-white/10'
-                        }`}
-                      onChange={(e) => vm.setNewGuestEmail(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          void vm.handleAddGuest()
-                        }
-                      }}
-                      placeholder={t('calendar.event.invitePlaceholder')}
-                      type="text"
-                      value={vm.newGuestEmail}
-                    />
-                    <button
-                      className="shrink-0 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-blue-700 active:scale-95 disabled:opacity-60"
-                      disabled={vm.isResolvingGuest}
-                      onClick={() => void vm.handleAddGuest()}
-                      type="button"
-                    >
-                      {vm.isResolvingGuest ? t('calendar.event.checkingGuest') : t('calendar.event.inviteButton')}
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-400 italic">
-                    {t('calendar.event.guestCannotInviteNotice')}
-                  </p>
-                )}
-                {!isTask && vm.selectedCategorySharedCount > 0 && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {t('calendar.event.parentSharedNotice', { count: vm.selectedCategorySharedCount })}
-                  </p>
-                )}
-                {vm.guestEmailError && (
-                  <p className="text-xs font-semibold text-rose-500" id="guest-email-error">{vm.guestEmailError}</p>
-                )}
-
-                {(vm.canManageGuests || vm.guests.length > 0) && (
-                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 dark:border-white/10 dark:bg-white/5">
-                    {vm.canManageGuests && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="mr-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                          {t('calendar.event.guestPermissionsLabel')}
-                        </span>
-                        <label
-                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${vm.guestCanModify
-                            ? 'border-blue-500/40 bg-blue-50/80 text-blue-700 dark:border-blue-400/40 dark:bg-blue-950/40 dark:text-blue-300'
-                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
-                            }`}
-                        >
-                          <input
-                            checked={vm.guestCanModify}
-                            className="size-3.5 rounded-sm accent-blue-600"
-                            onChange={(e) => vm.handleToggleAllGuestCanModify(e.target.checked)}
-                            type="checkbox"
-                          />
-                          <span>{t('calendar.event.permModify')}</span>
-                        </label>
-                        <label
-                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${vm.guestCanInviteOthers
-                            ? 'border-blue-500/40 bg-blue-50/80 text-blue-700 dark:border-blue-400/40 dark:bg-blue-950/40 dark:text-blue-300'
-                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
-                            }`}
-                        >
-                          <input
-                            checked={vm.guestCanInviteOthers}
-                            className="size-3.5 rounded-sm accent-blue-600"
-                            onChange={(e) => vm.handleToggleAllGuestCanInviteOthers(e.target.checked)}
-                            type="checkbox"
-                          />
-                          <span>{t('calendar.event.permInvite')}</span>
-                        </label>
-                        <label
-                          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${vm.guestCanSeeGuestList
-                            ? 'border-blue-500/40 bg-blue-50/80 text-blue-700 dark:border-blue-400/40 dark:bg-blue-950/40 dark:text-blue-300'
-                            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
-                            }`}
-                        >
-                          <input
-                            checked={vm.guestCanSeeGuestList}
-                            className="size-3.5 rounded-sm accent-blue-600"
-                            onChange={(e) => vm.handleToggleAllGuestCanSeeGuestList(e.target.checked)}
-                            type="checkbox"
-                          />
-                          <span>{t('calendar.event.permSeeList')}</span>
-                        </label>
-                      </div>
-                    )}
-
-                    {vm.guests.length > 0 && (
-                      <div
-                        className={
-                          vm.canManageGuests
-                            ? 'mt-2 border-t border-slate-200/70 pt-2 dark:border-white/10'
-                            : ''
-                        }
-                      >
-                        <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-600 select-none dark:text-slate-300">
-                          <input
-                            checked={vm.sendInviteEmails}
-                            className="size-3.5 rounded-sm accent-blue-600"
-                            onChange={(e) => vm.setSendInviteEmails(e.target.checked)}
-                            type="checkbox"
-                          />
-                          <span>{t('calendar.event.sendInviteEmails')}</span>
-                        </label>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {vm.isOwner && !isTask && (initialEvent?.joinRequests ?? []).filter((r) => r.status === 'pending').length > 0 && (
-                  <div className="space-y-1.5 rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 dark:border-amber-900/40 dark:bg-amber-950/20">
-                    <span className="block text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                      {t('calendar.event.joinRequestsTitle', {
-                        count: (initialEvent?.joinRequests ?? []).filter((r) => r.status === 'pending').length,
-                      })}
-                    </span>
-                    <div className="space-y-1.5">
-                      {(initialEvent?.joinRequests ?? [])
-                        .filter((r) => r.status === 'pending')
-                        .map((req) => (
-                          <div
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/60 bg-white px-2.5 py-1.5 text-xs dark:border-white/10 dark:bg-white/5"
-                            key={req.id}
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate font-semibold text-slate-800 dark:text-white">
-                                {req.fullName || req.email}{' '}
-                                <span className="font-normal text-slate-400">({req.email})</span>
-                              </p>
-                              {req.message && (
-                                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                                  &ldquo;{req.message}&rdquo;
-                                </p>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-blue-700 disabled:opacity-50"
-                                disabled={vm.handlingRequestId === req.id}
-                                onClick={() => void vm.handleRespondJoinRequest(req.id, 'approved')}
-                                type="button"
-                              >
-                                {t('calendar.event.approveRequest')}
-                              </button>
-                              <button
-                                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
-                                disabled={vm.handlingRequestId === req.id}
-                                onClick={() => void vm.handleRespondJoinRequest(req.id, 'rejected')}
-                                type="button"
-                              >
-                                {t('calendar.event.rejectRequest')}
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                )}
-
-                {vm.canSeeGuestList ? (
-                  vm.guests.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {vm.guests.map((g) => (
-                        <span
-                          className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200"
-                          key={g.email}
-                        >
-                          <span>{g.email}</span>
-                          {g.status === 'accepted' ? (
-                            <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                              {t('calendar.event.guestAccepted')}
-                            </span>
-                          ) : g.status === 'declined' ? (
-                            <span className="text-[10px] font-bold text-rose-500">
-                              {t('calendar.event.guestDeclined')}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                              {t('calendar.event.guestPending')}
-                            </span>
-                          )}
-                          {vm.canManageGuests ? (
-                            <select
-                              aria-label={t('calendar.event.guestPermAria', { email: g.email })}
-                              className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
-                              onChange={(e) =>
-                                vm.handleChangeGuestPermissionLevel(
-                                  g.email,
-                                  e.target.value as 'viewer' | 'inviter' | 'editor',
-                                )
-                              }
-                              value={
-                                g.canModify
-                                  ? 'editor'
-                                  : g.canInviteOthers !== false
-                                    ? 'inviter'
-                                    : 'viewer'
-                              }
-                            >
-                              <option value="viewer">{t('calendar.event.guestPermViewer')}</option>
-                              <option value="inviter">{t('calendar.event.guestPermInviter')}</option>
-                              <option value="editor">{t('calendar.event.guestPermEditor')}</option>
-                            </select>
-                          ) : (
-                            <span
-                              className={`text-[10px] font-bold ${g.canModify
-                                ? 'text-blue-600 dark:text-blue-400'
-                                : g.canInviteOthers !== false
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : 'text-slate-500 dark:text-slate-400'
-                                }`}
-                            >
-                              •{' '}
-                              {g.canModify
-                                ? t('calendar.event.guestPermEditor')
-                                : g.canInviteOthers !== false
-                                  ? t('calendar.event.guestPermInviter')
-                                  : t('calendar.event.guestPermViewer')}
-                            </span>
-                          )}
-                          {vm.canManageGuests && (
-                            <button
-                              aria-label={t('calendar.event.removeGuestAria', { email: g.email })}
-                              className="ml-0.5 text-slate-400 hover:text-rose-600"
-                              onClick={() => vm.handleRequestRemoveGuest(g.email)}
-                              type="button"
-                            >
-                              <Icon className="size-3" name="close" />
-                            </button>
-                          )}
-                        </span>
-                      ))}
-                    </div>
-                  )
-                ) : (
-                  <p className="text-xs text-slate-400 italic">{t('calendar.event.hiddenGuestList')}</p>
-                )}
-              </div>
-            </div>
-          </div>
+          <EventAttendeesSection
+            googlePeople={googlePeople}
+            googleSource={googleSource}
+            isTask={isTask}
+            joinRequests={initialEvent?.joinRequests}
+            t={t}
+            vm={vm}
+          />
 
           <div className="flex items-center gap-3">
             <span className="grid size-8 shrink-0 place-items-center text-slate-400">
@@ -1386,7 +1066,7 @@ export function EventModal(props: EventModalProps) {
             </span>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               <select
-                className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
+                className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
                 disabled={!vm.canModify}
                 onChange={(e) => vm.setAvailability(e.target.value as 'busy' | 'free')}
                 value={vm.availability}
@@ -1396,7 +1076,7 @@ export function EventModal(props: EventModalProps) {
               </select>
 
               <select
-                className="min-w-0 max-w-full flex-1 sm:flex-initial rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
+                className="min-w-0 max-w-full flex-1 sm:flex-initial rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
                 disabled={!vm.canModify}
                 onChange={(e) => vm.setVisibility(e.target.value as 'default' | 'public' | 'private')}
                 value={
@@ -1444,7 +1124,7 @@ export function EventModal(props: EventModalProps) {
               <Icon className="size-4.5" name="notes" />
             </span>
             <textarea
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-not-allowed"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
               disabled={!vm.canModify}
               onChange={(e) => vm.setDescription(e.target.value)}
               placeholder={t('calendar.event.descriptionPlaceholder')}
@@ -1465,40 +1145,72 @@ export function EventModal(props: EventModalProps) {
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-3 sm:px-6 dark:border-white/10 dark:bg-white/2">
           {isEditing && vm.isOwner ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
-                className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30 transition-colors"
+                aria-label={t('calendar.event.deleteItemButton', {
+                  item: t(isTask ? 'calendar.event.itemTask' : 'calendar.event.itemEvent'),
+                })}
+                className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30 transition-colors"
                 onClick={() => vm.setShowDeleteConfirm(true)}
+                title={t('calendar.event.deleteItemButton', {
+                  item: t(isTask ? 'calendar.event.itemTask' : 'calendar.event.itemEvent'),
+                })}
                 type="button"
               >
-                <Icon className="size-3.5" name="trash" />
-                <span>
-                  {t('calendar.event.deleteItemButton', {
-                    item: t(isTask ? 'calendar.event.itemTask' : 'calendar.event.itemEvent'),
-                  })}
-                </span>
+                <Icon className="size-3.5 shrink-0" name="trash" />
+                <span className="hidden sm:inline">{t('calendar.event.deleteShort')}</span>
               </button>
               {!isTask && (
                 <button
-                  className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300 transition-colors"
+                  aria-label={t('calendar.event.shareButton')}
+                  className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs font-bold whitespace-nowrap text-blue-700 hover:bg-blue-100 dark:border-blue-900/40 dark:bg-blue-950/30 dark:text-blue-300 transition-colors"
                   onClick={() => setIsShareModalOpen(true)}
+                  title={t('calendar.event.shareButton')}
                   type="button"
                 >
-                  <Icon className="size-3.5" name="calendar" />
-                  <span>{t('calendar.event.shareButton')}</span>
+                  <Icon className="size-3.5 shrink-0" name="calendar" />
+                  <span className="hidden sm:inline">{t('calendar.event.shareShort')}</span>
+                </button>
+              )}
+              {initialEvent && onDuplicate && (
+                <button
+                  aria-label={t('calendar.event.duplicate')}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 transition-colors"
+                  onClick={() => onDuplicate(initialEvent)}
+                  title={t('calendar.event.duplicate')}
+                  type="button"
+                >
+                  <Copy className="size-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{t('calendar.event.duplicate')}</span>
                 </button>
               )}
             </div>
           ) : isEditing && vm.isGuest && vm.guestStatus === 'accepted' ? (
-            <button
-              className="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100 transition-colors dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400"
-              disabled={vm.isDeleting}
-              onClick={() => vm.setShowLeaveConfirm(true)}
-              type="button"
-            >
-              <Icon className="size-3.5" name="close" />
-              <span>{t('calendar.event.leaveEventButton')}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                aria-label={t('calendar.event.leaveEventButton')}
+                className="flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-xs font-bold whitespace-nowrap text-rose-600 hover:bg-rose-100 transition-colors dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400"
+                disabled={vm.isDeleting}
+                onClick={() => vm.setShowLeaveConfirm(true)}
+                title={t('calendar.event.leaveEventButton')}
+                type="button"
+              >
+                <Icon className="size-3.5 shrink-0" name="close" />
+                <span className="hidden sm:inline">{t('calendar.event.leaveEventButton')}</span>
+              </button>
+              {initialEvent && onDuplicate && (
+                <button
+                  aria-label={t('calendar.event.duplicate')}
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 transition-colors"
+                  onClick={() => onDuplicate(initialEvent)}
+                  title={t('calendar.event.duplicate')}
+                  type="button"
+                >
+                  <Copy className="size-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{t('calendar.event.duplicate')}</span>
+                </button>
+              )}
+            </div>
           ) : (
             <div />
           )}
@@ -1691,10 +1403,10 @@ export function EventModal(props: EventModalProps) {
                 <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
                   <button
                     className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
-                    onClick={vm.handleKeepCurrentConfig}
+                    onClick={vm.handleCancelPriorityChange}
                     type="button"
                   >
-                    {t('calendar.event.keepCurrentReminders')}
+                    {t('calendar.common.cancel')}
                   </button>
                   <button
                     className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"

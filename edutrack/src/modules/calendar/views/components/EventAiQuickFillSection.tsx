@@ -1,0 +1,58 @@
+import { Icon } from '@/shared/components/Icon'
+import type { CalendarTranslateFn } from '@/modules/calendar/models/calendarViewUtils'
+
+interface EventAiQuickFillSectionProps {
+  aiPrompt: string
+  aiError: string | null
+  isParsingAi: boolean
+  onChangeAiPrompt: (value: string) => void
+  onParseWithAi: () => void
+  t: CalendarTranslateFn
+}
+
+export function EventAiQuickFillSection({
+  aiPrompt,
+  aiError,
+  isParsingAi,
+  onChangeAiPrompt,
+  onParseWithAi,
+  t,
+}: EventAiQuickFillSectionProps) {
+  return (
+    <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 dark:border-blue-900/50 dark:bg-blue-950/25">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-blue-200/80 bg-white px-2.5 py-1.5 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/10">
+          <Icon className="size-4 shrink-0 text-blue-600 dark:text-blue-400" name="sparkles" />
+          <input
+            aria-label={t('calendar.event.aiInputAria')}
+            className="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 outline-hidden dark:text-white"
+            disabled={isParsingAi}
+            maxLength={500}
+            onChange={(e) => onChangeAiPrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                onParseWithAi()
+              }
+            }}
+            placeholder={t('calendar.event.aiInputPlaceholder')}
+            type="text"
+            value={aiPrompt}
+          />
+        </div>
+        <button
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-blue-700 disabled:opacity-60"
+          disabled={isParsingAi}
+          onClick={onParseWithAi}
+          type="button"
+        >
+          <Icon className="size-3.5" name="sparkles" />
+          <span>{isParsingAi ? t('calendar.event.aiAnalyzing') : t('calendar.event.aiFillButton')}</span>
+        </button>
+      </div>
+      {aiError && (
+        <p className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">{aiError}</p>
+      )}
+    </div>
+  )
+}

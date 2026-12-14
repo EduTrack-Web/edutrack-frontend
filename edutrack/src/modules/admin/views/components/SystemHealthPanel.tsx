@@ -17,10 +17,10 @@ const statusMeta: Readonly<
     ServiceHealthStatus,
     {
       labelKey:
-        | 'admin.health.status.healthy'
-        | 'admin.health.status.degraded'
-        | 'admin.health.status.unconfigured'
-        | 'admin.health.status.down'
+      | 'admin.health.status.healthy'
+      | 'admin.health.status.degraded'
+      | 'admin.health.status.unconfigured'
+      | 'admin.health.status.down'
       badgeClass: string
       dotClass: string
     }
@@ -53,9 +53,9 @@ const overallMeta: Readonly<
     SystemHealthReport['overallStatus'],
     {
       labelKey:
-        | 'admin.health.overall.healthy'
-        | 'admin.health.overall.degraded'
-        | 'admin.health.overall.down'
+      | 'admin.health.overall.healthy'
+      | 'admin.health.overall.degraded'
+      | 'admin.health.overall.down'
       badgeClass: string
     }
   >
@@ -178,7 +178,7 @@ export function SystemHealthPanel({
         </div>
 
         <button
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-palette-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100"
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
           disabled={isLoading}
           onClick={onRefresh}
           type="button"
@@ -217,7 +217,7 @@ export function SystemHealthPanel({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-palette-900/10 text-palette-900 dark:bg-palette-400/20 dark:text-palette-100">
+                      <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-palette-900/10 text-palette-900 dark:bg-palette-200/20 dark:text-palette-100">
                         <Icon className="size-5" name={iconByService[service.key] ?? 'activity'} />
                       </div>
                       <div>

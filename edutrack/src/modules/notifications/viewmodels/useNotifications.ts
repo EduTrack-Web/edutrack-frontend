@@ -5,6 +5,12 @@ import { calendarApi } from '@/modules/calendar/services/calendarApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useToast } from '@/shared/viewmodels/useToast'
 
+const POLL_INTERVAL_MS = 90_000
+const MIN_FETCH_GAP_MS = 30_000
+
+let sharedLastFetchAt = 0
+let sharedInFlightFetch: Promise<NotificationItem[] | null> | null = null
+
 export function useNotifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
@@ -12,18 +18,38 @@ export function useNotifications() {
   const { showToast } = useToast()
   const { t } = useTranslation()
 
+  const showToastRef = useRef(showToast)
+  const tRef = useRef(t)
+  useEffect(() => {
+    showToastRef.current = showToast
+    tRef.current = t
+  }, [showToast, t])
+
   const isFirstLoadRef = useRef(true)
   const knownUnreadEventIdsRef = useRef<Set<string>>(new Set())
 
-  const fetchNotifications = useCallback(async (silent = false) => {
+  const fetchNotifications = useCallback(async (silent = false, force = false) => {
+    const now = Date.now()
+    if (!force && silent && now - sharedLastFetchAt < MIN_FETCH_GAP_MS) {
+      return
+    }
     if (!silent) setIsLoading(true)
     try {
-      const res = await notificationApi.getNotifications()
-      if (res.data) {
-        setNotifications(res.data.notifications)
-        setUnreadCount(res.data.unreadCount)
+      if (!sharedInFlightFetch) {
+        sharedLastFetchAt = now
+        sharedInFlightFetch = notificationApi
+          .getNotifications()
+          .then((res) => res.data?.notifications ?? null)
+          .finally(() => {
+            sharedInFlightFetch = null
+          })
+      }
+      const fetchedList = await sharedInFlightFetch
+      if (fetchedList) {
+        setNotifications(fetchedList)
+        setUnreadCount(fetchedList.filter((item) => !item.isRead).length)
 
-        const currentUnreadEventNotifs = res.data.notifications.filter(
+        const currentUnreadEventNotifs = fetchedList.filter(
           (n) =>
             (n.type === 'event_update' || n.type === 'event_invitation' || n.type === 'event_response') &&
             !n.isRead,
@@ -43,26 +69,36 @@ export function useNotifications() {
         }
       }
     } catch {
-      if (!silent) showToast(t('notifications.toast.loadError'), 'error')
+      if (!silent) showToastRef.current(tRef.current('notifications.toast.loadError'), 'error')
     } finally {
       if (!silent) setIsLoading(false)
     }
-  }, [showToast, t])
+  }, [])
 
   useEffect(() => {
     let active = true
     const initTimer = window.setTimeout(() => {
-      if (active) void fetchNotifications()
+      if (active) void fetchNotifications(false, true)
     }, 0)
 
-    const timer = setInterval(() => {
-      if (active) void fetchNotifications(true)
-    }, 15000)
+    const timer = window.setInterval(() => {
+      if (active && document.visibilityState === 'visible') {
+        void fetchNotifications(true)
+      }
+    }, POLL_INTERVAL_MS)
+
+    const handleVisibilityChange = () => {
+      if (active && document.visibilityState === 'visible') {
+        void fetchNotifications(true)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       active = false
       window.clearTimeout(initTimer)
-      clearInterval(timer)
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [fetchNotifications])
 
@@ -74,7 +110,7 @@ export function useNotifications() {
       )
       setUnreadCount((prev) => Math.max(0, prev - 1))
     } catch {
-      showToast(t('notifications.toast.markReadError'), 'error')
+      showToast('Không thể đánh dấu đã đọc thông báo.', 'error')
     }
   }
 
@@ -83,9 +119,9 @@ export function useNotifications() {
       await notificationApi.markAllAsRead()
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
       setUnreadCount(0)
-      showToast(t('notifications.toast.markAllSuccess'), 'info')
+      showToast('Đã đánh dấu đã đọc tất cả thông báo.', 'info')
     } catch {
-      showToast(t('notifications.toast.markAllError'), 'error')
+      showToast('Không thể đánh dấu tất cả đã đọc.', 'error')
     }
   }
 
@@ -98,7 +134,7 @@ export function useNotifications() {
         return item && !item.isRead ? Math.max(0, prev - 1) : prev
       })
     } catch {
-      showToast(t('notifications.toast.deleteError'), 'error')
+      showToast('Không thể xóa thông báo.', 'error')
     }
   }
 
@@ -127,13 +163,13 @@ export function useNotifications() {
       setUnreadCount((prev) => Math.max(0, prev - 1))
       showToast(
         status === 'accepted'
-          ? t('notifications.toast.inviteAccepted')
-          : t('notifications.toast.inviteDeclined'),
+          ? 'Đã đồng ý tham gia sự kiện. Sự kiện đã được thêm vào lịch của bạn.'
+          : 'Đã từ chối tham gia sự kiện.',
         status === 'accepted' ? 'success' : 'info',
       )
       window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('notifications.toast.inviteError'), 'error')
+      showToast(err instanceof Error ? err.message : 'Không thể phản hồi lời mời.', 'error')
     }
   }
 
@@ -149,26 +185,26 @@ export function useNotifications() {
         prev.map((n) =>
           n.id === notificationId
             ? {
-                ...n,
-                isRead: true,
-                metadata: {
-                  ...n.metadata,
-                  status: decision,
-                },
-              }
+              ...n,
+              isRead: true,
+              metadata: {
+                ...n.metadata,
+                status: decision,
+              },
+            }
             : n,
         ),
       )
       setUnreadCount((prev) => Math.max(0, prev - 1))
       showToast(
         decision === 'approved'
-          ? t('notifications.toast.joinApproved')
-          : t('notifications.toast.joinRejected'),
+          ? 'Đã duyệt yêu cầu tham gia sự kiện.'
+          : 'Đã từ chối yêu cầu tham gia sự kiện.',
         decision === 'approved' ? 'success' : 'info',
       )
       window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
     } catch (err) {
-      showToast(err instanceof Error ? err.message : t('notifications.toast.joinError'), 'error')
+      showToast(err instanceof Error ? err.message : 'Không thể xử lý yêu cầu tham gia.', 'error')
     }
   }
 
