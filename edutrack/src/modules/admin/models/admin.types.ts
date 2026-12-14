@@ -157,11 +157,27 @@ export interface AdminReportsQueryParams {
   reasonCategory: ViolationReportReasonFilter
 }
 
+export type BulkViolationResolutionAction = 'dismiss' | 'delete_content' | 'warn_user'
+
 export interface ResolveReportPayload {
   action: ViolationResolutionAction
   resolutionNote?: string
   deleteContent: boolean
   lockReason?: string
+}
+
+export interface BulkResolveReportsPayload {
+  reportIds: string[]
+  action: BulkViolationResolutionAction
+  resolutionNote?: string
+  deleteContent: boolean
+}
+
+export interface BulkResolveReportsResult {
+  resolvedCount: number
+  skippedCount: number
+  failedCount: number
+  processedIds: string[]
 }
 
 export type StatsPreset = '7d' | '30d' | '90d' | '365d' | 'custom'

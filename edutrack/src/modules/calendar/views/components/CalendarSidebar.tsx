@@ -372,35 +372,39 @@ export function CalendarSidebar({
                                 </button>
                               )}
 
-                              <button
-                                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/10"
-                                onClick={() => {
-                                  setActiveMenuCatId(null)
-                                  onOpenEditCategory(cat)
-                                }}
-                                type="button"
-                              >
-                                <Icon className="size-3.5 shrink-0" name="edit" />
-                                <span className="truncate">
-                                  {!cat.isShared || cat.myRole === 'admin'
-                                    ? t(CALENDAR_KEYS.SIDEBAR_EDIT_CALENDAR)
-                                    : 'Xem thông tin lịch'}
-                                </span>
-                              </button>
+                              {cat.name !== 'Nhiệm vụ & Deadline' && (
+                                <button
+                                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/10"
+                                  onClick={() => {
+                                    setActiveMenuCatId(null)
+                                    onOpenEditCategory(cat)
+                                  }}
+                                  type="button"
+                                >
+                                  <Icon className="size-3.5 shrink-0" name="edit" />
+                                  <span className="truncate">
+                                    {!cat.isShared || cat.myRole === 'admin'
+                                      ? t(CALENDAR_KEYS.SIDEBAR_EDIT_CALENDAR)
+                                      : 'Xem thông tin lịch'}
+                                  </span>
+                                </button>
+                              )}
 
-                              <button
-                                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/10"
-                                onClick={() => {
-                                  setActiveMenuCatId(null)
-                                  onOpenIcsModal(cat)
-                                }}
-                                type="button"
-                              >
-                                <Icon className="size-3.5" name="calendar" />
-                                Nhập / Xuất .ics
-                              </button>
+                              {cat.name !== 'Nhiệm vụ & Deadline' && (
+                                <button
+                                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/10"
+                                  onClick={() => {
+                                    setActiveMenuCatId(null)
+                                    onOpenIcsModal(cat)
+                                  }}
+                                  type="button"
+                                >
+                                  <Icon className="size-3.5" name="calendar" />
+                                  Nhập / Xuất .ics
+                                </button>
+                              )}
 
-                              {!cat.isShared && (
+                              {!cat.isShared && cat.name !== 'Nhiệm vụ & Deadline' && (
                                 <button
                                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
                                   onClick={() => {

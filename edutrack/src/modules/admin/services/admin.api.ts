@@ -8,6 +8,8 @@ import type {
   AdminUserRole,
   AdminUsersListData,
   AdminUsersQueryParams,
+  BulkResolveReportsPayload,
+  BulkResolveReportsResult,
   CleanupExecutionResult,
   CleanupTarget,
   MaintenanceDetailResult,
@@ -91,6 +93,12 @@ export const adminApi = {
         body: JSON.stringify(payload),
       },
     ),
+
+  bulkResolveReports: (payload: BulkResolveReportsPayload) =>
+    request<ApiSuccess<BulkResolveReportsResult>>('/admin/reports/bulk-resolve', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 
   getStatsOverview: (params: AdminStatsQueryParams) => {
     const searchParams = new URLSearchParams({ preset: params.preset })

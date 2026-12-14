@@ -132,7 +132,7 @@ export function AdminUserModals({
                       src={avatarSrc}
                     />
                   ) : (
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-palette-900 text-base font-bold text-white dark:bg-palette-400 dark:text-palette-950">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-palette-900 text-base font-bold text-white dark:bg-palette-200 dark:text-palette-950">
                       {detailUser.fullName.trim().charAt(0).toUpperCase() || 'U'}
                     </div>
                   )}
@@ -157,7 +157,7 @@ export function AdminUserModals({
                 </div>
                 <button
                   aria-label={t('admin.users.modal.closeDetail')}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-palette-950/70 hover:bg-palette-950/10 dark:text-palette-100/80 dark:hover:bg-white/10"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl text-palette-950/70 hover:bg-palette-950/10 dark:text-palette-100/80 dark:hover:bg-white/10"
                   onClick={onCloseDetail}
                   type="button"
                 >
@@ -268,7 +268,7 @@ export function AdminUserModals({
                   <div className="flex flex-wrap items-center justify-start gap-2">
                     {canRevokeSessions && (
                       <button
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-200"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/20 dark:text-amber-200"
                         onClick={() => onOpenRevokeSessionsFromDetail(detailUser)}
                         type="button"
                       >
@@ -278,7 +278,7 @@ export function AdminUserModals({
                     )}
                     {canPromoteAdmin && (
                       <button
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-palette-700/35 bg-palette-900/10 px-2.5 py-1 text-xs font-semibold text-palette-900 transition hover:bg-palette-900/20 dark:border-palette-400/35 dark:bg-palette-400/15 dark:text-palette-100 dark:hover:bg-palette-400/25"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-palette-700/35 bg-palette-900/10 px-3 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-900/20 dark:border-palette-200/35 dark:bg-palette-200/15 dark:text-palette-100 dark:hover:bg-palette-200/25"
                         onClick={() => onOpenRoleChangeFromDetail(detailUser, 'admin')}
                         type="button"
                       >
@@ -288,7 +288,7 @@ export function AdminUserModals({
                     )}
                     {canDemoteAdmin && (
                       <button
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-palette-950/20 px-2.5 py-1 text-xs font-semibold text-palette-950 transition hover:bg-palette-950/5 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-palette-950/20 px-3 py-1.5 text-xs font-semibold text-palette-950 transition hover:bg-palette-950/5 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
                         onClick={() => onOpenRoleChangeFromDetail(detailUser, 'user')}
                         type="button"
                       >
@@ -298,7 +298,7 @@ export function AdminUserModals({
                     )}
                     {canLock && (
                       <button
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-rose-500/35 bg-rose-500/12 px-2.5 py-1 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-500/35 bg-rose-500/12 px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/20 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                         onClick={() => onOpenLockFromDetail(detailUser)}
                         type="button"
                       >
@@ -308,7 +308,7 @@ export function AdminUserModals({
                     )}
                     {canUnlock && (
                       <button
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30"
                         onClick={() => onOpenUnlockFromDetail(detailUser)}
                         type="button"
                       >
@@ -353,7 +353,7 @@ export function AdminUserModals({
               </div>
               <button
                 aria-label={t('admin.users.modal.closeLock')}
-                className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-palette-950/70 hover:bg-palette-950/10 dark:text-palette-100/80 dark:hover:bg-white/10"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl text-palette-950/70 hover:bg-palette-950/10 dark:text-palette-100/80 dark:hover:bg-white/10"
                 disabled={isSubmitting}
                 onClick={onCloseLock}
                 type="button"
@@ -375,7 +375,7 @@ export function AdminUserModals({
                 className={`min-h-28 w-full rounded-2xl border bg-white/80 px-3.5 py-2.5 text-sm text-palette-950 outline-none transition dark:bg-palette-950/60 dark:text-white ${
                   lockReasonError
                     ? 'border-rose-500 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/25'
-                    : 'border-palette-950/15 focus:border-palette-600 focus:ring-2 focus:ring-palette-400/30 dark:border-white/15'
+                    : 'border-palette-950/15 focus:border-palette-600 focus:ring-2 focus:ring-palette-200/30 dark:border-white/15'
                 }`}
                 id="admin-lock-reason"
                 maxLength={500}
@@ -392,7 +392,7 @@ export function AdminUserModals({
 
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
-                className="min-h-11 rounded-2xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-10 rounded-xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 disabled={isSubmitting}
                 onClick={onCloseLock}
                 type="button"
@@ -400,7 +400,7 @@ export function AdminUserModals({
                 {t('admin.common.cancel')}
               </button>
               <button
-                className="min-h-11 rounded-2xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="min-h-10 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
                 disabled={isSubmitting}
                 type="submit"
               >
@@ -433,7 +433,7 @@ export function AdminUserModals({
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
-                className="min-h-11 rounded-2xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-10 rounded-xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 disabled={isSubmitting}
                 onClick={onCloseUnlock}
                 type="button"
@@ -441,7 +441,7 @@ export function AdminUserModals({
                 {t('admin.common.cancel')}
               </button>
               <button
-                className="min-h-11 rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                className="min-h-10 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
                 disabled={isSubmitting}
                 onClick={onSubmitUnlock}
                 type="button"
@@ -484,7 +484,7 @@ export function AdminUserModals({
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
-                className="min-h-11 rounded-2xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-10 rounded-xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 disabled={isSubmitting}
                 onClick={onCloseRoleChange}
                 type="button"
@@ -492,7 +492,7 @@ export function AdminUserModals({
                 {t('admin.common.cancel')}
               </button>
               <button
-                className="min-h-11 rounded-2xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-400 dark:text-palette-950"
+                className="min-h-10 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950"
                 disabled={isSubmitting}
                 onClick={onSubmitRoleChange}
                 type="button"
@@ -529,7 +529,7 @@ export function AdminUserModals({
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
-                className="min-h-11 rounded-2xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-10 rounded-xl border border-palette-950/15 px-4 py-2 text-sm font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 disabled={isSubmitting}
                 onClick={onCloseRevokeSessions}
                 type="button"
@@ -537,7 +537,7 @@ export function AdminUserModals({
                 {t('admin.common.cancel')}
               </button>
               <button
-                className="min-h-11 rounded-2xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
+                className="min-h-10 rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
                 disabled={isSubmitting}
                 onClick={onSubmitRevokeSessions}
                 type="button"

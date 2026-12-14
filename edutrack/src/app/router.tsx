@@ -67,18 +67,22 @@ export const router = createBrowserRouter([
         },
       },
       {
-        path: '/calendar',
-        lazy: async () => {
-          const { CalendarPage } = await import('@/modules/calendar/views/CalendarPage')
-          return { Component: CalendarPage }
-        },
-      },
-      {
         path: '/calendar/shared/:shareToken',
         lazy: async () => {
           const { SharedEventPage } = await import('@/modules/calendar/views/SharedEventPage')
           return { Component: SharedEventPage }
         },
+      },
+      {
+        path: '/calendar',
+        lazy: async () => {
+          const { CalendarPage } = await import('@/modules/calendar/views/CalendarPage')
+          return { Component: CalendarPage }
+        },
+        children: [
+          { index: true, element: null },
+          { path: ':view', element: null },
+        ],
       },
       {
         path: '/notes',

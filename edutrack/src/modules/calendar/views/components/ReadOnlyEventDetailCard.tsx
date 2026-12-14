@@ -5,6 +5,7 @@ import {
   AlignLeft,
   Briefcase,
   Calendar as CalendarIcon,
+  Copy,
   Link2,
   Lock,
   MapPin,
@@ -34,6 +35,7 @@ interface ReadOnlyEventDetailCardProps {
   isDeleting: boolean
   hasChildDialogOpen: boolean
   onClose: () => void
+  onDuplicate?: () => void
   onRequestDelete: () => void
   onRespondInvite: (status: 'accepted' | 'declined') => void
   onRequestLeave: () => void
@@ -57,6 +59,7 @@ export function ReadOnlyEventDetailCard({
   isDeleting,
   hasChildDialogOpen,
   onClose,
+  onDuplicate,
   onRequestDelete,
   onRespondInvite,
   onRequestLeave,
@@ -127,6 +130,17 @@ export function ReadOnlyEventDetailCard({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-end gap-0.5">
+          {onDuplicate && (
+            <button
+              aria-label={t('calendar.event.duplicate')}
+              className="grid min-h-11 min-w-11 place-items-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+              onClick={onDuplicate}
+              title={t('calendar.event.duplicate')}
+              type="button"
+            >
+              <Copy aria-hidden="true" className="size-4.5" />
+            </button>
+          )}
           {canRemove && (
             <div className="relative">
               <button

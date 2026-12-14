@@ -1,3 +1,4 @@
+import { LocalizedDateInput } from '@/modules/calendar/views/components/LocalizedDateInput'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
 import type { RecurrenceFrequency } from '../../models/calendar.types'
@@ -58,18 +59,17 @@ export function EventTimeRecurrenceSection({
             {t('calendar.event.startLabel')}
           </span>
           <div className="flex items-center gap-1.5">
-            <input
+            <LocalizedDateInput
               aria-label={t(isTask ? 'calendar.event.taskStartDateAria' : 'calendar.event.startDateAria')}
-              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white disabled:cursor-not-allowed disabled:opacity-75 dark:border-white/10 dark:bg-white/10 dark:text-white"
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 transition-all focus-within:border-blue-600 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
               disabled={!canModify}
-              onChange={(e) => onStartDateChange(e.target.value)}
-              type="date"
+              onChange={onStartDateChange}
               value={startDate}
             />
             {!isAllDay && (
               <input
                 aria-label={t(isTask ? 'calendar.event.taskStartTimeAria' : 'calendar.event.startTimeAria')}
-                className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white disabled:cursor-not-allowed disabled:opacity-75 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] disabled:cursor-default disabled:opacity-75 dark:border-white/10 dark:bg-white/10 dark:text-white"
                 disabled={!canModify}
                 onChange={(e) => onStartTimeChange(e.target.value)}
                 type="time"
@@ -84,18 +84,17 @@ export function EventTimeRecurrenceSection({
             {t('calendar.event.endLabel')}
           </span>
           <div className="flex items-center gap-1.5">
-            <input
+            <LocalizedDateInput
               aria-label={t(isTask ? 'calendar.event.taskEndDateAria' : 'calendar.event.endDateAria')}
-              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white disabled:cursor-not-allowed disabled:opacity-75 dark:border-white/10 dark:bg-white/10 dark:text-white"
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 transition-all focus-within:border-blue-600 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
               disabled={!canModify}
-              onChange={(e) => onEndDateChange(e.target.value)}
-              type="date"
+              onChange={onEndDateChange}
               value={endDate}
             />
             {!isAllDay && (
               <input
                 aria-label={t(isTask ? 'calendar.event.taskEndTimeAria' : 'calendar.event.endTimeAria')}
-                className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white disabled:cursor-not-allowed disabled:opacity-75 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] disabled:cursor-default disabled:opacity-75 dark:border-white/10 dark:bg-white/10 dark:text-white"
                 disabled={!canModify}
                 onChange={(e) => onEndTimeChange(e.target.value)}
                 type="time"
@@ -110,7 +109,7 @@ export function EventTimeRecurrenceSection({
         <label className="flex cursor-pointer select-none items-center gap-2" htmlFor={allDayId}>
           <input
             checked={isAllDay}
-            className="size-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-75"
+            className="size-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:cursor-default disabled:opacity-75"
             disabled={!canModify}
             id={allDayId}
             onChange={(e) => onAllDayChange(e.target.checked)}
@@ -125,7 +124,7 @@ export function EventTimeRecurrenceSection({
           <select
             aria-describedby={errors.recurrence ? recurrenceErrorId : undefined}
             aria-invalid={Boolean(errors.recurrence)}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:cursor-not-allowed disabled:opacity-75 dark:border-white/10 dark:bg-white/5 dark:text-white"
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:cursor-default disabled:opacity-75 dark:border-white/10 dark:bg-white/5 dark:text-white"
             disabled={!canModify}
             onChange={(e) => onSelectRecurrence(e.target.value as RecurrenceFrequency)}
             value={recurrenceFreq}
@@ -146,7 +145,7 @@ export function EventTimeRecurrenceSection({
           )}
           {recurrenceFreq === 'custom' && (
             <button
-              className="flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-75 dark:bg-blue-950/40 dark:text-blue-300"
+              className="flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-100 disabled:cursor-default disabled:opacity-75 dark:bg-blue-950/40 dark:text-blue-300"
               disabled={!canModify}
               onClick={onOpenCustomRecurrence}
               title={t('calendar.event.editRecurrenceTitle')}

@@ -1,3 +1,6 @@
+import { useState } from 'react'
+
+import { LocalizedDateInput } from '@/modules/calendar/views/components/LocalizedDateInput'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const WEEKDAY_BUTTONS: {
@@ -58,6 +61,10 @@ export function EventCustomRecurrenceModal({
   onConfirm,
 }: EventCustomRecurrenceModalProps) {
   const { t } = useTranslation()
+  const [intervalDraft, setIntervalDraft] = useState('')
+  const [isIntervalFocused, setIsIntervalFocused] = useState(false)
+  const [countDraft, setCountDraft] = useState('')
+  const [isCountFocused, setIsCountFocused] = useState(false)
 
   if (!isOpen) return null
 
@@ -81,10 +88,29 @@ export function EventCustomRecurrenceModal({
           </span>
           <input
             className="w-16 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
+            inputMode="numeric"
+            max={99}
             min={1}
-            onChange={(e) => onIntervalChange(Math.max(1, Number(e.target.value) || 1))}
-            type="number"
-            value={customInterval}
+            onBlur={() => {
+              setIsIntervalFocused(false)
+              const parsed = Number(intervalDraft)
+              if (!intervalDraft || !Number.isFinite(parsed) || parsed < 1) {
+                onIntervalChange(1)
+              } else {
+                onIntervalChange(Math.min(99, Math.trunc(parsed)))
+              }
+            }}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, '').slice(0, 2)
+              setIntervalDraft(digits)
+              onIntervalChange(digits === '' ? 0 : Number(digits))
+            }}
+            onFocus={() => {
+              setIntervalDraft(customInterval > 0 ? String(customInterval) : '')
+              setIsIntervalFocused(true)
+            }}
+            type="text"
+            value={isIntervalFocused ? intervalDraft : customInterval}
           />
           <select
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
@@ -158,12 +184,11 @@ export function EventCustomRecurrenceModal({
                   {t('calendar.event.endsUntil')}
                 </span>
               </label>
-              <input
+              <LocalizedDateInput
                 aria-label={t('calendar.event.endsUntilAria')}
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
+                className="w-36 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-800 dark:border-white/10 dark:bg-white/5 dark:text-white"
                 disabled={customEndCondition !== 'until'}
-                onChange={(e) => onUntilDateChange(e.target.value)}
-                type="date"
+                onChange={onUntilDateChange}
                 value={customUntilDate}
               />
             </div>
@@ -184,12 +209,31 @@ export function EventCustomRecurrenceModal({
               </label>
               <input
                 aria-label={t('calendar.event.endsCountAria')}
-                className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
+                className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
                 disabled={customEndCondition !== 'count'}
+                inputMode="numeric"
+                max={365}
                 min={1}
-                onChange={(e) => onCountChange(Math.max(1, Number(e.target.value) || 1))}
-                type="number"
-                value={customCount}
+                onBlur={() => {
+                  setIsCountFocused(false)
+                  const parsed = Number(countDraft)
+                  if (!countDraft || !Number.isFinite(parsed) || parsed < 1) {
+                    onCountChange(1)
+                  } else {
+                    onCountChange(Math.min(365, Math.trunc(parsed)))
+                  }
+                }}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, '').slice(0, 3)
+                  setCountDraft(digits)
+                  onCountChange(digits === '' ? 0 : Number(digits))
+                }}
+                onFocus={() => {
+                  setCountDraft(customCount > 0 ? String(customCount) : '')
+                  setIsCountFocused(true)
+                }}
+                type="text"
+                value={isCountFocused ? countDraft : customCount}
               />
               <span className="text-slate-500">{t('calendar.event.endsTimes')}</span>
             </div>

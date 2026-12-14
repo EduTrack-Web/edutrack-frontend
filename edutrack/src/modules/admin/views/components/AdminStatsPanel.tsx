@@ -5,7 +5,9 @@ import type {
   StatsPreset,
   StatsTimeseriesPoint,
 } from '@/modules/admin/models/admin.types'
+import type { AdminStatsExportConfig } from '@/modules/admin/models/adminStatsExport'
 import { AdminErrorBanner } from '@/modules/admin/views/components/AdminErrorBanner'
+import { AdminStatsExportModal } from '@/modules/admin/views/components/AdminStatsExportModal'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
@@ -24,7 +26,7 @@ interface AdminStatsPanelProps {
   onToDateChange: (value: string) => void
   onApplyCustomRange: () => void
   onRefresh: () => void
-  onExportCsv: () => void
+  onExport: (config: AdminStatsExportConfig) => Promise<boolean>
 }
 
 type ChartMetric = 'total' | 'newUsers' | 'events' | 'tasks' | 'notes' | 'messages'
@@ -37,7 +39,7 @@ const presetButtons: ReadonlyArray<{ value: Exclude<StatsPreset, 'custom'>; labe
 ]
 
 const metricOptions: ReadonlyArray<{ value: ChartMetric; label: string; colorClass: string }> = [
-  { value: 'total', label: 'Tổng hoạt động', colorClass: 'bg-palette-900 dark:bg-palette-400' },
+  { value: 'total', label: 'Tổng hoạt động', colorClass: 'bg-palette-900 dark:bg-palette-200' },
   { value: 'newUsers', label: 'Người dùng mới', colorClass: 'bg-emerald-500' },
   { value: 'events', label: 'Sự kiện', colorClass: 'bg-sky-500' },
   { value: 'tasks', label: 'Công việc', colorClass: 'bg-indigo-500' },
@@ -66,11 +68,19 @@ export function AdminStatsPanel({
   onToDateChange,
   onApplyCustomRange,
   onRefresh,
-  onExportCsv,
+  onExport,
 }: AdminStatsPanelProps) {
   const { language, t } = useTranslation()
   const locale = interfaceLocale(language)
   const [selectedMetric, setSelectedMetric] = useState<ChartMetric>('total')
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false)
+
+  const handleExportSubmit = async (config: AdminStatsExportConfig) => {
+    const succeeded = await onExport(config)
+    if (succeeded) {
+      setIsExportModalOpen(false)
+    }
+  }
 
   const handleCustomSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -81,7 +91,7 @@ export function AdminStatsPanel({
     metricOptions.find((item) => item.value === selectedMetric) ?? {
       value: 'total' as const,
       label: 'Tổng hoạt động',
-      colorClass: 'bg-palette-900 dark:bg-palette-400',
+      colorClass: 'bg-palette-900 dark:bg-palette-200',
     }
   const points = stats?.timeseries ?? []
   const maxVal = Math.max(1, ...points.map((point) => getPointValue(point, selectedMetric)))
@@ -96,9 +106,9 @@ export function AdminStatsPanel({
             {presetButtons.map((item) => (
               <button
                 key={item.value}
-                className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                className={`min-h-10 rounded-xl px-4 py-2 text-sm font-semibold transition ${
                   preset === item.value
-                    ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-400 dark:text-palette-950'
+                    ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
                     : 'border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10'
                 }`}
                 onClick={() => onSelectPreset(item.value)}
@@ -111,23 +121,30 @@ export function AdminStatsPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-3.5 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-60 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300"
-              disabled={isExporting || isLoading}
-              onClick={onExportCsv}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/12 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-500/20 disabled:opacity-60 dark:border-emerald-400/50 dark:bg-emerald-500/20 dark:text-emerald-200 dark:hover:bg-emerald-500/30"
+              disabled={isExporting || isLoading || !stats}
+              onClick={() => setIsExportModalOpen(true)}
               type="button"
             >
-              <span>{isExporting ? t('admin.stats.exportingCsv') : t('admin.stats.exportCsv')}</span>
-            </button>
-            <button
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-palette-950/15 px-3.5 py-2 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
-              onClick={() => window.print()}
-              type="button"
-            >
-              <span>{t('admin.stats.print')}</span>
+              <svg
+                aria-hidden="true"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" x2="12" y1="15" y2="3" />
+              </svg>
+              <span>{isExporting ? t('admin.stats.exportingCsv') : t('admin.stats.exportButton')}</span>
             </button>
             <button
               aria-label={t('admin.common.refresh')}
-              className="flex size-11 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+              className="flex size-10 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
               disabled={isLoading}
               onClick={onRefresh}
               type="button"
@@ -152,7 +169,7 @@ export function AdminStatsPanel({
             <input
               aria-describedby={dateErrors.from ? 'stats-from-error' : undefined}
               aria-invalid={Boolean(dateErrors.from)}
-              className={`min-h-11 w-full rounded-2xl border bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
+              className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
                 dateErrors.from
                   ? 'border-rose-500 focus:border-rose-500'
                   : 'border-palette-950/15 focus:border-palette-600 dark:border-white/15'
@@ -179,7 +196,7 @@ export function AdminStatsPanel({
             <input
               aria-describedby={dateErrors.to ? 'stats-to-error' : undefined}
               aria-invalid={Boolean(dateErrors.to)}
-              className={`min-h-11 w-full rounded-2xl border bg-white/80 px-3.5 text-sm text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
+              className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
                 dateErrors.to
                   ? 'border-rose-500 focus:border-rose-500'
                   : 'border-palette-950/15 focus:border-palette-600 dark:border-white/15'
@@ -198,7 +215,7 @@ export function AdminStatsPanel({
 
           <div className="sm:pt-5">
             <button
-              className="min-h-11 w-full rounded-xl bg-palette-900 px-4 py-2 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-400 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+              className="min-h-10 w-full rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
               disabled={isLoading}
               type="submit"
             >
@@ -301,9 +318,9 @@ export function AdminStatsPanel({
                   {metricOptions.map((option) => (
                     <button
                       key={option.value}
-                      className={`min-h-11 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                      className={`min-h-9 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
                         selectedMetric === option.value
-                          ? 'bg-palette-900 text-white dark:bg-palette-400 dark:text-palette-950'
+                          ? 'bg-palette-900 text-white dark:bg-palette-200 dark:text-palette-950'
                           : 'bg-palette-950/5 text-palette-950/80 hover:bg-palette-950/10 dark:bg-white/10 dark:text-palette-100'
                       }`}
                       onClick={() => setSelectedMetric(option.value)}
@@ -356,6 +373,13 @@ export function AdminStatsPanel({
           </>
         )
       )}
+
+      <AdminStatsExportModal
+        isExporting={isExporting}
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        onExport={(config) => void handleExportSubmit(config)}
+      />
     </section>
   )
 }

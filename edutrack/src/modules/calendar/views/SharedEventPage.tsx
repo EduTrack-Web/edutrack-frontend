@@ -204,7 +204,7 @@ export function SharedEventPage() {
                     </p>
                   )}
                   <textarea
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 outline-hidden focus:border-blue-600 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 outline-hidden focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white"
                     maxLength={300}
                     onChange={(e) => vm.setJoinMessage(e.target.value)}
                     placeholder="Lời nhắn gửi tới người tạo sự kiện (không bắt buộc)..."
