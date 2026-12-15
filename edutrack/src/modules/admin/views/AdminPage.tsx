@@ -14,30 +14,23 @@ export function AdminPage() {
   const { t } = useTranslation()
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
-      <header className="glass-panel flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex items-center gap-3">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-palette-900 text-white dark:bg-palette-200 dark:text-palette-950">
-            <Icon className="size-6" name="admin" />
-          </div>
-          <div>
-            <h1 className="text-xl font-extrabold text-palette-950 dark:text-white sm:text-2xl">
-              {t('admin.page.title')}
-            </h1>
-          </div>
-        </div>
+    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-5">
+      <header className="flex flex-col gap-3 border-b border-palette-200/80 pb-3.5 lg:flex-row lg:items-center lg:justify-between dark:border-white/10">
+        <h1 className="text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
+          {t('admin.page.title')}
+        </h1>
 
         <div
           aria-label={t('admin.page.tabListLabel')}
-          className="inline-flex flex-wrap rounded-2xl bg-palette-950/5 p-1 dark:bg-white/10"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-palette-200/75 bg-white/75 p-1 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]"
           role="tablist"
         >
           <button
             aria-selected={vm.activeTab === 'users'}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'users'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
-                : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
+                ? 'bg-palette-900 text-white shadow-2xs dark:bg-palette-200 dark:text-palette-950'
+                : 'text-palette-950/75 hover:bg-palette-950/5 hover:text-palette-950 dark:text-palette-100/80 dark:hover:bg-white/10 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('users')}
             role="tab"
@@ -49,10 +42,10 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'reports'}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'reports'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
-                : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
+                ? 'bg-palette-900 text-white shadow-2xs dark:bg-palette-200 dark:text-palette-950'
+                : 'text-palette-950/75 hover:bg-palette-950/5 hover:text-palette-950 dark:text-palette-100/80 dark:hover:bg-white/10 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('reports')}
             role="tab"
@@ -69,10 +62,10 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'stats'}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'stats'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
-                : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
+                ? 'bg-palette-900 text-white shadow-2xs dark:bg-palette-200 dark:text-palette-950'
+                : 'text-palette-950/75 hover:bg-palette-950/5 hover:text-palette-950 dark:text-palette-100/80 dark:hover:bg-white/10 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('stats')}
             role="tab"
@@ -84,10 +77,10 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'maintenance'}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'maintenance'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
-                : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
+                ? 'bg-palette-900 text-white shadow-2xs dark:bg-palette-200 dark:text-palette-950'
+                : 'text-palette-950/75 hover:bg-palette-950/5 hover:text-palette-950 dark:text-palette-100/80 dark:hover:bg-white/10 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('maintenance')}
             role="tab"
@@ -99,10 +92,10 @@ export function AdminPage() {
 
           <button
             aria-selected={vm.activeTab === 'health'}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition ${
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
               vm.activeTab === 'health'
-                ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-200 dark:text-palette-950'
-                : 'text-palette-950/75 hover:text-palette-950 dark:text-palette-100/80 dark:hover:text-white'
+                ? 'bg-palette-900 text-white shadow-2xs dark:bg-palette-200 dark:text-palette-950'
+                : 'text-palette-950/75 hover:bg-palette-950/5 hover:text-palette-950 dark:text-palette-100/80 dark:hover:bg-white/10 dark:hover:text-white'
             }`}
             onClick={() => vm.setActiveTab('health')}
             role="tab"

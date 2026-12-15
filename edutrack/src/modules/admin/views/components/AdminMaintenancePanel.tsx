@@ -67,10 +67,10 @@ export function AdminMaintenancePanel({
     : 0
 
   return (
-    <section aria-label={t('admin.maintenance.title')} className="space-y-4 sm:space-y-6">
-      <div className="glass-panel flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="space-y-1">
-          <h2 className="text-lg font-bold text-palette-950 dark:text-white">
+    <section aria-label={t('admin.maintenance.title')} className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
+          <h2 className="text-base font-bold text-palette-950 sm:text-lg dark:text-white">
             {t('admin.maintenance.title')}
           </h2>
           <p className="text-xs text-palette-950/70 dark:text-palette-100/75 sm:text-sm">
@@ -83,7 +83,7 @@ export function AdminMaintenancePanel({
 
         <div className="flex flex-wrap items-center gap-2">
           <button
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/12 px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-500/20 disabled:opacity-50 dark:border-rose-400/40 dark:bg-rose-500/20 dark:text-rose-200"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-50/90 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/25"
             disabled={!summary || summary.totalCleanableItems === 0 || isRunningCleanup || isLoading}
             onClick={() => onRequestCleanup('all')}
             type="button"
@@ -93,7 +93,7 @@ export function AdminMaintenancePanel({
           </button>
           <button
             aria-label={t('admin.common.refresh')}
-            className="flex size-10 items-center justify-center rounded-xl border border-palette-950/15 text-palette-950 hover:bg-palette-950/5 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+            className="flex size-9 items-center justify-center rounded-xl border border-palette-200/80 bg-white/80 text-palette-950 hover:bg-palette-50 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
             disabled={isLoading}
             onClick={onRefresh}
             type="button"
@@ -108,18 +108,18 @@ export function AdminMaintenancePanel({
       )}
 
       {isLoading && !summary ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {[1, 2, 3, 4].map((skeleton) => (
             <div
               key={skeleton}
-              className="glass-panel h-40 animate-pulse rounded-3xl p-5"
+              className="h-36 animate-pulse rounded-2xl border border-palette-200/70 bg-white/60 p-4 dark:border-white/10 dark:bg-white/5"
             />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {/* 1. Tài khoản pending quá hạn */}
-          <article className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5">
+          <article className="flex flex-col justify-between gap-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-palette-950 dark:text-white">
                 {t(targetTitleKeyMap.pending_users)}
@@ -146,7 +146,7 @@ export function AdminMaintenancePanel({
               </label>
               <div className="flex items-center gap-2">
                 <button
-                  className="min-h-9 rounded-lg border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                  className="min-h-9 rounded-xl border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                   disabled={!summary || summary.counts.pendingUsers === 0}
                   onClick={() => onViewDetail('pending_users')}
                   type="button"
@@ -154,7 +154,7 @@ export function AdminMaintenancePanel({
                   {t('admin.common.detail')}
                 </button>
                 <button
-                  className="min-h-9 rounded-lg bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                  className="min-h-9 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                   disabled={!summary || summary.counts.pendingUsers === 0 || isRunningCleanup}
                   onClick={() => onRequestCleanup('pending_users')}
                   type="button"
@@ -166,7 +166,7 @@ export function AdminMaintenancePanel({
           </article>
 
           {/* 2. Phiên & OTP đã thu hồi / hết hạn */}
-          <article className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5">
+          <article className="flex flex-col justify-between gap-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-palette-950 dark:text-white">
                 {t(targetTitleKeyMap.expired_sessions_otps)}
@@ -184,7 +184,7 @@ export function AdminMaintenancePanel({
 
             <div className="flex justify-end gap-2 border-t border-palette-950/10 pt-3 dark:border-white/10">
               <button
-                className="min-h-9 rounded-lg border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-9 rounded-xl border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 disabled={sessionsAndOtpsCount === 0}
                 onClick={() => onViewDetail('expired_sessions_otps')}
                 type="button"
@@ -192,7 +192,7 @@ export function AdminMaintenancePanel({
                 {t('admin.common.detail')}
               </button>
               <button
-                className="min-h-9 rounded-lg bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                className="min-h-9 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                 disabled={sessionsAndOtpsCount === 0 || isRunningCleanup}
                 onClick={() => onRequestCleanup('expired_sessions_otps')}
                 type="button"
@@ -203,7 +203,7 @@ export function AdminMaintenancePanel({
           </article>
 
           {/* 3. Ghi chú quá hạn thùng rác */}
-          <article className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5">
+          <article className="flex flex-col justify-between gap-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-palette-950 dark:text-white">
                 {t(targetTitleKeyMap.expired_notes)}
@@ -218,7 +218,7 @@ export function AdminMaintenancePanel({
 
             <div className="flex justify-end gap-2 border-t border-palette-950/10 pt-3 dark:border-white/10">
               <button
-                className="min-h-9 rounded-lg border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                className="min-h-9 rounded-xl border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                 disabled={!summary || summary.counts.expiredTrashedNotes === 0}
                 onClick={() => onViewDetail('expired_notes')}
                 type="button"
@@ -226,7 +226,7 @@ export function AdminMaintenancePanel({
                 {t('admin.common.detail')}
               </button>
               <button
-                className="min-h-9 rounded-lg bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                className="min-h-9 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                 disabled={!summary || summary.counts.expiredTrashedNotes === 0 || isRunningCleanup}
                 onClick={() => onRequestCleanup('expired_notes')}
                 type="button"
@@ -237,7 +237,7 @@ export function AdminMaintenancePanel({
           </article>
 
           {/* 4. Thông báo đã đọc cũ */}
-          <article className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-5">
+          <article className="flex flex-col justify-between gap-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-palette-950 dark:text-white">
                 {t(targetTitleKeyMap.old_notifications)}
@@ -266,7 +266,7 @@ export function AdminMaintenancePanel({
               </label>
               <div className="flex items-center gap-2">
                 <button
-                  className="min-h-9 rounded-lg border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
+                  className="min-h-9 rounded-xl border border-palette-950/15 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-40 dark:border-white/15 dark:text-white dark:hover:bg-white/10"
                   disabled={!summary || summary.counts.oldReadNotifications === 0}
                   onClick={() => onViewDetail('old_notifications')}
                   type="button"
@@ -274,7 +274,7 @@ export function AdminMaintenancePanel({
                   {t('admin.common.detail')}
                 </button>
                 <button
-                  className="min-h-9 rounded-lg bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                  className="min-h-9 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 disabled:opacity-40 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                   disabled={!summary || summary.counts.oldReadNotifications === 0 || isRunningCleanup}
                   onClick={() => onRequestCleanup('old_notifications')}
                   type="button"
@@ -295,9 +295,9 @@ export function AdminMaintenancePanel({
         subtitle={
           detail
             ? t('admin.maintenance.detailSummary', {
-                shown: detail.items.length,
-                total: detail.totalCount.toLocaleString(locale),
-              })
+              shown: detail.items.length,
+              total: detail.totalCount.toLocaleString(locale),
+            })
             : undefined
         }
         title={detail ? t(targetTitleKeyMap[detail.target]) : t('admin.maintenance.detailLoading')}

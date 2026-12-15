@@ -100,7 +100,7 @@ export function AdminStatsPanel({
   return (
     <section aria-label="Thống kê hệ thống" className="space-y-4 sm:space-y-6">
       {/* Bộ lọc thời gian & Xuất báo cáo */}
-      <div className="glass-panel space-y-4 rounded-3xl p-4 sm:p-5 print:hidden">
+      <div className="space-y-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 print:hidden dark:border-white/10 dark:bg-white/[0.04]">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
             {presetButtons.map((item) => (
@@ -230,9 +230,9 @@ export function AdminStatsPanel({
       )}
 
       {isLoading && !stats ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="glass-panel h-28 animate-pulse rounded-3xl p-5" />
+            <div key={item} className="h-28 animate-pulse rounded-2xl border border-palette-200/70 bg-white/60 p-5 dark:border-white/10 dark:bg-white/5" />
           ))}
         </div>
       ) : (
@@ -240,7 +240,7 @@ export function AdminStatsPanel({
           <>
             {/* KPI Cards */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-              <article className="glass-panel rounded-3xl p-4 sm:p-5">
+              <article className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
                   {t('admin.stats.kpi.usersTitle')}
                 </p>
@@ -255,7 +255,7 @@ export function AdminStatsPanel({
                 </p>
               </article>
 
-              <article className="glass-panel rounded-3xl p-4 sm:p-5">
+              <article className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
                   {t('admin.stats.kpi.calendarTitle')}
                 </p>
@@ -271,7 +271,7 @@ export function AdminStatsPanel({
                 </p>
               </article>
 
-              <article className="glass-panel rounded-3xl p-4 sm:p-5">
+              <article className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
                   {t('admin.stats.kpi.notesChatTitle')}
                 </p>
@@ -286,7 +286,7 @@ export function AdminStatsPanel({
                 </p>
               </article>
 
-              <article className="glass-panel rounded-3xl p-4 sm:p-5">
+              <article className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
                   {t('admin.stats.kpi.reportsTitle')}
                 </p>
@@ -300,7 +300,7 @@ export function AdminStatsPanel({
             </div>
 
             {/* Biểu đồ xu hướng */}
-            <div className="glass-panel space-y-4 rounded-3xl p-4 sm:p-6">
+            <div className="space-y-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-base font-bold text-palette-950 dark:text-white sm:text-lg">

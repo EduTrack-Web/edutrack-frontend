@@ -97,16 +97,16 @@ export function AddFriendDialog({
       <section
         aria-labelledby="add-friend-dialog-title"
         aria-modal="true"
-        className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]"
+        className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
       >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-[#2C2E33]">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-[#2C2E33]">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-palette-100 text-palette-900 dark:bg-[#263244] dark:text-palette-200">
               <UserPlus aria-hidden="true" className="size-4" />
             </span>
-            <h2 className="truncate text-base font-black text-[#052659] dark:text-white" id="add-friend-dialog-title">
+            <h2 className="truncate text-lg font-bold text-palette-950 dark:text-white" id="add-friend-dialog-title">
               Thêm bạn
             </h2>
           </div>
@@ -129,7 +129,7 @@ export function AddFriendDialog({
               <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
               <input
                 aria-invalid={Boolean(errorMessage)}
-                className={`min-h-10 w-full rounded-xl border bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 dark:bg-[#27292E] dark:text-white dark:placeholder:text-white/45 ${errorMessage ? 'border-red-500' : 'border-slate-200 focus:border-blue-600 dark:border-[#343740] dark:focus:border-[#3382f4]'}`}
+                className={`min-h-10 w-full rounded-xl border bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 dark:bg-[#27292E] dark:text-white dark:placeholder:text-white/45 ${errorMessage ? 'border-rose-500' : 'border-slate-200 focus:border-palette-700 dark:border-[#343740] dark:focus:border-palette-200'}`}
                 id="add-friend-search-input"
                 maxLength={254}
                 onChange={(event) => {
@@ -142,7 +142,7 @@ export function AddFriendDialog({
               />
             </div>
             <button
-              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 px-4 text-xs font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
               disabled={isSearching}
               type="submit"
             >
@@ -189,7 +189,7 @@ export function AddFriendDialog({
                       {avatarUrl ? (
                         <img alt="" className="size-10 shrink-0 rounded-full object-cover" src={avatarUrl} />
                       ) : (
-                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-white">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-palette-100 text-xs font-black text-palette-900 dark:bg-palette-900/70 dark:text-white">
                           {user.fullName.trim().charAt(0).toUpperCase()}
                         </span>
                       )}
@@ -205,7 +205,7 @@ export function AddFriendDialog({
 
                     {user.relation === 'self' ? (
                       <button
-                        className="shrink-0 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-[#052659] transition hover:bg-blue-100 dark:bg-[#263244] dark:text-white dark:hover:bg-[#30333A]"
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-palette-50 px-3 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-100 dark:bg-[#263244] dark:text-white dark:hover:bg-[#30333A]"
                         onClick={() => {
                           onClose()
                           void onOpenSelfChat()
@@ -216,7 +216,7 @@ export function AddFriendDialog({
                       </button>
                     ) : user.relation === 'friend' && directConversation ? (
                       <Link
-                        className="shrink-0 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-bold text-[#052659] transition hover:bg-blue-100 dark:border-[#343740] dark:bg-[#263244] dark:text-white"
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl border border-palette-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-50 dark:border-[#343740] dark:bg-[#263244] dark:text-white"
                         onClick={onClose}
                         to={`/chat/conversations/${directConversation.id}`}
                       >
@@ -224,7 +224,7 @@ export function AddFriendDialog({
                       </Link>
                     ) : user.relation === 'none' ? (
                       <button
-                        className="shrink-0 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl bg-palette-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                         disabled={busyUserId === user.id}
                         onClick={() => void handleSendFriendRequest(user)}
                         type="button"

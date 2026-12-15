@@ -147,16 +147,16 @@ export function SystemHealthPanel({
   const locale = interfaceLocale(language)
 
   return (
-    <section aria-label={t('admin.health.title')} className="space-y-4 sm:space-y-6">
-      <div className="glass-panel flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="space-y-1">
+    <section aria-label={t('admin.health.title')} className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold text-palette-950 dark:text-white">
+            <h2 className="text-base font-bold text-palette-950 sm:text-lg dark:text-white">
               {t('admin.health.title')}
             </h2>
             {report && (
               <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${overallMeta[report.overallStatus].badgeClass}`}
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${overallMeta[report.overallStatus].badgeClass}`}
               >
                 {t(overallMeta[report.overallStatus].labelKey)}
               </span>
@@ -178,7 +178,7 @@ export function SystemHealthPanel({
         </div>
 
         <button
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+          className="inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-palette-950 disabled:opacity-60 sm:text-sm dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
           disabled={isLoading}
           onClick={onRefresh}
           type="button"
@@ -193,67 +193,63 @@ export function SystemHealthPanel({
       )}
 
       {isLoading && !report ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {[1, 2, 3, 4].map((skeleton) => (
             <div
               key={skeleton}
-              className="glass-panel h-44 animate-pulse rounded-3xl p-5"
+              className="h-44 animate-pulse rounded-2xl border border-palette-200/70 bg-white/60 p-5 dark:border-white/10 dark:bg-white/5"
             />
           ))}
         </div>
       ) : report && report.services.length === 0 ? (
-        <div className="glass-panel rounded-3xl p-8 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
+        <div className="rounded-2xl border border-palette-200/80 bg-white/85 p-8 text-center text-sm text-palette-950/70 shadow-2xs dark:border-white/10 dark:bg-white/[0.04] dark:text-palette-100/75">
           {t('admin.health.empty')}
         </div>
       ) : (
         report && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {report.services.map((service) => {
               const meta = statusMeta[service.status]
               return (
                 <article
                   key={service.key}
-                  className="glass-panel flex flex-col justify-between gap-4 rounded-3xl p-4 sm:p-6"
+                  className="flex flex-col justify-between gap-3.5 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-palette-900/10 text-palette-900 dark:bg-palette-200/20 dark:text-palette-100">
-                        <Icon className="size-5" name={iconByService[service.key] ?? 'activity'} />
-                      </div>
-                      <div>
-                        <h3 className="text-base font-bold text-palette-950 dark:text-white">
-                          {(() => {
-                            const titleKey = getServiceTitleKey(service.key)
-                            return titleKey ? t(titleKey) : service.name
-                          })()}
-                          <AdminInfoHint text={service.summary} />
-                        </h3>
-                      </div>
+                    <div className="flex items-center gap-2">
+                      <Icon className="size-4 shrink-0 text-palette-700 dark:text-palette-200" name={iconByService[service.key] ?? 'activity'} />
+                      <h3 className="text-base font-bold text-palette-950 dark:text-white">
+                        {(() => {
+                          const titleKey = getServiceTitleKey(service.key)
+                          return titleKey ? t(titleKey) : service.name
+                        })()}
+                        <AdminInfoHint text={service.summary} />
+                      </h3>
                     </div>
 
                     <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${meta.badgeClass}`}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.badgeClass}`}
                     >
                       <span className={`size-2 rounded-full ${meta.dotClass}`} />
                       {t(meta.labelKey)}
                     </span>
                   </div>
 
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl bg-palette-950/5 p-3 text-xs dark:bg-white/5">
+                  <dl className="divide-y divide-palette-200/60 border-t border-palette-200/70 pt-1 text-xs dark:divide-white/10 dark:border-white/10">
                     {typeof service.latencyMs === 'number' && (
-                      <>
+                      <div className="flex items-center justify-between gap-4 py-1.5">
                         <dt className="text-palette-950/65 dark:text-palette-100/65">
                           {t('admin.health.pingLatency')}
                         </dt>
                         <dd className="text-right font-semibold text-palette-950 dark:text-white">
                           {service.latencyMs} ms
                         </dd>
-                      </>
+                      </div>
                     )}
                     {Object.entries(service.details).map(([key, value]) => {
                       const detailKey = getDetailLabelKey(key)
                       return (
-                        <div key={key} className="contents">
+                        <div key={key} className="flex items-center justify-between gap-4 py-1.5">
                           <dt className="truncate text-palette-950/65 dark:text-palette-100/65">
                             {detailKey ? t(detailKey) : key}
                           </dt>
