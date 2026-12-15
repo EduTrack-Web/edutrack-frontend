@@ -479,7 +479,7 @@ export function CalendarPage() {
               <div className="flex items-center gap-1.5 xl:hidden">
                 <select
                   aria-label={t(CALENDAR_KEYS.VIEW_SELECT_ARIA)}
-                  className="h-8 rounded-lg border border-slate-200 bg-slate-100 px-2 text-xs font-bold text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-slate-800 dark:text-white"
+                  className="h-8 rounded-lg border border-slate-200 bg-slate-100 px-2 text-xs font-bold text-slate-800 outline-hidden focus:border-palette-700 dark:border-white/10 dark:bg-slate-800 dark:text-white"
                   onChange={(event) => vm.setViewMode(event.target.value as CalendarViewMode)}
                   value={vm.viewMode}
                 >
@@ -492,7 +492,7 @@ export function CalendarPage() {
 
                 <select
                   aria-label={t(CALENDAR_KEYS.FILTER_SELECT_ARIA)}
-                  className="h-8 rounded-lg border border-slate-200 bg-slate-100 px-2 text-xs font-semibold text-slate-700 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-slate-800 dark:text-white"
+                  className="h-8 rounded-lg border border-slate-200 bg-slate-100 px-2 text-xs font-semibold text-slate-700 outline-hidden focus:border-palette-700 dark:border-white/10 dark:bg-slate-800 dark:text-white"
                   onChange={(event) => vm.setActiveFilterTab(event.target.value as 'all' | 'event' | 'task')}
                   value={vm.activeFilterTab}
                 >
@@ -507,7 +507,7 @@ export function CalendarPage() {
                   {VIEW_OPTIONS.map((opt) => (
                     <button
                       className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold whitespace-nowrap transition-all 2xl:px-2.5 ${vm.viewMode === opt.mode
-                        ? 'bg-white text-blue-600 shadow-xs dark:bg-slate-800 dark:text-blue-400'
+                        ? 'bg-white text-palette-900 shadow-xs dark:bg-slate-800 dark:text-palette-200'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                         }`}
                       key={opt.mode}
@@ -596,7 +596,7 @@ export function CalendarPage() {
                       >
                         <RefreshCw
                           aria-hidden="true"
-                          className={`size-3.5 shrink-0 ${isSyncingAny ? 'animate-spin text-blue-600' : ''}`}
+                          className={`size-3.5 shrink-0 ${isSyncingAny ? 'animate-spin text-palette-700 dark:text-palette-200' : ''}`}
                         />
                         <span className="hidden 2xl:inline">
                           {isSyncingAny ? t(CALENDAR_KEYS.SYNCING_BUTTON) : t(CALENDAR_KEYS.SYNC_BUTTON)}
@@ -626,7 +626,7 @@ export function CalendarPage() {
 
               <button
                 aria-label={t('calendar.settings.openAria')}
-                className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-2 text-xs font-bold whitespace-nowrap text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:h-8 lg:min-h-8 lg:min-w-8 2xl:px-3 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
+                className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-2 text-xs font-bold whitespace-nowrap text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 lg:h-8 lg:min-h-8 lg:min-w-8 2xl:px-3 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
                 onClick={() => setIsCalendarSettingsOpen(true)}
                 title={t('calendar.settings.openAria')}
                 type="button"

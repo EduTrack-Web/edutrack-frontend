@@ -50,7 +50,7 @@ function FormattedMessageText({
             className={`font-bold ${
               isOwnMessage
                 ? 'text-white'
-                : 'text-[#3382f4] dark:text-[#60A5FA]'
+                : 'text-palette-900 dark:text-palette-200'
             }`}
           >
             {segment.text}
@@ -158,7 +158,7 @@ function PollCard({
                 isSelected
                   ? (isOwnMessage
                     ? 'border-white bg-white/22 font-extrabold text-white'
-                    : 'border-blue-600 bg-blue-50 font-extrabold text-[#052659] dark:border-[#3382f4] dark:bg-[#263244] dark:text-white')
+                    : 'border-palette-900 bg-palette-50 font-extrabold text-palette-900 dark:border-palette-500 dark:bg-palette-900/70 dark:text-white')
                   : (isOwnMessage
                     ? 'border-white/20 bg-black/10 text-white/95 hover:bg-white/15'
                     : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white/90 dark:hover:bg-[#30333A]')
@@ -171,7 +171,7 @@ function PollCard({
               <span
                 aria-hidden="true"
                 className={`absolute inset-y-0 left-0 transition-all ${
-                  isOwnMessage ? 'bg-white/18' : 'bg-blue-500/18 dark:bg-[#3382f4]/25'
+                  isOwnMessage ? 'bg-white/18' : 'bg-palette-500/20 dark:bg-palette-500/25'
                 }`}
                 style={{ width: `${percent}%` }}
               />
@@ -249,7 +249,7 @@ export function ChatMessageContent({
             download={attachment.originalName}
             href={chatApi.getAttachmentUrl(attachment.id, true)}
           >
-            <span className={`grid h-9 min-w-9 shrink-0 place-items-center rounded-lg px-1.5 text-[10px] font-black tracking-wide ${isOwnMessage ? 'bg-white/20 text-white' : 'bg-blue-600 text-white'}`}>
+            <span className={`grid h-9 min-w-9 shrink-0 place-items-center rounded-lg px-1.5 text-[10px] font-black tracking-wide ${isOwnMessage ? 'bg-white/20 text-white' : 'bg-palette-900 text-white dark:ring-1 dark:ring-palette-500/40'}`}>
               {getFileBadge(attachment.originalName)}
             </span>
             <div className="min-w-0 flex-1">
@@ -279,20 +279,20 @@ export function ChatMessageContent({
           className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${
             isOwnMessage
               ? 'border-white/25 bg-white/15 text-white hover:bg-white/25'
-              : 'border-blue-200 bg-blue-50/70 text-slate-900 hover:bg-blue-100/70 dark:border-blue-800/50 dark:bg-blue-950/40 dark:text-white dark:hover:bg-blue-950/60'
+              : 'border-palette-200/80 bg-palette-50/70 text-slate-900 hover:bg-palette-100/70 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10'
           }`}
           to={eventPath}
         >
           <span
             className={`grid size-8 shrink-0 place-items-center rounded-lg ${
-              isOwnMessage ? 'bg-white/20 text-white' : 'bg-blue-600 text-white'
+              isOwnMessage ? 'bg-white/20 text-white' : 'bg-palette-900 text-white dark:ring-1 dark:ring-palette-500/40'
             }`}
           >
             <Icon className="size-4" name="calendar" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold">Sự kiện được chia sẻ</p>
-            <p className={`truncate text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-blue-700 dark:text-blue-300'}`}>
+            <p className={`truncate text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-palette-900 dark:text-palette-200'}`}>
               Nhấn để mở sự kiện &amp; xin tham gia →
             </p>
           </div>

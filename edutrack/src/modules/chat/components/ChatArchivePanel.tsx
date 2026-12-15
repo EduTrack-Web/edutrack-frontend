@@ -125,14 +125,14 @@ export function ChatArchivePanel({
                 >
                   {entry.isSharedEvent ? (
                     <Link
-                      className="block truncate text-xs font-bold text-blue-600 hover:underline dark:text-[#60A5FA]"
+                      className="block truncate text-xs font-bold text-palette-900 hover:underline dark:text-palette-200"
                       to={entry.url.replace(/^https?:\/\/[^/]+/, '')}
                     >
                       📅 {entry.url}
                     </Link>
                   ) : (
                     <a
-                      className="block truncate text-xs font-bold text-[#3382f4] hover:underline"
+                      className="block truncate text-xs font-bold text-palette-900 hover:underline dark:text-palette-200"
                       href={entry.url}
                       rel="noopener noreferrer"
                       target="_blank"

@@ -11,9 +11,9 @@ import { ChatEmptyState, ChatSectionHeader } from '@/modules/chat/views/ChatPage
 
 type RequestSection = 'received' | 'sent'
 
-const primaryButtonClass = 'inline-flex min-h-10 items-center justify-center rounded-xl bg-blue-600 px-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50'
-const secondaryButtonClass = 'inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-[#052659] transition hover:bg-blue-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]'
-const revokeButtonClass = 'inline-flex min-h-10 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-[#052659] transition hover:bg-blue-100 disabled:opacity-50 dark:border-[#343740] dark:bg-[#263244] dark:text-white dark:hover:bg-[#30333A]'
+const primaryButtonClass = 'inline-flex min-h-9 items-center justify-center rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100'
+const secondaryButtonClass = 'inline-flex min-h-9 items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]'
+const revokeButtonClass = 'inline-flex min-h-9 items-center justify-center rounded-xl border border-palette-200/80 bg-palette-50/80 px-3.5 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-100 disabled:opacity-50 dark:border-[#343740] dark:bg-[#263244] dark:text-white dark:hover:bg-[#30333A]'
 
 export function ChatRequestsPage() {
   const { vm } = useChatLayout()
@@ -55,7 +55,7 @@ export function ChatRequestsPage() {
                         key={invitation.id}
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]">
+                          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
                             <ChatActionIcon name="group" />
                           </span>
                           <div className="min-w-0 flex-1">
@@ -137,9 +137,9 @@ export function ChatRequestsPage() {
 
 function RequestTab({ active, count, label, onClick }: { active: boolean; count: number; label: string; onClick: () => void }) {
   return (
-    <button aria-selected={active} className={`inline-flex min-h-11 items-center gap-2 border-b-2 px-2 text-sm font-extrabold transition ${active ? 'border-blue-600 text-[#052659] dark:border-[#3382f4] dark:text-white' : 'border-transparent text-slate-500 hover:text-[#052659] dark:text-white/55 dark:hover:text-white'}`} onClick={onClick} role="tab" type="button">
+    <button aria-selected={active} className={`inline-flex min-h-11 items-center gap-2 border-b-2 px-2 text-sm font-extrabold transition ${active ? 'border-palette-900 text-palette-900 dark:border-palette-200 dark:text-white' : 'border-transparent text-slate-500 hover:text-palette-900 dark:text-white/55 dark:hover:text-white'}`} onClick={onClick} role="tab" type="button">
       {label}
-      {count > 0 && <span className={`grid min-w-5 place-items-center rounded-full px-1 text-[11px] leading-5 ${active ? 'bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-white' : 'bg-slate-100 text-slate-600 dark:bg-[#27292E] dark:text-white/70'}`}>{count}</span>}
+      {count > 0 && <span className={`grid min-w-5 place-items-center rounded-full px-1 text-[11px] leading-5 ${active ? 'bg-palette-100 text-palette-900 dark:bg-[#263244] dark:text-white' : 'bg-slate-100 text-slate-600 dark:bg-[#27292E] dark:text-white/70'}`}>{count}</span>}
     </button>
   )
 }

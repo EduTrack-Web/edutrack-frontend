@@ -144,18 +144,18 @@ export function ChatGroupSidebar({
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <div>
-            <button aria-expanded={isMoreMenuOpen} aria-haspopup="menu" aria-label="Mở cài đặt trò chuyện" className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-white/85 dark:hover:bg-white/10" onClick={toggleMoreMenu} ref={moreButtonRef} title="Tùy chọn" type="button"><ChatActionIcon name="more" /></button>
+            <button aria-expanded={isMoreMenuOpen} aria-haspopup="menu" aria-label="Mở cài đặt trò chuyện" className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-white/85 dark:hover:bg-white/10" onClick={toggleMoreMenu} ref={moreButtonRef} title="Tùy chọn" type="button"><ChatActionIcon name="more" /></button>
             {isMoreMenuOpen && createPortal(
               <div className="fixed z-[90] rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-[#343740] dark:bg-[#27292E]" ref={moreMenuRef} role="menu" style={moreMenuPosition}>
-                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings#activity"><ChatActionIcon className="size-4" name="activity" />Trạng thái hoạt động</Link>
-                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings#blocked"><ChatActionIcon className="size-4" name="block" />Danh sách chặn</Link>
-                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings"><ChatActionIcon className="size-4" name="settings" />Cài đặt trò chuyện</Link>
+                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-palette-900 transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings#activity"><ChatActionIcon className="size-4" name="activity" />Trạng thái hoạt động</Link>
+                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-palette-900 transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings#blocked"><ChatActionIcon className="size-4" name="block" />Danh sách chặn</Link>
+                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-palette-900 transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings"><ChatActionIcon className="size-4" name="settings" />Cài đặt trò chuyện</Link>
               </div>,
               document.body,
             )}
           </div>
-          <button aria-label="Thêm bạn bè" className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white" onClick={() => setIsAddFriendOpen(true)} title="Thêm bạn" type="button"><ChatActionIcon className="size-5" name="userPlus" /></button>
-          {onCreateGroup && <button aria-label="Tạo nhóm mới" className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white" onClick={onCreateGroup} title="Tạo nhóm" type="button"><ChatActionIcon className="size-5" name="groupPlus" /></button>}
+          <button aria-label="Thêm bạn bè" className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white" onClick={() => setIsAddFriendOpen(true)} title="Thêm bạn" type="button"><ChatActionIcon className="size-5" name="userPlus" /></button>
+          {onCreateGroup && <button aria-label="Tạo nhóm mới" className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white" onClick={onCreateGroup} title="Tạo nhóm" type="button"><ChatActionIcon className="size-5" name="groupPlus" /></button>}
         </div>
       </div>
 
@@ -172,26 +172,26 @@ export function ChatGroupSidebar({
           <input
             aria-describedby={search.queryError ? 'chat-search-error' : undefined}
             aria-invalid={Boolean(search.queryError)}
-            className={`min-h-9 w-full rounded-xl border bg-slate-50 py-1.5 pr-9 pl-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-3 dark:bg-[#27292E] dark:text-white dark:placeholder:text-white/45 ${search.queryError ? 'border-red-500 focus:ring-red-200/40' : 'border-slate-200 focus:border-blue-600 focus:ring-blue-100 dark:border-[#343740] dark:focus:border-[#3382f4] dark:focus:ring-[#3382f4]/20'}`}
+            className={`min-h-9 w-full rounded-xl border bg-slate-50 py-1.5 pr-9 pl-9 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-3 dark:bg-[#27292E] dark:text-white dark:placeholder:text-white/45 ${search.queryError ? 'border-red-500 focus:ring-red-200/40' : 'border-slate-200 focus:border-palette-900 focus:ring-palette-200/60 dark:border-[#343740] dark:focus:border-palette-500 dark:focus:ring-palette-500/25'}`}
             maxLength={254}
             onChange={(event) => search.setQuery(event.target.value)}
             placeholder="Tìm kiếm"
             value={search.query}
           />
-          {search.query && <button aria-label="Xóa từ khóa tìm kiếm" className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-lg font-bold text-slate-500 transition hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white" onClick={search.clearQuery} type="button">×</button>}
+          {search.query && <button aria-label="Xóa từ khóa tìm kiếm" className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full text-lg font-bold text-slate-500 transition hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white" onClick={search.clearQuery} type="button">×</button>}
         </label>
         {search.queryError && <p className="mt-1.5 px-1 text-xs font-normal leading-5 text-red-600 dark:text-red-300" id="chat-search-error">{search.queryError}</p>}
       </div>
 
       {search.isSearchMode && !search.queryError && (
         <div className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3 dark:border-[#2C2E33]" role="tablist">
-          {searchTabs.map((tab) => <button aria-selected={search.activeTab === tab.value} className={`min-h-10 shrink-0 border-b-2 px-2 text-xs font-extrabold transition ${search.activeTab === tab.value ? 'border-blue-600 text-[#052659] dark:border-[#3382f4] dark:text-white' : 'border-transparent text-slate-500 hover:text-[#052659] dark:text-white/55 dark:hover:text-white'}`} key={tab.value} onClick={() => search.setActiveTab(tab.value)} role="tab" type="button">{tab.label}</button>)}
+          {searchTabs.map((tab) => <button aria-selected={search.activeTab === tab.value} className={`min-h-10 shrink-0 border-b-2 px-2 text-xs font-extrabold transition ${search.activeTab === tab.value ? 'border-palette-900 text-palette-900 dark:border-palette-200 dark:text-white' : 'border-transparent text-slate-500 hover:text-palette-900 dark:text-white/55 dark:hover:text-white'}`} key={tab.value} onClick={() => search.setActiveTab(tab.value)} role="tab" type="button">{tab.label}</button>)}
         </div>
       )}
 
       {!search.isSearchMode && (
         <div className="flex gap-1 overflow-x-auto border-b border-slate-200 px-3 dark:border-[#2C2E33]" role="tablist" aria-label="Lọc đoạn chat">
-          {conversationFilters.map((filter) => <button aria-selected={conversationFilter === filter.value} className={`min-h-9 shrink-0 border-b-2 px-2 text-xs font-extrabold transition ${conversationFilter === filter.value ? 'border-blue-600 text-[#052659] dark:border-[#3382f4] dark:text-white' : 'border-transparent text-slate-500 hover:text-[#052659] dark:text-white/55 dark:hover:text-white'}`} key={filter.value} onClick={() => setConversationFilter(filter.value)} role="tab" type="button">{filter.label}</button>)}
+          {conversationFilters.map((filter) => <button aria-selected={conversationFilter === filter.value} className={`min-h-9 shrink-0 border-b-2 px-2 text-xs font-extrabold transition ${conversationFilter === filter.value ? 'border-palette-900 text-palette-900 dark:border-palette-200 dark:text-white' : 'border-transparent text-slate-500 hover:text-palette-900 dark:text-white/55 dark:hover:text-white'}`} key={filter.value} onClick={() => setConversationFilter(filter.value)} role="tab" type="button">{filter.label}</button>)}
         </div>
       )}
 
@@ -259,12 +259,12 @@ function SidebarNavLink({ active, badge = 0, icon, label, to }: { active: boolea
   return (
     <Link
       aria-current={active ? 'page' : undefined}
-      className={`relative inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-extrabold transition ${active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-white dark:text-white/75 dark:hover:bg-white/8'}`}
+      className={`relative inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-extrabold transition ${active ? 'bg-palette-900 text-white shadow-sm dark:bg-palette-900 dark:text-white dark:ring-1 dark:ring-palette-500/45' : 'text-slate-700 hover:bg-white dark:text-white/75 dark:hover:bg-white/8'}`}
       to={to}
     >
       <ChatActionIcon className="size-3.5 shrink-0" name={icon} />
       <span className="whitespace-nowrap">{label}</span>
-      {badge > 0 && <span className={`grid min-w-4 place-items-center rounded-full px-1 text-[10px] leading-4 ${active ? 'bg-white/25 text-white' : 'bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-white'}`}>{badge > 99 ? '99+' : badge}</span>}
+      {badge > 0 && <span className={`grid min-w-4 place-items-center rounded-full px-1 text-[10px] leading-4 ${active ? 'bg-white/25 text-white' : 'bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200'}`}>{badge > 99 ? '99+' : badge}</span>}
     </Link>
   )
 }
@@ -374,24 +374,24 @@ function AccountSearchCard({
   return (
     <article className="flex min-h-14 items-center gap-2 rounded-2xl px-2.5 py-2 transition hover:bg-slate-100/80 dark:hover:bg-white/6">
       <button
-        className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700"
         onClick={() => onOpenProfile(user)}
         type="button"
       >
         {avatarUrl
           ? <img alt="" className="size-10 shrink-0 rounded-full object-cover" src={avatarUrl} />
-          : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-white">{user.fullName.charAt(0).toUpperCase()}</span>}
+          : <span className="grid size-10 shrink-0 place-items-center rounded-full bg-palette-100 text-xs font-black text-palette-900 dark:bg-palette-900/70 dark:text-white">{user.fullName.charAt(0).toUpperCase()}</span>}
         <span className="min-w-0 flex-1">
           <span className="block break-words text-sm leading-snug font-extrabold text-[#052659] dark:text-white">{formatSearchDisplayName(user.fullName)}</span>
           <span className="block truncate text-xs text-slate-500 dark:text-white/55">@{user.username}</span>
         </span>
       </button>
       {user.relation === 'self'
-        ? <button className="shrink-0 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#052659] transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-[#343740] dark:bg-[#263244] dark:text-white dark:hover:bg-[#30333A]" onClick={() => void onOpenSelfChat?.()} type="button">Tin nhắn của tôi</button>
+        ? <button className="shrink-0 rounded-lg border border-palette-200 bg-palette-50 px-2.5 py-1 text-[11px] font-bold text-palette-900 transition hover:bg-palette-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:border-[#343740] dark:bg-palette-900/70 dark:text-white dark:hover:bg-palette-900" onClick={() => void onOpenSelfChat?.()} type="button">Tin nhắn của tôi</button>
         : user.relation === 'friend' && conversationId
-          ? <Link className="inline-flex shrink-0 items-center rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#052659] transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-[#343740] dark:bg-[#263244] dark:text-white dark:hover:bg-[#30333A]" to={`/chat/conversations/${conversationId}`}>Nhắn tin</Link>
+          ? <Link className="inline-flex shrink-0 items-center rounded-lg border border-palette-200 bg-palette-50 px-2.5 py-1 text-[11px] font-bold text-palette-900 transition hover:bg-palette-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:border-[#343740] dark:bg-palette-900/70 dark:text-white dark:hover:bg-palette-900" to={`/chat/conversations/${conversationId}`}>Nhắn tin</Link>
           : user.relation === 'none'
-            ? <button className="shrink-0 rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50" disabled={busy} onClick={() => void onSendFriendRequest(user)} type="button">Kết bạn</button>
+            ? <button className="shrink-0 rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-900 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125" disabled={busy} onClick={() => void onSendFriendRequest(user)} type="button">Kết bạn</button>
             : relationLabel && <span className="max-w-22 shrink-0 text-right text-[10px] font-semibold leading-4 text-slate-500 dark:text-white/55">{relationLabel}</span>}
     </article>
   )
@@ -401,8 +401,8 @@ function MessageSearchCard({ message }: { message: ChatMessageSearchResult }) {
   const path = message.conversationType === 'direct'
     ? `/chat/conversations/${message.conversationId}`
     : `/chat/groups/${message.conversationId}`
-  return <Link className="block rounded-2xl px-3 py-2.5 transition hover:bg-slate-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:hover:bg-white/6" to={`${path}?message=${encodeURIComponent(message.messageId)}`}>
-    <span className="flex items-center gap-2"><ChatActionIcon className="size-4 shrink-0 text-blue-600 dark:text-[#60A5FA]" name="message" /><span className="truncate text-xs font-extrabold text-[#052659] dark:text-white">{message.conversationName}</span></span>
+  return <Link className="block rounded-2xl px-3 py-2.5 transition hover:bg-slate-100/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:hover:bg-white/6" to={`${path}?message=${encodeURIComponent(message.messageId)}`}>
+    <span className="flex items-center gap-2"><ChatActionIcon className="size-4 shrink-0 text-palette-900 dark:text-palette-200" name="message" /><span className="truncate text-xs font-extrabold text-[#052659] dark:text-white">{message.conversationName}</span></span>
     <span className="mt-1 line-clamp-2 block text-xs leading-5 text-slate-600 dark:text-white/65"><strong>{message.sender.fullName}:</strong> {message.content}</span>
   </Link>
 }
@@ -412,7 +412,7 @@ function EmptySearchState({ message }: { message: string }) {
     ? message.split(/\. (.+)/).filter(Boolean)
     : [message, '']
   return <div className="flex min-h-64 flex-col items-center justify-center px-5 py-8 text-center">
-    <span className="grid size-20 place-items-center text-blue-600 dark:text-[#60A5FA]"><ChatActionIcon className="size-16" name="search" /></span>
+    <span className="grid size-20 place-items-center text-palette-900 dark:text-palette-200"><ChatActionIcon className="size-16" name="search" /></span>
     <p className="mt-7 text-sm font-normal leading-5 text-[#052659] dark:text-white">{title}</p>
     {detail && <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-white/55">{detail}</p>}
   </div>
@@ -430,7 +430,7 @@ function DirectConversationCard({ conversation, active, isSelf = false }: { conv
   return (
     <Link
       aria-current={active ? 'page' : undefined}
-      className={`flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${active ? 'bg-blue-50 ring-1 ring-blue-200/80 dark:bg-[#263244] dark:ring-[#3382f4]/30' : 'hover:bg-slate-100/80 dark:hover:bg-white/6'}`}
+      className={`flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${active ? 'bg-palette-100/75 ring-1 ring-palette-500/40 dark:bg-palette-900/60 dark:ring-palette-500/40' : 'hover:bg-slate-100/80 dark:hover:bg-white/6'}`}
       to={`/chat/conversations/${conversation.id}`}
     >
       <ChatPresenceAvatar size="compact" user={conversation.participant} />
@@ -442,7 +442,7 @@ function DirectConversationCard({ conversation, active, isSelf = false }: { conv
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
           <span className={`min-w-0 flex-1 truncate text-xs ${hasUnread ? 'font-bold text-[#052659] dark:text-white' : 'font-normal text-slate-500 dark:text-white/45'}`} title={preview}>{preview}</span>
           {hasUnread && (
-            <span aria-label={`${conversation.unreadCount} tin nhắn chưa đọc`} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-blue-600 px-1.5 text-[10px] font-black leading-5 text-white dark:bg-[#3382f4]">
+            <span aria-label={`${conversation.unreadCount} tin nhắn chưa đọc`} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-palette-900 px-1.5 text-[10px] font-black leading-5 text-white dark:bg-palette-900 dark:ring-1 dark:ring-palette-500/45">
               {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
             </span>
           )}

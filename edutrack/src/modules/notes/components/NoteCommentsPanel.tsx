@@ -49,7 +49,7 @@ export function NoteCommentsPanel({
   return (
     <section
       aria-labelledby="note-comments-title"
-      className="space-y-2.5 rounded-2xl border border-palette-900/10 bg-white/55 p-3 dark:border-white/10 dark:bg-white/5"
+      className="space-y-2.5 rounded-2xl border border-palette-200/80 bg-white/70 p-3.5 shadow-2xs dark:border-white/10 dark:bg-white/5"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-palette-900 dark:text-white" id="note-comments-title">
@@ -156,7 +156,7 @@ export function NoteCommentsPanel({
           )}
           <div className="flex justify-end">
             <button
-              className="primary-button !min-h-9 !rounded-xl !px-3 !py-1.5 text-xs whitespace-nowrap"
+              className="inline-flex min-h-9 items-center justify-center rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
               disabled={isSubmitting}
               type="submit"
             >

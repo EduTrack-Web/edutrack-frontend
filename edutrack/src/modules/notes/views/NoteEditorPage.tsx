@@ -79,7 +79,7 @@ export function NoteEditorPage() {
         </p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <button
-            className="primary-button min-h-11"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
             disabled={vm.isRequestingAccess || vm.hasRequestedAccess}
             onClick={() => void vm.requestAccess('view')}
             type="button"
@@ -90,7 +90,7 @@ export function NoteEditorPage() {
                 ? t('notes.access.requestedDone')
                 : t('notes.access.requestAccess')}
           </button>
-          <button className="secondary-button min-h-11" onClick={vm.goToNotesList} type="button">
+          <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={vm.goToNotesList} type="button">
             {t('notes.editor.goToList')}
           </button>
         </div>
@@ -107,10 +107,10 @@ export function NoteEditorPage() {
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{vm.loadError}</p>
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-          <button className="primary-button min-h-11" onClick={() => void vm.retry()} type="button">
+          <button className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" onClick={() => void vm.retry()} type="button">
             {t('notes.editor.retry')}
           </button>
-          <button className="secondary-button min-h-11" onClick={vm.goToNotesList} type="button">
+          <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={vm.goToNotesList} type="button">
             {t('notes.editor.goToList')}
           </button>
         </div>
@@ -124,11 +124,11 @@ export function NoteEditorPage() {
 
   return (
     <div className="w-full max-w-none space-y-2.5">
-      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-palette-200/70 bg-white/55 px-2.5 py-1.5 dark:border-white/10 dark:bg-white/5 sm:px-3">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-palette-200/80 bg-white/70 px-3 py-2 shadow-2xs dark:border-white/10 dark:bg-white/5">
+        <div className="flex min-w-0 items-center gap-2.5">
           <button
             aria-label={vm.returnEventId ? t('notes.events.returnEvent') : t('notes.editor.backToListAria')}
-            className="note-back-button !min-h-9 !px-2 !py-1.5 whitespace-nowrap"
+            className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 bg-white/80 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
             onClick={vm.goToNotes}
             type="button"
           >
@@ -171,7 +171,7 @@ export function NoteEditorPage() {
                   ? `${t('notes.editor.ownerPrefix')}: ${vm.note.owner.fullName}`
                   : t('notes.editor.sharedWithYou')
               }
-              className="note-more-button !min-h-9 !w-auto shrink-0 !gap-1.5 !px-2.5 !py-1.5 text-xs font-semibold text-palette-700 dark:text-palette-200"
+              className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-palette-200/80 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10"
               onClick={() => { if (vm.note) void shareVm.open(vm.note) }}
               title={
                 vm.note.owner
@@ -191,7 +191,7 @@ export function NoteEditorPage() {
 
           {!canEdit && vm.note && (
             <button
-              className="secondary-button !min-h-9 shrink-0 !rounded-xl !px-3 !py-1.5 text-xs whitespace-nowrap"
+              className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               disabled={vm.isRequestingAccess || vm.hasRequestedAccess}
               onClick={() => void vm.requestAccess('edit')}
               type="button"
@@ -206,7 +206,7 @@ export function NoteEditorPage() {
 
           {canEdit && (
             <button
-              className="note-save-button !min-h-9 shrink-0 !px-3 !py-1.5 text-xs whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
               disabled={vm.saveStatus === 'saving' || (!vm.returnEventId && !vm.hasUnsavedChanges)}
               onClick={() => void (vm.returnEventId ? vm.saveAndReturnToEvent() : vm.saveNow())}
               type="button"
@@ -219,7 +219,7 @@ export function NoteEditorPage() {
           {vm.note && (
             <button
               aria-label={t('notes.editor.shareAria')}
-              className="note-more-button !size-9 !p-1.5 shrink-0"
+              className="grid size-9 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-white/80 text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10"
               onClick={() => { if (vm.note) void shareVm.open(vm.note) }}
               title={t('notes.editor.shareAria')}
               type="button"
@@ -291,18 +291,18 @@ export function NoteEditorPage() {
 
           {canEdit && (
             <section
-              className="rounded-2xl border border-palette-900/10 bg-white/55 p-3 dark:border-white/10 dark:bg-white/5"
+              className="rounded-2xl border border-palette-200/80 bg-white/70 p-3.5 shadow-2xs dark:border-white/10 dark:bg-white/5"
               aria-labelledby="note-background-title"
             >
               <h2 className="text-sm font-semibold text-palette-900 dark:text-white" id="note-background-title">
                 {t('notes.editor.backgroundTitle')}
               </h2>
-              <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t('notes.editor.backgroundAria')} role="group">
+              <div className="mt-2.5 flex flex-wrap gap-2" aria-label={t('notes.editor.backgroundAria')} role="group">
                 {NOTE_BACKGROUND_OPTIONS.map((option) => (
                   <button
                     aria-label={option.label}
                     aria-pressed={vm.background === option.value}
-                    className={`size-9 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-700 ring-2 ring-white dark:border-palette-200' : 'border-white/80 dark:border-white/20'}`}
+                    className={`size-9 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-white/80 dark:border-white/20'}`}
                     key={option.value}
                     onClick={() => vm.updateBackground(option.value)}
                     title={option.label}
@@ -372,19 +372,19 @@ export function NoteEditorPage() {
       <NoteShareDialog vm={shareVm} />
 
       {blocker.state === 'blocked' && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/45 p-4" role="presentation" onMouseDown={() => blocker.reset()}>
-          <section aria-describedby="unsaved-note-description" aria-labelledby="unsaved-note-title" aria-modal="true" className="content-card w-full max-w-md p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
-            <h2 className="text-xl font-extrabold text-palette-900 dark:text-white" id="unsaved-note-title">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" role="presentation" onMouseDown={() => blocker.reset()}>
+          <section aria-describedby="unsaved-note-description" aria-labelledby="unsaved-note-title" aria-modal="true" className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+            <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="unsaved-note-title">
               {t('notes.editor.unsavedTitle')}
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300" id="unsaved-note-description">
               {t('notes.editor.unsavedDescription')}
             </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end">
-              <button className="secondary-button min-h-11" onClick={() => blocker.reset()} type="button">
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+              <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={() => blocker.reset()} type="button">
                 {t('notes.editor.stay')}
               </button>
-              <button className="primary-button min-h-11" onClick={() => blocker.proceed()} type="button">
+              <button className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" onClick={() => blocker.proceed()} type="button">
                 {t('notes.editor.leave')}
               </button>
             </div>
