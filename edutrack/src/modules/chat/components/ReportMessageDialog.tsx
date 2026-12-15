@@ -48,7 +48,7 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
           </div>
           <button
             aria-label="Đóng hộp thoại báo cáo"
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-slate-500 hover:bg-palette-50 dark:text-white/70 dark:hover:bg-white/10"
+            className="flex size-11 shrink-0 items-center justify-center rounded-2xl text-slate-500 hover:bg-blue-50 dark:text-white/70 dark:hover:bg-white/10"
             disabled={vm.isSubmitting}
             onClick={vm.handleClose}
             type="button"
@@ -69,11 +69,11 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
             {reasonOptions.map((option) => (
               <label
                 key={option.value}
-                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl border border-slate-200 px-3 py-2 text-sm text-slate-900 hover:bg-palette-50/70 dark:border-[#343740] dark:text-white dark:hover:bg-white/5"
+                className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl border border-slate-200 px-3 py-2 text-sm text-slate-900 hover:bg-blue-50/50 dark:border-[#343740] dark:text-white dark:hover:bg-white/5"
               >
                 <input
                   checked={vm.reasonCategory === option.value}
-                  className="size-4 accent-palette-900 dark:accent-palette-200"
+                  className="size-4 accent-blue-600 dark:accent-[#3382f4]"
                   name="reasonCategory"
                   onChange={() => vm.handleReasonChange(option.value)}
                   type="radio"
@@ -98,7 +98,7 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
               className={`min-h-24 w-full rounded-2xl border bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition dark:bg-[#27292E] dark:text-white ${
                 vm.descriptionError
                   ? 'border-rose-500 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/25'
-                  : 'border-slate-200 focus:border-palette-900 focus:ring-2 focus:ring-palette-200/70 dark:border-[#343740] dark:focus:border-palette-500'
+                  : 'border-slate-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:border-[#343740] dark:focus:border-[#3382f4]'
               }`}
               id="report-message-description"
               maxLength={500}
@@ -117,9 +117,9 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-white/10"
+            className="min-h-11 rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold text-[#052659] hover:bg-blue-50 disabled:opacity-50 dark:border-[#343740] dark:text-white dark:hover:bg-white/10"
             disabled={vm.isSubmitting}
             onClick={vm.handleClose}
             type="button"
@@ -127,7 +127,7 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
             Hủy
           </button>
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-700 disabled:opacity-60"
+            className="min-h-11 rounded-2xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
             disabled={vm.isSubmitting}
             type="submit"
           >

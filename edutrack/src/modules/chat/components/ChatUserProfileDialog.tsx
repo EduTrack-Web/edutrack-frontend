@@ -110,24 +110,24 @@ export function ChatUserProfileDialog({
 
   return (
     <div className="fixed inset-0 z-[95] grid place-items-center overflow-y-auto bg-black/55 p-3 backdrop-blur-xs sm:p-4" onMouseDown={onClose} role="presentation">
-      <section aria-labelledby="chat-user-profile-title" aria-modal="true" className="auto-hide-scrollbar flex max-h-[min(40rem,calc(100dvh-1.5rem))] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
-        <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 dark:border-[#2C2E33]">
-          <h2 className="text-base font-bold text-palette-950 dark:text-white" id="chat-user-profile-title">Thông tin tài khoản</h2>
-          <button aria-label="Đóng thông tin tài khoản" className="grid size-8 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white" onClick={onClose} type="button"><X aria-hidden="true" className="size-4.5" /></button>
+      <section aria-labelledby="chat-user-profile-title" aria-modal="true" className="auto-hide-scrollbar flex max-h-[min(40rem,calc(100dvh-1.5rem))] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+        <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 dark:border-[#2C2E33]">
+          <h2 className="text-sm font-black text-[#052659] dark:text-white" id="chat-user-profile-title">Thông tin tài khoản</h2>
+          <button aria-label="Đóng thông tin tài khoản" className="grid size-8 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-[#052659] focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white" onClick={onClose} type="button"><X aria-hidden="true" className="size-4.5" /></button>
         </header>
 
         <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-5">
           <div className="text-center">
             {avatarUrl
               ? <img alt="" className="mx-auto size-20 rounded-full object-cover shadow-md" src={avatarUrl} />
-              : <span aria-hidden="true" className="mx-auto grid size-20 place-items-center rounded-full bg-palette-100 text-2xl font-black text-palette-900 shadow-md dark:bg-palette-900/70 dark:text-white">{displayUser.fullName.trim().charAt(0).toUpperCase()}</span>}
+              : <span aria-hidden="true" className="mx-auto grid size-20 place-items-center rounded-full bg-blue-100 text-2xl font-black text-[#052659] shadow-md dark:bg-[#263244] dark:text-white">{displayUser.fullName.trim().charAt(0).toUpperCase()}</span>}
             <h3 className="mt-3 break-words text-lg font-black text-[#052659] dark:text-white">{displayUser.fullName}</h3>
             <p className="mt-0.5 text-xs font-semibold text-slate-500 dark:text-white/60">@{displayUser.username}</p>
 
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {isSelf ? (
                 <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
                   disabled={isActionBusy}
                   onClick={() => void handleOpenSelfChat()}
                   type="button"
@@ -137,7 +137,7 @@ export function ChatUserProfileDialog({
                 </button>
               ) : resolvedConversationPath ? (
                 <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-700"
                   onClick={() => {
                     onClose()
                     navigate(resolvedConversationPath)
@@ -149,7 +149,7 @@ export function ChatUserProfileDialog({
                 </button>
               ) : profile?.relation === 'none' ? (
                 <button
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                  className="inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
                   disabled={isActionBusy}
                   onClick={() => void handleSendFriendRequest()}
                   type="button"
@@ -162,7 +162,7 @@ export function ChatUserProfileDialog({
                   Đã gửi lời mời kết bạn
                 </span>
               ) : profile?.relation === 'incoming' ? (
-                <span className="inline-flex min-h-9 items-center rounded-xl bg-palette-100 px-3 text-xs font-bold text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
+                <span className="inline-flex min-h-9 items-center rounded-xl bg-blue-50 px-3 text-xs font-bold text-blue-700 dark:bg-[#263244] dark:text-[#93C5FD]">
                   Đã gửi lời mời cho bạn
                 </span>
               ) : null}

@@ -74,10 +74,10 @@ export function DirectChatPage() {
     <div className="grid h-full min-h-0 min-w-0 2xl:grid-cols-[minmax(28rem,1fr)_19rem]">
       <section className="flex h-full min-h-0 min-w-0 flex-col bg-slate-50/60 dark:bg-[#141416]" aria-label={`Trò chuyện với ${displayTitle}`}>
         <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-[#2C2E33] dark:bg-[#1C1D20]">
-          <button aria-label="Trở lại danh sách đoạn chat" className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 lg:hidden dark:text-white dark:hover:bg-white/10" onClick={vm.goBack} type="button"><ChatActionIcon name="back" /></button>
+          <button aria-label="Trở lại danh sách đoạn chat" className="grid size-9 shrink-0 place-items-center rounded-full text-[#052659] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:hidden dark:text-white dark:hover:bg-white/10" onClick={vm.goBack} type="button"><ChatActionIcon name="back" /></button>
           <button
             aria-label={`Xem thông tin ${displayTitle}`}
-            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-palette-700"
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-blue-600"
             onClick={() => setProfileUser(conversation.participant)}
             type="button"
           >
@@ -89,7 +89,7 @@ export function DirectChatPage() {
                 : <ChatPresenceLabel className="block truncate text-[11px] text-slate-500 dark:text-white/55" user={conversation.participant} />}
             </div>
           </button>
-          <button aria-expanded={isInformationOpen} aria-label="Mở thông tin trò chuyện" className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 2xl:hidden dark:text-palette-200 dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
+          <button aria-expanded={isInformationOpen} aria-label="Mở thông tin trò chuyện" className="grid size-9 shrink-0 place-items-center rounded-full text-blue-600 transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 2xl:hidden dark:text-[#60A5FA] dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
         </header>
 
         <ChatPinnedBanner
@@ -156,7 +156,7 @@ export function DirectChatPage() {
           <aside aria-label="Thông tin trò chuyện" aria-modal="true" className="absolute top-2 right-2 bottom-2 flex w-[min(22rem,calc(100vw-1rem))] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
             <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 dark:border-[#2C2E33]">
               <h2 className="text-sm font-black text-[#052659] dark:text-white">Thông tin đoạn chat</h2>
-              <button aria-label="Đóng thông tin trò chuyện" className="grid size-9 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white dark:hover:bg-white/10" onClick={() => setIsInformationOpen(false)} type="button"><ChatActionIcon name="close" /></button>
+              <button aria-label="Đóng thông tin trò chuyện" className="grid size-9 place-items-center rounded-full text-[#052659] transition hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-white dark:hover:bg-white/10" onClick={() => setIsInformationOpen(false)} type="button"><ChatActionIcon name="close" /></button>
             </header>
             <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5">
               <ConversationInformation
@@ -346,7 +346,7 @@ function DirectMessagesPanel({
         {messages.length === 0 ? (
           <div className="grid h-full min-h-64 place-items-center text-center">
             <div>
-              <span className="mx-auto grid size-14 place-items-center rounded-full bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200"><ChatActionIcon name="message" /></span>
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]"><ChatActionIcon name="message" /></span>
               <p className="mt-3 text-sm font-bold text-[#052659] dark:text-white">Bắt đầu cuộc trò chuyện</p>
               <p className="mt-1 text-xs text-slate-500 dark:text-white/55">Gửi tin nhắn đầu tiên cho bạn bè.</p>
             </div>
@@ -401,7 +401,7 @@ function DirectMessagesPanel({
             showTime={endsMessageRun(messages, index)}
           />
           {message.id === lastSeenOwnMessageId && (
-            <p className="pr-1 text-right text-[10px] font-bold text-palette-900 dark:text-palette-200">
+            <p className="pr-1 text-right text-[10px] font-bold text-blue-600 dark:text-[#60A5FA]">
               {t('chat.read.seen')}
             </p>
           )}
@@ -410,7 +410,7 @@ function DirectMessagesPanel({
 
         {typingText && (
           <div className="pointer-events-none absolute bottom-2 left-3 z-20">
-            <p aria-live="polite" className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-palette-900 shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-palette-200">
+            <p aria-live="polite" className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-blue-600 shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-[#60A5FA]">
               {typingText}
             </p>
           </div>
@@ -419,7 +419,7 @@ function DirectMessagesPanel({
         {(!isNearBottom || pendingNewCount > 0) && messages.length > 0 && (
           <div className="pointer-events-none absolute right-3 bottom-2 z-20 flex justify-end">
             <button
-              className="pointer-events-auto min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-extrabold text-palette-900 shadow-lg transition hover:bg-palette-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+              className="pointer-events-auto min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-extrabold text-[#052659] shadow-lg transition hover:bg-blue-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
               onClick={() => scrollToBottom('smooth')}
               type="button"
             >
@@ -449,9 +449,9 @@ function DirectMessagesPanel({
         />
 
         {replyTarget && (
-          <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-palette-900 bg-palette-50 px-3 py-2 dark:border-palette-500 dark:bg-[#27292E]">
+          <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-blue-600 bg-blue-50 px-3 py-2 dark:border-[#3382f4] dark:bg-[#27292E]">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-extrabold text-palette-900 dark:text-palette-200">
+              <p className="truncate text-[11px] font-extrabold text-[#052659] dark:text-[#93C5FD]">
                 {t('chat.group.replyingTo', { name: replyTarget.senderName })}
               </p>
               <p className="truncate text-xs text-slate-600 dark:text-white/70">{replyTarget.contentPreview}</p>
@@ -473,7 +473,7 @@ function DirectMessagesPanel({
             disabled={isSending}
             onShareLink={onShareLink}
           />
-          <div className={`flex min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-[#27292E] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 focus-within:ring-2 focus-within:ring-palette-200/70 dark:border-[#343740] dark:focus-within:border-palette-500 dark:focus-within:ring-palette-500/25'}`}>
+          <div className={`flex min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-[#27292E] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-100 dark:border-[#343740] dark:focus-within:border-[#3382f4] dark:focus-within:ring-[#3382f4]/20'}`}>
             <label className="sr-only" htmlFor="direct-chat-message-content">Nội dung tin nhắn</label>
             <textarea
               aria-describedby={error ? 'direct-chat-message-error' : undefined}
@@ -502,7 +502,7 @@ function DirectMessagesPanel({
           </div>
           <button
             aria-label="Gửi tin nhắn"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-palette-900 text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-palette-900 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-600 text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             disabled={isSending || !canSend}
             type="submit"
           >
@@ -549,7 +549,7 @@ function ConversationInformation({
           <p className="mt-0.5 text-xs text-slate-500 dark:text-white/55">@{conversation.participant.username}</p>
         </button>
         {!isSelfConversation && (
-          <ChatPresenceLabel className="mt-0.5 block text-xs font-semibold text-palette-900 dark:text-palette-200" user={conversation.participant} />
+          <ChatPresenceLabel className="mt-0.5 block text-xs font-semibold text-blue-600 dark:text-[#60A5FA]" user={conversation.participant} />
         )}
       </div>
 

@@ -62,7 +62,7 @@ export function ChangePasswordModal({
       {/* Backdrop click to close */}
       <div className="fixed inset-0" onClick={isSubmitting ? undefined : handleCancel} />
 
-      <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-palette-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-8">
         {/* Header Modal */}
         <div className="flex items-center justify-between border-b border-palette-200/70 pb-4 dark:border-white/10">
           <div className="flex items-center gap-3">
@@ -111,7 +111,7 @@ export function ChangePasswordModal({
                   aria-describedby={fieldErrors.currentPassword ? 'currentPassword-error' : undefined}
                   aria-invalid={Boolean(fieldErrors.currentPassword)}
                   autoComplete="current-password"
-                  className={`block min-h-10 w-full rounded-xl border bg-white/80 py-2 pr-11 pl-3.5 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${
+                  className={`block w-full rounded-2xl border bg-white/70 px-4 py-3 pr-11 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-4 dark:bg-white/5 dark:text-white ${
                     fieldErrors.currentPassword
                       ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                       : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
@@ -159,7 +159,7 @@ export function ChangePasswordModal({
                 aria-describedby={fieldErrors.newPassword ? 'newPassword-error' : undefined}
                 aria-invalid={Boolean(fieldErrors.newPassword)}
                 autoComplete="new-password"
-                className={`block min-h-10 w-full rounded-xl border bg-white/80 py-2 pr-11 pl-3.5 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${
+                className={`block w-full rounded-2xl border bg-white/70 px-4 py-3 pr-11 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-4 dark:bg-white/5 dark:text-white ${
                   fieldErrors.newPassword
                     ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                     : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
@@ -209,7 +209,7 @@ export function ChangePasswordModal({
                 aria-describedby={fieldErrors.confirmPassword ? 'confirmPassword-error' : undefined}
                 aria-invalid={Boolean(fieldErrors.confirmPassword)}
                 autoComplete="new-password"
-                className={`block min-h-10 w-full rounded-xl border bg-white/80 py-2 pr-11 pl-3.5 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${
+                className={`block w-full rounded-2xl border bg-white/70 px-4 py-3 pr-11 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-4 dark:bg-white/5 dark:text-white ${
                   fieldErrors.confirmPassword
                     ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                     : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
@@ -265,9 +265,9 @@ export function ChangePasswordModal({
           </div>
 
           {/* Các nút hành động */}
-          <div className="flex flex-col-reverse gap-2.5 pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+              className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-slate-300 bg-white/70 px-5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
               disabled={isSubmitting}
               onClick={handleCancel}
               type="button"
@@ -276,7 +276,7 @@ export function ChangePasswordModal({
             </button>
 
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-palette-900 via-palette-800 to-palette-700 px-6 text-xs font-bold text-white shadow-md shadow-palette-900/20 transition hover:opacity-95 active:scale-95 disabled:opacity-50 sm:w-auto"
               disabled={isSubmitting}
               type="submit"
             >

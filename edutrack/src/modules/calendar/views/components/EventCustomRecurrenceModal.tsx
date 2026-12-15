@@ -136,7 +136,7 @@ export function EventCustomRecurrenceModal({
                   <button
                     className={`size-8 rounded-full text-xs font-bold transition-all ${
                       isSelected
-                        ? 'bg-palette-900 text-white shadow-xs dark:bg-palette-200 dark:text-palette-950'
+                        ? 'bg-blue-600 text-white shadow-xs'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300'
                     }`}
                     key={btn.day}
@@ -246,16 +246,16 @@ export function EventCustomRecurrenceModal({
           </p>
         )}
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-3 dark:border-white/10">
+        <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-white/10">
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+            className="rounded-lg px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10"
             onClick={onCancel}
             type="button"
           >
             {t('calendar.common.cancel')}
           </button>
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+            className="rounded-lg bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-700"
             onClick={onConfirm}
             type="button"
           >

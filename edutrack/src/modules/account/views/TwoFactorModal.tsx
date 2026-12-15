@@ -118,7 +118,7 @@ export function TwoFactorModal({
       />
 
       {/* Thẻ Modal */}
-      <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-palette-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
         {/* Nút đóng */}
         <button
           aria-label="Đóng cửa sổ kích hoạt 2FA"
@@ -219,9 +219,9 @@ export function TwoFactorModal({
           )}
 
           {/* Nút hành động */}
-          <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+              className="inline-flex h-11 items-center justify-center rounded-2xl border border-slate-300 bg-white/70 px-5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               disabled={isSubmitting}
               onClick={onClose}
               type="button"
@@ -230,7 +230,7 @@ export function TwoFactorModal({
             </button>
 
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-palette-900 via-palette-800 to-palette-700 px-6 text-xs font-bold text-white shadow-md shadow-palette-900/20 transition hover:opacity-95 active:scale-95 disabled:opacity-50"
               disabled={isSubmitting || otp.trim().length !== 6 || !otpId}
               type="submit"
             >

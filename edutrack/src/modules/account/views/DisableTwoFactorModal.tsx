@@ -135,7 +135,7 @@ export function DisableTwoFactorModal({
       />
 
       {/* Thẻ Modal */}
-      <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-palette-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-7 animate-in fade-in zoom-in-95 duration-200">
         {/* Nút đóng */}
         <button
           aria-label="Đóng cửa sổ tắt 2FA"
@@ -188,7 +188,7 @@ export function DisableTwoFactorModal({
                   aria-invalid={Boolean(error)}
                   autoComplete="current-password"
                   autoFocus
-                  className={`block min-h-10 w-full rounded-xl border bg-white/80 py-2 pr-11 pl-3.5 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${
+                  className={`block w-full rounded-2xl border bg-white/70 px-4 py-3 pr-11 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-4 dark:bg-white/5 dark:text-white ${
                     error
                       ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                       : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
@@ -281,9 +281,9 @@ export function DisableTwoFactorModal({
           )}
 
           {/* Các nút hành động */}
-          <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+              className="inline-flex h-11 items-center justify-center rounded-2xl border border-slate-300 bg-white/70 px-5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               disabled={isSubmitting}
               onClick={onClose}
               type="button"
@@ -292,7 +292,7 @@ export function DisableTwoFactorModal({
             </button>
 
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50 sm:w-auto"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-rose-600 px-5 text-xs font-bold text-white shadow-md shadow-rose-600/20 transition hover:bg-rose-700 active:scale-95 disabled:opacity-50"
               disabled={isSubmitting || (hasPassword ? !password : (!otpId || otp.trim().length !== 6))}
               type="submit"
             >

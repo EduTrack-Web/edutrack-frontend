@@ -199,7 +199,7 @@ function GoogleCalendarSelectDialogContent({
                     <span className="flex min-w-0 flex-1 items-center gap-2.5">
                       <input
                         checked={checked}
-                        className="size-4 shrink-0 rounded accent-palette-900 dark:accent-palette-200"
+                        className="size-4 shrink-0 rounded accent-blue-600"
                         disabled={isSaving}
                         id={`gcal-select-${cal.id}`}
                         onChange={() => toggleCalendar(cal.id)}
@@ -288,9 +288,9 @@ function GoogleCalendarSelectDialogContent({
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-slate-100 px-5 py-3.5 sm:flex-row sm:justify-end dark:border-white/10">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-100 px-4 py-3 sm:flex-row sm:justify-end sm:px-5 dark:border-white/10">
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+            className="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/10"
             disabled={isSaving}
             onClick={onBack ?? onClose}
             type="button"
@@ -298,7 +298,7 @@ function GoogleCalendarSelectDialogContent({
             {t('calendar.settings.cancel')}
           </button>
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-palette-950 disabled:cursor-wait disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+            className="min-h-10 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
             disabled={isSaving}
             onClick={handleConfirmSave}
             type="button"

@@ -53,7 +53,7 @@ export function AdminModalShell({
       role="dialog"
     >
       <div
-        className={`max-h-[90dvh] w-full ${maxWidthClass} overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]`}
+        className={`glass-panel max-h-[90dvh] w-full ${maxWidthClass} overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6`}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
