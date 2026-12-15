@@ -186,8 +186,8 @@ export function GoogleSyncConflictModal({
 
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           <ConflictVersionCard
-            badgeClass="bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-200"
-            buttonClass="bg-blue-600 text-white hover:bg-blue-700"
+            badgeClass="bg-palette-100 text-palette-900 dark:bg-white/15 dark:text-palette-200"
+            buttonClass="bg-palette-900 text-white hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
             buttonLabel={isBusy ? t('calendar.google.conflictApplying') : t('calendar.google.conflictPickLocal')}
             disabled={isBusy}
             heading={t('calendar.google.conflictLocalTitle')}
@@ -272,7 +272,7 @@ export function GoogleSyncConflictModal({
 
             <div className="flex justify-end pt-1">
               <button
-                className="min-h-11 rounded-xl bg-slate-900 px-4 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-700"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                 disabled={isBusy}
                 onClick={() =>
                   onResolve(currentConflict.id, { fieldChoices: resolvedFieldChoices })
@@ -287,7 +287,7 @@ export function GoogleSyncConflictModal({
 
         <div className="mt-4 flex justify-end">
           <button
-            className="min-h-11 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/10"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
             disabled={isBusy}
             onClick={onClose}
             type="button"

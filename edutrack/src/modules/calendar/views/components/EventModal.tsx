@@ -384,11 +384,10 @@ export function EventModal(props: EventModalProps) {
               ref={titleInputRef}
               aria-describedby={vm.errors.title ? 'title-error' : undefined}
               aria-invalid={Boolean(vm.errors.title)}
-              className={`w-full border-0 border-b pb-2 text-xl font-bold text-slate-900 placeholder:text-slate-400 dark:text-white disabled:opacity-75 disabled:cursor-default outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 shadow-none transition-colors ${
-                vm.errors.title
-                  ? 'border-rose-500 focus:border-rose-500 dark:border-rose-500 dark:focus:border-rose-500'
-                  : 'border-slate-200 focus:border-slate-400 dark:border-white/15 dark:focus:border-white/30'
-              }`}
+              className={`w-full border-0 border-b pb-2 text-xl font-bold text-slate-900 placeholder:text-slate-400 dark:text-white disabled:opacity-75 disabled:cursor-default outline-none focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 shadow-none transition-colors ${vm.errors.title
+                ? 'border-rose-500 focus:border-rose-500 dark:border-rose-500 dark:focus:border-rose-500'
+                : 'border-slate-200 focus:border-slate-400 dark:border-white/15 dark:focus:border-white/30'
+                }`}
               style={{ outline: 'none', boxShadow: 'none' }}
               disabled={!vm.canModify}
               onChange={(e) => vm.setTitle(e.target.value)}
@@ -1217,7 +1216,7 @@ export function EventModal(props: EventModalProps) {
 
           <div className="flex items-center gap-2.5">
             <button
-              className="rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 transition-colors"
               onClick={onClose}
               type="button"
             >
@@ -1225,7 +1224,7 @@ export function EventModal(props: EventModalProps) {
             </button>
             {vm.canModify || vm.canInviteOthers ? (
               <button
-                className="rounded-xl bg-blue-600 px-5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 transition-colors"
                 disabled={vm.isSubmitting}
                 onClick={vm.handleSubmit}
                 type="button"
@@ -1321,16 +1320,16 @@ export function EventModal(props: EventModalProps) {
                     {t('calendar.event.recurringNoDeadlineDesc')}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
                   <button
-                    className="rounded-full px-5 py-2.5 text-sm font-medium text-[#0b57d0] hover:bg-[#0b57d0]/10 dark:text-blue-300 dark:hover:bg-white/10 transition-colors"
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 transition-colors"
                     onClick={vm.handleCancelRecurrenceChange}
                     type="button"
                   >
                     {t('calendar.event.backToEdit')}
                   </button>
                   <button
-                    className="rounded-full bg-[#0b57d0] px-6 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-[#0842a0] transition-colors"
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 transition-colors"
                     onClick={vm.handleConfirmRecurrenceWithoutDeadline}
                     type="button"
                   >
@@ -1402,14 +1401,14 @@ export function EventModal(props: EventModalProps) {
 
                 <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
                   <button
-                    className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 transition-colors"
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 transition-colors"
                     onClick={vm.handleCancelPriorityChange}
                     type="button"
                   >
                     {t('calendar.common.cancel')}
                   </button>
                   <button
-                    className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"
+                    className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 transition-colors"
                     onClick={vm.handleApplyPriorityConfig}
                     type="button"
                   >
