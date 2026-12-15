@@ -35,26 +35,26 @@ export function NoteTagDialog(props: NoteTagDialogProps) {
   const isCustomColor = !NOTE_TAG_COLOR_OPTIONS.includes(selectedColor as (typeof NOTE_TAG_COLOR_OPTIONS)[number])
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" role="presentation" onMouseDown={() => { if (!busy && !props.tagPendingDelete) props.onCancel() }}>
-      <section aria-labelledby="note-tag-dialog-title" aria-modal="true" className="content-card auto-hide-scrollbar max-h-[min(720px,calc(100dvh-32px))] w-full max-w-lg overflow-y-auto p-4 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+      <section aria-labelledby="note-tag-dialog-title" aria-modal="true" className="content-card auto-hide-scrollbar max-h-[min(720px,calc(100dvh-32px))] w-full max-w-lg overflow-y-auto p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
         <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-2xl bg-palette-100 text-palette-800 dark:bg-white/10 dark:text-palette-100"><NoteActionIcon name="tag" /></span>
+          <span className="grid size-10 place-items-center rounded-2xl bg-palette-100 text-palette-800 dark:bg-white/10 dark:text-palette-100"><NoteActionIcon name="tag" /></span>
           <div>
-            <h2 className="text-xl font-extrabold text-palette-900 dark:text-white" id="note-tag-dialog-title">Gắn thẻ ghi chú</h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">Đã chọn {props.selectedTagIds.length}/{NOTE_TAG_MAX_PER_NOTE} thẻ</p>
+            <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="note-tag-dialog-title">Gắn thẻ ghi chú</h2>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">Đã chọn {props.selectedTagIds.length}/{NOTE_TAG_MAX_PER_NOTE} thẻ</p>
           </div>
         </div>
 
         <div className="mt-5 rounded-2xl border border-palette-200/70 bg-white/45 p-3 dark:border-white/10 dark:bg-white/5">
           <div className="flex items-center justify-between gap-2">
             <label className="block text-xs font-extrabold text-palette-900 dark:text-white" htmlFor="new-note-tag">{props.editingTagId ? 'Chỉnh sửa thẻ' : 'Tạo thẻ mới'}</label>
-            {props.editingTagId && <button className="min-h-11 rounded-xl px-3 text-xs font-bold text-palette-700 hover:bg-palette-100/70 dark:text-palette-200 dark:hover:bg-white/10" disabled={busy} onClick={props.onCancelEdit} type="button">Hủy sửa</button>}
+            {props.editingTagId && <button className="min-h-9 rounded-xl px-3 py-1.5 text-xs font-semibold text-palette-700 hover:bg-palette-100/70 dark:text-palette-200 dark:hover:bg-white/10" disabled={busy} onClick={props.onCancelEdit} type="button">Hủy sửa</button>}
           </div>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <div className="min-w-0 flex-1">
-              <input aria-describedby={props.fieldError ? 'new-note-tag-error' : undefined} aria-invalid={Boolean(props.fieldError)} className={`min-h-11 w-full rounded-xl border bg-white/75 p-3 text-sm text-palette-900 outline-none dark:bg-palette-900/60 dark:text-white ${props.fieldError ? 'border-red-500' : 'border-palette-200/80 focus:border-palette-600 dark:border-white/15'}`} id="new-note-tag" maxLength={NOTE_TAG_NAME_MAX_LENGTH} onChange={(event) => props.onNameChange(event.target.value)} placeholder="Ví dụ: Lập trình Web" value={props.name} />
-              {props.fieldError && <p className="mt-1 text-xs font-semibold text-red-600 dark:text-red-300" id="new-note-tag-error">{props.fieldError}</p>}
+              <input aria-describedby={props.fieldError ? 'new-note-tag-error' : undefined} aria-invalid={Boolean(props.fieldError)} className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm text-palette-900 outline-none dark:bg-palette-900/60 dark:text-white ${props.fieldError ? 'border-rose-500' : 'border-palette-200/80 focus:border-palette-700 dark:border-white/15'}`} id="new-note-tag" maxLength={NOTE_TAG_NAME_MAX_LENGTH} onChange={(event) => props.onNameChange(event.target.value)} placeholder="Ví dụ: Lập trình Web" value={props.name} />
+              {props.fieldError && <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-300" id="new-note-tag-error">{props.fieldError}</p>}
             </div>
-            <button className="primary-button min-h-11 !rounded-xl !p-3" disabled={busy} onClick={props.onCreate} type="button">{props.isCreating ? 'Đang lưu…' : props.editingTagId ? 'Lưu thay đổi' : 'Tạo thẻ'}</button>
+            <button className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" disabled={busy} onClick={props.onCreate} type="button">{props.isCreating ? 'Đang lưu…' : props.editingTagId ? 'Lưu thay đổi' : 'Tạo thẻ'}</button>
           </div>
           <div aria-label="Chọn màu thẻ" className="mt-3 flex flex-wrap items-center gap-2" role="group">
             {NOTE_TAG_COLOR_OPTIONS.map((color) => (
@@ -93,9 +93,9 @@ export function NoteTagDialog(props: NoteTagDialogProps) {
           )}
         </div>
 
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <button className="secondary-button !min-h-11 !p-3" disabled={busy} onClick={props.onCancel} type="button">Hủy</button>
-          <button className="primary-button !min-h-11 !p-3" disabled={busy || props.isLoading} onClick={props.onSave} type="button">{props.isSaving ? 'Đang lưu…' : 'Lưu thẻ'}</button>
+        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" disabled={busy} onClick={props.onCancel} type="button">Hủy</button>
+          <button className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" disabled={busy || props.isLoading} onClick={props.onSave} type="button">{props.isSaving ? 'Đang lưu…' : 'Lưu thẻ'}</button>
         </div>
       </section>
       {props.tagPendingDelete && (

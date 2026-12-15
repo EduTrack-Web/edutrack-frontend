@@ -133,7 +133,7 @@ export function AdminUsersPanel({
           { label: t('admin.users.summary.pending'), value: summary.pending, accent: 'text-amber-600 dark:text-amber-300' },
           { label: t('admin.users.summary.locked'), value: summary.locked, accent: 'text-rose-600 dark:text-rose-300' },
         ].map((card) => (
-          <div key={card.label} className="glass-panel rounded-3xl p-4 sm:p-5">
+          <div key={card.label} className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
             <p className="text-xs font-medium text-palette-950/70 dark:text-palette-100/75">
               {card.label}
             </p>
@@ -143,7 +143,7 @@ export function AdminUsersPanel({
       </div>
 
       {/* Bộ lọc & tìm kiếm */}
-      <div className="glass-panel rounded-3xl p-4 sm:p-5">
+      <div className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
         <form
           className="flex flex-col gap-3 lg:flex-row lg:items-center"
           noValidate
@@ -241,7 +241,7 @@ export function AdminUsersPanel({
       )}
 
       {/* Danh sách người dùng */}
-      <div className={`glass-panel overflow-hidden rounded-3xl transition-opacity ${isLoading && users.length > 0 ? 'opacity-65' : ''}`}>
+      <div className={`overflow-hidden rounded-2xl border border-palette-200/80 bg-white/85 shadow-2xs transition-opacity dark:border-white/10 dark:bg-white/[0.04] ${isLoading && users.length > 0 ? 'opacity-65' : ''}`}>
         {isLoading && users.length === 0 ? (
           <div className="p-6 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
             {t('admin.users.loading')}

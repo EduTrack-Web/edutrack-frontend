@@ -62,7 +62,7 @@ export function ChatPinnedBanner({
   return (
     <div ref={rootRef} className="relative z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-[#2C2E33] dark:bg-[#1C1D20]">
       <div className="flex items-center gap-2 px-3 py-1.5">
-        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600 dark:bg-[#263244] dark:text-[#60A5FA]">
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
           <ChatActionIcon className="size-3.5" name="pin" />
         </span>
 
@@ -79,7 +79,7 @@ export function ChatPinnedBanner({
           <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#052659] dark:text-white">
             <span className="shrink-0 whitespace-nowrap">{t('chat.pin.bannerTitle')}</span>
             {pinnedMessages.length > 1 && (
-              <span className="shrink-0 rounded-full bg-blue-100 px-1.5 py-0.2 text-[10px] text-blue-700 dark:bg-[#263244] dark:text-[#93C5FD]">
+              <span className="shrink-0 rounded-full bg-palette-100 px-1.5 py-0.2 text-[10px] text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
                 {clampedIndex + 1}/{pinnedMessages.length}
               </span>
             )}
@@ -95,7 +95,7 @@ export function ChatPinnedBanner({
         <button
           aria-expanded={isDropdownOpen}
           aria-label={t('chat.pin.listToggle')}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-[#052659] transition hover:border-blue-300 hover:bg-blue-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:border-[#3382f4]/60 dark:hover:bg-[#30333A]"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-palette-900 transition hover:border-palette-500/60 hover:bg-palette-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:border-palette-500/60 dark:hover:bg-[#30333A]"
           onClick={() => setIsDropdownOpen((open) => !open)}
           title={t('chat.pin.listToggle')}
           type="button"
@@ -131,7 +131,7 @@ export function ChatPinnedBanner({
               <ChatActionIcon className="size-3.5" name="search" />
             </span>
             <input
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-8 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-500 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:placeholder:text-white/45 dark:focus:border-[#3382f4]"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-8 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-palette-900 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:placeholder:text-white/45 dark:focus:border-palette-500"
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t('chat.pin.searchPlaceholder')}
               type="search"
@@ -148,7 +148,7 @@ export function ChatPinnedBanner({
               filteredPins.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-2.5 py-2 transition hover:border-blue-300 hover:bg-blue-50/60 dark:border-[#343740] dark:bg-[#27292E] dark:hover:border-[#3382f4]/50 dark:hover:bg-[#2E3138]"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-2.5 py-2 transition hover:border-palette-500/60 hover:bg-palette-50/80 dark:border-[#343740] dark:bg-[#27292E] dark:hover:border-palette-500/50 dark:hover:bg-[#2E3138]"
                 >
                   <button
                     className="min-w-0 flex-1 text-left"

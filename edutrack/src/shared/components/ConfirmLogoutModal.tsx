@@ -37,11 +37,11 @@ export function ConfirmLogoutModal({
       {/* Backdrop */}
       <div className="fixed inset-0" onClick={isLoading ? undefined : onClose} />
 
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-rose-200/80 bg-white/95 p-6 shadow-2xl backdrop-blur-xl dark:border-rose-900/40 dark:bg-palette-900/95 sm:p-7">
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-rose-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-rose-900/40 dark:bg-palette-900/95 sm:p-6">
         <div className="flex flex-col items-center text-center">
           {/* Icon Đăng xuất nổi bật */}
-          <span className="grid size-14 place-items-center rounded-3xl border border-rose-200 bg-rose-50 text-rose-600 shadow-sm dark:border-rose-500/20 dark:bg-rose-950/40 dark:text-rose-400">
-            <Icon className="size-7" name="login" />
+          <span className="grid size-12 place-items-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 shadow-sm dark:border-rose-500/20 dark:bg-rose-950/40 dark:text-rose-400">
+            <Icon className="size-6" name="login" />
           </span>
 
           <h2
@@ -56,9 +56,9 @@ export function ConfirmLogoutModal({
           </p>
 
           {/* Cặp nút Hủy & Xác nhận */}
-          <div className="mt-6 flex w-full flex-col-reverse gap-3 sm:flex-row">
+          <div className="mt-6 flex w-full flex-col-reverse gap-2.5 sm:flex-row">
             <button
-              className="inline-flex h-11 flex-1 items-center justify-center rounded-2xl border border-slate-300 bg-white/70 px-4 text-xs font-bold text-slate-700 transition hover:bg-slate-100 active:scale-95 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               disabled={isLoading}
               onClick={onClose}
               type="button"
@@ -67,7 +67,7 @@ export function ConfirmLogoutModal({
             </button>
 
             <button
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-600 to-rose-700 px-4 text-xs font-bold text-white shadow-md shadow-rose-600/25 transition hover:opacity-95 active:scale-95 disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
               disabled={isLoading}
               onClick={onConfirm}
               type="button"
