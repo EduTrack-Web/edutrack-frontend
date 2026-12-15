@@ -136,7 +136,7 @@ export function AdminReportsPanel({
           { label: t('admin.reports.summary.resolved'), value: summary.resolved, accent: 'text-emerald-600 dark:text-emerald-300' },
           { label: t('admin.reports.summary.dismissed'), value: summary.dismissed, accent: 'text-slate-600 dark:text-slate-300' },
         ].map((card) => (
-          <div key={card.label} className="glass-panel rounded-3xl p-4 sm:p-5">
+          <div key={card.label} className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
             <p className="text-xs font-medium text-palette-950/70 dark:text-palette-100/75">
               {card.label}
             </p>
@@ -145,7 +145,7 @@ export function AdminReportsPanel({
         ))}
       </div>
 
-      <div className="glass-panel flex flex-col gap-3 rounded-3xl p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.04]">
         <div className="grid grid-cols-1 gap-3 sm:flex sm:items-center">
           <select
             aria-label={t('admin.reports.filter.statusAll')}
@@ -190,7 +190,7 @@ export function AdminReportsPanel({
       )}
 
       {selectedReportIds.length > 0 && (
-        <div className="glass-panel flex flex-col gap-3 rounded-2xl border border-palette-600/30 bg-palette-900/5 px-4 py-3 dark:border-palette-200/30 dark:bg-palette-200/10 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-palette-500/40 bg-palette-100/60 px-4 py-3 shadow-2xs dark:border-palette-200/30 dark:bg-palette-200/10 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="text-sm font-bold text-palette-950 dark:text-white">
               {t('admin.reports.bulk.selectedCount', { count: selectedReportIds.length })}
@@ -206,7 +206,7 @@ export function AdminReportsPanel({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
-              className="min-h-9 rounded-lg border border-palette-950/15 bg-white/80 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:bg-palette-950/60 dark:text-white dark:hover:bg-white/10"
+              className="min-h-9 rounded-xl border border-palette-950/15 bg-white/80 px-3 py-1.5 text-xs font-semibold text-palette-950 hover:bg-palette-950/5 disabled:opacity-50 dark:border-white/15 dark:bg-palette-950/60 dark:text-white dark:hover:bg-white/10"
               disabled={isBulkResolving}
               onClick={() => openBulkModal('dismiss')}
               type="button"
@@ -214,7 +214,7 @@ export function AdminReportsPanel({
               {t('admin.reports.bulk.dismiss')}
             </button>
             <button
-              className="min-h-9 rounded-lg border border-amber-500/40 bg-amber-500/12 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-200"
+              className="min-h-9 rounded-xl border border-amber-500/40 bg-amber-500/12 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-200"
               disabled={isBulkResolving}
               onClick={() => openBulkModal('delete_content')}
               type="button"
@@ -222,7 +222,7 @@ export function AdminReportsPanel({
               {t('admin.reports.bulk.deleteContent')}
             </button>
             <button
-              className="min-h-9 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              className="min-h-9 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
               disabled={isBulkResolving}
               onClick={() => openBulkModal('warn_user')}
               type="button"
@@ -233,7 +233,7 @@ export function AdminReportsPanel({
         </div>
       )}
 
-      <div className="glass-panel overflow-hidden rounded-3xl">
+      <div className="overflow-hidden rounded-2xl border border-palette-200/80 bg-white/85 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
         {isLoading && reports.length === 0 ? (
           <div className="p-6 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
             {t('admin.reports.loading')}
@@ -378,7 +378,7 @@ export function AdminReportsPanel({
                         </td>
                         <td className="px-5 py-3.5 text-right">
                           <button
-                            className="min-h-9 rounded-lg bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                            className="min-h-9 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                             onClick={() => onOpenDetail(report.id)}
                             type="button"
                           >

@@ -26,7 +26,7 @@ export function ChatPresenceAvatar({ user, size = 'small' }: { user: PresenceUse
   return <span className="relative shrink-0">
     {avatarUrl
       ? <img alt="" className={`${avatarSizeClass[size]} rounded-full object-cover`} src={avatarUrl} />
-      : <span aria-hidden="true" className={`grid ${avatarSizeClass[size]} place-items-center rounded-full bg-blue-100 font-black text-[#052659] dark:bg-[#263244] dark:text-white`}>{user.fullName.trim().charAt(0).toUpperCase()}</span>}
+      : <span aria-hidden="true" className={`grid ${avatarSizeClass[size]} place-items-center rounded-full bg-palette-100 font-black text-palette-900 dark:bg-palette-900/70 dark:text-white`}>{user.fullName.trim().charAt(0).toUpperCase()}</span>}
     {presence.isOnline && <span aria-hidden="true" className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-2 border-white bg-emerald-500 shadow-sm dark:border-[#1C1D20]" />}
   </span>
 }

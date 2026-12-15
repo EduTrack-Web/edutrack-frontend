@@ -93,7 +93,7 @@ export function CategoryModal({
 
       <div
         aria-modal="true"
-        className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-white/10 dark:bg-[#021024]"
+        className="relative z-10 flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-white/10 dark:bg-[#021024]"
         role="dialog"
       >
 
@@ -291,8 +291,8 @@ export function CategoryModal({
                     const isSelected = defaultDurationMinutes === mins
                     return (
                       <button
-                        className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all disabled:opacity-60 disabled:cursor-default ${isSelected
-                          ? 'bg-blue-600 text-white shadow-xs'
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all disabled:opacity-60 disabled:cursor-default ${isSelected
+                          ? 'bg-palette-900 text-white shadow-xs dark:bg-palette-200 dark:text-palette-950'
                           : 'border border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                           }`}
                         disabled={!canEditCategory}
@@ -698,7 +698,7 @@ export function CategoryModal({
 
           <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/50 px-6 py-3.5 dark:border-white/10 dark:bg-white/5">
             <button
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-white/10 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/15"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               onClick={onClose}
               type="button"
             >
@@ -706,7 +706,7 @@ export function CategoryModal({
             </button>
             {canEditCategory && (
               <button
-                className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                 disabled={isSubmitting}
                 type="submit"
               >

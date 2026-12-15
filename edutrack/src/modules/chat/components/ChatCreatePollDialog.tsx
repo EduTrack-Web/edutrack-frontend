@@ -72,17 +72,17 @@ export function ChatCreatePollDialog({
       <div
         aria-labelledby="create-poll-dialog-title"
         aria-modal="true"
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-black text-[#052659] dark:text-white" id="create-poll-dialog-title">
+          <h2 className="text-lg font-bold text-palette-950 dark:text-white" id="create-poll-dialog-title">
             {t('chat.poll.title')}
           </h2>
           <button
             aria-label="Đóng"
-            className="grid size-9 place-items-center rounded-full text-slate-500 transition hover:bg-blue-50 hover:text-slate-900 dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
+            className="grid size-9 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
             onClick={resetAndClose}
             type="button"
           >
@@ -101,7 +101,7 @@ export function ChatCreatePollDialog({
               className={`w-full rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none transition dark:bg-[#27292E] dark:text-white ${
                 fieldErrors.question
                   ? 'border-red-500 focus:ring-2 focus:ring-red-200'
-                  : 'border-slate-200 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:border-[#343740] dark:focus:border-[#3382f4]'
+                  : 'border-slate-200 focus:border-palette-900 focus:ring-2 focus:ring-palette-200/70 dark:border-[#343740] dark:focus:border-palette-500'
               }`}
               id="poll-question-input"
               maxLength={CHAT_POLL_QUESTION_MAX_LENGTH}
@@ -135,7 +135,7 @@ export function ChatCreatePollDialog({
                     className={`min-w-0 flex-1 rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none transition dark:bg-[#27292E] dark:text-white ${
                       fieldErrors.options
                         ? 'border-red-500 focus:ring-2 focus:ring-red-200'
-                        : 'border-slate-200 focus:border-blue-600 dark:border-[#343740] dark:focus:border-[#3382f4]'
+                        : 'border-slate-200 focus:border-palette-900 dark:border-[#343740] dark:focus:border-palette-500'
                     }`}
                     maxLength={CHAT_POLL_OPTION_MAX_LENGTH}
                     onChange={(event) => {
@@ -171,7 +171,7 @@ export function ChatCreatePollDialog({
             )}
             {options.length < CHAT_POLL_MAX_OPTIONS && (
               <button
-                className="mt-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-blue-600 transition hover:bg-blue-50 dark:text-[#60A5FA] dark:hover:bg-white/10"
+                className="mt-2 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-50 dark:text-palette-200 dark:hover:bg-white/10"
                 onClick={() => setOptions((current) => [...current, ''])}
                 type="button"
               >
@@ -184,23 +184,23 @@ export function ChatCreatePollDialog({
           <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-white/80">
             <input
               checked={allowsMultiple}
-              className="size-4 rounded border-slate-300 text-blue-600"
+              className="size-4 rounded border-slate-300 text-palette-900 dark:text-palette-200"
               onChange={(event) => setAllowsMultiple(event.target.checked)}
               type="checkbox"
             />
             {t('chat.poll.allowsMultiple')}
           </label>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex items-center justify-end gap-2.5 pt-2">
             <button
-              className="min-h-10 rounded-xl px-4 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:text-white/70 dark:hover:bg-white/10"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               onClick={resetAndClose}
               type="button"
             >
               {t('chat.message.cancelEdit')}
             </button>
             <button
-              className="min-h-10 rounded-xl bg-blue-600 px-4 text-xs font-extrabold text-white transition hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
               disabled={isSubmitting}
               type="submit"
             >

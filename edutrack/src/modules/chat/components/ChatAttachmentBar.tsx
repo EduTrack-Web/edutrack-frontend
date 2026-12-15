@@ -73,7 +73,7 @@ export function ChatAttachmentPreview({
               src={previewUrl}
             />
           ) : (
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
               <Icon className="size-4.5" name="notes" />
             </span>
           )}

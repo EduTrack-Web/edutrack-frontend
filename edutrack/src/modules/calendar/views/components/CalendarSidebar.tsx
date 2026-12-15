@@ -168,11 +168,11 @@ export function CalendarSidebar({
 
       <div className="space-y-3">
         <button
-          className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-full border border-slate-200/90 bg-white px-4 py-2.5 text-sm font-bold whitespace-nowrap text-slate-800 shadow-md transition-all hover:bg-slate-50 hover:shadow-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 active:scale-[0.99] dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+          className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-full border border-slate-200/90 bg-white px-4 py-2.5 text-sm font-bold whitespace-nowrap text-palette-950 shadow-md transition-all hover:bg-palette-50 hover:shadow-lg focus:outline-hidden focus:ring-2 focus:ring-palette-500 active:scale-[0.99] dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
           onClick={onOpenCreateEvent}
           type="button"
         >
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600 dark:bg-white/10 dark:text-blue-400">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-palette-100 text-palette-900 dark:bg-white/15 dark:text-palette-200">
             <Icon className="size-4" name="plus" />
           </span>
           <span className="truncate">{t(CALENDAR_KEYS.CREATE_EVENT)}</span>

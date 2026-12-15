@@ -97,7 +97,7 @@ function SyncDirectionCheckbox({
       />
       <span
         aria-hidden="true"
-        className="grid size-4.5 shrink-0 place-items-center rounded-full border-2 border-slate-400 text-white peer-checked:border-blue-600 peer-checked:bg-blue-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue-600 group-aria-busy/sync-direction:opacity-60 dark:border-slate-500 dark:peer-checked:border-blue-600"
+        className="grid size-4.5 shrink-0 place-items-center rounded-full border-2 border-slate-400 text-white peer-checked:border-palette-900 peer-checked:bg-palette-900 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-palette-700 group-aria-busy/sync-direction:opacity-60 dark:border-slate-500 dark:peer-checked:border-palette-200 dark:peer-checked:bg-palette-200 dark:peer-checked:text-palette-950"
       >
         {checked && <Icon className="size-3" name="check" />}
       </span>
@@ -169,12 +169,12 @@ function CalendarSettingsDialogContent({
       role="dialog"
     >
       <div
-        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#021024]"
+        className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#021024]"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5 dark:border-white/10">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/10">
           <h2
-            className="text-base font-bold text-slate-900 sm:text-lg dark:text-white"
+            className="text-lg font-bold text-slate-900 dark:text-white"
             id="calendar-general-settings-title"
           >
             {t('calendar.settings.title')}
@@ -447,9 +447,9 @@ function CalendarSettingsDialogContent({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-slate-100 px-4 py-3 sm:px-5 dark:border-white/10">
+        <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-slate-100 px-5 py-3.5 dark:border-white/10">
           <button
-            className="min-h-10 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/10"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
             disabled={isSaving}
             onClick={onClose}
             type="button"
@@ -457,7 +457,7 @@ function CalendarSettingsDialogContent({
             {t('calendar.settings.cancel')}
           </button>
           <button
-            className="min-h-10 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-palette-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 disabled:cursor-wait disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
             disabled={isSaving}
             onClick={() => void handleSave()}
             type="button"

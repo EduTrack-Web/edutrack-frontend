@@ -505,7 +505,7 @@ export function AccountPage() {
               {/* Thông tin cơ bản */}
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate text-xl font-bold tracking-tight text-palette-900 sm:text-2xl dark:text-white">
+                  <h2 className="truncate text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
                     {user.fullName}
                   </h2>
                   <span className="rounded-lg bg-palette-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-palette-700 dark:bg-white/10 dark:text-palette-200">
@@ -756,7 +756,7 @@ export function AccountPage() {
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Link
-            className="content-card group flex items-center justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/calendar"
           >
             <div className="flex items-center gap-3.5">
@@ -776,7 +776,7 @@ export function AccountPage() {
           </Link>
 
           <Link
-            className="content-card group flex items-center justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/notes"
           >
             <div className="flex items-center gap-3.5">
@@ -796,7 +796,7 @@ export function AccountPage() {
           </Link>
 
           <Link
-            className="content-card group flex items-center justify-between p-5 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/chat"
           >
             <div className="flex items-center gap-3.5">
