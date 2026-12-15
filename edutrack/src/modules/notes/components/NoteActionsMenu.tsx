@@ -69,7 +69,7 @@ export function NoteActionsMenu({ compact = false, isDuplicating, onDelete, onDu
 
   return (
     <div className="relative" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} ref={menuRef}>
-      <button aria-expanded={isOpen} aria-haspopup="menu" aria-label="Tùy chọn ghi chú" className={compact ? 'note-more-button !size-7 !p-1' : 'grid size-9 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-white/80 text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10'} onClick={toggleMenu} ref={buttonRef} title="Tùy chọn ghi chú" type="button">
+      <button aria-expanded={isOpen} aria-haspopup="menu" aria-label="Tùy chọn ghi chú" className={compact ? 'note-more-button !size-7 !p-1' : 'note-more-button'} onClick={toggleMenu} ref={buttonRef} title="Tùy chọn ghi chú" type="button">
         <NoteActionIcon className={compact ? 'size-4' : 'size-5'} name="moreVertical" />
       </button>
       {isOpen && createPortal(

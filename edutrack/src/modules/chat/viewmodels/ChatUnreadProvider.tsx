@@ -221,7 +221,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
 
             return (
               <div
-                className="pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-2xl backdrop-blur-md transition hover:border-palette-500 dark:border-[#343740] dark:bg-[#1C1D20]/95 dark:hover:border-palette-500"
+                className="pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-2xl backdrop-blur-md transition hover:border-blue-400 dark:border-[#343740] dark:bg-[#1C1D20]/95 dark:hover:border-[#3382f4]"
                 key={banner.id}
               >
                 <button
@@ -235,13 +235,13 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
                   {avatarUrl ? (
                     <img alt="" className="size-10 shrink-0 rounded-full object-cover" src={avatarUrl} />
                   ) : (
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-palette-100 text-xs font-black text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]">
                       {banner.sender.fullName.charAt(0).toUpperCase()}
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="size-2 shrink-0 rounded-full bg-palette-900 dark:bg-palette-200" />
+                      <span className="size-2 shrink-0 rounded-full bg-blue-600 dark:bg-[#3382f4]" />
                       <span className="truncate text-xs font-extrabold text-[#052659] dark:text-white">
                         {title}
                       </span>

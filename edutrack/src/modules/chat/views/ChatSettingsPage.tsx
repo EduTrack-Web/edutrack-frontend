@@ -13,7 +13,7 @@ import { ChatEmptyState, ChatSectionHeader } from '@/modules/chat/views/ChatPage
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
-const secondaryButtonClass = 'inline-flex min-h-9 items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]'
+const secondaryButtonClass = 'inline-flex min-h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-[#052659] transition hover:bg-blue-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]'
 
 const VISIBILITY_OPTIONS: Array<{ value: ChatProfileVisibility; label: string }> = [
   { value: 'everyone', label: 'Mọi người' },
@@ -122,7 +122,7 @@ export function ChatSettingsPage() {
               <PrivacyToggleRow
                 actionExtra={
                   <button
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-palette-900 transition hover:bg-palette-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-[#052659] transition hover:bg-blue-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
                     onClick={playChatNotificationSound}
                     type="button"
                   >
@@ -257,8 +257,8 @@ function PrivacyToggleRow({
       <button
         aria-checked={checked}
         aria-label={title}
-        className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 disabled:opacity-50 sm:mt-0 ${
-          checked ? 'bg-palette-900 dark:bg-palette-500' : 'bg-slate-300 dark:bg-white/20'
+        className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 sm:mt-0 ${
+          checked ? 'bg-blue-600 dark:bg-[#3382f4]' : 'bg-slate-300 dark:bg-white/20'
         }`}
         disabled={disabled}
         onClick={onToggle}

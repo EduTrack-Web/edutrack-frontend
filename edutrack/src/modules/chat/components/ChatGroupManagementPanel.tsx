@@ -164,7 +164,7 @@ export function ChatGroupManagementPanel({
           {groupAvatarUrl ? (
             <img alt={group.name} className="size-16 rounded-full object-cover" src={groupAvatarUrl} />
           ) : (
-            <span className="grid size-16 place-items-center rounded-full bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
+            <span className="grid size-16 place-items-center rounded-full bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]">
               <ChatActionIcon className="size-7" name="group" />
             </span>
           )}
@@ -183,7 +183,7 @@ export function ChatGroupManagementPanel({
               />
               <button
                 aria-label="Đổi ảnh đại diện nhóm"
-                className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border border-white bg-slate-100 text-palette-900 shadow-sm transition hover:bg-palette-50 hover:text-palette-900 disabled:opacity-50 dark:border-[#1C1D20] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+                className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border border-white bg-slate-100 text-[#052659] shadow-sm transition hover:bg-blue-50 hover:text-blue-600 disabled:opacity-50 dark:border-[#1C1D20] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
                 disabled={isMutatingGroup}
                 onClick={() => avatarInputRef.current?.click()}
                 title="Đổi ảnh đại diện nhóm"
@@ -253,14 +253,14 @@ export function ChatGroupManagementPanel({
           <div className="mt-3 space-y-2 text-left">
             <input
               aria-label="Tên nhóm"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-palette-900 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-palette-500"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-blue-600 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-[#3382f4]"
               maxLength={100}
               onChange={(event) => setNameDraft(event.target.value)}
               value={nameDraft}
             />
             <textarea
               aria-label="Mô tả nhóm"
-              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-palette-900 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-palette-500"
+              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-600 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-[#3382f4]"
               maxLength={500}
               onChange={(event) => setDescDraft(event.target.value)}
               placeholder="Mô tả nhóm"
@@ -269,7 +269,7 @@ export function ChatGroupManagementPanel({
             />
             <div className="flex justify-end gap-1.5">
               <button className="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-500 hover:bg-black/5 dark:text-white/65" onClick={() => setIsEditingGroup(false)} type="button">Hủy</button>
-              <button className="rounded-lg bg-palette-900 px-3 py-1 text-xs font-extrabold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125" disabled={!nameDraft.trim() || isMutatingGroup} onClick={() => void submitGroupUpdate()} type="button">Lưu</button>
+              <button className="rounded-lg bg-blue-600 px-3 py-1 text-xs font-extrabold text-white transition hover:bg-blue-700 disabled:opacity-50" disabled={!nameDraft.trim() || isMutatingGroup} onClick={() => void submitGroupUpdate()} type="button">Lưu</button>
             </div>
           </div>
         )}
@@ -303,7 +303,7 @@ export function ChatGroupManagementPanel({
               {isAddMemberOpen && group.canManageMembers && (
                 <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-[#343740] dark:bg-[#27292E]">
                   <input
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-palette-900 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:placeholder:text-white/45 dark:focus:border-palette-500"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-600 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:placeholder:text-white/45"
                     onChange={(event) => setMemberSearchQuery(event.target.value)}
                     placeholder="Tìm username hoặc email để thêm/mời..."
                     value={memberSearchQuery}
@@ -317,10 +317,9 @@ export function ChatGroupManagementPanel({
                       visibleCandidates.map(({ user, subtitle }) => {
                         const checked = selectedUserIds.includes(user.id)
                         return (
-                          <label className="flex cursor-pointer items-center gap-2 rounded-lg p-1.5 text-xs font-semibold hover:bg-palette-50 dark:hover:bg-white/8" key={user.id}>
+                          <label className="flex cursor-pointer items-center gap-2 rounded-lg p-1.5 text-xs font-semibold hover:bg-blue-50 dark:hover:bg-white/8" key={user.id}>
                             <input
                               checked={checked}
-                              className="size-4 accent-palette-900 dark:accent-palette-200"
                               onChange={() =>
                                 setSelectedUserIds((current) =>
                                   checked ? current.filter((id) => id !== user.id) : [...current, user.id],
@@ -350,7 +349,7 @@ export function ChatGroupManagementPanel({
                       Hủy
                     </button>
                     <button
-                      className="rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-palette-950 disabled:opacity-45 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
+                      className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-blue-700 disabled:opacity-45"
                       disabled={selectedUserIds.length === 0 || isMutatingGroup}
                       onClick={() => void submitAddMembers()}
                       type="button"
@@ -419,7 +418,7 @@ export function ChatGroupManagementPanel({
                           >
                             {reqAvatar
                               ? <img alt="" className="size-8 shrink-0 rounded-full object-cover" src={reqAvatar} />
-                              : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-palette-100 text-xs font-black text-palette-900 dark:bg-palette-900/70 dark:text-white">{req.user.fullName.charAt(0).toUpperCase()}</span>}
+                              : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-white">{req.user.fullName.charAt(0).toUpperCase()}</span>}
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-xs font-bold text-[#052659] dark:text-white">{req.user.fullName}</span>
                               <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">@{req.user.username}</span>
@@ -447,7 +446,7 @@ export function ChatGroupManagementPanel({
                               Từ chối
                             </button>
                             <button
-                              className="rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
+                              className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
                               disabled={isMutatingGroup}
                               onClick={() => void onApproveJoinRequest?.(req.id)}
                               type="button"
@@ -518,7 +517,7 @@ export function ChatGroupManagementPanel({
                       <button
                         aria-checked={group.inviteLinksEnabled}
                         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
-                          group.inviteLinksEnabled ? 'bg-palette-900 dark:bg-palette-500' : 'bg-slate-300 dark:bg-white/20'
+                          group.inviteLinksEnabled ? 'bg-blue-600 dark:bg-[#3382f4]' : 'bg-slate-300 dark:bg-white/20'
                         }`}
                         disabled={isMutatingGroup}
                         onClick={() => void onUpdateGroup({ inviteLinksEnabled: !group.inviteLinksEnabled })}
@@ -538,7 +537,7 @@ export function ChatGroupManagementPanel({
                       <button
                         aria-checked={group.requireJoinApproval}
                         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
-                          group.requireJoinApproval ? 'bg-palette-900 dark:bg-palette-500' : 'bg-slate-300 dark:bg-white/20'
+                          group.requireJoinApproval ? 'bg-blue-600 dark:bg-[#3382f4]' : 'bg-slate-300 dark:bg-white/20'
                         }`}
                         disabled={isMutatingGroup}
                         onClick={() => void onUpdateGroup({ requireJoinApproval: !group.requireJoinApproval })}
@@ -559,7 +558,7 @@ export function ChatGroupManagementPanel({
                           <span className="font-bold text-[#052659] dark:text-white">Câu hỏi duyệt (tối đa 3)</span>
                           {questionsDraft.length < 3 && (
                             <button
-                              className="text-[11px] font-bold text-palette-900 hover:underline dark:text-palette-200"
+                              className="text-[11px] font-bold text-blue-600 hover:underline dark:text-[#60A5FA]"
                               onClick={() => setQuestionsDraft((current) => [...current, ''])}
                               type="button"
                             >
@@ -570,7 +569,7 @@ export function ChatGroupManagementPanel({
                         {questionsDraft.map((q, index) => (
                           <div className="flex items-center gap-1.5" key={index}>
                             <input
-                              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-palette-900 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:focus:border-palette-500"
+                              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-600 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white"
                               maxLength={200}
                               onChange={(event) => {
                                 const val = event.target.value
@@ -591,7 +590,7 @@ export function ChatGroupManagementPanel({
                         ))}
                         <div className="flex justify-end">
                           <button
-                            className="rounded-lg bg-palette-900 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
+                            className="rounded-lg bg-blue-600 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
                             disabled={isMutatingGroup}
                             onClick={() =>
                               void onUpdateGroup({
@@ -617,7 +616,7 @@ export function ChatGroupManagementPanel({
                         </p>
                         <button
                           aria-label="Sao chép liên kết"
-                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-palette-900 hover:bg-palette-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:hover:bg-white/10"
+                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-[#052659] hover:bg-blue-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:hover:bg-white/10"
                           onClick={() => void onCopyInvite()}
                           title="Sao chép liên kết"
                           type="button"
@@ -626,7 +625,7 @@ export function ChatGroupManagementPanel({
                         </button>
                         <button
                           aria-label="Tạo liên kết mới"
-                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-palette-900 hover:bg-palette-50 disabled:opacity-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-palette-200 dark:hover:bg-white/10"
+                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-blue-600 hover:bg-blue-50 disabled:opacity-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-[#60A5FA] dark:hover:bg-white/10"
                           disabled={isCreatingInvite}
                           onClick={() => void onCreateInvite()}
                           title="Tạo liên kết mới"
@@ -637,7 +636,7 @@ export function ChatGroupManagementPanel({
                       </div>
                     ) : (
                       <button
-                        className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-palette-900 px-3 text-xs font-bold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
+                        className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
                         disabled={isCreatingInvite}
                         onClick={() => void onCreateInvite()}
                         type="button"
@@ -707,7 +706,7 @@ function QuickCircleAction({
       onClick={onClick}
       type="button"
     >
-      <span className="grid size-9 place-items-center rounded-full bg-slate-100 text-palette-900 transition group-hover:bg-palette-50 group-hover:text-palette-900 dark:bg-[#27292E] dark:text-white dark:group-hover:bg-[#30333A]">
+      <span className="grid size-9 place-items-center rounded-full bg-slate-100 text-[#052659] transition group-hover:bg-blue-50 group-hover:text-blue-600 dark:bg-[#27292E] dark:text-white dark:group-hover:bg-[#30333A]">
         <ChatActionIcon className="size-4" name={icon} />
       </span>
       <span>{label}</span>
@@ -819,14 +818,14 @@ function MemberCard({
   return (
     <article className="flex min-w-0 items-center gap-2 rounded-xl px-1.5 py-1.5 transition hover:bg-slate-100/80 dark:hover:bg-white/6">
       <button
-        className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700"
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
         onClick={() => onOpenProfile?.(member.user)}
         type="button"
       >
         {avatarUrl ? (
           <img alt="" className="size-9 shrink-0 rounded-full object-cover" src={avatarUrl} />
         ) : (
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-palette-100 text-xs font-black text-palette-900 dark:bg-palette-900/70 dark:text-white">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] dark:bg-[#263244] dark:text-white">
             {member.user.fullName.charAt(0).toUpperCase()}
           </span>
         )}
@@ -844,7 +843,7 @@ function MemberCard({
         aria-expanded={isMenuOpen}
         aria-haspopup="menu"
         aria-label={`Tùy chọn cho ${member.user.fullName}`}
-        className="grid size-8 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
+        className="grid size-8 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-[#052659] focus-visible:outline-2 focus-visible:outline-blue-600 dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
         disabled={isMutating}
         onClick={openMenu}
         ref={buttonRef}
@@ -861,7 +860,7 @@ function MemberCard({
           style={menuPosition}
         >
           <button
-            className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-[#052659] transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10"
+            className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10"
             onClick={() => {
               setIsMenuOpen(false)
               onOpenProfile?.(member.user)
@@ -874,7 +873,7 @@ function MemberCard({
 
           {canChangeRole && member.role !== 'manager' && (
             <button
-              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-palette-50 dark:text-white/85 dark:hover:bg-white/10"
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50 dark:text-white/85 dark:hover:bg-white/10"
               onClick={() => {
                 setIsMenuOpen(false)
                 onRoleChange('manager')
@@ -888,7 +887,7 @@ function MemberCard({
 
           {canChangeRole && member.role !== 'member' && (
             <button
-              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-palette-50 dark:text-white/85 dark:hover:bg-white/10"
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-slate-700 transition hover:bg-blue-50 dark:text-white/85 dark:hover:bg-white/10"
               onClick={() => {
                 setIsMenuOpen(false)
                 onRoleChange('member')
@@ -902,7 +901,7 @@ function MemberCard({
 
           {canChangeRole && (
             <button
-              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-palette-900 transition hover:bg-palette-50 dark:text-palette-200 dark:hover:bg-white/10"
+              className="flex min-h-9 w-full items-center gap-2 rounded-xl px-2.5 text-left text-xs font-semibold text-blue-600 transition hover:bg-blue-50 dark:text-[#60A5FA] dark:hover:bg-white/10"
               onClick={() => {
                 setIsMenuOpen(false)
                 onRoleChange('owner')

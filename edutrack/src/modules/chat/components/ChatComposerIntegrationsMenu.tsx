@@ -103,7 +103,7 @@ export function ChatComposerIntegrationsMenu({
       <button
         aria-expanded={isMenuOpen}
         aria-label={t('chat.integrations.plusLabel')}
-        className="grid size-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 disabled:opacity-45 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+        className="grid size-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-45 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
         disabled={disabled}
         onClick={() => setIsMenuOpen((current) => !current)}
         title={t('chat.integrations.plusLabel')}
@@ -119,7 +119,7 @@ export function ChatComposerIntegrationsMenu({
         >
           {onCreatePoll && (
             <button
-              className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#052659] transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10"
+              className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10"
               onClick={() => {
                 setIsMenuOpen(false)
                 setIsPollOpen(true)
@@ -127,21 +127,21 @@ export function ChatComposerIntegrationsMenu({
               role="menuitem"
               type="button"
             >
-              <ChatActionIcon className="size-4 text-palette-900 dark:text-palette-200" name="barChart" />
+              <ChatActionIcon className="size-4 text-blue-600 dark:text-[#60A5FA]" name="barChart" />
               {t('chat.poll.createButton')}
             </button>
           )}
           <button
-            className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#052659] transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10"
+            className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10"
             onClick={() => void openPicker('event')}
             role="menuitem"
             type="button"
           >
-            <ChatActionIcon className="size-4 text-palette-900 dark:text-palette-200" name="calendar" />
+            <ChatActionIcon className="size-4 text-blue-600 dark:text-blue-400" name="calendar" />
             {t('chat.integrations.shareEvent')}
           </button>
           <button
-            className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#052659] transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10"
+            className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10"
             onClick={() => void openPicker('note')}
             role="menuitem"
             type="button"
@@ -182,7 +182,7 @@ export function ChatComposerIntegrationsMenu({
               </h2>
               <button
                 aria-label="Đóng"
-                className="grid size-9 place-items-center rounded-full text-slate-500 hover:bg-palette-50 dark:text-white/65 dark:hover:bg-white/10"
+                className="grid size-9 place-items-center rounded-full text-slate-500 hover:bg-blue-50 dark:text-white/65 dark:hover:bg-white/10"
                 onClick={() => setPickerKind(null)}
                 type="button"
               >
@@ -198,7 +198,7 @@ export function ChatComposerIntegrationsMenu({
                   <p className="py-6 text-center text-xs text-slate-500">{t('chat.integrations.noEvents')}</p>
                 ) : events.map((ev) => (
                   <button
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:bg-palette-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:hover:bg-[#30333A]"
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:bg-blue-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:hover:bg-[#30333A]"
                     disabled={isSharingId === ev.id}
                     key={ev.id}
                     onClick={() => void shareEvent(ev)}
@@ -210,7 +210,7 @@ export function ChatComposerIntegrationsMenu({
                         {new Date(ev.startDate).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-bold text-white dark:ring-1 dark:ring-palette-500/40">
+                    <span className="shrink-0 rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white">
                       Chia sẻ
                     </span>
                   </button>
@@ -219,7 +219,7 @@ export function ChatComposerIntegrationsMenu({
                 <p className="py-6 text-center text-xs text-slate-500">{t('chat.integrations.noNotes')}</p>
               ) : notes.map((note) => (
                 <button
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:bg-palette-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:hover:bg-[#30333A]"
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-left transition hover:bg-blue-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:hover:bg-[#30333A]"
                   disabled={isSharingId === note.id}
                   key={note.id}
                   onClick={() => void shareNote(note)}

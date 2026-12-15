@@ -140,8 +140,9 @@ export function CalendarIcsModal({
 
           {vm.statusMessage && (
             <p
-              className={`text-xs font-semibold ${vm.statusMessage.type === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                }`}
+              className={`text-xs font-semibold ${
+                vm.statusMessage.type === 'success' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+              }`}
             >
               {vm.statusMessage.text}
             </p>
@@ -150,7 +151,7 @@ export function CalendarIcsModal({
 
         <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/50 px-5 py-3.5 dark:border-white/10 dark:bg-white/5 rounded-b-2xl">
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-white/10 dark:bg-white/10 dark:text-slate-300 dark:hover:bg-white/15"
             disabled={vm.isImporting}
             onClick={vm.handleCancel}
             type="button"
@@ -160,7 +161,7 @@ export function CalendarIcsModal({
 
           {vm.canImportIcs && vm.pendingFile && (
             <button
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+              className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-blue-700 disabled:opacity-50"
               disabled={vm.isImporting}
               onClick={() => void vm.handleConfirmImport()}
               type="button"

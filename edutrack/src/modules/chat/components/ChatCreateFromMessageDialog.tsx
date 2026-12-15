@@ -104,17 +104,17 @@ export function ChatCreateFromMessageDialog({
       <div
         aria-labelledby="chat-calendar-dialog-title"
         aria-modal="true"
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
+        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-palette-950 dark:text-white" id="chat-calendar-dialog-title">
+          <h2 className="text-base font-black text-[#052659] dark:text-white" id="chat-calendar-dialog-title">
             {t('chat.integrations.calendarDialogTitle')}
           </h2>
           <button
             aria-label="Đóng"
-            className="grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-white/65 dark:hover:bg-white/10"
+            className="grid size-9 place-items-center rounded-full text-slate-500 hover:bg-blue-50 dark:text-white/65 dark:hover:bg-white/10"
             onClick={onClose}
             type="button"
           >
@@ -126,9 +126,9 @@ export function ChatCreateFromMessageDialog({
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-[#141416]">
             {(['event', 'task'] as const).map((type) => (
               <button
-                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                className={`rounded-lg py-1.5 text-xs font-extrabold transition ${
                   entryType === type
-                    ? 'bg-palette-900 text-white shadow-xs dark:bg-palette-200 dark:text-palette-950'
+                    ? 'bg-blue-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-white/70'
                 }`}
                 key={type}
@@ -148,7 +148,7 @@ export function ChatCreateFromMessageDialog({
               aria-describedby={fieldErrors.title ? 'chat-event-title-err' : undefined}
               aria-invalid={Boolean(fieldErrors.title)}
               className={`w-full rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none dark:bg-[#27292E] dark:text-white ${
-                fieldErrors.title ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#343740] dark:focus:border-palette-500'
+                fieldErrors.title ? 'border-red-500' : 'border-slate-200 focus:border-blue-600 dark:border-[#343740] dark:focus:border-[#3382f4]'
               }`}
               id="chat-event-title"
               maxLength={150}
@@ -172,7 +172,7 @@ export function ChatCreateFromMessageDialog({
                 aria-describedby={fieldErrors.startDate ? 'chat-event-start-err' : undefined}
                 aria-invalid={Boolean(fieldErrors.startDate)}
                 className={`w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs text-slate-900 outline-none dark:bg-[#27292E] dark:text-white ${
-                  fieldErrors.startDate ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#343740] dark:focus:border-palette-500'
+                  fieldErrors.startDate ? 'border-red-500' : 'border-slate-200 focus:border-blue-600 dark:border-[#343740] dark:focus:border-[#3382f4]'
                 }`}
                 id="chat-event-start"
                 onChange={(event) => setStartDate(event.target.value)}
@@ -193,7 +193,7 @@ export function ChatCreateFromMessageDialog({
                 aria-describedby={fieldErrors.endDate ? 'chat-event-end-err' : undefined}
                 aria-invalid={Boolean(fieldErrors.endDate)}
                 className={`w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs text-slate-900 outline-none dark:bg-[#27292E] dark:text-white ${
-                  fieldErrors.endDate ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#343740] dark:focus:border-palette-500'
+                  fieldErrors.endDate ? 'border-red-500' : 'border-slate-200 focus:border-blue-600 dark:border-[#343740] dark:focus:border-[#3382f4]'
                 }`}
                 id="chat-event-end"
                 onChange={(event) => setEndDate(event.target.value)}
@@ -208,16 +208,16 @@ export function ChatCreateFromMessageDialog({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-2">
+          <div className="flex justify-end gap-2 pt-2">
             <button
-              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              className="min-h-10 rounded-xl px-4 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-white/70 dark:hover:bg-white/10"
               onClick={onClose}
               type="button"
             >
               {t('chat.message.cancelEdit')}
             </button>
             <button
-              className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+              className="min-h-10 rounded-xl bg-blue-600 px-4 text-xs font-extrabold text-white transition hover:bg-blue-700 disabled:opacity-50"
               disabled={isSubmitting}
               type="submit"
             >

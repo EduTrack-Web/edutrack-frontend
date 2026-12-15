@@ -244,7 +244,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
           <button
             aria-expanded={isReactionPickerOpen}
             aria-label={`${reactActionLabel}: ${message.sender.fullName}`}
-            className="flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 disabled:opacity-50 sm:size-8 dark:hover:bg-white/10 dark:hover:text-white"
+            className="flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 sm:size-8 dark:hover:bg-white/10 dark:hover:text-white"
             disabled={isReactionBusy}
             onClick={openReactionBar}
             ref={reactionButtonRef}
@@ -255,7 +255,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
           </button>
           <button
             aria-label={`${replyActionLabel}: ${message.sender.fullName}`}
-            className="flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 sm:size-8 dark:hover:bg-white/10 dark:hover:text-white"
+            className="flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 sm:size-8 dark:hover:bg-white/10 dark:hover:text-white"
             onClick={() => onReply(message)}
             title={replyActionLabel}
             type="button"
@@ -270,7 +270,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
           aria-expanded={isMoreMenuOpen}
           aria-haspopup="menu"
           aria-label="Tùy chọn tin nhắn"
-          className="flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 disabled:opacity-50 sm:size-8 dark:hover:bg-white/10 dark:hover:text-white"
+          className="flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 sm:size-8 dark:hover:bg-white/10 dark:hover:text-white"
           disabled={isMutating}
           onClick={toggleMoreMenu}
           ref={moreButtonRef}
@@ -297,7 +297,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
                 aria-pressed={active}
                 className={`grid size-8 place-items-center rounded-full text-base transition hover:scale-110 ${
                   active
-                    ? 'bg-palette-100 ring-2 ring-palette-900 dark:bg-palette-900/70 dark:ring-palette-500'
+                    ? 'bg-blue-100 ring-2 ring-blue-600 dark:bg-[#263244] dark:ring-[#3382f4]'
                     : 'hover:bg-slate-100 dark:hover:bg-white/10'
                 }`}
                 disabled={isReactionBusy}
@@ -322,7 +322,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
         >
           {canPinMessage && (
             <button
-              className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[#052659] transition hover:bg-palette-50 disabled:opacity-50 dark:text-white dark:hover:bg-white/10"
+              className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[#052659] transition hover:bg-blue-50 disabled:opacity-50 dark:text-white dark:hover:bg-white/10"
               disabled={isPinBusy}
               onClick={() => {
                 setIsMoreMenuOpen(false)
@@ -332,7 +332,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
               type="button"
             >
               <ChatActionIcon
-                className={`size-3.5 shrink-0 ${message.isPinned ? 'text-amber-600 dark:text-amber-300' : 'text-palette-900 dark:text-palette-200'}`}
+                className={`size-3.5 shrink-0 ${message.isPinned ? 'text-amber-600 dark:text-amber-300' : 'text-blue-600 dark:text-[#60A5FA]'}`}
                 name={message.isPinned ? 'pinOff' : 'pin'}
               />
               <span>{message.isPinned ? t('chat.pin.unpinAction') : t('chat.pin.action')}</span>
@@ -341,7 +341,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
 
           {canEditMessage && (
             <button
-              className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[#052659] transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10"
+              className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10"
               onClick={() => {
                 setIsMoreMenuOpen(false)
                 setEditDraft(message.content)
@@ -350,7 +350,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
               role="menuitem"
               type="button"
             >
-              <ChatActionIcon className="size-3.5 shrink-0 text-palette-900 dark:text-palette-200" name="pencil" />
+              <ChatActionIcon className="size-3.5 shrink-0 text-blue-600 dark:text-[#60A5FA]" name="pencil" />
               <span>{t('chat.message.editAction')}</span>
             </button>
           )}
@@ -378,12 +378,12 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
 
           {canRecallForEveryone && (
             <button
-              className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold text-[#052659] transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10"
+              className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10"
               onClick={() => void handleRecall()}
               role="menuitem"
               type="button"
             >
-              <ChatActionIcon className="size-3.5 shrink-0 text-palette-900 dark:text-palette-200" name="undo" />
+              <ChatActionIcon className="size-3.5 shrink-0 text-blue-600 dark:text-[#60A5FA]" name="undo" />
               <span>{t('chat.message.recallEveryone')}</span>
             </button>
           )}
@@ -413,21 +413,21 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
 
   return (
     <article
-      className={`group flex scroll-m-20 flex-col gap-1 rounded-2xl transition ${highlighted ? 'ring-2 ring-palette-700 ring-offset-4 ring-offset-transparent dark:ring-palette-500' : ''}`}
+      className={`group flex scroll-m-20 flex-col gap-1 rounded-2xl transition ${highlighted ? 'ring-2 ring-blue-500 ring-offset-4 ring-offset-transparent' : ''}`}
       id={`chat-message-${message.id}`}
     >
       <div className={`flex items-end gap-1.5 sm:gap-2 ${isOwnMessage ? 'justify-end' : 'justify-start'}`}>
         {!isOwnMessage && (showAvatar
           ? (avatarUrl
             ? <img alt="" className="size-8 shrink-0 rounded-full object-cover sm:size-9" src={avatarUrl} />
-            : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-palette-100 text-xs font-black text-palette-900 sm:size-9 dark:bg-palette-900/70 dark:text-white">{message.sender.fullName.charAt(0).toUpperCase()}</span>)
+            : <span className="grid size-8 shrink-0 place-items-center rounded-full bg-blue-100 text-xs font-black text-[#052659] sm:size-9 dark:bg-[#263244] dark:text-white">{message.sender.fullName.charAt(0).toUpperCase()}</span>)
           : <span aria-hidden="true" className="size-8 shrink-0 sm:size-9" />)}
 
         {isOwnMessage && actionControls}
 
-        <div className={`${isEditing ? 'w-full max-w-[92%] sm:max-w-[78%] md:min-w-[28rem]' : 'max-w-[76%] sm:max-w-[72%]'} rounded-2xl px-3 py-2 ${isOwnMessage ? 'rounded-br-md bg-palette-900 text-white shadow-sm dark:border dark:border-palette-500/30' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-[#F1F3F5]'}`}>
+        <div className={`${isEditing ? 'w-full max-w-[92%] sm:max-w-[78%] md:min-w-[28rem]' : 'max-w-[76%] sm:max-w-[72%]'} rounded-2xl px-3 py-2 ${isOwnMessage ? 'rounded-br-md bg-blue-600 text-white shadow-sm' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-[#F1F3F5]'}`}>
           {!isOwnMessage && showSenderName && (
-            <p className="mb-1 text-xs font-extrabold text-palette-900 dark:text-palette-200">{message.sender.fullName}</p>
+            <p className="mb-1 text-xs font-extrabold text-[#052659] dark:text-[#93C5FD]">{message.sender.fullName}</p>
           )}
 
           {message.replyTo && !isRemoved && (
@@ -444,12 +444,12 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
                 className={`mb-1.5 block w-full rounded-xl border-l-2 px-2.5 py-1.5 text-left transition ${
                   isOwnMessage
                     ? 'border-white/60 bg-white/12 text-white hover:bg-white/18'
-                    : 'border-palette-900 bg-palette-50 text-palette-900 hover:bg-palette-100/80 dark:border-palette-500 dark:bg-[#1C1D20] dark:text-white/90 dark:hover:bg-[#30333A]'
+                    : 'border-blue-600 bg-blue-50 text-[#052659] hover:bg-blue-100/80 dark:border-[#3382f4] dark:bg-[#1C1D20] dark:text-white/90 dark:hover:bg-[#30333A]'
                 }`}
                 onClick={() => onJumpToReply(message.replyTo!.id)}
                 type="button"
               >
-                <span className={`block truncate text-[11px] font-extrabold ${isOwnMessage ? 'text-white/90' : 'text-palette-900 dark:text-palette-200'}`}>
+                <span className={`block truncate text-[11px] font-extrabold ${isOwnMessage ? 'text-white/90' : 'text-[#052659] dark:text-[#93C5FD]'}`}>
                   {message.replyTo.sender?.fullName}
                 </span>
                 <span className={`block truncate text-xs ${isOwnMessage ? 'text-white/75' : 'text-slate-600 dark:text-slate-300'}`}>
@@ -489,7 +489,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
                   {t('chat.message.cancelEdit')}
                 </button>
                 <button
-                  className="rounded-xl bg-white px-4 py-1.5 text-xs font-extrabold text-palette-900 transition hover:bg-palette-50 disabled:opacity-45"
+                  className="rounded-xl bg-white px-4 py-1.5 text-xs font-extrabold text-[#052659] transition hover:bg-blue-50 disabled:opacity-45"
                   disabled={!editDraft.trim() || isMutating}
                   onClick={() => void submitEdit()}
                   type="button"
@@ -539,7 +539,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
                 aria-pressed={active}
                 className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold transition disabled:opacity-50 ${
                   active
-                    ? 'border-palette-900 bg-palette-50 text-palette-900 dark:border-palette-500 dark:bg-palette-900/70 dark:text-white'
+                    ? 'border-blue-600 bg-blue-50 text-[#052659] dark:border-[#3382f4] dark:bg-[#263244] dark:text-white'
                     : 'border-slate-200 bg-white/95 text-slate-700 hover:bg-white dark:border-[#343740] dark:bg-[#27292E] dark:text-white/80 dark:hover:bg-[#30333A]'
                 }`}
                 disabled={isReactionBusy}

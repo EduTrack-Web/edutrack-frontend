@@ -122,7 +122,7 @@ export function AdminUserModals({
             className="fixed inset-0 z-50 flex items-center justify-center bg-palette-950/50 p-4 backdrop-blur-xs"
             role="dialog"
           >
-            <div className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]">
+            <div className="glass-panel max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3.5">
                   {avatarSrc ? (
@@ -332,7 +332,7 @@ export function AdminUserModals({
           role="dialog"
         >
           <form
-            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
+            className="glass-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6"
             noValidate
             onSubmit={handleLockFormSubmit}
           >
@@ -418,7 +418,7 @@ export function AdminUserModals({
           className="fixed inset-0 z-50 flex items-center justify-center bg-palette-950/50 p-4 backdrop-blur-xs"
           role="dialog"
         >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]">
+          <div className="glass-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6">
             <h3
               className="text-lg font-bold text-palette-950 dark:text-white"
               id="admin-unlock-user-title"
@@ -462,7 +462,7 @@ export function AdminUserModals({
           className="fixed inset-0 z-50 flex items-center justify-center bg-palette-950/50 p-4 backdrop-blur-xs"
           role="dialog"
         >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]">
+          <div className="glass-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6">
             <h3
               className="text-lg font-bold text-palette-950 dark:text-white"
               id="admin-role-change-title"
@@ -513,7 +513,7 @@ export function AdminUserModals({
           className="fixed inset-0 z-50 flex items-center justify-center bg-palette-950/50 p-4 backdrop-blur-xs"
           role="dialog"
         >
-          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]">
+          <div className="glass-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6">
             <h3
               className="text-lg font-bold text-palette-950 dark:text-white"
               id="admin-revoke-sessions-title"

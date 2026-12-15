@@ -10,7 +10,7 @@ export function ChatGroupInvitePage() {
       <span className="mx-auto grid size-12 place-items-center rounded-xl bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-300">!</span>
       <h1 className="mt-4 text-xl font-black text-[#052659] dark:text-white">Không thể sử dụng liên kết</h1>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{vm.loadError}</p>
-      <div className="mt-5 flex justify-center gap-2.5"><button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={vm.goToChat} type="button">Về trang nhóm</button><button className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" onClick={() => void vm.retry()} type="button">Thử lại</button></div>
+      <div className="mt-5 flex justify-center gap-3"><button className="secondary-button" onClick={vm.goToChat} type="button">Về trang nhóm</button><button className="primary-button" onClick={() => void vm.retry()} type="button">Thử lại</button></div>
     </section>
   )
 
@@ -22,23 +22,23 @@ export function ChatGroupInvitePage() {
     <section className="content-card mx-auto max-w-xl p-5 text-center sm:p-8">
       {avatarUrl
         ? <img alt={group.name} className="mx-auto size-16 rounded-full object-cover" src={avatarUrl} />
-        : <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200"><ChatActionIcon className="size-7" name="group" /></span>}
-      <p className="mt-4 text-xs font-bold text-palette-900 dark:text-palette-200">Lời mời tham gia nhóm</p>
+        : <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-blue-100 text-[#052659] dark:bg-[#263244] dark:text-[#93C5FD]"><ChatActionIcon className="size-7" name="group" /></span>}
+      <p className="mt-4 text-xs font-bold text-blue-600 dark:text-[#60A5FA]">Lời mời tham gia nhóm</p>
       <h1 className="mt-1 break-words text-2xl font-black text-[#052659] dark:text-white">{group.name}</h1>
       {group.description && <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-white/70">{group.description}</p>}
       <div className="mt-5 grid grid-cols-2 gap-3 text-left">
-        <div className="rounded-xl bg-palette-50/80 p-3 dark:bg-[#27292E]">
+        <div className="rounded-xl bg-blue-50/70 p-3 dark:bg-[#27292E]">
           <p className="text-xs text-slate-500 dark:text-white/60">Thành viên</p>
           <p className="mt-1 font-extrabold text-[#052659] dark:text-white">{group.memberCount}</p>
         </div>
-        <div className="rounded-xl bg-palette-50/80 p-3 dark:bg-[#27292E]">
+        <div className="rounded-xl bg-blue-50/70 p-3 dark:bg-[#27292E]">
           <p className="text-xs text-slate-500 dark:text-white/60">Lịch sử</p>
           <p className="mt-1 font-extrabold text-[#052659] dark:text-white">{group.historyVisibility === 'all' ? 'Toàn bộ' : 'Từ lúc tham gia'}</p>
         </div>
       </div>
 
       {invitedDirectly && !alreadyMember && (
-        <p className="mt-4 text-sm font-semibold text-palette-900 dark:text-palette-200">
+        <p className="mt-4 text-sm font-semibold text-blue-600 dark:text-[#60A5FA]">
           Bạn đã được mời trực tiếp vào nhóm này.
         </p>
       )}
@@ -58,7 +58,7 @@ export function ChatGroupInvitePage() {
                 {index + 1}. {question}
               </label>
               <textarea
-                className="mt-1 w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-palette-900 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-palette-500"
+                className="mt-1 w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-[#3382f4]"
                 id={`join-q-${index}`}
                 maxLength={500}
                 onChange={(event) => vm.setAnswer(question, event.target.value)}
@@ -75,7 +75,7 @@ export function ChatGroupInvitePage() {
       ) : null}
 
       {!hasPendingJoinRequest && (
-        <button className="mt-6 inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" disabled={vm.isJoining} onClick={() => void vm.join()} type="button">
+        <button className="primary-button mt-6 w-full" disabled={vm.isJoining} onClick={() => void vm.join()} type="button">
           {vm.isJoining
             ? 'Đang gửi…'
             : alreadyMember

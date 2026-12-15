@@ -8,7 +8,7 @@ interface AdminErrorBannerProps {
 
 export function AdminErrorBanner({ message, retryLabel, onRetry }: AdminErrorBannerProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/85 p-4 text-sm text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/30 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between">
+    <div className="glass-panel flex flex-col gap-3 rounded-3xl border border-rose-500/30 p-4 text-sm text-rose-700 dark:text-rose-300 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2">
         <Icon className="size-5 shrink-0" name="error" />
         <span>{message}</span>

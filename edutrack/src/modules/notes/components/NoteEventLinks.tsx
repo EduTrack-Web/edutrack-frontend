@@ -51,7 +51,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
   }, [vm])
 
   return (
-    <section className="space-y-2.5 rounded-2xl border border-palette-200/80 bg-white/70 p-3.5 text-sm shadow-2xs dark:border-white/10 dark:bg-white/5" aria-label={t('notes.events.title')}>
+    <section className="space-y-2.5 rounded-2xl border border-palette-900/10 bg-white/55 p-3 text-sm dark:border-white/10 dark:bg-white/5" aria-label={t('notes.events.title')}>
       <h2 className="text-sm font-semibold text-palette-900 dark:text-white">
         {t('notes.events.title')}
         {vm.linked.length > 0 ? ` (${vm.linked.length})` : ''}
@@ -79,7 +79,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                 <label className="block text-[11px] text-slate-600 dark:text-slate-300">
                   <span className="mb-1 block font-medium">{t('notes.events.sharePermissionLabel')}</span>
                   <select
-                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden focus:border-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-white dark:focus:border-palette-200"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/15 dark:bg-white/5 dark:text-white"
                     disabled={vm.isBusy}
                     onChange={(e) =>
                       void vm.updateEventPermission(event.id, e.target.value as NoteEventSharePermission)
@@ -96,7 +96,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
               )}
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
-                  className="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-3 py-1 text-xs font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                  className="secondary-button !min-h-8 !rounded-lg !px-2.5 !py-1 text-xs whitespace-nowrap"
                   type="button"
                   onClick={() => navigate(`/calendar?linkedEventId=${encodeURIComponent(event.id)}`)}
                 >
@@ -104,7 +104,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                 </button>
                 {canEdit && (
                   <button
-                    className="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-3 py-1 text-xs font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                    className="secondary-button !min-h-8 !rounded-lg !px-2.5 !py-1 text-xs whitespace-nowrap"
                     type="button"
                     onClick={() => vm.setPendingUnlink(event)}
                   >
@@ -119,7 +119,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
 
       {canEdit && (
         <button
-          className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 bg-white/80 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-palette-900 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10"
+          className="secondary-button !min-h-9 w-full !rounded-xl !px-3 !py-1.5 text-xs whitespace-nowrap"
           type="button"
           onClick={vm.openPicker}
         >
@@ -130,49 +130,49 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
 
       {vm.isPickerOpen && (
         <div
-          className="fixed inset-0 z-60 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-60 grid place-items-center bg-slate-900/60 p-4"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) vm.closePicker()
           }}
         >
           <section
-            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
+            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-[#021024]"
             role="dialog"
             aria-modal="true"
             aria-label={t('notes.events.add')}
           >
-            <h3 className="text-lg font-bold text-palette-900 dark:text-white">{t('notes.events.add')}</h3>
+            <h3 className="text-lg font-bold">{t('notes.events.add')}</h3>
 
             <form className="space-y-3" noValidate onSubmit={(event) => { event.preventDefault(); void vm.link() }}>
-              <label className="block text-xs font-semibold text-palette-900 dark:text-slate-200">
+              <label className="block text-sm">
                 {t('notes.events.search')}
                 <input
-                  className="mt-1 min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-palette-900 outline-none focus:border-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-white dark:focus:border-palette-200"
+                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-white/15 dark:bg-white/5"
                   value={vm.query}
                   onChange={(event) => vm.changeFilter('query', event.target.value)}
                 />
               </label>
 
               <div className="grid gap-2 sm:grid-cols-2">
-                <label className="text-xs font-semibold text-palette-900 dark:text-slate-200">
+                <label className="text-sm">
                   {t('notes.events.from')}
                   <input
                     aria-describedby={vm.dateRangeError ? dateRangeErrorId : undefined}
                     aria-invalid={Boolean(vm.dateRangeError)}
-                    className={`mt-1 min-h-10 w-full rounded-xl border px-3 py-2 text-sm outline-none dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 focus:border-palette-700 dark:border-white/15 dark:focus:border-palette-200'
+                    className={`mt-1 min-h-11 w-full rounded-lg border px-3 py-2 dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 dark:border-white/15'
                       }`}
                     type="date"
                     value={vm.from}
                     onChange={(event) => vm.changeFilter('from', event.target.value)}
                   />
                 </label>
-                <label className="text-xs font-semibold text-palette-900 dark:text-slate-200">
+                <label className="text-sm">
                   {t('notes.events.to')}
                   <input
                     aria-describedby={vm.dateRangeError ? dateRangeErrorId : undefined}
                     aria-invalid={Boolean(vm.dateRangeError)}
-                    className={`mt-1 min-h-10 w-full rounded-xl border px-3 py-2 text-sm outline-none dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 focus:border-palette-700 dark:border-white/15 dark:focus:border-palette-200'
+                    className={`mt-1 min-h-11 w-full rounded-lg border px-3 py-2 dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 dark:border-white/15'
                       }`}
                     type="date"
                     value={vm.to}
@@ -199,7 +199,6 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                       key={event.id}
                     >
                       <input
-                        className="size-4 accent-palette-900 dark:accent-palette-200"
                         type="radio"
                         name="linked-event"
                         checked={vm.selectedId === event.id}
@@ -244,9 +243,9 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                 </div>
               )}
 
-              <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
+              <div className="flex justify-end gap-2 pt-1">
                 <button
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                  className="secondary-button min-h-11"
                   type="button"
                   disabled={vm.isBusy}
                   onClick={vm.closePicker}
@@ -254,7 +253,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                   {t('notes.events.cancel')}
                 </button>
                 <button
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                  className="primary-button min-h-11"
                   type="submit"
                   disabled={!selected || vm.isBusy || Boolean(vm.dateRangeError)}
                 >
@@ -268,24 +267,24 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
 
       {vm.pendingUnlink && (
         <div
-          className="fixed inset-0 z-70 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-70 grid place-items-center bg-slate-900/60 p-4"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) vm.closeUnlinkDialog()
           }}
         >
           <section
-            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
+            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-[#021024]"
             role="dialog"
             aria-modal="true"
             aria-label={t('notes.events.unlinkTitle')}
           >
-            <h3 className="text-lg font-bold text-palette-900 dark:text-white">{t('notes.events.unlinkTitle')}</h3>
-            <p className="break-words text-sm font-semibold text-palette-900 dark:text-slate-100">{vm.pendingUnlink.title}</p>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{t('notes.events.unlinkDescription')}</p>
-            <div className="flex flex-col-reverse gap-2.5 pt-1 sm:flex-row sm:justify-end">
+            <h3 className="text-lg font-bold">{t('notes.events.unlinkTitle')}</h3>
+            <p className="break-words font-medium">{vm.pendingUnlink.title}</p>
+            <p className="text-sm text-slate-500">{t('notes.events.unlinkDescription')}</p>
+            <div className="flex justify-end gap-2">
               <button
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                className="secondary-button min-h-11"
                 type="button"
                 disabled={vm.isBusy}
                 onClick={vm.closeUnlinkDialog}
@@ -293,7 +292,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                 {t('notes.events.cancel')}
               </button>
               <button
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+                className="primary-button min-h-11"
                 type="button"
                 disabled={vm.isBusy}
                 onClick={() => void vm.unlink()}

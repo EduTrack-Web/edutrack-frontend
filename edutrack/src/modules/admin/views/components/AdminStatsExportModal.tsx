@@ -61,14 +61,14 @@ export function AdminStatsExportModal({
       role="dialog"
     >
       <form
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-white/10 dark:bg-palette-950"
+        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-slate-950"
         onClick={(event) => event.stopPropagation()}
         onSubmit={handleSubmit}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-white/10">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-white/10">
           <div>
             <h2
-              className="text-base font-bold text-palette-950 dark:text-white"
+              className="text-sm font-bold text-slate-900 dark:text-white"
               id="admin-stats-export-title"
             >
               {t('admin.stats.exportModal.title')}
@@ -79,7 +79,7 @@ export function AdminStatsExportModal({
           </div>
           <button
             aria-label={t('admin.common.close')}
-            className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-slate-200"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200"
             onClick={onClose}
             type="button"
           >
@@ -87,14 +87,14 @@ export function AdminStatsExportModal({
           </button>
         </div>
 
-        <div className="space-y-3 px-5 py-4">
+        <div className="space-y-3 px-4 py-3.5">
           <div className="space-y-1">
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
               {t('admin.stats.exportModal.formatLabel')}
             </label>
             <GlassSelect<AdminExportFormat>
               ariaLabel={t('admin.stats.exportModal.formatLabel')}
-              className="w-full !min-h-10 !rounded-xl !border-slate-200 !bg-white !px-3.5 !py-2 !text-sm !font-medium !shadow-none !backdrop-blur-none dark:!border-white/15 dark:!bg-slate-900 dark:!text-white"
+              className="w-full !min-h-9 !rounded-xl !border-slate-200 !bg-white !px-3 !py-1.5 !text-xs !font-semibold !shadow-none !backdrop-blur-none dark:!border-white/15 dark:!bg-slate-900 dark:!text-white"
               menuClassName="hover-scrollbar glass-select-menu--compact"
               onChange={setFormat}
               options={[
@@ -115,7 +115,7 @@ export function AdminStatsExportModal({
                   </label>
                   <GlassSelect<AdminPaperSize>
                     ariaLabel={t('admin.stats.exportModal.paperSize')}
-                    className="w-full !min-h-10 !rounded-xl !border-slate-200 !bg-white !px-3.5 !py-2 !text-sm !font-medium !shadow-none !backdrop-blur-none dark:!border-white/15 dark:!bg-slate-900 dark:!text-white"
+                    className="w-full !min-h-9 !rounded-xl !border-slate-200 !bg-white !px-3 !py-1.5 !text-xs !font-semibold !shadow-none !backdrop-blur-none dark:!border-white/15 dark:!bg-slate-900 dark:!text-white"
                     menuClassName="hover-scrollbar glass-select-menu--compact"
                     onChange={setPaperSize}
                     options={[
@@ -133,7 +133,7 @@ export function AdminStatsExportModal({
                   </label>
                   <GlassSelect<AdminPaperOrientation>
                     ariaLabel={t('admin.stats.exportModal.orientation')}
-                    className="w-full !min-h-10 !rounded-xl !border-slate-200 !bg-white !px-3.5 !py-2 !text-sm !font-medium !shadow-none !backdrop-blur-none dark:!border-white/15 dark:!bg-slate-900 dark:!text-white"
+                    className="w-full !min-h-9 !rounded-xl !border-slate-200 !bg-white !px-3 !py-1.5 !text-xs !font-semibold !shadow-none !backdrop-blur-none dark:!border-white/15 dark:!bg-slate-900 dark:!text-white"
                     menuClassName="hover-scrollbar glass-select-menu--compact"
                     onChange={setOrientation}
                     options={[
@@ -158,9 +158,9 @@ export function AdminStatsExportModal({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 px-5 py-3.5 dark:border-white/10">
+        <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-2.5 dark:border-white/10">
           <button
-            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+            className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
             disabled={isExporting}
             onClick={onClose}
             type="button"
@@ -169,14 +169,14 @@ export function AdminStatsExportModal({
           </button>
           {format === 'pdf' && (
             <button
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               disabled={isExporting}
               onClick={handleDirectPrint}
               type="button"
             >
               <svg
                 aria-hidden="true"
-                className="size-4"
+                className="size-3.5"
                 fill="none"
                 stroke="currentColor"
                 strokeLinecap="round"
@@ -192,13 +192,13 @@ export function AdminStatsExportModal({
             </button>
           )}
           <button
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-palette-900 px-4 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:bg-palette-950 disabled:opacity-60 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
             disabled={isExporting}
             type="submit"
           >
             <svg
               aria-hidden="true"
-              className="size-4"
+              className="size-3.5"
               fill="none"
               stroke="currentColor"
               strokeLinecap="round"

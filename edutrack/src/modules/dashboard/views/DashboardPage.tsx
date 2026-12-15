@@ -117,7 +117,7 @@ function KpiCard({
   showSparkline = false,
 }: KpiCardProps) {
   return (
-    <article className="content-card flex h-full flex-col justify-between gap-2.5 p-4 sm:p-5">
+    <article className="content-card flex h-full flex-col justify-between gap-2.5 p-3.5 sm:p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="truncate text-xs font-bold text-slate-600 dark:text-slate-300">{label}</span>
         <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
@@ -610,7 +610,7 @@ export function DashboardPage() {
     }`
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-5">
       {/* 1. BALANCED TWO-ROW HEADER: TITLE + PAIRED ACTIONS, THEN RESPONSIVE DATE FILTER */}
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -622,7 +622,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => setIsExportOpen(true)}
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+              className="secondary-button !min-h-10 !w-full !px-3.5 !py-2 !text-xs sm:!w-auto"
             >
               <svg
                 aria-hidden="true"
@@ -642,7 +642,7 @@ export function DashboardPage() {
             </button>
 
             <Link
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+              className="primary-button !min-h-10 !w-full !px-3.5 !py-2 !text-xs sm:!w-auto"
               to="/calendar?create=1"
             >
               <Icon className="size-4 shrink-0" name="plus" />
@@ -787,10 +787,10 @@ export function DashboardPage() {
         aria-label={t('dashboard.charts.ariaLabel')}
         className="grid grid-cols-1 gap-4 lg:grid-cols-12"
       >
-        <article className="content-card flex flex-col gap-4 p-4 sm:p-6 lg:col-span-7">
+        <article className="content-card flex flex-col gap-4 p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
+              <h2 className="text-sm font-extrabold text-palette-900 sm:text-base dark:text-white">
                 {t('dashboard.charts.activityTitle')}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -883,9 +883,9 @@ export function DashboardPage() {
           )}
         </article>
 
-        <article className="content-card flex flex-col gap-4 p-4 sm:p-6 lg:col-span-5">
+        <article className="content-card flex flex-col gap-4 p-5 lg:col-span-5">
           <div>
-            <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
+            <h2 className="text-sm font-extrabold text-palette-900 sm:text-base dark:text-white">
               {t('dashboard.charts.categoryTitle')}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -927,9 +927,9 @@ export function DashboardPage() {
 
       {/* 4. ROW 3: UPCOMING EVENTS + DEADLINES & OVERDUE */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <article className="content-card flex flex-col gap-3 p-4 sm:p-6 lg:col-span-7">
+        <article className="content-card flex flex-col gap-3 p-5 lg:col-span-7">
           <div className="flex items-center justify-between border-b border-palette-200/70 pb-3 dark:border-white/10">
-            <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
+            <h2 className="text-sm font-extrabold text-palette-900 sm:text-base dark:text-white">
               {t('dashboard.section.upcomingEvents')}
             </h2>
             <Link
@@ -994,9 +994,9 @@ export function DashboardPage() {
         </article>
 
         <div className="space-y-4 lg:col-span-5">
-          <article className="content-card flex flex-col gap-3 p-4 sm:p-6">
+          <article className="content-card flex flex-col gap-3 p-5">
             <div className="flex items-center justify-between border-b border-palette-200/70 pb-3 dark:border-white/10">
-              <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
+              <h2 className="text-sm font-extrabold text-palette-900 sm:text-base dark:text-white">
                 {t('dashboard.section.deadlines')}
               </h2>
               <Link
@@ -1047,9 +1047,9 @@ export function DashboardPage() {
             )}
           </article>
 
-          <article className="content-card flex flex-col gap-3 p-4 sm:p-6">
+          <article className="content-card flex flex-col gap-3 p-5">
             <div className="flex items-center justify-between border-b border-palette-200/70 pb-3 dark:border-white/10">
-              <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
+              <h2 className="text-sm font-extrabold text-palette-900 sm:text-base dark:text-white">
                 {t('dashboard.section.overdueTasks')}
               </h2>
               <Link
@@ -1105,9 +1105,9 @@ export function DashboardPage() {
       {/* 5. ROW 4: 3 EQUAL CARDS (CONNECTIONS & CHAT, RECENT NOTES, 28-DAY HEATMAP) */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* Card 1: Connections & Chat Summary */}
-        <article className="content-card flex h-full flex-col gap-3 p-4 sm:p-6">
+        <article className="content-card flex h-full flex-col gap-3 p-5">
           <div className="flex items-center justify-between gap-2 border-b border-palette-200/70 pb-3 dark:border-white/10">
-            <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
+            <h2 className="text-sm font-extrabold text-palette-900 sm:text-base dark:text-white">
               {t('dashboard.section.connectionsTitle')}
             </h2>
             <Link
@@ -1238,9 +1238,9 @@ export function DashboardPage() {
         </article>
 
         {/* Card 2: Recent Notes */}
-        <article className="content-card flex h-full flex-col gap-3 p-4 sm:p-6">
+        <article className="content-card flex h-full flex-col gap-3 p-5">
           <div className="flex items-center justify-between gap-2 border-b border-palette-200/70 pb-3 dark:border-white/10">
-            <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
+            <h2 className="text-sm font-extrabold text-palette-900 sm:text-base dark:text-white">
               {t('dashboard.section.recentNotes')}
             </h2>
             <Link
@@ -1311,10 +1311,10 @@ export function DashboardPage() {
         </article>
 
         {/* Card 3: Activity Log (Month / Year Calendar) */}
-        <article className="content-card flex h-full flex-col gap-3 p-4 sm:p-6 md:col-span-2 lg:col-span-1">
+        <article className="content-card flex h-full flex-col gap-3 p-5 md:col-span-2 lg:col-span-1">
           <div className="flex flex-col gap-2.5 border-b border-palette-200/70 pb-3 dark:border-white/10">
             <div>
-              <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
+              <h2 className="text-sm font-extrabold text-palette-900 sm:text-base dark:text-white">
                 {t('dashboard.section.heatmapTitle')}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">

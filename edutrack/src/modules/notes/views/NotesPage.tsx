@@ -89,14 +89,14 @@ export function NotesPage() {
     <div className="w-full max-w-none space-y-3">
       <section aria-labelledby="notes-page-title" ref={sectionRef}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white" id="notes-page-title">Ghi chú</h1>
+          <h1 className="min-w-0 truncate text-xl font-black text-palette-900 dark:text-white" id="notes-page-title">Ghi chú</h1>
           <div className="flex shrink-0 items-center gap-2">
-            <button aria-label="Thùng rác" className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 p-0 text-sm font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto sm:px-4 sm:py-2" onClick={vm.openTrash} type="button">
+            <button aria-label="Thùng rác" className="secondary-button !size-10 !min-h-10 !p-0 whitespace-nowrap sm:!w-auto sm:!px-3.5 sm:!py-2" onClick={vm.openTrash} type="button">
               <NoteActionIcon name="trash" />
               <span className="hidden sm:inline">Thùng rác</span>
             </button>
-            <button aria-label={vm.isCreating ? 'Đang tạo ghi chú' : 'Tạo ghi chú'} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 p-0 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto sm:px-4 sm:py-2" disabled={vm.isCreating} onClick={() => void vm.createNote()} type="button">
-              <Icon className="size-4 shrink-0" name="plus" />
+            <button aria-label={vm.isCreating ? 'Đang tạo ghi chú' : 'Tạo ghi chú'} className="primary-button !size-10 !min-h-10 !p-0 whitespace-nowrap sm:!w-auto sm:!px-3.5 sm:!py-2" disabled={vm.isCreating} onClick={() => void vm.createNote()} type="button">
+              <Icon className="size-5" name="plus" />
               <span className="hidden sm:inline">{vm.isCreating ? 'Đang tạo…' : 'Tạo ghi chú'}</span>
             </button>
           </div>
@@ -133,7 +133,7 @@ export function NotesPage() {
           <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50/70 px-4 py-8 text-center dark:border-red-400/20 dark:bg-red-950/20">
             <Icon className="size-9 text-red-600 dark:text-red-300" name="error" />
             <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">Không thể tải danh sách ghi chú</h3>
-            <button className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={() => void vm.retry()} type="button">Thử lại</button>
+            <button className="secondary-button mt-4" onClick={() => void vm.retry()} type="button">Thử lại</button>
           </div>
         ) : vm.notes.length === 0 ? (
           <div className="mt-3.5 flex flex-col items-center justify-center px-4 py-10 text-center">

@@ -50,7 +50,7 @@ export function ChatMessageExtraActions({
   return (
     <>
       <button
-        className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[#052659] transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10"
+        className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[#052659] transition hover:bg-blue-50 dark:text-white dark:hover:bg-white/10"
         onClick={() => {
           onOpenCalendarDialog(message.content)
           onAfterAction?.()
@@ -58,11 +58,11 @@ export function ChatMessageExtraActions({
         role="menuitem"
         type="button"
       >
-        <ChatActionIcon className="size-3.5 shrink-0 text-palette-900 dark:text-palette-200" name="calendar" />
+        <ChatActionIcon className="size-3.5 shrink-0 text-blue-600 dark:text-[#60A5FA]" name="calendar" />
         <span>{t('chat.integrations.createCalendarAction')}</span>
       </button>
       <button
-        className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[#052659] transition hover:bg-palette-50 disabled:opacity-45 dark:text-white dark:hover:bg-white/10"
+        className="flex min-h-9 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-semibold text-[#052659] transition hover:bg-blue-50 disabled:opacity-45 dark:text-white dark:hover:bg-white/10"
         disabled={isSavingNote}
         onClick={() => void saveToNote()}
         role="menuitem"
