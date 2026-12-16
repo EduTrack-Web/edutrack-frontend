@@ -6,10 +6,12 @@ import {
   type CalendarEventLinkedNotesController,
 } from '@/modules/calendar/viewmodels/useCalendarEventLinkedNotes'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { resolveNoteDisplayTitle } from '@/modules/notes/config/notes.config'
 import type { NoteEventSharePermission } from '@/modules/notes/models/notes.types'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 import { useToast } from '@/shared/viewmodels/useToast'
 
 type PendingLeaveTarget = { type: 'open'; noteId: string }
@@ -168,7 +170,9 @@ function CalendarEventLinkedNotesView({
     if (vm.notes.length === 0) {
       return <p className="text-xs text-slate-400 dark:text-slate-400">{t('notes.events.notesEmpty')}</p>
     }
-    return vm.notes.map((note) => (
+    return vm.notes.map((note) => {
+      const displayTitle = resolveNoteDisplayTitle(note.title, t('notes.editor.titlePlaceholder'))
+      return (
       <div
         className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs transition-colors ${
           note.isPendingRemoval
@@ -178,7 +182,7 @@ function CalendarEventLinkedNotesView({
         key={note.id}
       >
         <button
-          aria-label={`${t('notes.events.openNote')}: ${note.title}`}
+          aria-label={`${t('notes.events.openNote')}: ${displayTitle}`}
           className="flex min-w-0 flex-1 items-center gap-2 text-left hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:text-blue-300"
           onClick={() => handleOpenNote(note.id)}
           type="button"
@@ -190,7 +194,7 @@ function CalendarEventLinkedNotesView({
                 : 'text-slate-800 dark:text-white'
             }`}
           >
-            {note.title}
+            {displayTitle}
           </span>
           {note.isPendingAdd && (
             <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
@@ -206,20 +210,20 @@ function CalendarEventLinkedNotesView({
 
         <div className="flex shrink-0 items-center gap-1.5">
           {!note.isPendingRemoval && note.canManageEventPermission && canCreateNote ? (
-            <select
-              aria-label={`${t('notes.events.sharePermissionLabel')}: ${note.title}`}
-              className="rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1 text-[11px] font-medium text-slate-700 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
-              onChange={(event) =>
-                void vm.changePermission(note.id, event.target.value as NoteEventSharePermission)
+            <ThemeSelect
+              align="right"
+              ariaLabel={`${t('notes.events.sharePermissionLabel')}: ${displayTitle}`}
+              className="rounded-lg px-2 py-1 text-[11px] font-medium"
+              onChange={(value) =>
+                void vm.changePermission(note.id, value as NoteEventSharePermission)
               }
+              options={PERMISSION_OPTIONS.map((option) => ({
+                value: option.value,
+                label: t(option.labelKey),
+              }))}
+              size="compact"
               value={note.effectivePermission}
-            >
-              {PERMISSION_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {t(option.labelKey)}
-                </option>
-              ))}
-            </select>
+            />
           ) : (
             <span className="text-[11px] text-slate-500 dark:text-slate-400">
               {note.canEdit ? t('notes.events.editNote') : t('notes.events.viewNote')}
@@ -237,7 +241,7 @@ function CalendarEventLinkedNotesView({
               </button>
             ) : (
               <button
-                aria-label={`${t('notes.events.removeLink')}: ${note.title}`}
+                aria-label={`${t('notes.events.removeLink')}: ${displayTitle}`}
                 className="grid size-6 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
                 onClick={() => vm.stageRemoveNote(note.id)}
                 title={t('notes.events.removeLink')}
@@ -249,7 +253,8 @@ function CalendarEventLinkedNotesView({
           )}
         </div>
       </div>
-    ))
+      )
+    })
   }
 
   const countBadge = vm.isLoading ? '…' : vm.hasError ? '!' : vm.activeCount
@@ -401,22 +406,23 @@ function CalendarEventLinkedNotesView({
                 />
               </label>
 
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {t('notes.events.sharePermissionLabel')}
-                <select
-                  className="mt-1 min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white"
-                  onChange={(event) =>
-                    vm.setPickerPermission(event.target.value as NoteEventSharePermission)
+              <div className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <span>{t('notes.events.sharePermissionLabel')}</span>
+                <ThemeSelect
+                  align="left"
+                  ariaLabel={t('notes.events.sharePermissionLabel')}
+                  className="mt-1 min-h-10 w-full px-3 py-2 font-medium"
+                  onChange={(value) =>
+                    vm.setPickerPermission(value as NoteEventSharePermission)
                   }
+                  options={PERMISSION_OPTIONS.map((option) => ({
+                    value: option.value,
+                    label: t(option.labelKey),
+                  }))}
+                  size="compact"
                   value={vm.pickerPermission}
-                >
-                  {PERMISSION_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {t(option.labelKey)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                />
+              </div>
 
               <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
                 {vm.isSearching ? (
@@ -442,7 +448,7 @@ function CalendarEventLinkedNotesView({
                       >
                         <div className="min-w-0 flex-1">
                           <span className="block truncate text-xs font-semibold text-slate-900 dark:text-white">
-                            {note.title}
+                            {resolveNoteDisplayTitle(note.title, t('notes.editor.titlePlaceholder'))}
                           </span>
                           {note.preview && (
                             <span className="line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -514,23 +520,24 @@ function CalendarEventLinkedNotesView({
             <p className="text-xs text-slate-600 dark:text-slate-300">
               {t('notes.events.confirmSaveAndCreateDescription')}
             </p>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {t('notes.events.sharePermissionLabel')}
-              <select
-                className="mt-1 min-h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white"
+            <div className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span>{t('notes.events.sharePermissionLabel')}</span>
+              <ThemeSelect
+                align="left"
+                ariaLabel={t('notes.events.sharePermissionLabel')}
+                className="mt-1 min-h-9 w-full px-3 py-1.5 font-medium"
                 disabled={isCreating}
-                onChange={(event) =>
-                  setNewNotePermission(event.target.value as NoteEventSharePermission)
+                onChange={(value) =>
+                  setNewNotePermission(value as NoteEventSharePermission)
                 }
+                options={PERMISSION_OPTIONS.map((option) => ({
+                  value: option.value,
+                  label: t(option.labelKey),
+                }))}
+                size="compact"
                 value={newNotePermission}
-              >
-                {PERMISSION_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {t(option.labelKey)}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+            </div>
             <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 className="rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"

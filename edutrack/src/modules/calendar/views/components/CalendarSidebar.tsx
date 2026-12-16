@@ -11,6 +11,7 @@ import type {
   GoogleSyncJobItem,
 } from '../../models/calendar.types'
 import {
+  formatGoogleCalendarDisplayName,
   getGoogleCalendarSyncStatusLabel,
   sortGoogleIntegrations,
 } from '../../models/googleCalendarSync'
@@ -320,14 +321,16 @@ export function CalendarSidebar({
                             <span
                               className={`truncate text-xs font-semibold ${isChecked ? 'text-slate-800 dark:text-white' : 'text-slate-400 dark:text-slate-500'
                                 }`}
-                              title={cat.name}
+                              title={cat.name === 'Nhiệm vụ & Deadline' ? t('calendar.event.tabTask') : cat.name}
                             >
-                              {cat.name}
+                              {cat.name === 'Nhiệm vụ & Deadline' ? t('calendar.event.tabTask') : cat.name}
                             </span>
                           </label>
 
                           <button
-                            aria-label={`Tùy chọn lịch ${cat.name}`}
+                            aria-label={t('calendar.sidebar.categoryOptionsAria', {
+                              name: cat.name === 'Nhiệm vụ & Deadline' ? t('calendar.event.tabTask') : cat.name,
+                            })}
                             className="grid size-7 place-items-center rounded-md text-slate-400 opacity-70 transition-opacity hover:bg-slate-200 hover:text-slate-700 group-hover:opacity-100 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:bg-white/10 dark:hover:text-white"
                             onClick={() => {
                               setIsHolidayMenuOpen(false)
@@ -385,7 +388,7 @@ export function CalendarSidebar({
                                   <span className="truncate">
                                     {!cat.isShared || cat.myRole === 'admin'
                                       ? t(CALENDAR_KEYS.SIDEBAR_EDIT_CALENDAR)
-                                      : 'Xem thông tin lịch'}
+                                      : t('calendar.sidebar.viewInfo')}
                                   </span>
                                 </button>
                               )}
@@ -400,7 +403,7 @@ export function CalendarSidebar({
                                   type="button"
                                 >
                                   <Icon className="size-3.5" name="calendar" />
-                                  Nhập / Xuất .ics
+                                  {t('calendar.sidebar.icsMenu')}
                                 </button>
                               )}
 
@@ -427,7 +430,7 @@ export function CalendarSidebar({
                                 <div className="mt-1.5 grid grid-cols-6 gap-1 px-1">
                                   {EXTENDED_CALENDAR_COLORS.slice(0, 12).map((c) => (
                                     <button
-                                      aria-label={`Đổi màu ${c}`}
+                                      aria-label={t('calendar.sidebar.changeColorAria', { color: c })}
                                       className="size-4.5 rounded-full transition-transform hover:scale-120"
                                       key={c}
                                       onClick={() => {
@@ -679,10 +682,10 @@ export function CalendarSidebar({
                                   }`}
                                 title={
                                   integration.status === 'reconnect_required'
-                                    ? 'Cần liên kết lại tài khoản Google'
+                                    ? t('calendar.sidebar.googleReconnectNeeded')
                                     : integration.pendingConflictsCount > 0
-                                      ? 'Có xung đột cần xử lý'
-                                      : integration.lastError || 'Đã kết nối'
+                                      ? t('calendar.sidebar.googleConflictsPending')
+                                      : integration.lastError || t('calendar.sidebar.googleConnected')
                                 }
                               />
                             </div>
@@ -699,7 +702,7 @@ export function CalendarSidebar({
                               )}
                               {integration.status === 'reconnect_required' && (
                                 <span className="font-semibold text-rose-600 dark:text-rose-400">
-                                  Cần liên kết lại
+                                  {t(CALENDAR_KEYS.RECONNECT_BUTTON)}
                                 </span>
                               )}
                             </div>
@@ -729,7 +732,7 @@ export function CalendarSidebar({
                         ) : (
                           <button
                             aria-expanded={isMenuOpen}
-                            aria-label={`Tùy chọn tài khoản ${integration.googleEmail}`}
+                            aria-label={t('calendar.sidebar.googleOptionsAria', { email: integration.googleEmail })}
                             className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-md text-slate-400 opacity-75 hover:bg-slate-200 hover:text-slate-700 group-hover:opacity-100 focus-visible:outline-2 focus-visible:outline-blue-600 lg:min-h-7 lg:min-w-7 dark:hover:bg-white/10 dark:hover:text-white"
                             onClick={() => {
                               setActiveMenuCatId(null)
@@ -898,9 +901,9 @@ export function CalendarSidebar({
                                       ? 'text-slate-700 dark:text-slate-200'
                                       : 'text-slate-400 dark:text-slate-500'
                                       }`}
-                                    title={cal.summary}
+                                    title={formatGoogleCalendarDisplayName(cal.summary, language)}
                                   >
-                                    {cal.summary}
+                                    {formatGoogleCalendarDisplayName(cal.summary, language)}
                                   </span>
 
                                   {isReadOnly && (
@@ -922,7 +925,7 @@ export function CalendarSidebar({
                                           }`}
                                         title={failedJob?.lastErrorMessage || cal.lastSyncError}
                                       >
-                                        {getGoogleCalendarSyncStatusLabel(cal)}
+                                        {getGoogleCalendarSyncStatusLabel(cal, language)}
                                       </span>
                                       {failedJob && (
                                         <button

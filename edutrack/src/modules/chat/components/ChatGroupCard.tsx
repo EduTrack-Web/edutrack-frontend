@@ -7,7 +7,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 
 export function ChatGroupCard({ group, active = false }: { group: ChatGroupSummary; active?: boolean }) {
-  const { language } = useTranslation()
+  const { language, t } = useTranslation()
   const avatarUrl = formatAvatarUrl(group.avatarUrl)
   const lastMessage = group.lastMessage
   const senderName = lastMessage?.isOwn
@@ -21,7 +21,7 @@ export function ChatGroupCard({ group, active = false }: { group: ChatGroupSumma
   return (
     <Link
       aria-current={active ? 'page' : undefined}
-      className={`flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${active ? 'bg-palette-100/75 ring-1 ring-palette-500/40 dark:bg-palette-900/60 dark:ring-palette-500/40' : 'hover:bg-slate-100/80 dark:hover:bg-white/6'}`}
+      className={`flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${active ? 'bg-palette-100/75 ring-1 ring-palette-500/40 dark:bg-white/[0.08] dark:ring-[#7da0ca]/28' : 'hover:bg-slate-100/80 dark:hover:bg-white/6'}`}
       to={`/chat/groups/${group.id}`}
     >
       {avatarUrl
@@ -35,17 +35,17 @@ export function ChatGroupCard({ group, active = false }: { group: ChatGroupSumma
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
           <span className={`min-w-0 flex-1 truncate text-xs ${hasUnread ? 'font-bold text-[#052659] dark:text-white' : 'font-normal text-slate-500 dark:text-white/45'}`} title={preview}>{preview}</span>
           {!active && group.unreadMentionCount > 0 && (
-            <span aria-label={`${group.unreadMentionCount} lượt nhắc tên chưa đọc`} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-amber-500 px-1.5 text-[10px] font-black leading-5 text-white">
+            <span aria-label={t('chat.groupCard.unreadMentionsAria', { count: group.unreadMentionCount })} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-amber-500 px-1.5 text-[10px] font-black leading-5 text-white">
               @
             </span>
           )}
           {hasUnread && (
-            <span aria-label={`${group.unreadCount} tin nhắn chưa đọc`} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-palette-900 px-1.5 text-[10px] font-black leading-5 text-white dark:bg-palette-900 dark:ring-1 dark:ring-palette-500/45">
+            <span aria-label={t('chat.groupCard.unreadMessagesAria', { count: group.unreadCount })} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-palette-900 px-1.5 text-[10px] font-black leading-5 text-white dark:bg-palette-900 dark:ring-1 dark:ring-palette-500/45">
               {group.unreadCount > 99 ? '99+' : group.unreadCount}
             </span>
           )}
           {group.pendingInvitationCount > 0 && (
-            <span aria-label={`${group.pendingInvitationCount} lời mời đang chờ`} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-amber-100 px-1 text-[10px] font-black leading-5 text-amber-800 dark:bg-amber-300/15 dark:text-amber-200">
+            <span aria-label={t('chat.groupCard.pendingInvitesAria', { count: group.pendingInvitationCount })} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-amber-100 px-1 text-[10px] font-black leading-5 text-amber-800 dark:bg-amber-300/15 dark:text-amber-200">
               {group.pendingInvitationCount}
             </span>
           )}

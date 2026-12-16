@@ -128,7 +128,7 @@ export function AdminReportsPanel({
     }
   }
   return (
-    <section aria-label="Xử lý nội dung vi phạm" className="space-y-4 sm:space-y-6">
+    <section aria-label={t('admin.reports.sectionAria')} className="space-y-4 sm:space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {[
           { label: t('admin.reports.summary.total'), value: summary.total, accent: 'text-palette-950 dark:text-white' },

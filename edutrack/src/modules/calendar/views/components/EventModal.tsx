@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
+import { ThemeSelect } from '../../../../shared/components/ThemeSelect'
 import type { CalendarCategory, CalendarEvent, EventPriority } from '../../models/calendar.types'
 import { resolveEventBaseId } from '../../models/calendarHelpers'
+import { formatGoogleCalendarDisplayName } from '../../models/googleCalendarSync'
 import { useEventModalViewModel } from '../../viewmodels/useEventModalViewModel'
 import { COMMON_TIMEZONES, PRIORITY_CONFIG, UNIFIED_EVENT_COLORS } from '../../models/calendarConstants'
 import { CalendarConfirmDialog } from './CalendarConfirmDialog'
@@ -42,7 +44,7 @@ const PRIORITY_ITEMS: { value: EventPriority; labelKey: 'calendar.event.priority
 
 export function EventModal(props: EventModalProps) {
   const { isOpen, initialEvent, duplicateSourceEvent, onClose: originalOnClose, onOpenCreateCategory, onDuplicate } = props
-  const { t } = useTranslation()
+  const { t, language } = useTranslation()
   const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
   const baseEventId = resolveEventBaseId(initialEvent)
   const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, { staged: true })
@@ -193,7 +195,7 @@ export function EventModal(props: EventModalProps) {
 
   if (isReadOnlyDetail && initialEvent) {
     const calendarLabel =
-      googleSource?.calendarName ||
+      (googleSource?.calendarName ? formatGoogleCalendarDisplayName(googleSource.calendarName, language) : '') ||
       googleSource?.accountEmail ||
       props.categories.find((c) => c.id === vm.calendarId)?.name ||
       initialEvent.calendar?.name ||
@@ -788,7 +790,7 @@ export function EventModal(props: EventModalProps) {
                 {googleSource && (
                   <div
                     className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold dark:border-white/10"
-                    title={googleSource.calendarName ? `${googleSource.accountEmail} — ${googleSource.calendarName}` : googleSource.accountEmail}
+                    title={googleSource.calendarName ? `${googleSource.accountEmail} — ${formatGoogleCalendarDisplayName(googleSource.calendarName, language)}` : googleSource.accountEmail}
                   >
                     <img alt="" className="size-4 shrink-0" src="/google-g-logo.png" />
                     <span className="truncate" title={googleSource.accountEmail}>{googleSource.accountEmail}</span>
@@ -803,7 +805,11 @@ export function EventModal(props: EventModalProps) {
                   <div
                     aria-disabled="true"
                     className="flex flex-1 min-w-0 cursor-default items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-100/80 px-3 py-2 text-left text-xs opacity-85 dark:border-white/10 dark:bg-white/5"
-                    title={vm.taskCategory?.name || 'Nhiệm vụ & Deadline'}
+                    title={
+                      vm.taskCategory?.name && vm.taskCategory.name !== 'Nhiệm vụ & Deadline'
+                        ? vm.taskCategory.name
+                        : t('calendar.event.tabTask')
+                    }
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span
@@ -811,7 +817,9 @@ export function EventModal(props: EventModalProps) {
                         style={{ backgroundColor: vm.taskCategory?.color || '#3B82F6' }}
                       />
                       <span className="truncate font-semibold text-slate-800 dark:text-white">
-                        {vm.taskCategory?.name || 'Nhiệm vụ & Deadline'}
+                        {vm.taskCategory?.name && vm.taskCategory.name !== 'Nhiệm vụ & Deadline'
+                          ? vm.taskCategory.name
+                          : t('calendar.event.tabTask')}
                       </span>
                     </span>
                     <Icon className="size-3.5 shrink-0 text-slate-400" name="lock" />
@@ -992,10 +1000,11 @@ export function EventModal(props: EventModalProps) {
                       <div className="grid grid-cols-6 gap-2">
                         {UNIFIED_EVENT_COLORS.map((item) => {
                           const isSelected = vm.color.toLowerCase() === item.hex.toLowerCase()
+                          const colorLabel = item.labelKey ? t(item.labelKey) : item.label
                           return (
                             <button
                               aria-label={t('calendar.event.pickColorAria', {
-                                label: item.label ? `${item.label} (${item.hex})` : item.hex,
+                                label: colorLabel ? `${colorLabel} (${item.hex})` : item.hex,
                               })}
                               aria-pressed={isSelected}
                               className={`size-6 rounded-full transition-transform hover:scale-110 ${isSelected ? 'ring-2 ring-blue-600 ring-offset-2' : ''
@@ -1006,7 +1015,7 @@ export function EventModal(props: EventModalProps) {
                                 vm.setIsColorPickerOpen(false)
                               }}
                               style={{ backgroundColor: item.hex }}
-                              title={item.label || item.hex}
+                              title={colorLabel || item.hex}
                               type="button"
                             />
                           )
@@ -1031,22 +1040,24 @@ export function EventModal(props: EventModalProps) {
               <span className="text-slate-500 shrink-0 font-medium dark:text-slate-400">
                 {t('calendar.event.timezoneLabel')}
               </span>
-              <select
-                aria-label={t('calendar.event.timezoneAria')}
-                className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
+              <ThemeSelect
+                align="left"
+                ariaLabel={t('calendar.event.timezoneAria')}
+                className="min-w-0 flex-1 font-semibold"
                 disabled={!vm.canModify}
-                onChange={(e) => vm.handleTimeZoneChange(e.target.value)}
+                onChange={(value) => vm.handleTimeZoneChange(value)}
+                options={[
+                  ...COMMON_TIMEZONES.map((tz) => ({
+                    value: tz.value,
+                    label: tz.labelKey ? t(tz.labelKey) : tz.label,
+                  })),
+                  ...(!COMMON_TIMEZONES.some((tz) => tz.value === vm.timeZone) && vm.timeZone
+                    ? [{ value: vm.timeZone, label: vm.timeZone }]
+                    : []),
+                ]}
+                size="compact"
                 value={vm.timeZone}
-              >
-                {COMMON_TIMEZONES.map((tz) => (
-                  <option key={tz.value} value={tz.value}>
-                    {tz.label}
-                  </option>
-                ))}
-                {!COMMON_TIMEZONES.some((tz) => tz.value === vm.timeZone) && vm.timeZone && (
-                  <option value={vm.timeZone}>{vm.timeZone}</option>
-                )}
-              </select>
+              />
             </div>
           </div >
 
@@ -1064,20 +1075,43 @@ export function EventModal(props: EventModalProps) {
               <Icon className="size-4.5" name="briefcase" />
             </span>
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              <select
-                className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
+              <ThemeSelect
+                align="left"
+                ariaLabel={t('calendar.readOnly.availabilityBusy')}
+                className="font-medium"
                 disabled={!vm.canModify}
-                onChange={(e) => vm.setAvailability(e.target.value as 'busy' | 'free')}
+                onChange={(value) => vm.setAvailability(value as 'busy' | 'free')}
+                options={[
+                  { value: 'busy', label: t('calendar.readOnly.availabilityBusy') },
+                  { value: 'free', label: t('calendar.readOnly.availabilityFree') },
+                ]}
+                size="compact"
                 value={vm.availability}
-              >
-                <option value="busy">{t('calendar.readOnly.availabilityBusy')}</option>
-                <option value="free">{t('calendar.readOnly.availabilityFree')}</option>
-              </select>
+              />
 
-              <select
-                className="min-w-0 max-w-full flex-1 sm:flex-initial rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-medium text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
+              <ThemeSelect
+                align="left"
+                ariaLabel={t('calendar.event.visibilityPrivate')}
+                className="min-w-0 max-w-full flex-1 font-medium sm:flex-initial"
                 disabled={!vm.canModify}
-                onChange={(e) => vm.setVisibility(e.target.value as 'default' | 'public' | 'private')}
+                onChange={(value) => vm.setVisibility(value as 'default' | 'public' | 'private')}
+                options={[
+                  ...(!isTask
+                    ? [
+                        {
+                          value: 'default',
+                          label: vm.isSelectedCategoryPublic
+                            ? t('calendar.event.visibilityDefaultPublic')
+                            : t('calendar.event.visibilityDefaultPrivate'),
+                        },
+                      ]
+                    : []),
+                  { value: 'private', label: t('calendar.event.visibilityPrivate') },
+                  ...(vm.isSelectedCategoryPublic
+                    ? [{ value: 'public', label: t('calendar.event.visibilityPublic') }]
+                    : []),
+                ]}
+                size="compact"
                 value={
                   isTask && vm.visibility === 'default'
                     ? 'private'
@@ -1085,19 +1119,7 @@ export function EventModal(props: EventModalProps) {
                       ? 'default'
                       : vm.visibility
                 }
-              >
-                {!isTask && (
-                  <option value="default">
-                    {vm.isSelectedCategoryPublic
-                      ? t('calendar.event.visibilityDefaultPublic')
-                      : t('calendar.event.visibilityDefaultPrivate')}
-                  </option>
-                )}
-                <option value="private">{t('calendar.event.visibilityPrivate')}</option>
-                {vm.isSelectedCategoryPublic && (
-                  <option value="public">{t('calendar.event.visibilityPublic')}</option>
-                )}
-              </select>
+              />
 
               <div className="relative">
                 <button

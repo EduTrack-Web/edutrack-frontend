@@ -269,12 +269,12 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
         <button
           aria-expanded={isMoreMenuOpen}
           aria-haspopup="menu"
-          aria-label="Tùy chọn tin nhắn"
+          aria-label={t('chat.bubble.optionsAria')}
           className="flex size-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 disabled:opacity-50 sm:size-8 dark:hover:bg-white/10 dark:hover:text-white"
           disabled={isMutating}
           onClick={toggleMoreMenu}
           ref={moreButtonRef}
-          title="Thao tác khác"
+          title={t('chat.bubble.moreTitle')}
           type="button"
         >
           <ChatActionIcon className="size-4" name="more" />
@@ -284,7 +284,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
       {!isRemoved && isReactionPickerOpen && createPortal(
         <div
           aria-label={reactActionLabel}
-          className="fixed z-[95] flex items-center justify-between gap-1 rounded-full border border-slate-200 bg-white/98 p-1 shadow-xl backdrop-blur-xl dark:border-[#343740] dark:bg-[#1C1D20]"
+          className="fixed z-[95] flex items-center justify-between gap-1 rounded-full border border-slate-200 bg-white/98 p-1 shadow-xl backdrop-blur-xl dark:border-[#213352] dark:bg-[#0b1424]"
           data-reaction-picker-root="true"
           role="group"
           style={{ left: reactionPosition.left, top: reactionPosition.top, width: reactionPosition.width }}
@@ -315,7 +315,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
 
       {isMoreMenuOpen && createPortal(
         <div
-          className="fixed z-[95] max-h-[min(70dvh,22rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]"
+          className="fixed z-[95] max-h-[min(70dvh,22rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl dark:border-[#213352] dark:bg-[#0b1424]"
           ref={moreMenuRef}
           role="menu"
           style={{ left: moreMenuPosition.left, top: moreMenuPosition.top, width: moreMenuPosition.width }}
@@ -368,12 +368,12 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
               type="button"
             >
               <ChatActionIcon className="size-3.5 shrink-0 text-rose-500 dark:text-rose-400" name="flag" />
-              <span>Báo cáo vi phạm</span>
+              <span>{t('chat.bubble.reportViolation')}</span>
             </button>
           )}
 
           {showDeleteOptions && (canPinMessage || canEditMessage || canReportMessage || (!isRemoved && Boolean(extraActions))) && (
-            <div className="my-1 border-t border-slate-200/80 dark:border-[#2C2E33]" role="separator" />
+            <div className="my-1 border-t border-slate-200/80 dark:border-[#192740]" role="separator" />
           )}
 
           {canRecallForEveryone && (
@@ -425,7 +425,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
 
         {isOwnMessage && actionControls}
 
-        <div className={`${isEditing ? 'w-full max-w-[92%] sm:max-w-[78%] md:min-w-[28rem]' : 'max-w-[76%] sm:max-w-[72%]'} rounded-2xl px-3 py-2 ${isOwnMessage ? 'rounded-br-md bg-palette-900 text-white shadow-sm dark:border dark:border-palette-500/30' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-[#F1F3F5]'}`}>
+        <div className={`${isEditing ? 'w-full max-w-[92%] sm:max-w-[78%] md:min-w-[28rem]' : 'max-w-[76%] sm:max-w-[72%]'} rounded-2xl px-3.5 py-2.5 ${isOwnMessage ? 'rounded-br-md bg-palette-900 text-white shadow-sm dark:border dark:border-palette-200/20 dark:bg-gradient-to-br dark:from-[#0e2a57] dark:to-[#091c3d]' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-[#eef6ff]'}`}>
           {!isOwnMessage && showSenderName && (
             <p className="mb-1 text-xs font-extrabold text-palette-900 dark:text-palette-200">{message.sender.fullName}</p>
           )}
@@ -444,7 +444,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
                 className={`mb-1.5 block w-full rounded-xl border-l-2 px-2.5 py-1.5 text-left transition ${
                   isOwnMessage
                     ? 'border-white/60 bg-white/12 text-white hover:bg-white/18'
-                    : 'border-palette-900 bg-palette-50 text-palette-900 hover:bg-palette-100/80 dark:border-palette-500 dark:bg-[#1C1D20] dark:text-white/90 dark:hover:bg-[#30333A]'
+                    : 'border-palette-900 bg-palette-50 text-palette-900 hover:bg-palette-100/80 dark:border-palette-500 dark:bg-[#0b1424] dark:text-white/90 dark:hover:bg-[#172642]'
                 }`}
                 onClick={() => onJumpToReply(message.replyTo!.id)}
                 type="button"
@@ -540,7 +540,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
                 className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold transition disabled:opacity-50 ${
                   active
                     ? 'border-palette-900 bg-palette-50 text-palette-900 dark:border-palette-500 dark:bg-palette-900/70 dark:text-white'
-                    : 'border-slate-200 bg-white/95 text-slate-700 hover:bg-white dark:border-[#343740] dark:bg-[#27292E] dark:text-white/80 dark:hover:bg-[#30333A]'
+                    : 'border-slate-200 bg-white/95 text-slate-700 hover:bg-white dark:border-[#213352] dark:bg-[#111d33] dark:text-white/80 dark:hover:bg-[#172642]'
                 }`}
                 disabled={isReactionBusy}
                 key={reaction.emoji}

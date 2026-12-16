@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { TrashedNoteSummary } from '@/modules/notes/models/notes.types'
@@ -8,6 +9,7 @@ import { notesApi } from '@/modules/notes/services/notesApi'
 
 export function useNoteTrashViewModel() {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const { showToast } = useToast()
   const [notes, setNotes] = useState<TrashedNoteSummary[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -23,11 +25,11 @@ export function useNoteTrashViewModel() {
       setNotes(result.data.notes)
     } catch (error) {
       setLoadFailed(true)
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải thùng rác ghi chú.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.trashLoadError'), 'error')
     } finally {
       setIsLoading(false)
     }
-  }, [showToast])
+  }, [showToast, t])
 
   useEffect(() => {
     let active = true
@@ -41,12 +43,12 @@ export function useNoteTrashViewModel() {
       .catch((error: unknown) => {
         if (active) {
           setLoadFailed(true)
-          showToast(error instanceof ApiError ? error.message : 'Không thể tải thùng rác ghi chú.', 'error')
+          showToast(error instanceof ApiError ? error.message : t('notes.vm.trashLoadError'), 'error')
         }
       })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }
-  }, [showToast])
+  }, [showToast, t])
 
   const restoreNote = async (noteId: string) => {
     if (busyNoteId) return
@@ -54,9 +56,9 @@ export function useNoteTrashViewModel() {
     try {
       const result = await notesApi.restoreNote(noteId)
       setNotes((current) => current.filter((note) => note.id !== noteId))
-      showToast(result.message ?? 'Đã khôi phục ghi chú.', 'success')
+      showToast(result.message ?? t('notes.vm.restoredToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể khôi phục ghi chú.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.restoreError'), 'error')
     } finally {
       setBusyNoteId(null)
     }
@@ -70,9 +72,9 @@ export function useNoteTrashViewModel() {
       const result = await notesApi.deletePermanently(noteId)
       setNotes((current) => current.filter((note) => note.id !== noteId))
       setNoteToDelete(null)
-      showToast(result.message ?? 'Đã xóa vĩnh viễn ghi chú.', 'success')
+      showToast(result.message ?? t('notes.vm.permanentDeletedToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể xóa vĩnh viễn ghi chú.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.permanentDeleteError'), 'error')
     } finally {
       setBusyNoteId(null)
     }

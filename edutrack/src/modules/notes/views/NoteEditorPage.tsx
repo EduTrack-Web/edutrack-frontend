@@ -17,7 +17,6 @@ import { NoteTagDialog } from '@/modules/notes/components/NoteTagDialog'
 import {
   getNoteBackgroundOption,
   NOTE_BACKGROUND_OPTIONS,
-  NOTE_DEFAULT_TITLE,
   NOTE_TITLE_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
@@ -245,11 +244,10 @@ export function NoteEditorPage() {
           <label className="block" htmlFor="note-title">
             <span className="sr-only">{t('notes.editor.titleLabel')}</span>
             <input
-              className={`w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-2 text-lg font-bold text-palette-900 outline-none transition-opacity focus:border-palette-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 sm:text-xl dark:border-white/15 dark:text-white dark:focus:border-palette-200 ${vm.title === NOTE_DEFAULT_TITLE ? 'opacity-70' : 'opacity-100'}`}
+              className="w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-2 text-lg font-bold text-palette-900 outline-none transition-opacity placeholder:text-palette-900/70 focus:border-palette-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 sm:text-xl dark:border-white/15 dark:text-white dark:placeholder:text-white/70 dark:focus:border-palette-200"
               id="note-title"
               maxLength={NOTE_TITLE_MAX_LENGTH}
               onChange={(event) => vm.updateTitle(event.target.value)}
-              onFocus={(event) => { if (canEdit && vm.title === NOTE_DEFAULT_TITLE) event.currentTarget.select() }}
               placeholder={t('notes.editor.titlePlaceholder')}
               readOnly={!canEdit}
               value={vm.title}
@@ -300,12 +298,12 @@ export function NoteEditorPage() {
               <div className="mt-2.5 flex flex-wrap gap-2" aria-label={t('notes.editor.backgroundAria')} role="group">
                 {NOTE_BACKGROUND_OPTIONS.map((option) => (
                   <button
-                    aria-label={option.label}
+                    aria-label={t(option.labelKey)}
                     aria-pressed={vm.background === option.value}
                     className={`size-9 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-white/80 dark:border-white/20'}`}
                     key={option.value}
                     onClick={() => vm.updateBackground(option.value)}
-                    title={option.label}
+                    title={t(option.labelKey)}
                     type="button"
                   />
                 ))}
@@ -373,7 +371,7 @@ export function NoteEditorPage() {
 
       {blocker.state === 'blocked' && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" role="presentation" onMouseDown={() => blocker.reset()}>
-          <section aria-describedby="unsaved-note-description" aria-labelledby="unsaved-note-title" aria-modal="true" className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+          <section aria-describedby="unsaved-note-description" aria-labelledby="unsaved-note-title" aria-modal="true" className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
             <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="unsaved-note-title">
               {t('notes.editor.unsavedTitle')}
             </h2>

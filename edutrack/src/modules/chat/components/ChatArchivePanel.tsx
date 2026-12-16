@@ -32,7 +32,7 @@ export function ChatArchivePanel({
   }
 
   return (
-    <div className="divide-y divide-slate-200/75 dark:divide-[#2C2E33]">
+    <div className="divide-y divide-slate-200/75 dark:divide-[#192740]">
       <section className="py-1">
         <button
           aria-expanded={openSection === 'pinned'}
@@ -61,7 +61,7 @@ export function ChatArchivePanel({
             ) : (
               pinnedMessages.map((item) => (
                 <div
-                  className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-[#27292E]"
+                  className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-[#111d33]"
                   key={item.id}
                 >
                   <button
@@ -120,7 +120,7 @@ export function ChatArchivePanel({
             ) : (
               archive.links.map((entry, idx) => (
                 <div
-                  className="rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-[#27292E]"
+                  className="rounded-xl bg-slate-50 px-2.5 py-2 dark:bg-[#111d33]"
                   key={`${entry.messageId}-${idx}`}
                 >
                   {entry.isSharedEvent ? (

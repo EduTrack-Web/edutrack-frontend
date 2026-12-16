@@ -2,12 +2,15 @@ import type { PropsWithChildren } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 function LoadingScreen() {
+  const { t } = useTranslation()
+
   return (
     <div className="grid min-h-screen place-items-center">
       <div className="glass-panel rounded-3xl px-6 py-4 text-sm font-bold text-palette-950 dark:text-white">
-        Đang khôi phục phiên đăng nhập…
+        {t('common.guard.restoringSession')}
       </div>
     </div>
   )

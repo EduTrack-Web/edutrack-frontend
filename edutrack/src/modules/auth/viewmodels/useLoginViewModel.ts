@@ -6,12 +6,14 @@ import { useToast } from '@/shared/viewmodels/useToast'
 import { validateLogin, validateOtp } from '@/modules/auth/models/authValidation'
 import { authApi } from '@/modules/auth/services/authApi'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 export function useLoginViewModel() {
   const navigate = useNavigate()
   const location = useLocation()
   const { setAuthenticatedUser } = useAuth()
   const { showToast } = useToast()
+  const { language, t } = useTranslation()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [otp, setOtp] = useState('')
@@ -34,7 +36,9 @@ export function useLoginViewModel() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const validationErrors = otpMode ? validateOtp(otp) : validateLogin(identifier, password)
+    const validationErrors = otpMode
+      ? validateOtp(otp, language)
+      : validateLogin(identifier, password, language)
     setFieldErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
     setIsSubmitting(true)
@@ -42,21 +46,34 @@ export function useLoginViewModel() {
       if (otpMode && otpId) {
         if (otpMode === 'registration') {
           await authApi.verifyRegistration(otpId, otp)
-          setOtpMode(undefined); setOtpId(undefined); setOtp(''); showToast('Xác minh thành công. Vui lòng đăng nhập lại.', 'success')
+          setOtpMode(undefined)
+          setOtpId(undefined)
+          setOtp('')
+          showToast(t('auth.login.toast.verified'), 'success')
         } else {
           const result = await authApi.verifyTwoFactor(otpId, otp)
           setAuthenticatedUser(result.data.user)
-          showToast('Đăng nhập thành công.', 'success')
+          showToast(t('auth.login.toast.success'), 'success')
           navigate(authenticatedPath(result.data.user.profileCompleted))
         }
         return
       }
       const result = await authApi.login(identifier, password)
-      if (result.data.requiresVerification && result.data.otpId) { setOtpId(result.data.otpId); setOtpMode('registration'); showToast(result.message ?? 'Vui lòng xác minh email.', 'info'); return }
-      if (result.data.requiresTwoFactor && result.data.otpId) { setOtpId(result.data.otpId); setOtpMode('two-factor'); showToast(result.message ?? 'Vui lòng nhập OTP.', 'info'); return }
+      if (result.data.requiresVerification && result.data.otpId) {
+        setOtpId(result.data.otpId)
+        setOtpMode('registration')
+        showToast(result.message ?? t('auth.login.toast.requireVerification'), 'info')
+        return
+      }
+      if (result.data.requiresTwoFactor && result.data.otpId) {
+        setOtpId(result.data.otpId)
+        setOtpMode('two-factor')
+        showToast(result.message ?? t('auth.login.toast.requireOtp'), 'info')
+        return
+      }
       if (result.data.user) {
         setAuthenticatedUser(result.data.user)
-        showToast('Đăng nhập thành công.', 'success')
+        showToast(t('auth.login.toast.success'), 'success')
         navigate(authenticatedPath(result.data.user.profileCompleted))
       }
     } catch (error) {
@@ -64,7 +81,7 @@ export function useLoginViewModel() {
         const errors = error.fieldErrors ?? {}
         setFieldErrors(errors)
         if (Object.keys(errors).length === 0) showToast(error.message, 'error')
-      } else showToast('Không thể kết nối hệ thống. Vui lòng thử lại.', 'error')
+      } else showToast(t('auth.login.toast.networkError'), 'error')
     } finally { setIsSubmitting(false) }
   }
 

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 interface ConfirmLogoutModalProps {
@@ -15,6 +16,7 @@ export function ConfirmLogoutModal({
   onClose,
   onConfirm,
 }: ConfirmLogoutModalProps) {
+  const { t } = useTranslation()
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen && !isLoading) {
@@ -37,50 +39,50 @@ export function ConfirmLogoutModal({
       {/* Backdrop */}
       <div className="fixed inset-0" onClick={isLoading ? undefined : onClose} />
 
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-rose-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-rose-900/40 dark:bg-palette-900/95 sm:p-6">
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-slate-200/85 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/12 dark:bg-[#0b1526]/95 sm:p-6">
         <div className="flex flex-col items-center text-center">
-          {/* Icon Đăng xuất nổi bật */}
-          <span className="grid size-12 place-items-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 shadow-sm dark:border-rose-500/20 dark:bg-rose-950/40 dark:text-rose-400">
-            <Icon className="size-6" name="login" />
+          {/* Icon Đăng xuất */}
+          <span className="grid size-12 place-items-center rounded-2xl border border-rose-200/75 bg-rose-50/80 text-rose-600 shadow-xs dark:border-rose-400/20 dark:bg-rose-500/12 dark:text-rose-300">
+            <Icon className="size-5.5" name="logout" />
           </span>
 
           <h2
             className="mt-4 text-xl font-black tracking-tight text-palette-900 dark:text-white"
             id="confirm-logout-modal-title"
           >
-            Xác nhận đăng xuất
+            {t('common.logout.title')}
           </h2>
 
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Bạn có chắc chắn muốn đăng xuất khỏi phiên làm việc hiện tại trên EduTrack không?
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            {t('common.logout.description')}
           </p>
 
           {/* Cặp nút Hủy & Xác nhận */}
           <div className="mt-6 flex w-full flex-col-reverse gap-2.5 sm:flex-row">
             <button
-              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+              className="inline-flex min-h-10 flex-1 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/12"
               disabled={isLoading}
               onClick={onClose}
               type="button"
             >
-              Hủy bỏ
+              {t('common.logout.cancel')}
             </button>
 
             <button
-              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-50"
+              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-rose-200/90 bg-rose-50/90 px-4 py-2 text-sm font-semibold text-rose-700 shadow-2xs transition hover:border-transparent hover:bg-rose-600 hover:text-white disabled:opacity-50 dark:border-rose-400/25 dark:bg-rose-500/15 dark:text-rose-200 dark:hover:bg-rose-500/28 dark:hover:text-white"
               disabled={isLoading}
               onClick={onConfirm}
               type="button"
             >
               {isLoading ? (
                 <>
-                  <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span>Đang đăng xuất…</span>
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span>{t('common.logout.loading')}</span>
                 </>
               ) : (
                 <>
-                  <Icon className="size-4" name="login" />
-                  <span>Đăng xuất</span>
+                  <Icon className="size-4" name="logout" />
+                  <span>{t('common.logout.confirm')}</span>
                 </>
               )}
             </button>

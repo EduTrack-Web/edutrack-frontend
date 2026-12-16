@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { validateChatGroupForm } from '@/modules/chat/models/chatGroupValidation'
@@ -31,6 +32,7 @@ export function useCreateChatGroupViewModel(
 ) {
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { language, t } = useTranslation()
   const [name, setName] = useState('')
   const [avatarFile, setAvatarFileState] = useState<File | null>(null)
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
@@ -60,12 +62,12 @@ export function useCreateChatGroupViewModel(
       if (error instanceof ApiError && error.fieldErrors?.query) {
         setFieldErrors((current) => ({ ...current, participantQuery: error.fieldErrors?.query ?? '' }))
       } else {
-        showToast(error instanceof ApiError ? error.message : 'Không thể tìm người dùng.', 'error')
+        showToast(error instanceof ApiError ? error.message : t('chat.vm.searchUserError'), 'error')
       }
     } finally {
       if (searchId === latestSearchId.current) setIsSearching(false)
     }
-  }, [showToast])
+  }, [showToast, t])
 
   useEffect(() => {
     const query = participantQuery.trim()
@@ -92,11 +94,11 @@ export function useCreateChatGroupViewModel(
     if (file) {
       const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
       if (!allowedTypes.has(file.type)) {
-        showToast('Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF.', 'warning')
+        showToast(t('chat.vm.avatarInvalidType'), 'warning')
         return
       }
       if (file.size > 5 * 1024 * 1024) {
-        showToast('Ảnh đại diện tối đa 5MB. Vui lòng chọn ảnh có dung lượng nhỏ hơn.', 'warning')
+        showToast(t('chat.vm.avatarTooLarge'), 'warning')
         return
       }
     }
@@ -124,11 +126,14 @@ export function useCreateChatGroupViewModel(
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const participantIds = selectedUsers.map((user) => user.id)
-    const validationErrors = validateChatGroupForm({
-      name,
-      description: DEFAULT_GROUP_DESCRIPTION,
-      participantIds,
-    })
+    const validationErrors = validateChatGroupForm(
+      {
+        name,
+        description: DEFAULT_GROUP_DESCRIPTION,
+        participantIds,
+      },
+      language,
+    )
     setFieldErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
     setIsSubmitting(true)
@@ -145,11 +150,11 @@ export function useCreateChatGroupViewModel(
           const avatarResult = await chatApi.uploadGroupAvatar(finalGroup.id, avatarFile)
           finalGroup = avatarResult.data.group
         } catch {
-          showToast('Đã tạo nhóm nhưng chưa tải được ảnh đại diện. Bạn có thể đổi ảnh trong Thông tin nhóm.', 'warning')
+          showToast(t('chat.vm.createGroupAvatarWarning'), 'warning')
         }
       }
       onCreated?.(finalGroup)
-      showToast(result.message ?? 'Tạo nhóm trò chuyện thành công.', 'success')
+      showToast(result.message ?? t('chat.vm.createGroupSuccess'), 'success')
       navigate(`/chat/groups/${finalGroup.id}`, {
         state: { invite: result.data.invite },
       })
@@ -157,7 +162,7 @@ export function useCreateChatGroupViewModel(
       if (error instanceof ApiError && error.fieldErrors && Object.keys(error.fieldErrors).length > 0) {
         setFieldErrors(error.fieldErrors)
       } else {
-        showToast(error instanceof ApiError ? error.message : 'Không thể tạo nhóm trò chuyện.', 'error')
+        showToast(error instanceof ApiError ? error.message : t('chat.vm.createGroupError'), 'error')
       }
     } finally {
       setIsSubmitting(false)

@@ -24,6 +24,7 @@ import {
   resolveEventBaseId,
 } from '../models/calendarHelpers'
 import {
+  getDefaultEventTitle,
   validateChecklistStep,
   validateCustomRecurrence,
   validateEventForm,
@@ -35,6 +36,9 @@ import { PRIORITY_CONFIG } from '../models/calendarConstants'
 import { calendarApi } from '../services/calendarApi'
 import { useRecurringConfirmation } from './useRecurringConfirmation'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { readInterfaceLanguage } from '@/modules/i18n/services/languageStorage'
+import { translate } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const padZero = (n: number) => (n < 10 ? `0${n}` : `${n}`)
 
@@ -140,6 +144,7 @@ export function useEventModalViewModel({
 }: UseEventModalViewModelProps) {
   const { confirmation, confirmRecurring } = useRecurringConfirmation()
   const { user } = useAuth()
+  const { language, t } = useTranslation()
   const defaults = getInitialDateStrings()
 
   const isOwner = !initialEvent || !initialEvent.userId || (initialEvent.userId === user?.id)
@@ -264,7 +269,7 @@ export function useEventModalViewModel({
   const handleParseWithAi = async () => {
     const trimmed = aiPrompt.trim()
     if (trimmed.length < 3) {
-      setAiError('Vui lòng nhập mô tả ít nhất 3 ký tự để AI phân tích.')
+      setAiError(t('calendar.vm.aiPromptTooShort'))
       return
     }
     try {
@@ -360,7 +365,7 @@ export function useEventModalViewModel({
       setGeneralError(null)
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      setAiError(maybeErr.message || 'Không thể phân tích lịch trình bằng AI lúc này.')
+      setAiError(maybeErr.message || t('calendar.vm.aiParseError'))
     } finally {
       setIsParsingAi(false)
     }
@@ -512,7 +517,7 @@ export function useEventModalViewModel({
         }
       } else if (duplicateSourceEvent) {
         const draft = buildDuplicateEventDraft(duplicateSourceEvent, {
-          titlePrefix: duplicateTitlePrefix || 'Bản sao - ',
+          titlePrefix: duplicateTitlePrefix || translate(readInterfaceLanguage(), 'calendar.event.duplicateTitlePrefix'),
         })
         const defaultCalendar =
           categories.find(
@@ -804,6 +809,7 @@ export function useEventModalViewModel({
       user?.email,
       creatorEmail || initialEvent?.creator?.email,
       true,
+      language,
     )
     if (error) {
       setGuestEmailError(error)
@@ -815,17 +821,17 @@ export function useEventModalViewModel({
       const res = await calendarApi.resolveGuest(rawInput.trim())
       const resolvedEmail = res.data?.email?.trim().toLowerCase()
       if (!resolvedEmail) {
-        setGuestEmailError('Không tìm thấy người dùng')
+        setGuestEmailError(t('calendar.vm.userNotFound'))
         return null
       }
 
       const effectiveCreator = (creatorEmail || initialEvent?.creator?.email || '').trim().toLowerCase()
       if (effectiveCreator && resolvedEmail === effectiveCreator) {
-        setGuestEmailError('Không thể mời lại người tạo sự kiện')
+        setGuestEmailError(t('calendar.vm.inviteCreatorBlocked'))
         return null
       }
       if (guests.some((g) => g.email.trim().toLowerCase() === resolvedEmail)) {
-        setGuestEmailError('Người dùng đã được thêm vào sự kiện')
+        setGuestEmailError(t('calendar.vm.guestAlreadyAdded'))
         return null
       }
 
@@ -839,7 +845,7 @@ export function useEventModalViewModel({
       }
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      setGuestEmailError(maybeErr.message || 'Không tìm thấy người dùng')
+      setGuestEmailError(maybeErr.message || t('calendar.vm.userNotFound'))
       return null
     } finally {
       setIsResolvingGuest(false)
@@ -956,7 +962,7 @@ export function useEventModalViewModel({
       onSaved()
       window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
     } catch (err) {
-      setGeneralError(err instanceof Error ? err.message : 'Không thể phản hồi lời mời')
+      setGeneralError(err instanceof Error ? err.message : t('calendar.vm.respondInviteError'))
     } finally {
       setIsSubmitting(false)
     }
@@ -972,7 +978,7 @@ export function useEventModalViewModel({
       window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
       onClose()
     } catch (err) {
-      setGeneralError(err instanceof Error ? err.message : 'Không thể rời sự kiện')
+      setGeneralError(err instanceof Error ? err.message : t('calendar.vm.leaveEventError'))
     } finally {
       setIsDeleting(false)
     }
@@ -1031,7 +1037,7 @@ export function useEventModalViewModel({
     checklistTotalCount > 0 ? Math.round((checklistCompletedCount / checklistTotalCount) * 100) : 0
 
   const handleToggleComplete = (): boolean => {
-    const titleError = isCompleted ? undefined : validateEventTitle(title)
+    const titleError = isCompleted ? undefined : validateEventTitle(title, language)
     if (titleError) {
       setErrors((prev) => ({ ...prev, title: titleError }))
       return false
@@ -1042,7 +1048,7 @@ export function useEventModalViewModel({
 
   const handleAddReminder = () => {
     if (reminders.length >= 10) {
-      setErrors((prev) => ({ ...prev, reminders: 'Tối đa 10 mốc thông báo cho mỗi sự kiện / nhiệm vụ' }))
+      setErrors((prev) => ({ ...prev, reminders: t('calendar.validation.remindersMaxModal') }))
       return
     }
     const newRem: ReminderFormItem = {
@@ -1076,7 +1082,7 @@ export function useEventModalViewModel({
 
   const handleAddSubtask = () => {
     const text = newSubtaskTitle.trim()
-    const stepError = validateChecklistStep(text, checklist)
+    const stepError = validateChecklistStep(text, checklist, language)
     if (stepError) {
       setErrors((prev) => ({ ...prev, checklist: stepError }))
       return
@@ -1141,15 +1147,18 @@ export function useEventModalViewModel({
   }
 
   const handleConfirmCustomRecurrence = () => {
-    const err = validateCustomRecurrence({
-      interval: customInterval,
-      unit: customUnit,
-      daysOfWeek: customDaysOfWeek,
-      endCondition: customEndCondition,
-      untilDate: customUntilDate,
-      count: customCount,
-      startDate,
-    })
+    const err = validateCustomRecurrence(
+      {
+        interval: customInterval,
+        unit: customUnit,
+        daysOfWeek: customDaysOfWeek,
+        endCondition: customEndCondition,
+        untilDate: customUntilDate,
+        count: customCount,
+        startDate,
+      },
+      language,
+    )
     if (err) {
       setCustomRecurrenceError(err)
       return
@@ -1172,42 +1181,48 @@ export function useEventModalViewModel({
   const getRecurrenceLabel = (): string => {
     switch (recurrenceFreq) {
       case 'none':
-        return 'Không lặp lại'
+        return t('calendar.event.repeatNone')
       case 'daily':
-        return 'Hàng ngày'
+        return t('calendar.event.repeatDaily')
       case 'weekly':
-        return 'Hàng tuần'
+        return t('calendar.event.repeatWeekly')
       case 'monthly':
-        return 'Hàng tháng'
+        return t('calendar.event.repeatMonthly')
       case 'yearly':
-        return 'Hàng năm'
+        return t('calendar.event.repeatYearly')
       case 'weekdays':
-        return 'Mọi ngày trong tuần (T2 - T6)'
+        return t('calendar.event.repeatWeekdays')
       case 'custom': {
         const unitMap: Record<string, string> = {
-          day: 'ngày',
-          week: 'tuần',
-          month: 'tháng',
-          year: 'năm',
+          day: t('calendar.event.unitDay'),
+          week: t('calendar.event.unitWeek'),
+          month: t('calendar.event.unitMonth'),
+          year: t('calendar.event.unitYear'),
         }
-        const unitStr = unitMap[customUnit] || 'tuần'
+        const unitStr = unitMap[customUnit] || t('calendar.event.unitWeek')
         if (customUnit === 'week') {
           const dayMap: Record<number, string> = {
-            1: 'T2',
-            2: 'T3',
-            3: 'T4',
-            4: 'T5',
-            5: 'T6',
-            6: 'T7',
-            0: 'CN',
+            1: t('calendar.weekday.short.mon'),
+            2: t('calendar.weekday.short.tue'),
+            3: t('calendar.weekday.short.wed'),
+            4: t('calendar.weekday.short.thu'),
+            5: t('calendar.weekday.short.fri'),
+            6: t('calendar.weekday.short.sat'),
+            0: t('calendar.weekday.short.sun'),
           }
           const daysStr = customDaysOfWeek.map((d) => dayMap[d]).join(', ')
-          return `Mỗi ${customInterval} ${unitStr} vào ${daysStr}`
+          return t('calendar.recurrence.customWeekdays', {
+            interval: customInterval,
+            days: daysStr,
+          })
         }
-        return `Mỗi ${customInterval} ${unitStr}`
+        return t('calendar.recurrence.customEachUnit', {
+          interval: customInterval,
+          unit: unitStr,
+        })
       }
       default:
-        return 'Không lặp lại'
+        return t('calendar.event.repeatNone')
     }
   }
 
@@ -1276,7 +1291,7 @@ export function useEventModalViewModel({
 
     const currentChecklist = [...checklist]
     if (entryType === 'task' && newSubtaskTitle.trim()) {
-      const stepErr = validateChecklistStep(newSubtaskTitle, checklist)
+      const stepErr = validateChecklistStep(newSubtaskTitle, checklist, language)
       if (stepErr) {
         setErrors((prev) => ({ ...prev, checklist: stepErr }))
         return null
@@ -1324,11 +1339,11 @@ export function useEventModalViewModel({
       recurrence: recurrencePayload,
     }
 
-    const validationErrors = validateEventForm(payload)
+    const validationErrors = validateEventForm(payload, language)
     const missingUntil =
       recurrenceFreq === 'custom' && customEndCondition === 'until' && !recurrencePayload.until
     if (missingUntil) {
-      validationErrors.recurrence = 'Quy tắc lặp lại không hợp lệ. Kiểm tra chu kỳ (1–99), ngày kết thúc và số lần lặp (1–365).'
+      validationErrors.recurrence = t('calendar.validation.recurrenceRule')
     }
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
@@ -1376,7 +1391,7 @@ export function useEventModalViewModel({
         (origRecurrence.count ?? null) === (nextRecurrence.count ?? null)
 
       hasEventChanges =
-        payload.title !== (initialEvent.title || 'Không có tiêu đề') ||
+        payload.title !== (initialEvent.title || getDefaultEventTitle(language)) ||
         (payload.description ?? '') !== (initialEvent.description ?? '') ||
         payload.priority !== initialEvent.priority ||
         Boolean(payload.isAllDay) !== Boolean(initialEvent.isAllDay) ||
@@ -1477,7 +1492,7 @@ export function useEventModalViewModel({
       if (maybeErr.fieldErrors) {
         setErrors(maybeErr.fieldErrors)
       } else {
-        setGeneralError(maybeErr.message || 'Đã có lỗi xảy ra khi lưu.')
+        setGeneralError(maybeErr.message || t('calendar.vm.saveEventError'))
       }
     } finally {
       setIsSubmitting(false)
@@ -1521,7 +1536,7 @@ export function useEventModalViewModel({
       if (maybeErr.fieldErrors) {
         setErrors(maybeErr.fieldErrors)
       } else {
-        setGeneralError(maybeErr.message || 'Đã có lỗi xảy ra khi lưu.')
+        setGeneralError(maybeErr.message || t('calendar.vm.saveEventError'))
       }
       return null
     } finally {
@@ -1566,7 +1581,7 @@ export function useEventModalViewModel({
       onClose()
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      setGeneralError(maybeErr.message || 'Không thể xóa sự kiện. Vui lòng thử lại.')
+      setGeneralError(maybeErr.message || t('calendar.vm.deleteEventRetryError'))
     } finally {
       setIsDeleting(false)
       setShowDeleteConfirm(false)
@@ -1582,7 +1597,7 @@ export function useEventModalViewModel({
       await calendarApi.respondJoinRequest(realId, requestId, decision)
       onSaved()
     } catch (err) {
-      setGeneralError(err instanceof Error ? err.message : 'Không thể xử lý yêu cầu tham gia')
+      setGeneralError(err instanceof Error ? err.message : t('calendar.vm.joinRequestError'))
     } finally {
       setHandlingRequestId(null)
     }
@@ -1633,6 +1648,7 @@ export function useEventModalViewModel({
           guests,
           user?.email,
           creatorEmail || initialEvent?.creator?.email,
+          language,
         ),
       )
     },

@@ -1,6 +1,6 @@
 export const notificationsVi = {
   'header.workspace.title': 'Không gian học tập',
-  'header.workspace.greeting': 'Chào {name}, chúc bạn học tập hiệu quả!',
+  'header.workspace.greeting': 'Xin chào {name}, chúc bạn một ngày làm việc hiệu quả!',
   'header.workspace.guestName': 'bạn',
   'header.sidebar.open': 'Mở thanh điều hướng',
   'header.notifications.ariaLabel': 'Xem thông báo',

@@ -1,6 +1,7 @@
 import { LocalizedDateInput } from '@/modules/calendar/views/components/LocalizedDateInput'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
+import { ThemeSelect } from '../../../../shared/components/ThemeSelect'
 import type { RecurrenceFrequency } from '../../models/calendar.types'
 
 interface EventTimeRecurrenceSectionProps {
@@ -121,22 +122,25 @@ export function EventTimeRecurrenceSection({
         </label>
 
         <div className="flex items-center gap-1.5 text-xs">
-          <select
-            aria-describedby={errors.recurrence ? recurrenceErrorId : undefined}
-            aria-invalid={Boolean(errors.recurrence)}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:cursor-default disabled:opacity-75 dark:border-white/10 dark:bg-white/5 dark:text-white"
+          <ThemeSelect
+            align="left"
+            ariaDescribedBy={errors.recurrence ? recurrenceErrorId : undefined}
+            ariaInvalid={Boolean(errors.recurrence)}
+            className="rounded-lg font-medium"
             disabled={!canModify}
-            onChange={(e) => onSelectRecurrence(e.target.value as RecurrenceFrequency)}
+            onChange={(value) => onSelectRecurrence(value as RecurrenceFrequency)}
+            options={[
+              { value: 'none', label: t('calendar.event.repeatNone') },
+              { value: 'daily', label: t('calendar.event.repeatDaily') },
+              { value: 'weekly', label: t('calendar.event.repeatWeekly') },
+              { value: 'monthly', label: t('calendar.event.repeatMonthly') },
+              { value: 'yearly', label: t('calendar.event.repeatYearly') },
+              { value: 'weekdays', label: t('calendar.event.repeatWeekdays') },
+              { value: 'custom', label: t('calendar.event.repeatCustom') },
+            ]}
+            size="compact"
             value={recurrenceFreq}
-          >
-            <option value="none">{t('calendar.event.repeatNone')}</option>
-            <option value="daily">{t('calendar.event.repeatDaily')}</option>
-            <option value="weekly">{t('calendar.event.repeatWeekly')}</option>
-            <option value="monthly">{t('calendar.event.repeatMonthly')}</option>
-            <option value="yearly">{t('calendar.event.repeatYearly')}</option>
-            <option value="weekdays">{t('calendar.event.repeatWeekdays')}</option>
-            <option value="custom">{t('calendar.event.repeatCustom')}</option>
-          </select>
+          />
 
           {errors.recurrence && (
             <p className="mt-1 text-xs text-red-600" id={recurrenceErrorId}>

@@ -153,13 +153,13 @@ export function useCalendarViewModel() {
       setIsUndoing(true)
       await actionToRun.undo()
       dismissUndo()
-      showToast('Đã hoàn tác thao tác.', 'success')
+      showToast(t('calendar.vm.undoSuccess'), 'success')
     } catch {
-      showToast('Không thể hoàn tác thao tác này.', 'error')
+      showToast(t('calendar.vm.undoError'), 'error')
     } finally {
       setIsUndoing(false)
     }
-  }, [dismissUndo, isUndoing, showToast, undoAction])
+  }, [dismissUndo, isUndoing, showToast, t, undoAction])
   const inFlightHolidayKeysRef = useRef(new Set<string>())
   const isLunarOutOfRangeNoticeShownRef = useRef(false)
   const isHolidayOutOfRangeNoticeShownRef = useRef(false)
@@ -600,7 +600,12 @@ export function useCalendarViewModel() {
         const createdId = res.data?.event?.id
         if (mode === 'this' && createdId) {
           pushUndoAction(
-            `${!currentStatus ? 'Đã hoàn thành' : 'Đã mở lại'} “${task.title}”`,
+            t(
+              !currentStatus
+                ? 'calendar.vm.taskCompletedUndo'
+                : 'calendar.vm.taskReopenedUndo',
+              { title: task.title },
+            ),
             async () => {
               await calendarApi.deleteEvent(createdId, 'all')
               await calendarApi.updateEvent(baseId, { exceptionDates: prevExceptions })
@@ -618,7 +623,12 @@ export function useCalendarViewModel() {
         )
         await calendarApi.toggleTaskComplete(baseId, !currentStatus)
         pushUndoAction(
-          `${!currentStatus ? 'Đã hoàn thành' : 'Đã mở lại'} “${task.title}”`,
+          t(
+            !currentStatus
+              ? 'calendar.vm.taskCompletedUndo'
+              : 'calendar.vm.taskReopenedUndo',
+            { title: task.title },
+          ),
           async () => {
             await calendarApi.toggleTaskComplete(baseId, currentStatus)
             await fetchData(true)
@@ -645,10 +655,13 @@ export function useCalendarViewModel() {
         await calendarApi.deleteEvent(baseId, mode, date, googleDeleteScope)
         await fetchData(true)
         if (mode === 'this' && targetEvent) {
-          pushUndoAction(`Đã xóa lần diễn ra “${targetEvent.title}”`, async () => {
-            await calendarApi.updateEvent(baseId, { exceptionDates: prevExceptions })
-            await fetchData(true)
-          })
+          pushUndoAction(
+            t('calendar.vm.deleteOccurrenceUndo', { title: targetEvent.title }),
+            async () => {
+              await calendarApi.updateEvent(baseId, { exceptionDates: prevExceptions })
+              await fetchData(true)
+            },
+          )
         }
       } else {
         setEvents((prev) => prev.filter((e) => e.id !== baseId))
@@ -656,7 +669,7 @@ export function useCalendarViewModel() {
         if (googleDeleteScope === 'both') {
           await fetchData(true)
         } else if (targetEvent && !googleDeleteScope && (!targetEvent.recurrence || targetEvent.recurrence.frequency === 'none')) {
-          pushUndoAction(`Đã xóa “${targetEvent.title}”`, async () => {
+          pushUndoAction(t('calendar.vm.deleteUndo', { title: targetEvent.title }), async () => {
             await calendarApi.createEvent({
               calendarId: targetEvent.calendarId ?? null,
               entryType: targetEvent.entryType,
@@ -685,7 +698,7 @@ export function useCalendarViewModel() {
       }
     } catch (err: unknown) {
       console.error('Lỗi khi xóa sự kiện:', err)
-      showToast(err instanceof ApiError ? err.message : 'Không thể xóa sự kiện.', 'error')
+      showToast(err instanceof ApiError ? err.message : t('calendar.vm.deleteEventError'), 'error')
       await fetchData(true)
     }
   }
@@ -732,7 +745,7 @@ export function useCalendarViewModel() {
         await fetchData(true)
         const createdId = res.data?.event?.id
         if (mode === 'this' && createdId) {
-          pushUndoAction(`Đã cập nhật “${targetEvent.title}”`, async () => {
+          pushUndoAction(t('calendar.vm.updatedUndo', { title: targetEvent.title }), async () => {
             await calendarApi.deleteEvent(createdId, 'all')
             await calendarApi.updateEvent(baseId, { exceptionDates: prevExceptions })
             await fetchData(true)
@@ -753,7 +766,7 @@ export function useCalendarViewModel() {
             return e
           }),
         )
-        pushUndoAction(`Đã cập nhật “${targetEvent.title}”`, async () => {
+        pushUndoAction(t('calendar.vm.updatedUndo', { title: targetEvent.title }), async () => {
           await calendarApi.updateEvent(baseId, {
             startDate: prevStartDate,
             endDate: prevEndDate,
@@ -767,7 +780,7 @@ export function useCalendarViewModel() {
       console.error('Lỗi khi di chuyển sự kiện:', err)
       setEvents(prevEvents)
       showToast(
-        err instanceof ApiError ? err.message : 'Không thể cập nhật thời gian sự kiện.',
+        err instanceof ApiError ? err.message : t('calendar.vm.moveEventError'),
         'error',
       )
     }
@@ -929,7 +942,7 @@ export function useCalendarViewModel() {
         showToast(
           err instanceof ApiError
             ? err.message
-            : 'Không thể kết nối Google, vui lòng thử lại',
+            : t('calendar.vm.googleConnectError'),
           'error',
         )
       }
@@ -953,10 +966,7 @@ export function useCalendarViewModel() {
             setGoogleConflicts(conflictRes.data.conflicts)
           }
           if (!options?.silent) {
-            showToast(
-              'Đã đồng bộ nhưng có xung đột dữ liệu cần bạn chọn.',
-              'warning',
-            )
+            showToast(t('calendar.vm.googleSyncedWithConflicts'), 'warning')
             setIsConflictModalOpen(true)
           }
         } else if (!options?.silent) {
@@ -969,9 +979,11 @@ export function useCalendarViewModel() {
             ),
           )
           showToast(
-            hasRunningInitialSync
-              ? 'Đã cập nhật lịch hiện có và đang đồng bộ ban đầu cho lịch mới.'
-              : 'Đã đồng bộ xong Google Lịch.',
+            t(
+              hasRunningInitialSync
+                ? 'calendar.vm.googleSyncedWithInitial'
+                : 'calendar.vm.googleSynced',
+            ),
             'success',
           )
         }
@@ -981,9 +993,7 @@ export function useCalendarViewModel() {
           showToast(err.message, 'error')
         } else if (!options?.silent) {
           const msg =
-            err instanceof ApiError
-              ? err.message
-              : 'Lỗi kết nối Google Lịch trong lúc đồng bộ. Vui lòng thử lại.'
+            err instanceof ApiError ? err.message : t('calendar.vm.googleSyncError')
           showToast(msg, 'error')
         }
       } finally {
@@ -996,6 +1006,7 @@ export function useCalendarViewModel() {
       isSyncingAllGoogle,
       showToast,
       syncingGoogleIntegrationId,
+      t,
     ],
   )
 
@@ -1025,9 +1036,7 @@ export function useCalendarViewModel() {
       if (rejectedErrors.length === connected.length) {
         const firstErr = rejectedErrors[0]
         showToast(
-          firstErr instanceof ApiError
-            ? firstErr.message
-            : 'Lỗi kết nối Google Lịch trong lúc đồng bộ. Vui lòng thử lại.',
+          firstErr instanceof ApiError ? firstErr.message : t('calendar.vm.googleSyncError'),
           'error',
         )
         return
@@ -1048,7 +1057,7 @@ export function useCalendarViewModel() {
         if (conflictRes?.data?.conflicts) {
           setGoogleConflicts(conflictRes.data.conflicts)
         }
-        showToast('Đã đồng bộ nhưng có xung đột dữ liệu cần bạn chọn.', 'warning')
+        showToast(t('calendar.vm.googleSyncedWithConflicts'), 'warning')
         setIsConflictModalOpen(true)
       } else {
         const hasInitialSync = Boolean(
@@ -1062,9 +1071,7 @@ export function useCalendarViewModel() {
           ),
         )
         showToast(
-          hasInitialSync
-            ? 'Đã cập nhật lịch hiện có và đang đồng bộ ban đầu cho lịch mới.'
-            : 'Đã đồng bộ xong Google Lịch.',
+          t(hasInitialSync ? 'calendar.vm.googleSyncedWithInitial' : 'calendar.vm.googleSynced'),
           'success',
         )
       }
@@ -1077,6 +1084,7 @@ export function useCalendarViewModel() {
     isSyncingAllGoogle,
     showToast,
     syncingGoogleIntegrationId,
+    t,
   ])
 
   const handleSetPrimaryGoogleAccount = async (integrationId: string): Promise<void> => {
@@ -1088,10 +1096,10 @@ export function useCalendarViewModel() {
         isPrimarySyncAccount: true,
       })
       applyGoogleIntegrationsPayload(res.data)
-      showToast('Đã đặt Gmail làm tài khoản đồng bộ chính.', 'success')
+      showToast(t('calendar.vm.googlePrimarySuccess'), 'success')
     } catch (err: unknown) {
       showToast(
-        err instanceof ApiError ? err.message : 'Không thể cập nhật Gmail đồng bộ chính.',
+        err instanceof ApiError ? err.message : t('calendar.vm.googlePrimaryError'),
         'error',
       )
     } finally {
@@ -1113,9 +1121,7 @@ export function useCalendarViewModel() {
       applyGoogleIntegrationsPayload(res.data)
     } catch (err: unknown) {
       showToast(
-        err instanceof ApiError
-          ? err.message
-          : 'Không thể cập nhật đồng bộ EduTrack lên Google.',
+        err instanceof ApiError ? err.message : t('calendar.vm.googlePushToggleError'),
         'error',
       )
     } finally {
@@ -1137,9 +1143,7 @@ export function useCalendarViewModel() {
       applyGoogleIntegrationsPayload(res.data)
     } catch (err: unknown) {
       showToast(
-        err instanceof ApiError
-          ? err.message
-          : 'Không thể cập nhật đồng bộ Google về EduTrack.',
+        err instanceof ApiError ? err.message : t('calendar.vm.googlePullToggleError'),
         'error',
       )
     } finally {
@@ -1152,10 +1156,10 @@ export function useCalendarViewModel() {
       setIsRefreshingGoogleCalendars(true)
       const res = await calendarApi.refreshGoogleCalendars(integrationId)
       applyGoogleIntegrationsPayload(res.data)
-      showToast('Đã tải lại danh sách lịch từ Google.', 'success')
+      showToast(t('calendar.vm.googleRefreshListSuccess'), 'success')
     } catch (err: unknown) {
       showToast(
-        err instanceof ApiError ? err.message : 'Không thể tải danh sách lịch từ Google.',
+        err instanceof ApiError ? err.message : t('calendar.vm.googleRefreshListError'),
         'error',
       )
     } finally {
@@ -1176,15 +1180,12 @@ export function useCalendarViewModel() {
       })
       applyGoogleIntegrationsPayload(res.data)
       setSelectingCalendarsIntegrationId(null)
-      showToast(
-        'Đã lưu danh sách Google Calendar đồng bộ. Hệ thống đang đồng bộ nền cho các lịch mới.',
-        'success',
-      )
+      showToast(t('calendar.vm.googleSaveSelectionSuccess'), 'success')
       await fetchData(true)
       return true
     } catch (err: unknown) {
       showToast(
-        err instanceof ApiError ? err.message : 'Không thể lưu lựa chọn Google Calendar.',
+        err instanceof ApiError ? err.message : t('calendar.vm.googleSaveSelectionError'),
         'error',
       )
       return false
@@ -1212,11 +1213,11 @@ export function useCalendarViewModel() {
     try {
       const res = await calendarApi.retryGoogleSyncJob(jobId)
       applyGoogleIntegrationsPayload(res.data)
-      showToast('Đã đưa tác vụ vào hàng đợi chạy lại.', 'info')
+      showToast(t('calendar.vm.googleRetryQueued'), 'info')
       await fetchData(true)
     } catch (err: unknown) {
       showToast(
-        err instanceof ApiError ? err.message : 'Không thể thử lại tác vụ đồng bộ.',
+        err instanceof ApiError ? err.message : t('calendar.vm.googleRetryError'),
         'error',
       )
     }
@@ -1243,7 +1244,7 @@ export function useCalendarViewModel() {
     } catch (err: unknown) {
       await fetchData(true)
       showToast(
-        err instanceof ApiError ? err.message : 'Không thể hủy liên kết tài khoản Google.',
+        err instanceof ApiError ? err.message : t('calendar.vm.googleUnlinkError'),
         'error',
       )
     } finally {
@@ -1264,7 +1265,7 @@ export function useCalendarViewModel() {
       setGoogleConflicts(remaining)
       applyGoogleIntegrationsPayload(res.data)
       await fetchData(true)
-      showToast('Đã xử lý xung đột dữ liệu thành công.', 'success')
+      showToast(t('calendar.vm.googleResolveConflictSuccess'), 'success')
       if (remaining.length === 0) {
         setIsConflictModalOpen(false)
       }
@@ -1282,7 +1283,7 @@ export function useCalendarViewModel() {
         await fetchData(true)
       }
       showToast(
-        err instanceof ApiError ? err.message : 'Không thể xử lý xung đột dữ liệu.',
+        err instanceof ApiError ? err.message : t('calendar.vm.googleResolveConflictError'),
         'error',
       )
     } finally {
@@ -1294,11 +1295,14 @@ export function useCalendarViewModel() {
     const googleSyncSuccess = searchParams.get('googleSyncSuccess')
     const googleSyncError = searchParams.get('googleSyncError')
     const integrationId = searchParams.get('integrationId')
-    const feedback = resolveGoogleSyncRedirectFeedback({
-      googleSyncSuccess,
-      googleSyncError,
-      integrationId,
-    })
+    const feedback = resolveGoogleSyncRedirectFeedback(
+      {
+        googleSyncSuccess,
+        googleSyncError,
+        integrationId,
+      },
+      language,
+    )
     if (!feedback) return
 
     const timer = window.setTimeout(() => {
@@ -1319,7 +1323,7 @@ export function useCalendarViewModel() {
     }, 0)
 
     return () => window.clearTimeout(timer)
-  }, [fetchData, searchParams, setSearchParams, showToast])
+  }, [fetchData, language, searchParams, setSearchParams, showToast])
 
   const hasActiveSyncJobs =
     googleIntegrations.some((acc) =>

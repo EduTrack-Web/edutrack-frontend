@@ -4,9 +4,11 @@ import { ChatGroupSidebar } from '@/modules/chat/components/ChatGroupSidebar'
 import { CreateChatGroupDialog } from '@/modules/chat/components/CreateChatGroupDialog'
 import { chatApi } from '@/modules/chat/services/chatApi'
 import { useChatViewModel } from '@/modules/chat/viewmodels/useChatViewModel'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useToast } from '@/shared/viewmodels/useToast'
 
 export function ChatLayout() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const directConversationMatch = useMatch('/chat/conversations/:conversationId')
@@ -26,13 +28,13 @@ export function ChatLayout() {
       vm.recordDirectConversation(response.data.conversation)
       navigate(`/chat/conversations/${response.data.conversation.id}`)
     } catch {
-      showToast('Không thể mở cuộc trò chuyện với chính mình.', 'error')
+      showToast(t('chat.vm.selfChatError'), 'error')
     }
   }
 
   return (
     <>
-      <div className="content-card flex h-full min-h-0 w-full max-w-none flex-col overflow-hidden lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)] dark:border-[#2C2E33] dark:bg-[#141416]">
+      <div className="content-card flex h-full min-h-0 w-full max-w-none flex-col overflow-hidden lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)] dark:border-white/10 dark:bg-[#070e1b]">
         <div className={isContentOpen ? 'hidden min-h-0 lg:block' : 'flex min-h-0 flex-1 flex-col lg:block'}>
           <ChatGroupSidebar
             currentDirectConversationId={directConversationMatch?.params.conversationId}

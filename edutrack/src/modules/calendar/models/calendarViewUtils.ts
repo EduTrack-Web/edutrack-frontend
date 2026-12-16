@@ -40,17 +40,18 @@ export function formatEventTime(
   endStr: string,
   isAllDay: boolean,
   allDayText = 'All day',
+  locale = 'vi-VN',
 ): string {
   try {
     const start = new Date(startStr)
     const end = new Date(endStr)
     if (isAllDay) return allDayText
-    const timeStart = start.toLocaleTimeString('vi-VN', {
+    const timeStart = start.toLocaleTimeString(locale, {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
     })
-    const timeEnd = end.toLocaleTimeString('vi-VN', {
+    const timeEnd = end.toLocaleTimeString(locale, {
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,

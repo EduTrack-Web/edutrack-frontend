@@ -11,6 +11,7 @@ import type {
   AdminUsersSummary,
 } from '@/modules/admin/models/admin.types'
 import { adminApi } from '@/modules/admin/services/admin.api'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 
 const DEFAULT_PAGINATION: AdminUsersPagination = {
@@ -33,6 +34,7 @@ interface UseAdminUsersViewModelParams {
 }
 
 export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersViewModelParams) {
+  const { t } = useTranslation()
   const [users, setUsers] = useState<AdminUserItem[]>([])
   const [pagination, setPagination] = useState<AdminUsersPagination>(DEFAULT_PAGINATION)
   const [summary, setSummary] = useState<AdminUsersSummary>(DEFAULT_SUMMARY)
@@ -81,14 +83,14 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
       setSummary(response.data.summary)
     } catch (error: unknown) {
       if (seq !== requestSeqRef.current) return
-      const message = error instanceof ApiError ? error.message : 'Không thể tải danh sách người dùng.'
+      const message = error instanceof ApiError ? error.message : t('admin.users.errorLoad')
       setUsersError(message)
     } finally {
       if (seq === requestSeqRef.current) {
         setIsLoadingUsers(false)
       }
     }
-  }, [appliedSearch, limit, page, roleFilter, sortBy, sortOrder, statusFilter])
+  }, [appliedSearch, limit, page, roleFilter, sortBy, sortOrder, statusFilter, t])
 
   useEffect(() => {
     if (!enabled) return
@@ -160,11 +162,11 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
     if (!lockTarget || isSubmittingAction) return
     const trimmed = lockReason.trim()
     if (!trimmed) {
-      setLockReasonError('Vui lòng nhập lý do khóa tài khoản.')
+      setLockReasonError(t('admin.users.lockReasonRequired'))
       return
     }
     if (trimmed.length < 5 || trimmed.length > 500) {
-      setLockReasonError('Lý do khóa tài khoản phải từ 5 đến 500 ký tự.')
+      setLockReasonError(t('admin.users.lockReasonLength'))
       return
     }
 
@@ -181,7 +183,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
         active: Math.max(0, prev.active - 1),
         locked: prev.locked + 1,
       }))
-      showToast(response.message ?? 'Đã khóa tài khoản người dùng.', 'success')
+      showToast(response.message ?? t('admin.users.toastLockSuccess'), 'success')
       setLockTarget(null)
       setLockReason('')
       setLockReasonError(null)
@@ -196,7 +198,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
         }
         showToast(error.message, 'error')
       } else {
-        showToast('Không thể khóa tài khoản lúc này.', 'error')
+        showToast(t('admin.users.errorLock'), 'error')
       }
     } finally {
       setIsSubmittingAction(false)
@@ -218,14 +220,14 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
         locked: Math.max(0, prev.locked - 1),
         active: prev.active + 1,
       }))
-      showToast(response.message ?? 'Đã mở khóa tài khoản thành công.', 'success')
+      showToast(response.message ?? t('admin.users.toastUnlockSuccess'), 'success')
       setUnlockTarget(null)
       if (statusFilter !== 'all') {
         void fetchUsers()
       }
     } catch (error: unknown) {
       showToast(
-        error instanceof ApiError ? error.message : 'Không thể mở khóa tài khoản lúc này.',
+        error instanceof ApiError ? error.message : t('admin.users.errorUnlock'),
         'error',
       )
     } finally {
@@ -246,14 +248,14 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
       if (detailUser?.id === updatedUser.id) {
         setDetailUser(updatedUser)
       }
-      showToast(response.message ?? 'Đã cập nhật vai trò người dùng.', 'success')
+      showToast(response.message ?? t('admin.users.toastRoleSuccess'), 'success')
       setRoleChangeTarget(null)
       if (roleFilter !== 'all') {
         void fetchUsers()
       }
     } catch (error: unknown) {
       showToast(
-        error instanceof ApiError ? error.message : 'Không thể cập nhật vai trò lúc này.',
+        error instanceof ApiError ? error.message : t('admin.users.errorRole'),
         'error',
       )
     } finally {
@@ -271,11 +273,11 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
       if (detailUser?.id === updatedUser.id) {
         setDetailUser(updatedUser)
       }
-      showToast(response.message ?? 'Đã thu hồi toàn bộ phiên đăng nhập.', 'success')
+      showToast(response.message ?? t('admin.users.toastRevokeSuccess'), 'success')
       setRevokeSessionsTarget(null)
     } catch (error: unknown) {
       showToast(
-        error instanceof ApiError ? error.message : 'Không thể thu hồi phiên lúc này.',
+        error instanceof ApiError ? error.message : t('admin.users.errorRevoke'),
         'error',
       )
     } finally {

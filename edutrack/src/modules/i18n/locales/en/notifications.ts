@@ -2,7 +2,7 @@ import type { notificationsVi } from '@/modules/i18n/locales/vi/notifications'
 
 export const notificationsEn: Record<keyof typeof notificationsVi, string> = {
   'header.workspace.title': 'Study Workspace',
-  'header.workspace.greeting': 'Hi {name}, have a productive study session!',
+  'header.workspace.greeting': 'Hello {name}, wish you a productive workday!',
   'header.workspace.guestName': 'there',
   'header.sidebar.open': 'Open navigation menu',
   'header.notifications.ariaLabel': 'View notifications',

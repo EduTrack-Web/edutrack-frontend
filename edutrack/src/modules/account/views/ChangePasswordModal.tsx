@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import { useChangePasswordViewModel } from '@/modules/account/viewmodels/useChangePasswordViewModel'
 
@@ -16,6 +17,7 @@ export function ChangePasswordModal({
   onClose,
   onSuccess,
 }: ChangePasswordModalProps) {
+  const { t } = useTranslation()
   const {
     form,
     visibility,
@@ -74,18 +76,16 @@ export function ChangePasswordModal({
                 className="text-lg font-black tracking-tight text-palette-900 dark:text-white"
                 id="change-password-modal-title"
               >
-                {hasPassword ? 'Đổi mật khẩu tài khoản' : 'Thiết lập mật khẩu mới'}
+                {t(hasPassword ? 'account.changePw.titleEdit' : 'account.changePw.titleCreate')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {hasPassword
-                  ? 'Bảo vệ tài khoản bằng mật khẩu mạnh và an toàn'
-                  : 'Tài khoản Google có thể tạo mật khẩu để đăng nhập trực tiếp'}
+                {t(hasPassword ? 'account.changePw.descEdit' : 'account.changePw.descCreate')}
               </p>
             </div>
           </div>
 
           <button
-            aria-label="Đóng hộp thoại"
+            aria-label={t('account.changePw.closeAria')}
             className="grid size-8 place-items-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition dark:hover:bg-white/10 dark:hover:text-white"
             disabled={isSubmitting}
             onClick={handleCancel}
@@ -104,7 +104,7 @@ export function ChangePasswordModal({
                 className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                 htmlFor="currentPassword"
               >
-                Mật khẩu hiện tại <span className="text-rose-500">*</span>
+                {t('account.changePw.currentLabel')} <span className="text-rose-500">*</span>
               </label>
               <div className="relative mt-2">
                 <input
@@ -120,12 +120,12 @@ export function ChangePasswordModal({
                   id="currentPassword"
                   name="currentPassword"
                   onChange={(e) => handleFieldChange('currentPassword', e.target.value)}
-                  placeholder="Nhập mật khẩu đang sử dụng"
+                  placeholder={t('account.changePw.currentPlaceholder')}
                   type={visibility.showCurrentPassword ? 'text' : 'password'}
                   value={form.currentPassword}
                 />
                 <button
-                  aria-label={visibility.showCurrentPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={t(visibility.showCurrentPassword ? 'account.changePw.hidePasswordAria' : 'account.changePw.showPasswordAria')}
                   className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                   onClick={visibility.toggleCurrentPassword}
                   tabIndex={-1}
@@ -152,7 +152,7 @@ export function ChangePasswordModal({
               className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
               htmlFor="newPassword"
             >
-              Mật khẩu mới <span className="text-rose-500">*</span>
+              {t('account.changePw.newLabel')} <span className="text-rose-500">*</span>
             </label>
             <div className="relative mt-2">
               <input
@@ -168,12 +168,12 @@ export function ChangePasswordModal({
                 id="newPassword"
                 name="newPassword"
                 onChange={(e) => handleFieldChange('newPassword', e.target.value)}
-                placeholder="Nhập mật khẩu mới từ 8–64 ký tự"
+                placeholder={t('account.changePw.newPlaceholder')}
                 type={visibility.showNewPassword ? 'text' : 'password'}
                 value={form.newPassword}
               />
               <button
-                aria-label={visibility.showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-label={t(visibility.showNewPassword ? 'account.changePw.hidePasswordAria' : 'account.changePw.showPasswordAria')}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 onClick={visibility.toggleNewPassword}
                 tabIndex={-1}
@@ -192,7 +192,7 @@ export function ChangePasswordModal({
               </p>
             )}
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              Mật khẩu phải từ 8 đến 64 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.
+              {t('account.changePw.newHint')}
             </p>
           </div>
 
@@ -202,7 +202,7 @@ export function ChangePasswordModal({
               className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
               htmlFor="confirmPassword"
             >
-              Xác nhận mật khẩu mới <span className="text-rose-500">*</span>
+              {t('account.changePw.confirmLabel')} <span className="text-rose-500">*</span>
             </label>
             <div className="relative mt-2">
               <input
@@ -218,12 +218,12 @@ export function ChangePasswordModal({
                 id="confirmPassword"
                 name="confirmPassword"
                 onChange={(e) => handleFieldChange('confirmPassword', e.target.value)}
-                placeholder="Nhập lại mật khẩu mới"
+                placeholder={t('account.changePw.confirmPlaceholder')}
                 type={visibility.showConfirmPassword ? 'text' : 'password'}
                 value={form.confirmPassword}
               />
               <button
-                aria-label={visibility.showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-label={t(visibility.showConfirmPassword ? 'account.changePw.hidePasswordAria' : 'account.changePw.showPasswordAria')}
                 className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
                 onClick={visibility.toggleConfirmPassword}
                 tabIndex={-1}
@@ -255,10 +255,10 @@ export function ChangePasswordModal({
               />
               <div>
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                  Đăng xuất khỏi tất cả các thiết bị khác
+                  {t('account.changePw.logoutOthersLabel')}
                 </span>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Khuyến nghị để đảm bảo an toàn nếu bạn nghi ngờ tài khoản bị rò rỉ thông tin.
+                  {t('account.changePw.logoutOthersHint')}
                 </p>
               </div>
             </label>
@@ -272,7 +272,7 @@ export function ChangePasswordModal({
               onClick={handleCancel}
               type="button"
             >
-              Hủy bỏ
+              {t('account.form.cancel')}
             </button>
 
             <button
@@ -283,12 +283,12 @@ export function ChangePasswordModal({
               {isSubmitting ? (
                 <>
                   <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span>Đang xử lý…</span>
+                  <span>{t('account.security.processing')}</span>
                 </>
               ) : (
                 <>
                   <Icon className="size-4" name="check" />
-                  <span>{hasPassword ? 'Cập nhật mật khẩu' : 'Tạo mật khẩu'}</span>
+                  <span>{t(hasPassword ? 'account.changePw.submitEdit' : 'account.changePw.submitCreate')}</span>
                 </>
               )}
             </button>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import {
@@ -25,7 +26,8 @@ const getInitialColumnCount = (): number => {
 
 export function useNotesViewModel() {
   const navigate = useNavigate()
-  const { language } = useLanguage()
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const { showToast } = useToast()
   const [notes, setNotes] = useState<NoteListItem[]>([])
   const [columnCount, setColumnCount] = useState(getInitialColumnCount)
@@ -63,19 +65,19 @@ export function useNotesViewModel() {
       setNotes(sortNotesNewestFirst(result.data.notes))
       if (result.data.invalidTagIds.length > 0) {
         setFilterTagIds((current) => current.filter((tagId) => !result.data.invalidTagIds.includes(tagId)))
-        showToast('Một hoặc nhiều thẻ lọc không còn tồn tại.', 'warning')
+        showToast(t('notes.vm.invalidFilterTags'), 'warning')
       }
     } catch (error) {
       if (searchRequestIdRef.current !== requestId) return
       setLoadFailed(true)
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải danh sách ghi chú.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.loadListError'), 'error')
     } finally {
       if (searchRequestIdRef.current === requestId) {
         setIsLoading(false)
         setIsSearching(false)
       }
     }
-  }, [filterTagIds, searchQuery, showToast])
+  }, [filterTagIds, searchQuery, showToast, t])
 
   useEffect(() => {
     let active = true
@@ -88,10 +90,10 @@ export function useNotesViewModel() {
     void notesApi.getTags()
       .then((result) => { if (active) setAvailableTags(result.data.tags) })
       .catch((error: unknown) => {
-        if (active) showToast(error instanceof ApiError ? error.message : 'Không thể tải danh sách thẻ.', 'error')
+        if (active) showToast(error instanceof ApiError ? error.message : t('notes.vm.loadTagsError'), 'error')
       })
     return () => { active = false }
-  }, [showToast])
+  }, [showToast, t])
 
   const createNote = async () => {
     if (isCreating) return
@@ -100,7 +102,7 @@ export function useNotesViewModel() {
       const result = await notesApi.createNote()
       navigate(`/notes/${result.data.note.id}`)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tạo ghi chú lúc này.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.createError'), 'error')
       setIsCreating(false)
     }
   }
@@ -114,9 +116,9 @@ export function useNotesViewModel() {
         const sourceTags = current.find((note) => note.id === noteId)?.tags ?? []
         return sortNotesNewestFirst([{ ...result.data.note, tags: sourceTags }, ...current])
       })
-      showToast(result.message ?? 'Đã nhân bản ghi chú.', 'success')
+      showToast(result.message ?? t('notes.vm.duplicatedToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể nhân bản ghi chú.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.duplicateError'), 'error')
     } finally {
       setBusyNoteId(null)
     }
@@ -130,9 +132,9 @@ export function useNotesViewModel() {
       const result = await notesApi.moveToTrash(noteId)
       setNotes((current) => current.filter((note) => note.id !== noteId))
       setNoteToTrash(null)
-      showToast(result.message ?? 'Đã chuyển ghi chú vào thùng rác.', 'success')
+      showToast(result.message ?? t('notes.vm.trashedToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể chuyển ghi chú vào thùng rác.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.trashError'), 'error')
     } finally {
       setBusyNoteId(null)
     }
@@ -154,7 +156,7 @@ export function useNotesViewModel() {
       setSelectedTagIds(noteTagsResult.data.tags.map((tag) => tag.id))
     } catch (error) {
       setActiveTagNoteId(null)
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải danh sách thẻ.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.loadTagsError'), 'error')
     } finally {
       setIsLoadingTags(false)
     }
@@ -166,7 +168,7 @@ export function useNotesViewModel() {
       return
     }
     if (selectedTagIds.length >= NOTE_TAG_MAX_PER_NOTE) {
-      showToast(`Mỗi ghi chú chỉ được gắn tối đa ${NOTE_TAG_MAX_PER_NOTE} thẻ.`, 'warning')
+      showToast(t('notes.vm.maxTagsToast', { max: NOTE_TAG_MAX_PER_NOTE }), 'warning')
       return
     }
     setSelectedTagIds((current) => [...current, tagId])
@@ -176,11 +178,11 @@ export function useNotesViewModel() {
     if (isCreatingTag) return
     const normalizedName = tagName.trim().replace(/\s+/gu, ' ')
     if (!normalizedName) {
-      setTagFieldError('Vui lòng nhập tên thẻ.')
+      setTagFieldError(t('notes.vm.tagNameRequired'))
       return
     }
     if (normalizedName.length > NOTE_TAG_NAME_MAX_LENGTH) {
-      setTagFieldError(`Tên thẻ không được vượt quá ${NOTE_TAG_NAME_MAX_LENGTH} ký tự.`)
+      setTagFieldError(t('notes.vm.tagNameMaxLength', { max: NOTE_TAG_NAME_MAX_LENGTH }))
       return
     }
     setIsCreatingTag(true)
@@ -192,7 +194,7 @@ export function useNotesViewModel() {
       const savedTag = result.data.tag
       setAvailableTags((current) => {
         const withoutSavedTag = current.filter((tag) => tag.id !== savedTag.id)
-        return [...withoutSavedTag, savedTag].sort((left, right) => left.name.localeCompare(right.name, 'vi'))
+        return [...withoutSavedTag, savedTag].sort((left, right) => left.name.localeCompare(right.name, locale))
       })
       setNotes((current) => current.map((note) => ({
         ...note,
@@ -203,10 +205,10 @@ export function useNotesViewModel() {
       }
       setTagName('')
       setEditingTagId(null)
-      showToast(result.message ?? (editingTagId ? 'Đã cập nhật thẻ.' : 'Đã tạo và chọn thẻ.'), 'success')
+      showToast(result.message ?? t(editingTagId ? 'notes.vm.tagUpdatedToast' : 'notes.vm.tagCreatedToast'), 'success')
     } catch (error) {
       if (error instanceof ApiError && error.fieldErrors?.name) setTagFieldError(error.fieldErrors.name)
-      else showToast(error instanceof ApiError ? error.message : 'Không thể tạo thẻ.', 'error')
+      else showToast(error instanceof ApiError ? error.message : t('notes.vm.tagCreateError'), 'error')
     } finally {
       setIsCreatingTag(false)
     }
@@ -230,9 +232,9 @@ export function useNotesViewModel() {
         setTagName('')
       }
       setTagPendingDelete(null)
-      showToast(result.message ?? 'Đã xóa thẻ.', 'success')
+      showToast(result.message ?? t('notes.vm.tagDeletedToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể xóa thẻ.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.tagDeleteError'), 'error')
     } finally {
       setIsDeletingTag(false)
     }
@@ -247,9 +249,9 @@ export function useNotesViewModel() {
         note.id === activeTagNoteId ? { ...note, tags: result.data.tags } : note
       )))
       setActiveTagNoteId(null)
-      showToast(result.message ?? 'Gắn thẻ thành công.', 'success')
+      showToast(result.message ?? t('notes.vm.tagsSavedToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật thẻ.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.tagsSaveError'), 'error')
     } finally {
       setIsSavingTags(false)
     }

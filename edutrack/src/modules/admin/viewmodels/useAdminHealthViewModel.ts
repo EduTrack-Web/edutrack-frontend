@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { SystemHealthReport } from '@/modules/admin/models/admin.types'
 import { adminApi } from '@/modules/admin/services/admin.api'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 
 interface UseAdminHealthViewModelParams {
@@ -9,6 +10,7 @@ interface UseAdminHealthViewModelParams {
 }
 
 export function useAdminHealthViewModel({ enabled }: UseAdminHealthViewModelParams) {
+  const { t } = useTranslation()
   const [healthReport, setHealthReport] = useState<SystemHealthReport | null>(null)
   const [isLoadingHealth, setIsLoadingHealth] = useState(false)
   const [healthError, setHealthError] = useState<string | null>(null)
@@ -25,14 +27,14 @@ export function useAdminHealthViewModel({ enabled }: UseAdminHealthViewModelPara
       setHealthReport(response.data)
     } catch (error: unknown) {
       if (seq !== requestSeqRef.current) return
-      const message = error instanceof ApiError ? error.message : 'Không thể kiểm tra sức khỏe hệ thống.'
+      const message = error instanceof ApiError ? error.message : t('admin.health.errorFallback')
       setHealthError(message)
     } finally {
       if (seq === requestSeqRef.current) {
         setIsLoadingHealth(false)
       }
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     if (!enabled) return

@@ -1,17 +1,18 @@
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import {
-  USER_ROLES,
+  USER_ROLE_DEFINITIONS,
   useProfileSetupViewModel,
 } from '@/modules/onboarding/viewmodels/useProfileSetupViewModel'
 
-const STEP_LABELS = [
-  'Vai trò',
-  'Username',
-  'Đơn vị',
-  'Xác nhận',
-]
+const STEP_LABEL_KEYS = [
+  'onboarding.stepLabel.1',
+  'onboarding.stepLabel.2',
+  'onboarding.stepLabel.3',
+  'onboarding.stepLabel.4',
+] as const
 
-const QUICK_ORGS_BY_ROLE: Record<string, string[]> = {
+const STATIC_QUICK_ORGS_BY_ROLE: Record<string, string[]> = {
   pupil: [
     'THPT Chuyên Lê Hồng Phong (TP.HCM)',
     'THPT Chuyên Lê Hồng Phong (Nam Định)',
@@ -38,14 +39,10 @@ const QUICK_ORGS_BY_ROLE: Record<string, string[]> = {
     'VNG Corporation',
     'VNPT',
   ],
-  other: [
-    'Học viên tự do / Tự học',
-    'Trung tâm đào tạo / Ngoại ngữ',
-    'Đang tìm kiếm cơ hội mới',
-  ],
 }
 
 export function ProfileSetupPage() {
+  const { t } = useTranslation()
   const {
     step,
     userType,
@@ -69,9 +66,21 @@ export function ProfileSetupPage() {
     handleCancelAndLogout,
   } = useProfileSetupViewModel()
 
-  const defaultRole = USER_ROLES[0] as (typeof USER_ROLES)[number]
-  const selectedRole = USER_ROLES.find((r) => r.type === userType) ?? defaultRole
-  const quickOrgs = QUICK_ORGS_BY_ROLE[userType] ?? (QUICK_ORGS_BY_ROLE.student as string[])
+  const roles = USER_ROLE_DEFINITIONS.map((role) => ({
+    ...role,
+    title: t(role.titleKey),
+    subtitle: t(role.subtitleKey),
+  }))
+  const defaultRole = roles[0]!
+  const selectedRole = roles.find((r) => r.type === userType) ?? defaultRole
+  const quickOrgs =
+    userType === 'other'
+      ? [
+          t('onboarding.step3.quickOrg.other1'),
+          t('onboarding.step3.quickOrg.other2'),
+          t('onboarding.step3.quickOrg.other3'),
+        ]
+      : (STATIC_QUICK_ORGS_BY_ROLE[userType] ?? STATIC_QUICK_ORGS_BY_ROLE.student ?? [])
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden px-4 py-4 transition-colors duration-300 sm:px-6 sm:py-6">
@@ -88,7 +97,7 @@ export function ProfileSetupPage() {
                 EduTrack
               </span>
               <span className="block truncate text-xs font-medium text-slate-500 dark:text-slate-400">
-                Hoàn thiện hồ sơ người dùng
+                {t('onboarding.headerSubtitle')}
               </span>
             </div>
           </div>
@@ -98,11 +107,11 @@ export function ProfileSetupPage() {
               className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:border-rose-400/30 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
               disabled={isSubmitting}
               onClick={() => void handleCancelAndLogout()}
-              title="Đăng xuất và quay về trang đăng nhập"
+              title={t('onboarding.logoutTitle')}
               type="button"
             >
               <Icon className="size-3.5 shrink-0" name="login" />
-              <span>Đăng xuất</span>
+              <span>{t('onboarding.logout')}</span>
             </button>
             <button
               className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-palette-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-palette-900 shadow-xs transition hover:bg-palette-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/20"
@@ -110,7 +119,7 @@ export function ProfileSetupPage() {
               onClick={() => void handleSkipAll()}
               type="button"
             >
-              <span>Bỏ qua &amp; Vào trang chủ</span>
+              <span>{t('onboarding.skipAll')}</span>
               <Icon className="size-3.5 shrink-0" name="arrowRight" />
             </button>
           </div>
@@ -122,10 +131,10 @@ export function ProfileSetupPage() {
           <div className="mb-6">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-palette-700 dark:text-palette-200">
-                Bước {step} / 4
+                {t('onboarding.stepProgress', { step })}
               </span>
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                {STEP_LABELS[step - 1]}
+                {t(STEP_LABEL_KEYS[step - 1] ?? 'onboarding.stepLabel.1')}
               </span>
             </div>
 
@@ -134,13 +143,12 @@ export function ProfileSetupPage() {
               {[1, 2, 3, 4].map((s) => (
                 <div
                   key={s}
-                  className={`h-2 rounded-full transition-all duration-300 ${
-                    s < step
-                      ? 'bg-palette-700 dark:bg-palette-500'
-                      : s === step
-                        ? 'bg-palette-900 dark:bg-palette-200'
-                        : 'bg-slate-200 dark:bg-white/10'
-                  }`}
+                  className={`h-2 rounded-full transition-all duration-300 ${s < step
+                    ? 'bg-palette-700 dark:bg-palette-500'
+                    : s === step
+                      ? 'bg-palette-900 dark:bg-palette-200'
+                      : 'bg-slate-200 dark:bg-white/10'
+                    }`}
                 />
               ))}
             </div>
@@ -152,38 +160,36 @@ export function ProfileSetupPage() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-palette-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-palette-700 dark:bg-white/10 dark:text-palette-200">
                   <Icon className="size-3.5" name="account" />
-                  Bước 1
+                  {t('onboarding.step1.badge')}
                 </span>
                 <h1 className="mt-2.5 text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
-                  Bạn sử dụng EduTrack với vai trò nào?
+                  {t('onboarding.step1.title')}
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-                  Chọn vai trò phù hợp nhất với hoàn cảnh hiện tại của bạn để hệ thống hiển thị danh xưng và giao diện phù hợp.
+                  {t('onboarding.step1.desc')}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {USER_ROLES.map((role) => {
+                {roles.map((role) => {
                   const isSelected = userType === role.type
                   return (
                     <button
                       key={role.type}
-                      className={`group relative flex flex-col items-start rounded-2xl border p-4 text-left transition ${
-                        isSelected
-                          ? 'border-palette-900 bg-palette-50/80 shadow-xs ring-2 ring-palette-900/15 dark:border-palette-200 dark:bg-white/10 dark:ring-palette-200/20'
-                          : 'border-palette-200/80 bg-white/75 hover:border-palette-500/60 hover:bg-palette-50/40 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10'
-                      }`}
+                      className={`group relative flex flex-col items-start rounded-2xl border p-4 text-left transition ${isSelected
+                        ? 'border-palette-900 bg-palette-50/80 shadow-xs ring-2 ring-palette-900/15 dark:border-palette-200 dark:bg-white/10 dark:ring-palette-200/20'
+                        : 'border-palette-200/80 bg-white/75 hover:border-palette-500/60 hover:bg-palette-50/40 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10'
+                        }`}
                       onClick={() => setUserType(role.type)}
                       type="button"
                     >
                       <div className="flex w-full items-center justify-between">
                         <span className="text-2xl">{role.icon}</span>
                         <span
-                          className={`grid size-6 place-items-center rounded-full border transition ${
-                            isSelected
-                              ? 'border-palette-900 bg-palette-900 text-white dark:border-palette-200 dark:bg-palette-200 dark:text-palette-950'
-                              : 'border-slate-300 dark:border-white/20'
-                          }`}
+                          className={`grid size-6 place-items-center rounded-full border transition ${isSelected
+                            ? 'border-palette-900 bg-palette-900 text-white dark:border-palette-200 dark:bg-palette-200 dark:text-palette-950'
+                            : 'border-slate-300 dark:border-white/20'
+                            }`}
                         >
                           {isSelected && <Icon className="size-3.5" name="check" />}
                         </span>
@@ -207,19 +213,19 @@ export function ProfileSetupPage() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-palette-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-palette-700 dark:bg-white/10 dark:text-palette-200">
                   <Icon className="size-3.5" name="edit" />
-                  Bước 2
+                  {t('onboarding.step2.badge')}
                 </span>
                 <h1 className="mt-2.5 text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
-                  Chọn Tên đăng nhập (Username) của bạn
+                  {t('onboarding.step2.title')}
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-                  Hệ thống đã tự động tạo một tên đăng nhập ngẫu nhiên cho bạn. Bạn có thể đổi sang tên dễ nhớ hoặc giữ nguyên.
+                  {t('onboarding.step2.desc')}
                 </p>
               </div>
 
               <div className="rounded-xl border border-palette-200/80 bg-palette-50/60 p-3.5 dark:border-white/10 dark:bg-white/5">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Tên đăng nhập tự sinh hiện tại:
+                  {t('onboarding.step2.generatedLabel')}
                 </span>
                 <p className="mt-1 font-mono text-sm font-bold text-palette-900 dark:text-palette-200">
                   @{user?.username}
@@ -231,7 +237,7 @@ export function ProfileSetupPage() {
                   className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                   htmlFor="onboarding-username"
                 >
-                  Tên đăng nhập mong muốn
+                  {t('onboarding.step2.inputLabel')}
                 </label>
                 <div className="relative mt-1.5">
                   <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 font-mono text-sm text-slate-400">
@@ -240,13 +246,12 @@ export function ProfileSetupPage() {
                   <input
                     aria-describedby={usernameError ? 'onboarding-username-error' : undefined}
                     aria-invalid={Boolean(usernameError)}
-                    className={`block min-h-10 w-full rounded-xl border bg-white/80 py-2 pr-24 pl-8 font-mono text-sm font-semibold text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${
-                      usernameError
-                        ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
-                        : usernameAvailable
-                          ? 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/20'
-                          : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
-                    }`}
+                    className={`block min-h-10 w-full rounded-xl border bg-white/80 py-2 pr-24 pl-8 font-mono text-sm font-semibold text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${usernameError
+                      ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
+                      : usernameAvailable
+                        ? 'border-emerald-500 focus:border-emerald-500 focus:ring-emerald-500/20'
+                        : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
+                      }`}
                     id="onboarding-username"
                     name="username"
                     onBlur={() => {
@@ -255,7 +260,7 @@ export function ProfileSetupPage() {
                       }
                     }}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="ví dụ: yeucode, danit, hocsinh2k7"
+                    placeholder={t('onboarding.step2.placeholder')}
                     type="text"
                     value={username}
                   />
@@ -268,7 +273,7 @@ export function ProfileSetupPage() {
                     {!isCheckingUsername && usernameAvailable === true && (
                       <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                         <Icon className="size-4" name="checkCircle" />
-                        Khả dụng
+                        {t('onboarding.step2.available')}
                       </span>
                     )}
                   </div>
@@ -284,7 +289,7 @@ export function ProfileSetupPage() {
                   </p>
                 ) : (
                   <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                    Từ 3 đến 30 ký tự, chỉ gồm chữ thường, chữ số, gạch ngang (-) hoặc gạch dưới (_).
+                    {t('onboarding.step2.hint')}
                   </p>
                 )}
               </div>
@@ -297,21 +302,23 @@ export function ProfileSetupPage() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-palette-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-palette-700 dark:bg-white/10 dark:text-palette-200">
                   <Icon className="size-3.5" name="notes" />
-                  Bước 3
+                  {t('onboarding.step3.badge')}
                 </span>
                 <h1 className="mt-2.5 text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
-                  Trường học hoặc Đơn vị công tác
+                  {t('onboarding.step3.title')}
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-                  {userType === 'pupil'
-                    ? 'Nhập tên trường THCS / THPT nơi bạn đang theo học.'
-                    : userType === 'teacher'
-                      ? 'Nhập tên khoa, trường học hoặc viện đào tạo nơi bạn đang giảng dạy.'
-                      : userType === 'worker'
-                        ? 'Nhập tên cơ quan, công ty hoặc tổ chức nơi bạn đang làm việc.'
-                        : userType === 'other'
-                          ? 'Nhập nơi bạn đang tự học, trung tâm đào tạo hoặc để trống.'
-                          : 'Nhập tên trường Đại học hoặc Cao đẳng nơi bạn đang theo học.'}
+                  {t(
+                    userType === 'pupil'
+                      ? 'onboarding.step3.desc.pupil'
+                      : userType === 'teacher'
+                        ? 'onboarding.step3.desc.teacher'
+                        : userType === 'worker'
+                          ? 'onboarding.step3.desc.worker'
+                          : userType === 'other'
+                            ? 'onboarding.step3.desc.other'
+                            : 'onboarding.step3.desc.student',
+                  )}
                 </p>
               </div>
 
@@ -320,7 +327,7 @@ export function ProfileSetupPage() {
                   className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                   htmlFor="onboarding-org"
                 >
-                  Tên trường học / cơ quan (Không bắt buộc)
+                  {t('onboarding.step3.inputLabel')}
                 </label>
                 <input
                   className="mt-1.5 block min-h-10 w-full rounded-xl border border-palette-200/80 bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:border-palette-700 focus:ring-2 focus:ring-palette-200/40 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-palette-200"
@@ -328,15 +335,15 @@ export function ProfileSetupPage() {
                   maxLength={100}
                   name="organization"
                   onChange={(e) => setOrganization(e.target.value)}
-                  placeholder={
+                  placeholder={t(
                     userType === 'pupil'
-                      ? 'Ví dụ: THPT Chuyên Lê Hồng Phong (TP.HCM), THPT Lê Hồng Phong (Đà Nẵng)...'
+                      ? 'onboarding.step3.placeholder.pupil'
                       : userType === 'worker'
-                        ? 'Ví dụ: Công ty Công nghệ FPT, Tập đoàn ABC...'
+                        ? 'onboarding.step3.placeholder.worker'
                         : userType === 'other'
-                          ? 'Ví dụ: Tự học tại nhà, Trung tâm tiếng Anh...'
-                          : 'Ví dụ: Trường ĐH Công nghệ Kỹ thuật TP.HCM (HCMUTE)...'
-                  }
+                          ? 'onboarding.step3.placeholder.other'
+                          : 'onboarding.step3.placeholder.default',
+                  )}
                   type="text"
                   value={organization}
                 />
@@ -345,7 +352,7 @@ export function ProfileSetupPage() {
               {/* Gợi ý nhanh */}
               <div>
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                  Gợi ý chọn nhanh:
+                  {t('onboarding.step3.quickSuggestions')}
                 </span>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {quickOrgs.map((org) => {
@@ -353,11 +360,10 @@ export function ProfileSetupPage() {
                     return (
                       <button
                         key={org}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                          isPicked
-                            ? 'border-palette-900 bg-palette-900 text-white dark:border-palette-200 dark:bg-palette-200 dark:text-palette-950'
-                            : 'border-palette-200/80 bg-white/80 text-palette-900 hover:border-palette-700 hover:bg-palette-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10'
-                        }`}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${isPicked
+                          ? 'border-palette-900 bg-palette-900 text-white dark:border-palette-200 dark:bg-palette-200 dark:text-palette-950'
+                          : 'border-palette-200/80 bg-white/80 text-palette-900 hover:border-palette-700 hover:bg-palette-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10'
+                          }`}
                         onClick={() => setOrganization(org)}
                         type="button"
                       >
@@ -376,13 +382,13 @@ export function ProfileSetupPage() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                   <Icon className="size-3.5" name="checkCircle" />
-                  Bước 4
+                  {t('onboarding.step4.badge')}
                 </span>
                 <h1 className="mt-2.5 text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
-                  Xác nhận thông tin và hoàn tất hồ sơ
+                  {t('onboarding.step4.title')}
                 </h1>
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
-                  Kiểm tra lại thông tin hồ sơ của bạn. Bạn luôn có thể cập nhật lại các thông tin này trong trang Tài khoản.
+                  {t('onboarding.step4.desc')}
                 </p>
               </div>
 
@@ -393,7 +399,7 @@ export function ProfileSetupPage() {
                     <span className="text-2xl">{selectedRole.icon}</span>
                     <div>
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Vai trò sử dụng
+                        {t('onboarding.step4.roleLabel')}
                       </span>
                       <p className="text-sm font-bold text-palette-900 dark:text-white">
                         {selectedRole.title}
@@ -406,7 +412,7 @@ export function ProfileSetupPage() {
                     onClick={() => setStep(1)}
                     type="button"
                   >
-                    Sửa
+                    {t('onboarding.step4.edit')}
                   </button>
                 </div>
 
@@ -417,7 +423,7 @@ export function ProfileSetupPage() {
                     </span>
                     <div>
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Tên đăng nhập (Username)
+                        {t('onboarding.step4.usernameLabel')}
                       </span>
                       <p className="font-mono text-sm font-bold text-palette-900 dark:text-palette-200">
                         @{username || user?.username}
@@ -430,7 +436,7 @@ export function ProfileSetupPage() {
                     onClick={() => setStep(2)}
                     type="button"
                   >
-                    Sửa
+                    {t('onboarding.step4.edit')}
                   </button>
                 </div>
 
@@ -441,10 +447,10 @@ export function ProfileSetupPage() {
                     </span>
                     <div>
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Trường học / Đơn vị
+                        {t('onboarding.step4.orgLabel')}
                       </span>
                       <p className="text-sm font-semibold text-palette-900 dark:text-white">
-                        {organization.trim() || 'Chưa thiết lập (Có thể bổ sung sau)'}
+                        {organization.trim() || t('onboarding.step4.orgEmpty')}
                       </p>
                     </div>
                   </div>
@@ -454,7 +460,7 @@ export function ProfileSetupPage() {
                     onClick={() => setStep(3)}
                     type="button"
                   >
-                    Sửa
+                    {t('onboarding.step4.edit')}
                   </button>
                 </div>
               </div>
@@ -479,7 +485,7 @@ export function ProfileSetupPage() {
                 type="button"
               >
                 <Icon className="size-4 shrink-0" name="arrowLeft" />
-                <span>Quay lại</span>
+                <span>{t('onboarding.actions.back')}</span>
               </button>
             ) : (
               <div className="hidden sm:block" />
@@ -493,7 +499,7 @@ export function ProfileSetupPage() {
                   onClick={handleSkip}
                   type="button"
                 >
-                  Bỏ qua bước này
+                  {t('onboarding.actions.skipStep')}
                 </button>
               )}
 
@@ -506,16 +512,16 @@ export function ProfileSetupPage() {
                 {isSubmitting ? (
                   <>
                     <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    <span>Đang lưu hồ sơ…</span>
+                    <span>{t('onboarding.actions.saving')}</span>
                   </>
                 ) : step === 4 ? (
                   <>
                     <Icon className="size-4 shrink-0" name="check" />
-                    <span>Hoàn tất &amp; Bắt đầu sử dụng</span>
+                    <span>{t('onboarding.actions.finish')}</span>
                   </>
                 ) : (
                   <>
-                    <span>Tiếp tục</span>
+                    <span>{t('onboarding.actions.next')}</span>
                     <Icon className="size-4 shrink-0" name="arrowRight" />
                   </>
                 )}

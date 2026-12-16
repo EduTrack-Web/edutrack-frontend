@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { ChatGroupInvitePreview } from '@/modules/chat/models/chat.types'
@@ -10,6 +11,7 @@ export function useChatGroupInviteViewModel() {
   const { token = '' } = useParams()
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { t } = useTranslation()
   const [preview, setPreview] = useState<ChatGroupInvitePreview | null>(null)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [answerError, setAnswerError] = useState<string | null>(null)
@@ -25,11 +27,11 @@ export function useChatGroupInviteViewModel() {
       const result = await chatApi.previewGroupInvite(token)
       setPreview(result.data.invite)
     } catch (error) {
-      setLoadError(error instanceof ApiError ? error.message : 'Không thể mở liên kết tham gia nhóm.')
+      setLoadError(error instanceof ApiError ? error.message : t('chat.vm.inviteLinkLoadError'))
     } finally {
       setIsLoading(false)
     }
-  }, [token])
+  }, [t, token])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)
@@ -58,7 +60,7 @@ export function useChatGroupInviteViewModel() {
       : []
 
     if (needsApproval && formattedAnswers.some((item) => !item.answer)) {
-      setAnswerError('Vui lòng trả lời đầy đủ câu hỏi trước khi gửi yêu cầu.')
+      setAnswerError(t('chat.vm.inviteAnswerRequired'))
       return
     }
 
@@ -67,13 +69,13 @@ export function useChatGroupInviteViewModel() {
       const result = await chatApi.joinGroupByInvite(token, formattedAnswers)
       if (result.data.pendingApproval) {
         setPreview((current) => (current ? { ...current, hasPendingJoinRequest: true } : current))
-        showToast(result.message ?? 'Đã gửi yêu cầu tham gia nhóm.', 'success')
+        showToast(result.message ?? t('chat.vm.inviteRequestSent'), 'success')
         return
       }
-      showToast(result.message ?? 'Tham gia nhóm thành công.', 'success')
+      showToast(result.message ?? t('chat.vm.inviteJoinSuccess'), 'success')
       navigate(`/chat/groups/${result.data.group.id}`, { replace: true })
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tham gia nhóm.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.inviteJoinError'), 'error')
     } finally {
       setIsJoining(false)
     }

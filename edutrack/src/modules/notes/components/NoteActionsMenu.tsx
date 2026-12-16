@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 
 interface NoteActionsMenuProps {
@@ -12,6 +13,7 @@ interface NoteActionsMenuProps {
 }
 
 export function NoteActionsMenu({ compact = false, isDuplicating, onDelete, onDuplicate, onTags }: NoteActionsMenuProps) {
+  const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -69,23 +71,23 @@ export function NoteActionsMenu({ compact = false, isDuplicating, onDelete, onDu
 
   return (
     <div className="relative" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} ref={menuRef}>
-      <button aria-expanded={isOpen} aria-haspopup="menu" aria-label="Tùy chọn ghi chú" className={compact ? 'note-more-button !size-7 !p-1' : 'grid size-9 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-white/80 text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10'} onClick={toggleMenu} ref={buttonRef} title="Tùy chọn ghi chú" type="button">
+      <button aria-expanded={isOpen} aria-haspopup="menu" aria-label={t('notes.actions.menuAria')} className={compact ? 'note-more-button !size-7 !p-1' : 'grid size-9 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-white/80 text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10'} onClick={toggleMenu} ref={buttonRef} title={t('notes.actions.menuAria')} type="button">
         <NoteActionIcon className={compact ? 'size-4' : 'size-5'} name="moreVertical" />
       </button>
       {isOpen && createPortal(
         <div className="glass-panel fixed z-50 rounded-2xl p-2 shadow-2xl" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} ref={popupRef} role="menu" style={{ left: menuPosition.left, top: menuPosition.top, width: menuPosition.width }}>
           <button className="account-menu-item w-full" onClick={() => runAndClose(onTags)} role="menuitem" type="button">
             <NoteActionIcon name="tag" />
-            <span>Gắn thẻ</span>
+            <span>{t('notes.actions.tags')}</span>
           </button>
           <button className="account-menu-item w-full" disabled={isDuplicating} onClick={() => runAndClose(onDuplicate)} role="menuitem" type="button">
             <NoteActionIcon name="duplicate" />
-            <span>{isDuplicating ? 'Đang nhân bản…' : 'Nhân bản ghi chú'}</span>
+            <span>{t(isDuplicating ? 'notes.actions.duplicating' : 'notes.actions.duplicate')}</span>
           </button>
           {onDelete && (
             <button className="account-menu-item w-full text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/20" onClick={() => runAndClose(onDelete)} role="menuitem" type="button">
               <NoteActionIcon name="trash" />
-              <span>Chuyển vào thùng rác</span>
+              <span>{t('notes.actions.moveToTrash')}</span>
             </button>
           )}
         </div>

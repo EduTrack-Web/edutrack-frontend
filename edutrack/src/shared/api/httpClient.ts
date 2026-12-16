@@ -1,3 +1,6 @@
+import { readInterfaceLanguage } from '@/modules/i18n/services/languageStorage'
+import { translate } from '@/modules/i18n/services/translator'
+
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
   ?? import.meta.env.VITE_API_URL
   ?? 'http://localhost:8888/api/v1'
@@ -79,7 +82,11 @@ export const ensureCsrfToken = async (force = false): Promise<string> => {
   const response = await fetch(`${API_BASE_URL}/auth/csrf-token`, { credentials: 'include' })
   const body: unknown = await readBody(response)
   if (!response.ok || typeof body !== 'object' || body === null || !('data' in body)) {
-    throw new ApiError(response.status, 'CSRF_INITIALIZATION_FAILED', 'Không thể khởi tạo phiên bảo mật.')
+    throw new ApiError(
+      response.status,
+      'CSRF_INITIALIZATION_FAILED',
+      translate(readInterfaceLanguage(), 'common.api.csrfInitFailed'),
+    )
   }
   csrfToken = (body as CsrfResponse).data.csrfToken
   return csrfToken
@@ -189,7 +196,11 @@ export const request = async <T>(
       throw new ApiError(response.status, body.code, body.message, body.fieldErrors)
     }
 
-    throw new ApiError(response.status, 'UNKNOWN_API_ERROR', 'Không thể xử lý yêu cầu lúc này.')
+    throw new ApiError(
+      response.status,
+      'UNKNOWN_API_ERROR',
+      translate(readInterfaceLanguage(), 'common.api.unknownError'),
+    )
   }
 
   return body as T

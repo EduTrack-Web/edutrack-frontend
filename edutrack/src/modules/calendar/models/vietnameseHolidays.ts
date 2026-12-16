@@ -1,3 +1,4 @@
+import { interfaceLocale, translate, type InterfaceLanguage } from '@/modules/i18n/services/translator'
 import type { CalendarPreferences, VietnameseHolidayItem, WeekStartDay } from './calendar.types'
 import { getVisibleLunarDateRange, type DateOnlyRange, type LunarCalendarViewMode } from './lunarCalendar'
 
@@ -50,14 +51,23 @@ export const groupHolidaysByDate = (
 export const formatHolidayTooltip = (
   holiday: VietnameseHolidayItem,
   showLunarCalendar = true,
+  language: InterfaceLanguage = 'VI',
 ): string => {
-  const categoryLabel = holiday.category === 'public_holiday' ? 'Ngày nghỉ lễ' : 'Ngày lễ / Kỷ niệm'
+  const categoryLabel = translate(
+    language,
+    holiday.category === 'public_holiday'
+      ? 'calendar.holiday.typePublic'
+      : 'calendar.holiday.typeObservance',
+  )
   return showLunarCalendar && holiday.lunarDateLabel
     ? `${categoryLabel}: ${holiday.name} (${holiday.lunarDateLabel})`
     : `${categoryLabel}: ${holiday.name}`
 }
 
-export const formatHolidaySolarDate = (solarDate: string): string => {
+export const formatHolidaySolarDate = (
+  solarDate: string,
+  language: InterfaceLanguage = 'VI',
+): string => {
   const [yearStr, monthStr, dayStr] = solarDate.split('-')
   const year = Number(yearStr)
   const month = Number(monthStr)
@@ -66,6 +76,14 @@ export const formatHolidaySolarDate = (solarDate: string): string => {
     return solarDate
   }
   const date = new Date(year, month - 1, day)
+  if (language === 'EN') {
+    return date.toLocaleDateString(interfaceLocale(language), {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  }
   const weekday = date.toLocaleDateString('vi-VN', { weekday: 'long' })
   const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1)
   return `${capitalizedWeekday}, ${day} tháng ${month}, ${year}`
@@ -74,14 +92,24 @@ export const formatHolidaySolarDate = (solarDate: string): string => {
 export const formatHolidayLunarSubtitle = (
   holiday: VietnameseHolidayItem,
   showLunarCalendar = true,
+  language: InterfaceLanguage = 'VI',
 ): string | null => {
   if (!showLunarCalendar) return null
   if (holiday.lunarDate) {
-    const leapText = holiday.lunarDate.isLeapMonth ? ' nhuận' : ''
-    return `Nhằm ngày ${holiday.lunarDate.day} tháng ${holiday.lunarDate.month}${leapText} Âm lịch, năm ${holiday.lunarDate.yearCanChi}`
+    const leapText = holiday.lunarDate.isLeapMonth
+      ? translate(language, 'calendar.lunar.leapSuffix')
+      : ''
+    return translate(language, 'calendar.holiday.lunarSubtitle', {
+      day: holiday.lunarDate.day,
+      month: holiday.lunarDate.month,
+      leap: leapText,
+      canChi: holiday.lunarDate.yearCanChi,
+    })
   }
   if (holiday.lunarDateLabel?.trim()) {
-    return `Nhằm ngày ${holiday.lunarDateLabel.trim()}`
+    return translate(language, 'calendar.holiday.lunarFallback', {
+      label: holiday.lunarDateLabel.trim(),
+    })
   }
   return null
 }

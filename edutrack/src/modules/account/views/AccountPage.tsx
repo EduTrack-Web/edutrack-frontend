@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useAccountViewModel } from '@/modules/account/viewmodels/useAccountViewModel'
 import { AccountSessionsSection } from '@/modules/account/views/AccountSessionsSection'
 import { ChangePasswordModal } from '@/modules/account/views/ChangePasswordModal'
@@ -21,36 +23,38 @@ const initials = (name: string): string =>
     .map((part) => part[0]?.toUpperCase())
     .join('') || 'U'
 
-const getUserTypeLabel = (type?: string): string => {
+const getUserTypeKey = (type?: string) => {
   switch (type) {
     case 'pupil':
-      return 'Học sinh'
+      return 'account.userType.pupil' as const
     case 'worker':
-      return 'Người đi làm'
+      return 'account.userType.worker' as const
     case 'teacher':
-      return 'Giảng viên'
+      return 'account.userType.teacher' as const
     case 'other':
-      return 'Tự do / Tự học & Tìm việc'
+      return 'account.userType.other' as const
     case 'student':
     default:
-      return 'Sinh viên'
+      return 'account.userType.student' as const
   }
 }
 
-const getGenderLabel = (gender?: string): string => {
+const getGenderKey = (gender?: string) => {
   switch (gender) {
     case 'male':
-      return 'Nam'
+      return 'account.gender.male' as const
     case 'female':
-      return 'Nữ'
+      return 'account.gender.female' as const
     case 'other':
-      return 'Khác'
+      return 'account.gender.other' as const
     default:
-      return 'Chưa cập nhật'
+      return 'account.gender.unset' as const
   }
 }
 
 export function AccountPage() {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const {
     user,
     isEditing,
@@ -128,7 +132,7 @@ export function AccountPage() {
                 <div className="group relative size-24 overflow-hidden rounded-2xl border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-28">
                   {currentAvatarSrc ? (
                     <img
-                      alt={`Avatar của ${formData.fullName || user.fullName}`}
+                      alt={t('account.avatar.alt', { name: formData.fullName || user.fullName })}
                       className="size-full object-cover transition duration-300 group-hover:scale-105"
                       referrerPolicy="no-referrer"
                       src={currentAvatarSrc}
@@ -141,14 +145,14 @@ export function AccountPage() {
 
                   {/* Nút bấm phủ lớp mờ để đổi ảnh */}
                   <button
-                    aria-label="Tải lên ảnh đại diện mới"
+                    aria-label={t('account.avatar.uploadAria')}
                     className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-palette-900/65 text-white opacity-90 transition backdrop-blur-xs hover:bg-palette-900/80 sm:opacity-0 sm:group-hover:opacity-100"
                     disabled={isSaving || isUploadingAvatar}
                     onClick={() => fileInputRef.current?.click()}
                     type="button"
                   >
                     <Icon className="size-5 text-palette-200" name="camera" />
-                    <span className="px-1 text-center text-[11px] font-bold">Đổi ảnh</span>
+                    <span className="px-1 text-center text-[11px] font-bold">{t('account.avatar.change')}</span>
                   </button>
                 </div>
 
@@ -165,25 +169,25 @@ export function AccountPage() {
 
                 <div className="mt-2 flex items-center gap-1.5">
                   <InfoTooltip
-                    label="Định dạng ảnh đại diện"
-                    text="Hỗ trợ JPG, PNG, WebP (Tối đa 5MB)"
+                    label={t('account.avatar.tooltipLabel')}
+                    text={t('account.avatar.tooltipText')}
                   />
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    Ảnh đại diện
+                    {t('account.avatar.label')}
                   </span>
                 </div>
 
                 {avatarPreview && (
                   <div className="mt-1.5 flex items-center gap-2">
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                      <Icon className="size-3.5" name="checkCircle" /> Đã chọn
+                      <Icon className="size-3.5" name="checkCircle" /> {t('account.avatar.selected')}
                     </span>
                     <button
                       className="text-[11px] font-bold text-rose-600 hover:underline dark:text-rose-400"
                       onClick={handleResetAvatar}
                       type="button"
                     >
-                      (Hủy)
+                      {t('account.avatar.cancelSelection')}
                     </button>
                   </div>
                 )}
@@ -197,7 +201,7 @@ export function AccountPage() {
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                     htmlFor="fullName"
                   >
-                    Họ và tên <span className="text-rose-500">*</span>
+                    {t('account.form.fullName')} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     aria-describedby={fieldErrors.fullName ? 'fullName-error' : undefined}
@@ -211,7 +215,7 @@ export function AccountPage() {
                     id="fullName"
                     name="fullName"
                     onChange={(e) => handleFieldChange('fullName', e.target.value)}
-                    placeholder="Nhập họ và tên đầy đủ"
+                    placeholder={t('account.form.fullNamePlaceholder')}
                     type="text"
                     value={formData.fullName}
                   />
@@ -228,23 +232,23 @@ export function AccountPage() {
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <InfoTooltip
-                        label="Quy tắc tên đăng nhập"
+                        label={t('account.form.usernameTooltipLabel')}
                         text={
                           canChangeUsername
-                            ? 'Tên đăng nhập từ 3 đến 30 ký tự (chữ thường, số, dấu gạch nối hoặc gạch dưới). Lưu ý: Sau khi đổi thành công, bạn sẽ phải chờ 14 ngày trước lần đổi tiếp theo.'
-                            : `Bạn vừa cập nhật tên đăng nhập gần đây. Để bảo đảm an toàn định danh, vui lòng quay lại sau ${daysLeft} ngày.`
+                            ? t('account.form.usernameTooltipEditable')
+                            : t('account.form.usernameTooltipCooldown', { days: daysLeft })
                         }
                       />
                       <label
                         className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                         htmlFor="username"
                       >
-                        Tên đăng nhập <span className="text-rose-500">*</span>
+                        {t('account.form.username')} <span className="text-rose-500">*</span>
                       </label>
                     </div>
                     {!canChangeUsername && (
                       <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
-                        Chờ {daysLeft} ngày
+                        {t('account.form.usernameWaitDays', { days: daysLeft })}
                       </span>
                     )}
                   </div>
@@ -268,7 +272,7 @@ export function AccountPage() {
                       id="username"
                       name="username"
                       onChange={(e) => handleFieldChange('username', e.target.value)}
-                      placeholder="ten_dang_nhap"
+                      placeholder={t('account.form.usernamePlaceholder')}
                       type="text"
                       value={formData.username}
                     />
@@ -287,7 +291,7 @@ export function AccountPage() {
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                     htmlFor="phone"
                   >
-                    Số điện thoại
+                    {t('account.form.phone')}
                   </label>
                   <input
                     aria-describedby={fieldErrors.phone ? 'phone-error' : undefined}
@@ -301,7 +305,7 @@ export function AccountPage() {
                     id="phone"
                     name="phone"
                     onChange={(e) => handleFieldChange('phone', e.target.value)}
-                    placeholder="Ví dụ: 0912345678"
+                    placeholder={t('account.form.phonePlaceholder')}
                     type="tel"
                     value={formData.phone}
                   />
@@ -319,18 +323,18 @@ export function AccountPage() {
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                     htmlFor="gender"
                   >
-                    Giới tính
+                    {t('account.form.gender')}
                   </label>
                   <ThemeSelect
-                    ariaLabel="Giới tính"
+                    ariaLabel={t('account.form.gender')}
                     disabled={isSaving}
                     id="gender"
                     onChange={(nextValue) => handleFieldChange('gender', nextValue)}
                     options={[
-                      { value: '', label: 'Chưa cập nhật' },
-                      { value: 'male', label: 'Nam' },
-                      { value: 'female', label: 'Nữ' },
-                      { value: 'other', label: 'Khác' },
+                      { value: '', label: t('account.gender.unset') },
+                      { value: 'male', label: t('account.gender.male') },
+                      { value: 'female', label: t('account.gender.female') },
+                      { value: 'other', label: t('account.gender.other') },
                     ]}
                     size="default"
                     value={formData.gender}
@@ -343,7 +347,7 @@ export function AccountPage() {
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                     htmlFor="dateOfBirth"
                   >
-                    Ngày sinh
+                    {t('account.form.dob')}
                   </label>
                   <input
                     aria-describedby={fieldErrors.dateOfBirth ? 'dateOfBirth-error' : undefined}
@@ -376,19 +380,19 @@ export function AccountPage() {
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                     htmlFor="userType"
                   >
-                    Vai trò học tập / làm việc
+                    {t('account.form.userType')}
                   </label>
                   <ThemeSelect
-                    ariaLabel="Vai trò học tập / làm việc"
+                    ariaLabel={t('account.form.userType')}
                     disabled={isSaving}
                     id="userType"
                     onChange={(nextValue) => handleFieldChange('userType', nextValue)}
                     options={[
-                      { value: 'student', label: 'Sinh viên (Đại học, Cao đẳng)' },
-                      { value: 'pupil', label: 'Học sinh (THCS, THPT)' },
-                      { value: 'worker', label: 'Người đi làm (Cơ quan, Doanh nghiệp)' },
-                      { value: 'teacher', label: 'Giảng viên / Giáo viên' },
-                      { value: 'other', label: 'Tự do / Tự học & Tìm việc' },
+                      { value: 'student', label: t('account.userType.studentOption') },
+                      { value: 'pupil', label: t('account.userType.pupilOption') },
+                      { value: 'worker', label: t('account.userType.workerOption') },
+                      { value: 'teacher', label: t('account.userType.teacherOption') },
+                      { value: 'other', label: t('account.userType.otherOption') },
                     ]}
                     size="default"
                     value={formData.userType}
@@ -401,7 +405,7 @@ export function AccountPage() {
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                     htmlFor="organization"
                   >
-                    Trường học hoặc Đơn vị công tác
+                    {t('account.form.organization')}
                   </label>
                   <input
                     className="mt-1.5 block min-h-10 w-full rounded-xl border border-palette-200/80 bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:border-palette-700 focus:ring-2 focus:ring-palette-200/40 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:border-palette-200"
@@ -410,7 +414,7 @@ export function AccountPage() {
                     maxLength={100}
                     name="organization"
                     onChange={(e) => handleFieldChange('organization', e.target.value)}
-                    placeholder="Ví dụ: ĐH Sư phạm Kỹ thuật TP.HCM..."
+                    placeholder={t('account.form.organizationPlaceholder')}
                     type="text"
                     value={formData.organization}
                   />
@@ -423,10 +427,10 @@ export function AccountPage() {
                       className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                       htmlFor="email"
                     >
-                      Địa chỉ Email
+                      {t('account.form.email')}
                     </label>
                     <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-400">
-                      Cố định
+                      {t('account.form.emailLocked')}
                     </span>
                   </div>
                   <input
@@ -443,7 +447,7 @@ export function AccountPage() {
             {/* Các nút hành động Lưu / Hủy */}
             <div className="mt-6 flex flex-col-reverse items-center justify-between gap-3 border-t border-palette-200/70 pt-4 sm:flex-row dark:border-white/10">
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                {hasChanges ? 'Có thay đổi chưa lưu' : 'Chưa có thay đổi nào'}
+                {t(hasChanges ? 'account.form.hasChanges' : 'account.form.noChanges')}
               </span>
 
               <div className="flex w-full flex-col-reverse gap-2.5 sm:w-auto sm:flex-row">
@@ -453,7 +457,7 @@ export function AccountPage() {
                   onClick={handleCancelEdit}
                   type="button"
                 >
-                  Hủy bỏ
+                  {t('account.form.cancel')}
                 </button>
 
                 <button
@@ -468,12 +472,12 @@ export function AccountPage() {
                   {isSaving || isUploadingAvatar ? (
                     <>
                       <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                      <span>{isUploadingAvatar ? 'Đang tải ảnh lên…' : 'Đang lưu…'}</span>
+                      <span>{t(isUploadingAvatar ? 'account.form.uploadingAvatar' : 'account.form.saving')}</span>
                     </>
                   ) : (
                     <>
                       <Icon className="size-4" name="check" />
-                      <span>Lưu thay đổi</span>
+                      <span>{t('account.form.saveChanges')}</span>
                     </>
                   )}
                 </button>
@@ -490,7 +494,7 @@ export function AccountPage() {
               <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-24">
                 {user.avatarUrl ? (
                   <img
-                    alt={`Avatar của ${user.fullName}`}
+                    alt={t('account.avatar.alt', { name: user.fullName })}
                     className="size-full object-cover"
                     referrerPolicy="no-referrer"
                     src={formatAvatarUrl(user.avatarUrl)}
@@ -509,7 +513,7 @@ export function AccountPage() {
                     {user.fullName}
                   </h2>
                   <span className="rounded-lg bg-palette-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-palette-700 dark:bg-white/10 dark:text-palette-200">
-                    {user.role === 'admin' ? 'Quản trị viên' : getUserTypeLabel(user.userType)}
+                    {t(user.role === 'admin' ? 'account.role.admin' : getUserTypeKey(user.userType))}
                   </span>
                 </div>
 
@@ -527,7 +531,7 @@ export function AccountPage() {
               type="button"
             >
               <Icon className="size-4" name="edit" />
-              <span>Chỉnh sửa hồ sơ</span>
+              <span>{t('account.profile.editButton')}</span>
             </button>
           </div>
         </section>
@@ -542,14 +546,14 @@ export function AccountPage() {
               <Icon className="size-5" name="account" />
             </span>
             <h3 className="text-base font-extrabold text-palette-900 dark:text-white">
-              Thông tin cá nhân
+              {t('account.profile.sectionTitle')}
             </h3>
           </div>
 
           <dl className="mt-2 divide-y divide-palette-200/60 dark:divide-white/10">
             <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Họ và tên
+                {t('account.form.fullName')}
               </dt>
               <dd className="text-sm font-bold text-palette-900 dark:text-white">
                 {user.fullName}
@@ -558,7 +562,7 @@ export function AccountPage() {
 
             <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Tên đăng nhập
+                {t('account.form.username')}
               </dt>
               <dd className="font-mono text-sm font-bold text-palette-900 dark:text-white">
                 @{user.username}
@@ -567,7 +571,7 @@ export function AccountPage() {
 
             <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Địa chỉ Email
+                {t('account.form.email')}
               </dt>
               <dd className="text-sm font-bold text-palette-900 dark:text-white">
                 {user.email}
@@ -576,46 +580,46 @@ export function AccountPage() {
 
             <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Số điện thoại
+                {t('account.form.phone')}
               </dt>
               <dd className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                {user.phone || 'Chưa cập nhật'}
+                {user.phone || t('account.profile.unset')}
               </dd>
             </div>
 
             <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Giới tính
+                {t('account.form.gender')}
               </dt>
               <dd className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                {getGenderLabel(user.gender)}
+                {t(getGenderKey(user.gender))}
               </dd>
             </div>
 
             <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Ngày sinh
+                {t('account.form.dob')}
               </dt>
               <dd className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-                {user.dateOfBirth ? new Date(`${user.dateOfBirth}T00:00:00`).toLocaleDateString('vi-VN') : 'Chưa cập nhật'}
+                {user.dateOfBirth ? new Date(`${user.dateOfBirth}T00:00:00`).toLocaleDateString(locale) : t('account.profile.unset')}
               </dd>
             </div>
 
             <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Vai trò học tập / làm việc
+                {t('account.form.userType')}
               </dt>
               <dd className="text-sm font-bold text-palette-900 dark:text-white">
-                {getUserTypeLabel(user.userType)}
+                {t(getUserTypeKey(user.userType))}
               </dd>
             </div>
 
             <div className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-center">
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Trường học / Đơn vị
+                {t('account.profile.organizationShort')}
               </dt>
               <dd className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                {user.organization || 'Chưa cập nhật'}
+                {user.organization || t('account.profile.unset')}
               </dd>
             </div>
           </dl>
@@ -628,7 +632,7 @@ export function AccountPage() {
               <Icon className="size-5" name="lock" />
             </span>
             <h3 className="text-base font-extrabold text-palette-900 dark:text-white">
-              Bảo mật &amp; Phiên làm việc
+              {t('account.security.sectionTitle')}
             </h3>
           </div>
 
@@ -636,14 +640,14 @@ export function AccountPage() {
             {/* Mật khẩu tài khoản (UC-06) */}
             <div className="flex items-center justify-between gap-3 py-3.5">
               <p className="text-sm font-bold text-palette-900 dark:text-white">
-                Mật khẩu tài khoản
+                {t('account.security.passwordTitle')}
               </p>
               <button
                 className="min-h-9 rounded-xl border border-palette-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-bold text-palette-900 shadow-xs transition hover:bg-palette-50 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/20"
                 onClick={openChangePasswordModal}
                 type="button"
               >
-                {profileDetails?.hasPassword ? 'Đổi mật khẩu' : 'Thiết lập mật khẩu'}
+                {t(profileDetails?.hasPassword ? 'account.security.changePassword' : 'account.security.setupPassword')}
               </button>
             </div>
 
@@ -651,7 +655,7 @@ export function AccountPage() {
             <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
-                  Xác thực 2 bước (2FA)
+                  {t('account.security.twoFactorTitle')}
                 </p>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
@@ -660,7 +664,7 @@ export function AccountPage() {
                       : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
                   }`}
                 >
-                  {user.twoFactorEnabled ? 'Đang bật' : 'Chưa bật'}
+                  {t(user.twoFactorEnabled ? 'account.security.twoFactorOn' : 'account.security.twoFactorOff')}
                 </span>
               </div>
 
@@ -672,7 +676,7 @@ export function AccountPage() {
                     onClick={() => void openDisable2faModal()}
                     type="button"
                   >
-                    {isStartingDisable2fa ? 'Đang xử lý…' : 'Tắt 2FA'}
+                    {t(isStartingDisable2fa ? 'account.security.processing' : 'account.security.disable2fa')}
                   </button>
                 ) : (
                   <button
@@ -684,10 +688,10 @@ export function AccountPage() {
                     {isStarting2fa ? (
                       <>
                         <span className="size-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                        <span>Đang gửi mã…</span>
+                        <span>{t('account.security.sendingCode')}</span>
                       </>
                     ) : (
-                      <span>Kích hoạt 2FA</span>
+                      <span>{t('account.security.enable2fa')}</span>
                     )}
                   </button>
                 )}
@@ -698,16 +702,16 @@ export function AccountPage() {
             <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
-                  Tài khoản Google
+                  {t('account.security.googleTitle')}
                 </p>
                 {profileDetails?.isGoogleLinked ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <Icon className="size-3" name="checkCircle" />
-                    Đã liên kết
+                    {t('account.security.googleLinked')}
                   </span>
                 ) : (
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:bg-white/10 dark:text-slate-300">
-                    Chưa liên kết
+                    {t('account.security.googleUnlinked')}
                   </span>
                 )}
               </div>
@@ -720,7 +724,7 @@ export function AccountPage() {
                     onClick={openConfirmUnlinkGoogleModal}
                     type="button"
                   >
-                    Hủy liên kết
+                    {t('account.security.unlinkGoogle')}
                   </button>
                 ) : (
                   <button
@@ -729,7 +733,7 @@ export function AccountPage() {
                     type="button"
                   >
                     <img alt="" className="size-4" src="/google-g-logo.png" />
-                    <span>Liên kết Google</span>
+                    <span>{t('account.security.linkGoogle')}</span>
                   </button>
                 )}
               </div>
@@ -751,7 +755,7 @@ export function AccountPage() {
       {/* 4. KHÔNG GIAN HỌC TẬP */}
       <section className="space-y-3">
         <h3 className="text-base font-extrabold text-palette-900 dark:text-white">
-          Không gian học tập
+          {t('account.workspace.title')}
         </h3>
 
         <div className="grid gap-4 sm:grid-cols-3">
@@ -765,10 +769,10 @@ export function AccountPage() {
               </span>
               <div>
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
-                  Không gian Lịch trình
+                  {t('account.workspace.calendarTitle')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Thời khóa biểu & Deadline
+                  {t('account.workspace.calendarSubtitle')}
                 </p>
               </div>
             </div>
@@ -785,10 +789,10 @@ export function AccountPage() {
               </span>
               <div>
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
-                  Sổ tay Ghi chú
+                  {t('account.workspace.notesTitle')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Ghi chú học phần & Thẻ tag
+                  {t('account.workspace.notesSubtitle')}
                 </p>
               </div>
             </div>
@@ -805,10 +809,10 @@ export function AccountPage() {
               </span>
               <div>
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
-                  Kênh Trao đổi nhóm
+                  {t('account.workspace.chatTitle')}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Thảo luận thời gian thực
+                  {t('account.workspace.chatSubtitle')}
                 </p>
               </div>
             </div>
@@ -822,10 +826,10 @@ export function AccountPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <h3 className="text-sm font-bold text-rose-600 dark:text-rose-400">
-              Xóa tài khoản
+              {t('account.danger.title')}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu học tập. Thao tác này không thể hoàn tác.
+              {t('account.danger.description')}
             </p>
           </div>
 
@@ -838,10 +842,10 @@ export function AccountPage() {
             {isStartingDeleteAccount ? (
               <>
                 <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                <span>Đang gửi mã…</span>
+                <span>{t('account.security.sendingCode')}</span>
               </>
             ) : (
-              <span>Xóa tài khoản</span>
+              <span>{t('account.danger.title')}</span>
             )}
           </button>
         </div>

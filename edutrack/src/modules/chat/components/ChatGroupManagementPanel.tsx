@@ -20,7 +20,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
-const roleLabel = { owner: 'Trưởng nhóm', manager: 'Phó nhóm', member: 'Thành viên' } as const
+const ROLE_KEYS = { owner: 'chat.role.owner', manager: 'chat.role.manager', member: 'chat.role.member' } as const
 
 interface ChatGroupManagementPanelProps {
   group: ChatGroupDetail
@@ -137,9 +137,9 @@ export function ChatGroupManagementPanel({
   const visibleCandidates: Array<{ user: ChatUserSummary; subtitle: string }> = memberSearchQuery.trim()
     ? searchResults.map((item) => ({
       user: item,
-      subtitle: item.relation === 'friend' ? 'Bạn bè' : 'Sẽ nhận lời mời',
+      subtitle: item.relation === 'friend' ? t('chat.common.friend') : t('chat.common.willReceiveInvite'),
     }))
-    : addableFriends.map((friend) => ({ user: friend, subtitle: 'Bạn bè' }))
+    : addableFriends.map((friend) => ({ user: friend, subtitle: t('chat.common.friend') }))
 
   const submitGroupUpdate = async () => {
     if (!nameDraft.trim() || isMutatingGroup) return
@@ -182,11 +182,11 @@ export function ChatGroupManagementPanel({
                 type="file"
               />
               <button
-                aria-label="Đổi ảnh đại diện nhóm"
-                className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border border-white bg-slate-100 text-palette-900 shadow-sm transition hover:bg-palette-50 hover:text-palette-900 disabled:opacity-50 dark:border-[#1C1D20] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+                aria-label={t('chat.groupPanel.changeAvatarAria')}
+                className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border border-white bg-slate-100 text-palette-900 shadow-sm transition hover:bg-palette-50 hover:text-palette-900 disabled:opacity-50 dark:border-[#0b1424] dark:bg-[#111d33] dark:text-white dark:hover:bg-[#172642]"
                 disabled={isMutatingGroup}
                 onClick={() => avatarInputRef.current?.click()}
-                title="Đổi ảnh đại diện nhóm"
+                title={t('chat.groupPanel.changeAvatarAria')}
                 type="button"
               >
                 <ChatActionIcon className="size-3.5" name="camera" />
@@ -199,7 +199,7 @@ export function ChatGroupManagementPanel({
           <>
             <h2 className="mt-2.5 break-words text-base font-extrabold text-[#052659] dark:text-white">{group.name}</h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-white/55">
-              {group.memberCount} thành viên · {roleLabel[group.role]}
+              {t('chat.groupPanel.membersSummary', { count: group.memberCount, role: t(ROLE_KEYS[group.role]) })}
             </p>
             {group.description && (
               <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-slate-600 dark:text-slate-300">
@@ -213,7 +213,7 @@ export function ChatGroupManagementPanel({
                 {group.canManageMembers && (
                   <QuickCircleAction
                     icon="userPlus"
-                    label="Thêm"
+                    label={t('chat.groupPanel.addBtn')}
                     onClick={() => {
                       setIsMembersOpen(true)
                       setIsAddMemberOpen((open) => !open)
@@ -223,7 +223,7 @@ export function ChatGroupManagementPanel({
                 {group.canManageSettings && (
                   <QuickCircleAction
                     icon="pencil"
-                    label="Đổi tên"
+                    label={t('chat.groupPanel.renameBtn')}
                     onClick={() => {
                       setNameDraft(group.name)
                       setDescDraft(group.description)
@@ -235,7 +235,7 @@ export function ChatGroupManagementPanel({
                   <QuickCircleAction
                     disabled={isCreatingInvite}
                     icon={invite ? 'copy' : 'link'}
-                    label={invite ? 'Chép link' : 'Link mời'}
+                    label={invite ? t('chat.groupPanel.copyInviteBtn') : t('chat.groupPanel.inviteLinkBtn')}
                     onClick={() => {
                       if (invite) {
                         void onCopyInvite()
@@ -252,31 +252,31 @@ export function ChatGroupManagementPanel({
         ) : (
           <div className="mt-3 space-y-2 text-left">
             <input
-              aria-label="Tên nhóm"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-palette-900 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-palette-500"
+              aria-label={t('chat.groupPanel.groupNameAria')}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-palette-900 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:focus:border-palette-500"
               maxLength={100}
               onChange={(event) => setNameDraft(event.target.value)}
               value={nameDraft}
             />
             <textarea
-              aria-label="Mô tả nhóm"
-              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-palette-900 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:focus:border-palette-500"
+              aria-label={t('chat.groupPanel.groupDescPlaceholder')}
+              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-palette-900 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:focus:border-palette-500"
               maxLength={500}
               onChange={(event) => setDescDraft(event.target.value)}
-              placeholder="Mô tả nhóm"
+              placeholder={t('chat.groupPanel.groupDescPlaceholder')}
               rows={2}
               value={descDraft}
             />
             <div className="flex justify-end gap-1.5">
-              <button className="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-500 hover:bg-black/5 dark:text-white/65" onClick={() => setIsEditingGroup(false)} type="button">Hủy</button>
-              <button className="rounded-lg bg-palette-900 px-3 py-1 text-xs font-extrabold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125" disabled={!nameDraft.trim() || isMutatingGroup} onClick={() => void submitGroupUpdate()} type="button">Lưu</button>
+              <button className="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-500 hover:bg-black/5 dark:text-white/65" onClick={() => setIsEditingGroup(false)} type="button">{t('chat.common.cancel')}</button>
+              <button className="rounded-lg bg-palette-900 px-3 py-1 text-xs font-extrabold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125" disabled={!nameDraft.trim() || isMutatingGroup} onClick={() => void submitGroupUpdate()} type="button">{t('chat.common.save')}</button>
             </div>
           </div>
         )}
       </div>
 
       {/* Collapsible Messenger-style accordion rows */}
-      <div className="divide-y divide-slate-200/75 border-t border-slate-200/75 dark:divide-[#2C2E33] dark:border-[#2C2E33]">
+      <div className="divide-y divide-slate-200/75 border-t border-slate-200/75 dark:divide-[#192740] dark:border-[#192740]">
         <section className="py-1">
           <button
             aria-expanded={isMembersOpen}
@@ -287,9 +287,9 @@ export function ChatGroupManagementPanel({
             <span className="flex min-w-0 items-center gap-2.5">
               <ChatActionIcon className="size-4 shrink-0 text-slate-600 dark:text-white/75" name="friends" />
               <span className="truncate text-xs font-bold text-[#052659] dark:text-white">
-                Thành viên ({group.members.length})
-                {group.invitations.length > 0 ? ` · ${group.invitations.length} mời` : ''}
-                {group.canManageMembers && group.joinRequests.length > 0 ? ` · ${group.joinRequests.length} chờ duyệt` : ''}
+                {t('chat.groupPanel.membersHeader', { count: group.members.length })}
+                {group.invitations.length > 0 ? t('chat.groupPanel.invitesSuffix', { count: group.invitations.length }) : ''}
+                {group.canManageMembers && group.joinRequests.length > 0 ? t('chat.groupPanel.joinRequestsSuffix', { count: group.joinRequests.length }) : ''}
               </span>
             </span>
             <ChatActionIcon
@@ -301,17 +301,17 @@ export function ChatGroupManagementPanel({
           {isMembersOpen && (
             <div className="mt-1 space-y-2 pb-2">
               {isAddMemberOpen && group.canManageMembers && (
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-[#343740] dark:bg-[#27292E]">
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-[#213352] dark:bg-[#111d33]">
                   <input
-                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-palette-900 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:placeholder:text-white/45 dark:focus:border-palette-500"
+                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-palette-900 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-white dark:placeholder:text-white/45 dark:focus:border-palette-500"
                     onChange={(event) => setMemberSearchQuery(event.target.value)}
-                    placeholder="Tìm username hoặc email để thêm/mời..."
+                    placeholder={t('chat.groupPanel.searchPlaceholder')}
                     value={memberSearchQuery}
                   />
                   <div className="auto-hide-scrollbar max-h-36 space-y-1 overflow-y-auto">
                     {visibleCandidates.length === 0 ? (
                       <p className="py-2 text-center text-[11px] text-slate-500 dark:text-white/55">
-                        {memberSearchQuery.trim() ? 'Không tìm thấy người dùng phù hợp.' : 'Nhập username/email để tìm người mới.'}
+                        {memberSearchQuery.trim() ? t('chat.groupPanel.searchEmpty') : t('chat.groupPanel.searchPrompt')}
                       </p>
                     ) : (
                       visibleCandidates.map(({ user, subtitle }) => {
@@ -347,7 +347,7 @@ export function ChatGroupManagementPanel({
                       }}
                       type="button"
                     >
-                      Hủy
+                      {t('chat.common.cancel')}
                     </button>
                     <button
                       className="rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-extrabold text-white transition hover:bg-palette-950 disabled:opacity-45 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
@@ -355,7 +355,7 @@ export function ChatGroupManagementPanel({
                       onClick={() => void submitAddMembers()}
                       type="button"
                     >
-                      Thêm / Mời ({selectedUserIds.length})
+                      {t('chat.groupPanel.addInviteCount', { count: selectedUserIds.length })}
                     </button>
                   </div>
                 </div>
@@ -380,7 +380,7 @@ export function ChatGroupManagementPanel({
               {group.invitations.length > 0 && (
                 <div className="pt-1.5">
                   <p className="px-1.5 pb-1 text-[11px] font-extrabold text-slate-500 uppercase dark:text-white/55">
-                    Đang được mời ({group.invitations.length})
+                    {t('chat.groupPanel.invitedListTitle', { count: group.invitations.length })}
                   </p>
                   <div className="space-y-0.5">
                     {group.invitations.map((invitation) => (
@@ -402,14 +402,14 @@ export function ChatGroupManagementPanel({
               {group.canManageMembers && group.joinRequests.length > 0 && (
                 <div className="pt-1.5">
                   <p className="px-1.5 pb-1 text-[11px] font-extrabold text-amber-600 uppercase dark:text-amber-300">
-                    Chờ duyệt vào nhóm ({group.joinRequests.length})
+                    {t('chat.groupPanel.pendingApprovalTitle', { count: group.joinRequests.length })}
                   </p>
                   <div className="space-y-1.5">
                     {group.joinRequests.map((req) => {
                       const reqAvatar = formatAvatarUrl(req.user.avatarUrl)
                       return (
                         <article
-                          className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-2 dark:border-[#343740] dark:bg-[#27292E]/70"
+                          className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-2 dark:border-[#213352] dark:bg-[#111d33]/70"
                           key={req.id}
                         >
                           <button
@@ -427,7 +427,7 @@ export function ChatGroupManagementPanel({
                           </button>
 
                           {req.answers.length > 0 && (
-                            <div className="space-y-1 rounded-lg bg-white px-2 py-1.5 text-[11px] dark:bg-[#1C1D20]">
+                            <div className="space-y-1 rounded-lg bg-white px-2 py-1.5 text-[11px] dark:bg-[#0b1424]">
                               {req.answers.map((item) => (
                                 <div key={item.question}>
                                   <p className="font-semibold text-slate-500 dark:text-white/55">{item.question}</p>
@@ -439,12 +439,12 @@ export function ChatGroupManagementPanel({
 
                           <div className="flex justify-end gap-1.5">
                             <button
-                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white/75"
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-white/75"
                               disabled={isMutatingGroup}
                               onClick={() => void onRejectJoinRequest?.(req.id)}
                               type="button"
                             >
-                              Từ chối
+                              {t('chat.groupPanel.reject')}
                             </button>
                             <button
                               className="rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
@@ -452,7 +452,7 @@ export function ChatGroupManagementPanel({
                               onClick={() => void onApproveJoinRequest?.(req.id)}
                               type="button"
                             >
-                              Duyệt
+                              {t('chat.groupPanel.approve')}
                             </button>
                           </div>
                         </article>
@@ -479,7 +479,7 @@ export function ChatGroupManagementPanel({
               <span className="flex min-w-0 items-center gap-2.5">
                 <ChatActionIcon className="size-4 shrink-0 text-slate-600 dark:text-white/75" name="settings" />
                 <span className="truncate text-xs font-bold text-[#052659] dark:text-white">
-                  Tùy chọn & Liên kết tham gia
+                  {t('chat.groupPanel.settingsSectionTitle')}
                 </span>
               </span>
               <ChatActionIcon
@@ -489,24 +489,24 @@ export function ChatGroupManagementPanel({
             </button>
 
             {isOptionsOpen && (
-              <div className="mt-1 space-y-2.5 rounded-xl bg-slate-50 p-2.5 text-xs dark:bg-[#27292E]">
+              <div className="mt-1 space-y-2.5 rounded-xl bg-slate-50 p-2.5 text-xs dark:bg-[#111d33]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-slate-600 dark:text-white/75">Lịch sử tin nhắn</span>
+                  <span className="text-slate-600 dark:text-white/75">{t('chat.groupPanel.historyLabel')}</span>
                   {group.canManageSettings ? (
                     <ThemeSelect
-                      ariaLabel="Lịch sử tin nhắn"
+                      ariaLabel={t('chat.groupPanel.historyLabel')}
                       disabled={isMutatingGroup}
                       onChange={(nextValue) => void onUpdateGroup({ historyVisibility: nextValue as ChatGroupHistoryVisibility })}
                       options={[
-                        { value: 'all', label: 'Toàn bộ' },
-                        { value: 'from_join', label: 'Từ lúc tham gia' },
+                        { value: 'all', label: t('chat.groupPanel.historyAll') },
+                        { value: 'from_join', label: t('chat.groupPanel.historyFromJoin') },
                       ]}
                       size="compact"
                       value={group.historyVisibility}
                     />
                   ) : (
                     <span className="font-bold text-[#052659] dark:text-white">
-                      {group.historyVisibility === 'all' ? 'Toàn bộ' : 'Từ lúc tham gia'}
+                      {group.historyVisibility === 'all' ? t('chat.groupPanel.historyAll') : t('chat.groupPanel.historyFromJoin')}
                     </span>
                   )}
                 </div>
@@ -514,7 +514,7 @@ export function ChatGroupManagementPanel({
                 {group.canManageSettings && (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-600 dark:text-white/75">Tham gia bằng liên kết</span>
+                      <span className="text-slate-600 dark:text-white/75">{t('chat.groupPanel.joinByLinkLabel')}</span>
                       <button
                         aria-checked={group.inviteLinksEnabled}
                         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
@@ -534,7 +534,7 @@ export function ChatGroupManagementPanel({
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-600 dark:text-white/75">Phê duyệt thành viên mới</span>
+                      <span className="text-slate-600 dark:text-white/75">{t('chat.groupPanel.approvalRequiredLabel')}</span>
                       <button
                         aria-checked={group.requireJoinApproval}
                         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
@@ -554,33 +554,33 @@ export function ChatGroupManagementPanel({
                     </div>
 
                     {group.requireJoinApproval && (
-                      <div className="space-y-2 border-t border-slate-200/80 pt-2 dark:border-[#343740]">
+                      <div className="space-y-2 border-t border-slate-200/80 pt-2 dark:border-[#213352]">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-[#052659] dark:text-white">Câu hỏi duyệt (tối đa 3)</span>
+                          <span className="font-bold text-[#052659] dark:text-white">{t('chat.groupPanel.questionsTitle')}</span>
                           {questionsDraft.length < 3 && (
                             <button
                               className="text-[11px] font-bold text-palette-900 hover:underline dark:text-palette-200"
                               onClick={() => setQuestionsDraft((current) => [...current, ''])}
                               type="button"
                             >
-                              + Thêm câu hỏi
+                              {t('chat.groupPanel.addQuestion')}
                             </button>
                           )}
                         </div>
                         {questionsDraft.map((q, index) => (
                           <div className="flex items-center gap-1.5" key={index}>
                             <input
-                              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-palette-900 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:focus:border-palette-500"
+                              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-palette-900 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-white dark:focus:border-palette-500"
                               maxLength={200}
                               onChange={(event) => {
                                 const val = event.target.value
                                 setQuestionsDraft((current) => current.map((item, idx) => (idx === index ? val : item)))
                               }}
-                              placeholder={`Câu hỏi ${index + 1}...`}
+                              placeholder={t('chat.groupPanel.questionPlaceholder', { index: index + 1 })}
                               value={q}
                             />
                             <button
-                              aria-label="Xóa câu hỏi"
+                              aria-label={t('chat.groupPanel.removeQuestionAria')}
                               className="grid size-7 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-600"
                               onClick={() => setQuestionsDraft((current) => current.filter((_, idx) => idx !== index))}
                               type="button"
@@ -600,7 +600,7 @@ export function ChatGroupManagementPanel({
                             }
                             type="button"
                           >
-                            Lưu câu hỏi
+                            {t('chat.groupPanel.saveQuestions')}
                           </button>
                         </div>
                       </div>
@@ -609,27 +609,27 @@ export function ChatGroupManagementPanel({
                 )}
 
                 {group.canManageInvites && group.inviteLinksEnabled && (
-                  <div className="space-y-1.5 border-t border-slate-200/80 pt-2 dark:border-[#343740]">
+                  <div className="space-y-1.5 border-t border-slate-200/80 pt-2 dark:border-[#213352]">
                     {invite ? (
                       <div className="flex items-center gap-1.5">
-                        <p className="min-w-0 flex-1 truncate rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white/85">
+                        <p className="min-w-0 flex-1 truncate rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-white/85">
                           {invite.url}
                         </p>
                         <button
-                          aria-label="Sao chép liên kết"
-                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-palette-900 hover:bg-palette-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white dark:hover:bg-white/10"
+                          aria-label={t('chat.groupPanel.copyLinkAria')}
+                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-palette-900 hover:bg-palette-50 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-white dark:hover:bg-white/10"
                           onClick={() => void onCopyInvite()}
-                          title="Sao chép liên kết"
+                          title={t('chat.groupPanel.copyLinkAria')}
                           type="button"
                         >
                           <ChatActionIcon className="size-3.5" name="copy" />
                         </button>
                         <button
-                          aria-label="Tạo liên kết mới"
-                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-palette-900 hover:bg-palette-50 disabled:opacity-50 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-palette-200 dark:hover:bg-white/10"
+                          aria-label={t('chat.groupPanel.newLinkAria')}
+                          className="grid size-8 shrink-0 place-items-center rounded-lg border border-slate-200 bg-white text-palette-900 hover:bg-palette-50 disabled:opacity-50 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-palette-200 dark:hover:bg-white/10"
                           disabled={isCreatingInvite}
                           onClick={() => void onCreateInvite()}
-                          title="Tạo liên kết mới"
+                          title={t('chat.groupPanel.newLinkAria')}
                           type="button"
                         >
                           <ChatActionIcon className="size-3.5" name="refresh" />
@@ -643,7 +643,7 @@ export function ChatGroupManagementPanel({
                         type="button"
                       >
                         <ChatActionIcon className="size-3.5" name="link" />
-                        {isCreatingInvite ? 'Đang tạo…' : 'Tạo liên kết mời (7 ngày)'}
+                        {isCreatingInvite ? t('chat.groupPanel.creatingLink') : t('chat.groupPanel.createInviteLink')}
                       </button>
                     )}
                   </div>
@@ -677,8 +677,8 @@ export function ChatGroupManagementPanel({
               <div className="space-y-2 rounded-xl border border-rose-300 bg-rose-50 p-3 dark:border-rose-500/40 dark:bg-rose-950/40">
                 <p className="text-xs font-bold text-rose-800 dark:text-rose-200">{t('chat.group.leaveConfirm')}</p>
                 <div className="flex justify-end gap-2">
-                  <button className="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-600 dark:text-slate-300" onClick={() => setIsConfirmingLeave(false)} type="button">Hủy</button>
-                  <button className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-extrabold text-white disabled:opacity-50" disabled={isMutatingGroup} onClick={() => void onLeaveGroup()} type="button">Xác nhận rời</button>
+                  <button className="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-600 dark:text-slate-300" onClick={() => setIsConfirmingLeave(false)} type="button">{t('chat.common.cancel')}</button>
+                  <button className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-extrabold text-white disabled:opacity-50" disabled={isMutatingGroup} onClick={() => void onLeaveGroup()} type="button">{t('chat.groupPanel.confirmLeave')}</button>
                 </div>
               </div>
             )}
@@ -707,7 +707,7 @@ function QuickCircleAction({
       onClick={onClick}
       type="button"
     >
-      <span className="grid size-9 place-items-center rounded-full bg-slate-100 text-palette-900 transition group-hover:bg-palette-50 group-hover:text-palette-900 dark:bg-[#27292E] dark:text-white dark:group-hover:bg-[#30333A]">
+      <span className="grid size-9 place-items-center rounded-full bg-slate-100 text-palette-900 transition group-hover:bg-palette-50 group-hover:text-palette-900 dark:bg-[#111d33] dark:text-white dark:group-hover:bg-[#172642]">
         <ChatActionIcon className="size-4" name={icon} />
       </span>
       <span>{label}</span>
@@ -738,6 +738,7 @@ function MemberCard({
   onRoleChange?: (role: ChatGroupRole) => void
   onRemove?: () => void
 }) {
+  const { t } = useTranslation()
   const avatarUrl = formatAvatarUrl(member.user.avatarUrl)
   const isSelf = member.user.id === currentUserId
   const canRemove = !pending && !isSelf && canManageMembers && member.role !== 'owner' && !(currentUserRole === 'manager' && member.role === 'manager')
@@ -835,7 +836,7 @@ function MemberCard({
             {member.user.fullName}
           </span>
           <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">
-            {pending ? 'Chờ tham gia' : roleLabel[member.role]}
+            {pending ? t('chat.role.pending') : t(ROLE_KEYS[member.role])}
           </span>
         </span>
       </button>
@@ -843,7 +844,7 @@ function MemberCard({
       <button
         aria-expanded={isMenuOpen}
         aria-haspopup="menu"
-        aria-label={`Tùy chọn cho ${member.user.fullName}`}
+        aria-label={t('chat.groupPanel.memberOptionsAria', { name: member.user.fullName })}
         className="grid size-8 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-200/70 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
         disabled={isMutating}
         onClick={openMenu}
@@ -855,7 +856,7 @@ function MemberCard({
 
       {isMenuOpen && createPortal(
         <div
-          className="auto-hide-scrollbar fixed z-[96] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-[#343740] dark:bg-[#27292E]"
+          className="auto-hide-scrollbar fixed z-[96] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-[#213352] dark:bg-[#111d33]"
           ref={menuRef}
           role="menu"
           style={menuPosition}
@@ -869,7 +870,7 @@ function MemberCard({
             role="menuitem"
             type="button"
           >
-            Xem thông tin tài khoản
+            {t('chat.groupPanel.viewProfile')}
           </button>
 
           {canChangeRole && member.role !== 'manager' && (
@@ -882,7 +883,7 @@ function MemberCard({
               role="menuitem"
               type="button"
             >
-              Bổ nhiệm Phó nhóm
+              {t('chat.groupPanel.promoteManager')}
             </button>
           )}
 
@@ -896,7 +897,7 @@ function MemberCard({
               role="menuitem"
               type="button"
             >
-              Đưa về Thành viên
+              {t('chat.groupPanel.demoteMember')}
             </button>
           )}
 
@@ -910,7 +911,7 @@ function MemberCard({
               role="menuitem"
               type="button"
             >
-              Chuyển quyền Trưởng nhóm
+              {t('chat.groupPanel.transferOwner')}
             </button>
           )}
 
@@ -924,7 +925,7 @@ function MemberCard({
               role="menuitem"
               type="button"
             >
-              Xóa khỏi nhóm
+              {t('chat.groupPanel.removeMember')}
             </button>
           )}
 
@@ -938,7 +939,7 @@ function MemberCard({
               role="menuitem"
               type="button"
             >
-              Hủy lời mời
+              {t('chat.groupPanel.cancelInvite')}
             </button>
           )}
         </div>,

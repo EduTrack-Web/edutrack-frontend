@@ -1,4 +1,6 @@
 import type { RefObject } from 'react'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { CalendarEvent, VietnameseHolidayItem } from '@/modules/calendar/models/calendar.types'
 import {
   formatEventTime,
@@ -60,6 +62,8 @@ export function CalendarWeekView({
   onSelectHoliday,
   onRequestToggleTask,
 }: CalendarWeekViewProps) {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const {
     draggedEvent,
     dragOverTarget,
@@ -156,7 +160,7 @@ export function CalendarWeekView({
                           event.stopPropagation()
                           onSelectHoliday(holiday)
                         }}
-                        title={formatHolidayTooltip(holiday, vm.calendarPreferences.showLunarCalendar)}
+                        title={formatHolidayTooltip(holiday, vm.calendarPreferences.showLunarCalendar, language)}
                         type="button"
                       >
                         <span className={`size-1.5 shrink-0 rounded-full ${VIETNAM_HOLIDAY_DOT_CLASS}`} />
@@ -210,7 +214,7 @@ export function CalendarWeekView({
                     })}
                     {isOver && dayAllDays.length === 0 && (
                       <span className="block text-center text-[9px] font-bold text-blue-600 dark:text-blue-400">
-                        + Cả ngày
+                        {t('calendar.weekView.addAllDay')}
                       </span>
                     )}
                   </div>
@@ -273,7 +277,7 @@ export function CalendarWeekView({
                         )
                         vm.handleOpenCreateEvent(clickD)
                       }}
-                      title={`Thêm lịch trình lúc ${h.label}`}
+                      title={t('calendar.dayView.addSlotTitle', { time: h.label })}
                     />
                   ))}
 
@@ -324,7 +328,7 @@ export function CalendarWeekView({
                     const isTask = event.entryType === 'task'
                     const isBeingDragged = draggedEvent?.id === event.id
                     const effectiveEndIso = activeResize ? activeResize.previewEndDate : event.endDate
-                    const timeRangeText = formatEventTime(event.startDate, effectiveEndIso, false)
+                    const timeRangeText = formatEventTime(event.startDate, effectiveEndIso, false, allDayLabel, locale)
                     const resizeEndD = activeResize ? new Date(activeResize.previewEndDate) : null
                     const resizePreviewLabel = resizeEndD
                       ? formatMinutesToHHMM(resizeEndD.getHours() * 60 + resizeEndD.getMinutes())
@@ -420,7 +424,7 @@ export function CalendarWeekView({
 
                         {isEndSegment && !event.isGoogleReadOnly && (
                           <div
-                            aria-label="Kéo đổi thời lượng"
+                            aria-label={t('calendar.dayView.resizeAria')}
                             className={`absolute bottom-0 inset-x-0 h-2 cursor-ns-resize transition-opacity bg-black/20 flex items-center justify-center z-30 ${
                               isResizingThis ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100'
                             }`}
@@ -429,7 +433,7 @@ export function CalendarWeekView({
                               e.preventDefault()
                             }}
                             onPointerDown={(e) => handleResizeStart(e, event, segmentId, height)}
-                            title="Kéo cạnh dưới để tăng hoặc giảm thời lượng"
+                            title={t('calendar.dayView.resizeTitle')}
                           >
                             {isResizingThis ? (
                               <span className="pointer-events-none -translate-y-3 rounded bg-slate-900/90 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">

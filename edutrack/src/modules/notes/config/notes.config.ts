@@ -1,5 +1,16 @@
+import type { InterfaceLanguage } from '@/modules/i18n/models/i18n.types'
+import { translate } from '@/modules/i18n/services/translator'
+
 export const NOTE_DEFAULT_TITLE = 'Ghi chú không tiêu đề'
 export const NOTE_TITLE_MAX_LENGTH = 200
+
+export const toEditableNoteTitle = (value: string): string =>
+  value === NOTE_DEFAULT_TITLE ? '' : value
+
+export const resolveNoteDisplayTitle = (
+  value: string | null | undefined,
+  untitledLabel: string,
+): string => (!value || value === NOTE_DEFAULT_TITLE ? untitledLabel : value)
 export const NOTE_AUTOSAVE_INTERVAL_MS = 5_000
 export const NOTE_TAG_NAME_MAX_LENGTH = 50
 export const NOTE_TAG_MAX_PER_NOTE = 10
@@ -40,10 +51,15 @@ export const NOTE_IMAGE_ERROR_MESSAGES = {
   unsupportedType: 'Ảnh phải có định dạng JPEG, PNG hoặc WebP.',
 } as const
 
-export const validateNoteImageFile = (file: File): string | undefined => {
-  if (file.size > NOTE_IMAGE_MAX_SIZE_BYTES) return NOTE_IMAGE_ERROR_MESSAGES.tooLarge
+export const validateNoteImageFile = (
+  file: File,
+  language: InterfaceLanguage = 'VI',
+): string | undefined => {
+  if (file.size > NOTE_IMAGE_MAX_SIZE_BYTES) {
+    return translate(language, 'notes.image.tooLarge', { size: NOTE_IMAGE_MAX_SIZE_MB })
+  }
   if (!NOTE_IMAGE_ACCEPTED_MIME_TYPES.includes(file.type as (typeof NOTE_IMAGE_ACCEPTED_MIME_TYPES)[number])) {
-    return NOTE_IMAGE_ERROR_MESSAGES.unsupportedType
+    return translate(language, 'notes.image.unsupportedType')
   }
   return undefined
 }
@@ -54,16 +70,23 @@ export type NoteBackground = (typeof NOTE_BACKGROUND_VALUES)[number]
 export const NOTE_BACKGROUND_OPTIONS: readonly {
   value: NoteBackground
   label: string
+  labelKey:
+    | 'notes.background.default'
+    | 'notes.background.blue'
+    | 'notes.background.mint'
+    | 'notes.background.yellow'
+    | 'notes.background.rose'
+    | 'notes.background.lavender'
   editorClass: string
   cardClass: string
   swatchClass: string
 }[] = [
-  { value: 'default', label: 'Mặc định', editorClass: 'bg-white/90 dark:bg-palette-900/70', cardClass: 'bg-white/85 dark:bg-palette-900/65', swatchClass: 'bg-white dark:bg-palette-900' },
-  { value: 'blue', label: 'Xanh lam', editorClass: 'bg-[#e4f3ff] dark:bg-[#123866]', cardClass: 'bg-[#e4f3ff] dark:bg-[#123866]', swatchClass: 'bg-[#c1e8ff]' },
-  { value: 'mint', label: 'Xanh bạc hà', editorClass: 'bg-[#e2f4ef] dark:bg-[#174b49]', cardClass: 'bg-[#e2f4ef] dark:bg-[#174b49]', swatchClass: 'bg-[#b8e2d8]' },
-  { value: 'yellow', label: 'Vàng nhạt', editorClass: 'bg-[#fff4c7] dark:bg-[#5b4b1d]', cardClass: 'bg-[#fff4c7] dark:bg-[#5b4b1d]', swatchClass: 'bg-[#ffe58a]' },
-  { value: 'rose', label: 'Hồng nhạt', editorClass: 'bg-[#ffe8ed] dark:bg-[#5c2b3b]', cardClass: 'bg-[#ffe8ed] dark:bg-[#5c2b3b]', swatchClass: 'bg-[#ffc4d0]' },
-  { value: 'lavender', label: 'Tím nhạt', editorClass: 'bg-[#eee9ff] dark:bg-[#3f3565]', cardClass: 'bg-[#eee9ff] dark:bg-[#3f3565]', swatchClass: 'bg-[#d9ceff]' },
+  { value: 'default', label: 'Mặc định', labelKey: 'notes.background.default', editorClass: 'bg-white/90 dark:bg-[#0b1424]/95', cardClass: 'bg-white/85 dark:bg-[#0b1424]/90', swatchClass: 'bg-white dark:bg-[#0b1424]' },
+  { value: 'blue', label: 'Xanh lam', labelKey: 'notes.background.blue', editorClass: 'bg-[#e4f3ff] dark:bg-[#0d1e38]', cardClass: 'bg-[#e4f3ff] dark:bg-[#0d1e38]', swatchClass: 'bg-[#c1e8ff]' },
+  { value: 'mint', label: 'Xanh bạc hà', labelKey: 'notes.background.mint', editorClass: 'bg-[#e2f4ef] dark:bg-[#0c2329]', cardClass: 'bg-[#e2f4ef] dark:bg-[#0c2329]', swatchClass: 'bg-[#b8e2d8]' },
+  { value: 'yellow', label: 'Vàng nhạt', labelKey: 'notes.background.yellow', editorClass: 'bg-[#fff4c7] dark:bg-[#231d10]', cardClass: 'bg-[#fff4c7] dark:bg-[#231d10]', swatchClass: 'bg-[#ffe58a]' },
+  { value: 'rose', label: 'Hồng nhạt', labelKey: 'notes.background.rose', editorClass: 'bg-[#ffe8ed] dark:bg-[#26121c]', cardClass: 'bg-[#ffe8ed] dark:bg-[#26121c]', swatchClass: 'bg-[#ffc4d0]' },
+  { value: 'lavender', label: 'Tím nhạt', labelKey: 'notes.background.lavender', editorClass: 'bg-[#eee9ff] dark:bg-[#1a1630]', cardClass: 'bg-[#eee9ff] dark:bg-[#1a1630]', swatchClass: 'bg-[#d9ceff]' },
 ]
 
 export const getNoteBackgroundOption = (value: NoteBackground) =>

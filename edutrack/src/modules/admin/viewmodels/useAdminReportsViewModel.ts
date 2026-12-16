@@ -11,6 +11,7 @@ import type {
   ViolationReportStatusFilter,
 } from '@/modules/admin/models/admin.types'
 import { adminApi } from '@/modules/admin/services/admin.api'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 
 const DEFAULT_PAGINATION: AdminUsersPagination = {
@@ -31,6 +32,7 @@ export function useAdminReportsViewModel({
   showToast,
   onUserLocked,
 }: UseAdminReportsViewModelParams) {
+  const { t } = useTranslation()
   const [reports, setReports] = useState<AdminReportListItem[]>([])
   const [reportsPagination, setReportsPagination] = useState<AdminUsersPagination>(DEFAULT_PAGINATION)
   const [reportsSummary, setReportsSummary] = useState<AdminReportsSummary>({
@@ -73,14 +75,14 @@ export function useAdminReportsViewModel({
     } catch (error: unknown) {
       if (seq !== requestSeqRef.current) return
       const message =
-        error instanceof ApiError ? error.message : 'Không thể tải danh sách báo cáo vi phạm.'
+        error instanceof ApiError ? error.message : t('admin.reports.errorLoad')
       setReportsError(message)
     } finally {
       if (seq === requestSeqRef.current) {
         setIsLoadingReports(false)
       }
     }
-  }, [reportLimit, reportPage, reportReasonFilter, reportStatusFilter])
+  }, [reportLimit, reportPage, reportReasonFilter, reportStatusFilter, t])
 
   useEffect(() => {
     if (!enabled) return
@@ -149,7 +151,7 @@ export function useAdminReportsViewModel({
       setSelectedReportDetail(response.data.report)
     } catch (error: unknown) {
       showToast(
-        error instanceof ApiError ? error.message : 'Không thể tải chi tiết báo cáo.',
+        error instanceof ApiError ? error.message : t('admin.reports.errorDetail'),
         'error',
       )
     } finally {
@@ -180,7 +182,7 @@ export function useAdminReportsViewModel({
     setReportFieldErrors({})
     try {
       const response = await adminApi.resolveReport(reportId, payload)
-      showToast(response.message ?? 'Đã xử lý báo cáo vi phạm.', 'success')
+      showToast(response.message ?? t('admin.reports.toastResolveSuccess'), 'success')
       setSelectedReportDetail(null)
       await fetchReports()
       if (payload.action === 'lock_user') {
@@ -195,7 +197,7 @@ export function useAdminReportsViewModel({
         }
         showToast(error.message, 'error')
       } else {
-        showToast('Không thể xử lý báo cáo lúc này.', 'error')
+        showToast(t('admin.reports.errorResolve'), 'error')
       }
       return false
     } finally {
@@ -209,16 +211,20 @@ export function useAdminReportsViewModel({
     try {
       const response = await adminApi.bulkResolveReports(payload)
       const { resolvedCount, skippedCount, failedCount } = response.data
-      const summaryParts = [`Đã xử lý ${resolvedCount} báo cáo`]
-      if (skippedCount > 0) summaryParts.push(`bỏ qua ${skippedCount} báo cáo đã xử lý`)
-      if (failedCount > 0) summaryParts.push(`lỗi ${failedCount}`)
-      showToast(summaryParts.join(', ') + '.', resolvedCount > 0 ? 'success' : 'warning')
+      const summaryParts = [t('admin.reports.bulkSummaryResolved', { count: resolvedCount })]
+      if (skippedCount > 0) {
+        summaryParts.push(t('admin.reports.bulkSummarySkipped', { count: skippedCount }))
+      }
+      if (failedCount > 0) {
+        summaryParts.push(t('admin.reports.bulkSummaryFailed', { count: failedCount }))
+      }
+      showToast(`${summaryParts.join(', ')}.`, resolvedCount > 0 ? 'success' : 'warning')
       setSelectedReportIds([])
       await fetchReports()
       return true
     } catch (error: unknown) {
       showToast(
-        error instanceof ApiError ? error.message : 'Không thể xử lý hàng loạt báo cáo.',
+        error instanceof ApiError ? error.message : t('admin.reports.errorBulk'),
         'error',
       )
       return false

@@ -1,4 +1,5 @@
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 import type { CalendarEvent, EventJoinRequestItem } from '@/modules/calendar/models/calendar.types'
 import type { CalendarTranslateFn } from '@/modules/calendar/models/calendarViewUtils'
 import type { useEventModalViewModel } from '@/modules/calendar/viewmodels/useEventModalViewModel'
@@ -249,15 +250,22 @@ export function EventAttendeesSection({
                       </span>
                     )}
                     {vm.canManageGuests ? (
-                      <select
-                        aria-label={t('calendar.event.guestPermAria', { email: g.email })}
-                        className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
-                        onChange={(e) =>
+                      <ThemeSelect
+                        align="right"
+                        ariaLabel={t('calendar.event.guestPermAria', { email: g.email })}
+                        className="rounded-lg px-2 py-0.5 text-[10px]"
+                        onChange={(value) =>
                           vm.handleChangeGuestPermissionLevel(
                             g.email,
-                            e.target.value as 'viewer' | 'inviter' | 'editor',
+                            value as 'viewer' | 'inviter' | 'editor',
                           )
                         }
+                        options={[
+                          { value: 'viewer', label: t('calendar.event.guestPermViewer') },
+                          { value: 'inviter', label: t('calendar.event.guestPermInviter') },
+                          { value: 'editor', label: t('calendar.event.guestPermEditor') },
+                        ]}
+                        size="compact"
                         value={
                           g.canModify
                             ? 'editor'
@@ -265,11 +273,7 @@ export function EventAttendeesSection({
                               ? 'inviter'
                               : 'viewer'
                         }
-                      >
-                        <option value="viewer">{t('calendar.event.guestPermViewer')}</option>
-                        <option value="inviter">{t('calendar.event.guestPermInviter')}</option>
-                        <option value="editor">{t('calendar.event.guestPermEditor')}</option>
-                      </select>
+                      />
                     ) : (
                       <span
                         className={`text-[10px] font-bold ${

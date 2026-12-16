@@ -1,18 +1,22 @@
 import { useId } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+
 interface AdminInfoHintProps {
   text: string
   label?: string
 }
 
-export function AdminInfoHint({ text, label = 'Ghi chú' }: AdminInfoHintProps) {
+export function AdminInfoHint({ text, label }: AdminInfoHintProps) {
   const tooltipId = useId()
+  const { t } = useTranslation()
+  const resolvedLabel = label ?? t('admin.infoHint.defaultLabel')
 
   return (
     <span className="group relative ml-0.5 inline-flex align-super">
       <button
         aria-describedby={tooltipId}
-        aria-label={`${label}: ${text}`}
+        aria-label={`${resolvedLabel}: ${text}`}
         className="inline-flex cursor-help items-center px-0.5 text-xs font-bold leading-none text-palette-700/85 transition hover:text-palette-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-palette-300 dark:hover:text-white"
         type="button"
       >

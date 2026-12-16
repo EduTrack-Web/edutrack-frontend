@@ -4,9 +4,11 @@ import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { validateEmail, validatePasswordReset } from '@/modules/auth/models/authValidation'
 import { authApi } from '@/modules/auth/services/authApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 export function useForgotPasswordViewModel() {
   const { showToast } = useToast()
+  const { language, t } = useTranslation()
   const [email, setEmail] = useState('')
   const [otpId, setOtpId] = useState<string>()
   const [code, setCode] = useState('')
@@ -19,7 +21,9 @@ export function useForgotPasswordViewModel() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const validationErrors = otpId ? validatePasswordReset(code, newPassword, confirmPassword) : validateEmail(email)
+    const validationErrors = otpId
+      ? validatePasswordReset(code, newPassword, confirmPassword, language)
+      : validateEmail(email, language)
     setFieldErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
     setIsSubmitting(true); setMessage(undefined)
@@ -27,13 +31,19 @@ export function useForgotPasswordViewModel() {
       if (!otpId) {
         const result = await authApi.forgotPassword(email)
         if (result.data.otpId) setOtpId(result.data.otpId)
-        showToast(result.message ?? 'Mã OTP đã được gửi.', 'info')
+        showToast(result.message ?? t('auth.register.toast.otpSent'), 'info')
       } else {
         const result = await authApi.resetPassword({ otpId, code, newPassword, confirmPassword })
-        setComplete(true); setMessage(result.message); showToast(result.message ?? 'Đặt lại mật khẩu thành công.', 'success')
+        setComplete(true)
+        setMessage(result.message)
+        showToast(result.message ?? t('auth.forgot.toast.resetSuccess'), 'success')
       }
     } catch (error) {
-      if (error instanceof ApiError) { const errors = error.fieldErrors ?? {}; setFieldErrors(errors); if (Object.keys(errors).length === 0) showToast(error.message, 'error') } else showToast('Không thể kết nối hệ thống. Vui lòng thử lại.', 'error')
+      if (error instanceof ApiError) {
+        const errors = error.fieldErrors ?? {}
+        setFieldErrors(errors)
+        if (Object.keys(errors).length === 0) showToast(error.message, 'error')
+      } else showToast(t('auth.login.toast.networkError'), 'error')
     } finally { setIsSubmitting(false) }
   }
   const clearFieldError = (field: string) => setFieldErrors((current) => {

@@ -9,6 +9,7 @@ import type {
 import { removeAccountsDuplicatedByMatchedConversations } from '@/modules/chat/models/chatSearchResults'
 import { validateChatSearchQuery } from '@/modules/chat/models/chatSearchValidation'
 import { chatApi } from '@/modules/chat/services/chatApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 
@@ -26,6 +27,7 @@ export function useChatSidebarSearchViewModel({
   onFriendRequestSent,
 }: UseChatSidebarSearchOptions) {
   const { showToast } = useToast()
+  const { language, t } = useTranslation()
   const requestSequence = useRef(0)
   const [query, setQuery] = useState('')
   const [activeTab, setActiveTab] = useState<ChatSearchTab>('all')
@@ -34,7 +36,7 @@ export function useChatSidebarSearchViewModel({
   const [apiQueryError, setApiQueryError] = useState<string | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   const [busyUserId, setBusyUserId] = useState<string | null>(null)
-  const validation = useMemo(() => validateChatSearchQuery(query), [query])
+  const validation = useMemo(() => validateChatSearchQuery(query, language), [language, query])
   const queryError = validation.error ?? apiQueryError
   const normalizedQuery = validation.query.toLocaleLowerCase('vi')
   const isSearchMode = Boolean(validation.query)
@@ -85,7 +87,7 @@ export function useChatSidebarSearchViewModel({
         showToast(
           messageResult.reason instanceof ApiError
             ? messageResult.reason.message
-            : 'Không thể tìm kiếm tin nhắn lúc này.',
+            : t('chat.vm.searchMessagesError'),
           'error',
         )
       }
@@ -93,7 +95,7 @@ export function useChatSidebarSearchViewModel({
     }, 300)
 
     return () => window.clearTimeout(timer)
-  }, [isSearchMode, showToast, validation.canSearchAccount, validation.error, validation.query])
+  }, [isSearchMode, showToast, t, validation.canSearchAccount, validation.error, validation.query])
 
   const sendFriendRequest = async (user: FriendSearchResult) => {
     if (busyUserId) return
@@ -102,10 +104,10 @@ export function useChatSidebarSearchViewModel({
       const result = await chatApi.sendFriendRequest(user.username)
       setAccountResults((current) => current.map((item) =>
         item.id === user.id ? { ...item, relation: 'outgoing' } : item))
-      showToast(result.message ?? 'Đã gửi lời mời kết bạn.', 'success')
+      showToast(result.message ?? t('chat.addFriend.requestSent'), 'success')
       await onFriendRequestSent?.()
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể gửi lời mời kết bạn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.addFriend.requestSendError'), 'error')
     } finally {
       setBusyUserId(null)
     }
@@ -133,11 +135,11 @@ export function useChatSidebarSearchViewModel({
         ? messageResults.length > 0
         : allResultCount > 0,
     noResultMessage: validation.canSearchAccount
-      ? 'Email hoặc username chưa đăng ký tài khoản hoặc không cho phép tìm kiếm.'
-      : 'Không tìm thấy kết quả nào. Vui lòng tìm từ khóa khác.',
+      ? t('chat.vm.searchAccountNotFound')
+      : t('chat.vm.searchEmpty'),
     setActiveTab,
     setQuery: (value: string) => {
-      const nextValidation = validateChatSearchQuery(value)
+      const nextValidation = validateChatSearchQuery(value, language)
       setQuery(value)
       setAccountResults([])
       setMessageResults([])

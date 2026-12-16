@@ -161,11 +161,11 @@ export function useChatGroupViewModel() {
       void markRead()
       void loadArchive()
     } catch (error) {
-      setLoadError(error instanceof ApiError ? error.message : 'Không thể tải thông tin nhóm.')
+      setLoadError(error instanceof ApiError ? error.message : t('chat.vm.groupLoadError'))
     } finally {
       setIsLoading(false)
     }
-  }, [groupId, highlightedMessageId, loadArchive, markRead])
+  }, [groupId, highlightedMessageId, loadArchive, markRead, t])
 
   const catchUpMessages = useCallback(async () => {
     if (!groupId) return
@@ -317,7 +317,7 @@ export function useChatGroupViewModel() {
       setMessages((current) => mergeMessages(result.data.messages, current))
       setNextMessageCursor(result.data.nextCursor)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải thêm tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.loadMoreMessagesError'), 'error')
     } finally {
       setIsLoadingOlderMessages(false)
     }
@@ -381,26 +381,30 @@ export function useChatGroupViewModel() {
     persistDraftState(messageDraft, null)
   }
 
-  const canSend = canSubmitChatMessage(messageDraft) || Boolean(attachment.selectedFile)
+  const canSend = canSubmitChatMessage(messageDraft) || attachment.selectedFiles.length > 0
 
   const sendMessage = async () => {
     if (!groupId || isSendingMessage || !canSend) return
     const chunks = splitChatMessageIntoChunks(messageDraft)
-    const hasAttachment = Boolean(attachment.selectedFile)
-    if (chunks.length === 0 && !hasAttachment) return
+    const files = attachment.selectedFiles
+    if (chunks.length === 0 && files.length === 0) return
 
     setMessageError(null)
     setIsSendingMessage(true)
     stopTyping()
-    let sentCount = 0
+    let sentChunksCount = 0
+    let sentFilesCount = 0
     try {
-      if (chunks.length === 0 && hasAttachment) {
-        const result = await chatApi.sendGroupMessage(groupId, messageDraft.trim(), createClientMessageId(), {
-          ...(replyTarget ? { replyToMessageId: replyTarget.id } : {}),
-          file: attachment.selectedFile,
-        })
-        setMessages((current) => mergeMessages(current, [result.data.message]))
-        recordGroupMessage(result.data.message, user?.id ?? '')
+      if (chunks.length === 0 && files.length > 0) {
+        for (let fileIndex = 0; fileIndex < files.length; fileIndex += 1) {
+          const result = await chatApi.sendGroupMessage(groupId, '', createClientMessageId(), {
+            ...(fileIndex === 0 && replyTarget ? { replyToMessageId: replyTarget.id } : {}),
+            file: files[fileIndex],
+          })
+          sentFilesCount += 1
+          setMessages((current) => mergeMessages(current, [result.data.message]))
+          recordGroupMessage(result.data.message, user?.id ?? '')
+        }
       } else {
         for (let index = 0; index < chunks.length; index += 1) {
           const chunk = chunks[index]!
@@ -410,12 +414,14 @@ export function useChatGroupViewModel() {
             group?.members ?? [],
             user?.id ?? '',
           )
+          const attachedFirstFile = index === 0 ? files[0] : undefined
           const result = await chatApi.sendGroupMessage(groupId, chunk, createClientMessageId(), {
             ...(index === 0 && replyTarget ? { replyToMessageId: replyTarget.id } : {}),
             ...(chunkMentionUserIds.length > 0 ? { mentionUserIds: chunkMentionUserIds } : {}),
-            ...(index === 0 && attachment.selectedFile ? { file: attachment.selectedFile } : {}),
+            ...(attachedFirstFile ? { file: attachedFirstFile } : {}),
           })
-          sentCount += 1
+          sentChunksCount += 1
+          if (attachedFirstFile) sentFilesCount += 1
           setMessages((current) => mergeMessages(current, [result.data.message]))
           recordGroupMessage(result.data.message, user?.id ?? '')
           if (
@@ -426,20 +432,34 @@ export function useChatGroupViewModel() {
             void loadArchive()
           }
         }
+        for (let fileIndex = 1; fileIndex < files.length; fileIndex += 1) {
+          const result = await chatApi.sendGroupMessage(groupId, '', createClientMessageId(), {
+            file: files[fileIndex],
+          })
+          sentFilesCount += 1
+          setMessages((current) => mergeMessages(current, [result.data.message]))
+          recordGroupMessage(result.data.message, user?.id ?? '')
+        }
       }
       setMessageDraftState('')
       setMessageError(null)
       setReplyTarget(null)
       setSelectedMentions([])
       setMentionTrigger(null)
-      attachment.clearAttachment()
+      attachment.clearAttachments()
       clearChatDraft('group', groupId)
     } catch (error) {
-      if (sentCount > 0) {
-        const remaining = chunks.slice(sentCount).join('\n')
+      if (sentFilesCount > 0) {
+        attachment.removeSentAttachments(sentFilesCount)
+      }
+      if (sentChunksCount > 0) {
+        const remaining = chunks.slice(sentChunksCount).join('\n')
         setMessageDraftState(remaining)
         setReplyTarget(null)
         persistDraftState(remaining, null)
+      } else if (sentFilesCount > 0 && replyTarget) {
+        setReplyTarget(null)
+        persistDraftState(messageDraft, null)
       }
       if (error instanceof ApiError && error.fieldErrors?.file) {
         attachment.setAttachmentError(error.fieldErrors.file)
@@ -450,7 +470,7 @@ export function useChatGroupViewModel() {
           setReplyTarget(null)
           persistDraftState(messageDraft, null)
         }
-        showToast(error instanceof ApiError ? error.message : 'Không thể gửi tin nhắn.', 'error')
+        showToast(error instanceof ApiError ? error.message : t('chat.vm.sendMessageError'), 'error')
       }
     } finally {
       setIsSendingMessage(false)
@@ -469,7 +489,7 @@ export function useChatGroupViewModel() {
         void loadArchive()
       }
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể gửi tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.sendMessageError'), 'error')
       throw error
     } finally {
       setIsSendingMessage(false)
@@ -484,7 +504,7 @@ export function useChatGroupViewModel() {
       setMessages((current) => mergeMessages(current, [result.data.message]))
       recordGroupMessage(result.data.message, user?.id ?? '')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tạo bình chọn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.createPollError'), 'error')
       throw error
     } finally {
       setIsSendingMessage(false)
@@ -501,7 +521,7 @@ export function useChatGroupViewModel() {
         )
       }
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể gửi bình chọn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.votePollError'), 'error')
     }
   }
 
@@ -515,7 +535,7 @@ export function useChatGroupViewModel() {
         )
       }
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể đóng bình chọn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.closePollError'), 'error')
     }
   }
 
@@ -528,7 +548,7 @@ export function useChatGroupViewModel() {
         current.map((item) => (item.id === messageId ? { ...item, content: result.data.message.content } : item)),
       )
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể chỉnh sửa tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.editMessageError'), 'error')
       throw error
     }
   }
@@ -541,7 +561,7 @@ export function useChatGroupViewModel() {
       setPinnedMessages((current) => current.filter((item) => item.id !== messageId))
       void loadArchive()
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể thu hồi tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.recallMessageError'), 'error')
     }
   }
 
@@ -554,7 +574,7 @@ export function useChatGroupViewModel() {
       void loadArchive()
       void silentReload()
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể xóa tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.deleteMessageError'), 'error')
     }
   }
 
@@ -587,7 +607,7 @@ export function useChatGroupViewModel() {
         showToast(t('chat.pin.pinnedSelfNotice'), 'success')
       }
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật ghim tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.pinMessageError'), 'error')
     } finally {
       setPinningMessageIds((current) => {
         const next = new Set(current)
@@ -608,7 +628,7 @@ export function useChatGroupViewModel() {
       setPinnedMessages((current) => current.filter((item) => item.id !== messageId))
       showToast(t('chat.pin.unpinnedSelfNotice'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể bỏ ghim tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.unpinMessageError'), 'error')
     } finally {
       setPinningMessageIds((current) => {
         const next = new Set(current)
@@ -634,7 +654,7 @@ export function useChatGroupViewModel() {
       setNextMessageCursor(result.data.nextCursor)
       setJumpedMessageId(messageId)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể mở tin nhắn đã chọn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.jumpMessageError'), 'error')
     }
   }
 
@@ -661,7 +681,7 @@ export function useChatGroupViewModel() {
       const result = await chatApi.toggleGroupMessageReaction(groupId, messageId, emoji)
       setMessages((current) => applyMessageReactionsUpdate(current, result.data))
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể bày tỏ cảm xúc.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.reactionError'), 'error')
     } finally {
       setReactingMessageIds((current) => {
         const next = new Set(current)
@@ -686,7 +706,7 @@ export function useChatGroupViewModel() {
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật nhóm.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.updateGroupError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -699,9 +719,9 @@ export function useChatGroupViewModel() {
       const res = await chatApi.cancelGroupInvitation(groupId, invitationId)
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
-      showToast('Đã hủy lời mời tham gia nhóm.', 'success')
+      showToast(t('chat.vm.cancelInviteSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể hủy lời mời.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.cancelInviteError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -714,9 +734,9 @@ export function useChatGroupViewModel() {
       const res = await chatApi.approveGroupJoinRequest(groupId, requestId)
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
-      showToast('Đã duyệt thành viên vào nhóm.', 'success')
+      showToast(t('chat.vm.approveJoinSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể duyệt yêu cầu tham gia.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.approveJoinError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -729,9 +749,9 @@ export function useChatGroupViewModel() {
       const res = await chatApi.rejectGroupJoinRequest(groupId, requestId)
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
-      showToast('Đã từ chối yêu cầu tham gia.', 'success')
+      showToast(t('chat.vm.rejectJoinSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể từ chối yêu cầu tham gia.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.rejectJoinError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -741,11 +761,11 @@ export function useChatGroupViewModel() {
     if (!groupId || isMutatingGroup) return
     const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
     if (!allowedTypes.has(file.type)) {
-      showToast('Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF.', 'warning')
+      showToast(t('chat.vm.avatarInvalidType'), 'warning')
       return
     }
     if (file.size > 5 * 1024 * 1024) {
-      showToast('Ảnh đại diện tối đa 5MB. Vui lòng chọn ảnh có dung lượng nhỏ hơn.', 'warning')
+      showToast(t('chat.vm.avatarTooLarge'), 'warning')
       return
     }
     setIsMutatingGroup(true)
@@ -753,9 +773,9 @@ export function useChatGroupViewModel() {
       const res = await chatApi.uploadGroupAvatar(groupId, file)
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
-      showToast('Đã cập nhật ảnh đại diện nhóm.', 'success')
+      showToast(t('chat.vm.avatarUpdated'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật ảnh đại diện nhóm.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.avatarUpdateError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -769,7 +789,7 @@ export function useChatGroupViewModel() {
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể thêm thành viên.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.addMemberError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -783,7 +803,7 @@ export function useChatGroupViewModel() {
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật vai trò.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.updateRoleError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -797,7 +817,7 @@ export function useChatGroupViewModel() {
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể xóa thành viên.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.removeMemberError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -811,7 +831,7 @@ export function useChatGroupViewModel() {
       removeGroup(groupId)
       navigate('/chat', { replace: true })
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể rời nhóm.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.leaveGroupError'), 'error')
     } finally {
       setIsMutatingGroup(false)
     }
@@ -823,9 +843,9 @@ export function useChatGroupViewModel() {
     try {
       const result = await chatApi.createGroupInviteLink(groupId)
       setInvite(result.data.invite)
-      showToast(result.message ?? 'Đã tạo liên kết tham gia nhóm.', 'success')
+      showToast(result.message ?? t('chat.vm.createInviteLinkSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tạo liên kết tham gia.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.createInviteLinkError'), 'error')
     } finally {
       setIsCreatingInvite(false)
     }
@@ -835,9 +855,9 @@ export function useChatGroupViewModel() {
     if (!invite) return
     try {
       await navigator.clipboard.writeText(invite.url)
-      showToast('Đã sao chép liên kết tham gia nhóm.', 'success')
+      showToast(t('chat.vm.copyInviteSuccess'), 'success')
     } catch {
-      showToast('Không thể sao chép tự động. Vui lòng sao chép liên kết thủ công.', 'warning')
+      showToast(t('chat.vm.copyInviteManual'), 'warning')
     }
   }
 
