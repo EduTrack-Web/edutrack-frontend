@@ -45,7 +45,7 @@ export function ChatEmojiPickerButton({
       <button
         aria-expanded={isOpen}
         aria-label={label}
-        className="grid size-8 place-items-center rounded-full text-slate-500 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 disabled:opacity-50 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
+        className="grid size-9 place-items-center rounded-full text-slate-500 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-palette-700 disabled:opacity-50 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
         disabled={disabled}
         onClick={() => setIsOpen((current) => !current)}
         title={label}
@@ -57,7 +57,7 @@ export function ChatEmojiPickerButton({
       {isOpen && (
         <div
           aria-label={label}
-          className="absolute right-0 bottom-[calc(100%+10px)] z-30 grid w-64 grid-cols-6 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-[#343740] dark:bg-[#27292E]"
+          className="absolute right-0 bottom-[calc(100%+10px)] z-30 grid w-64 grid-cols-6 gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-[#213352] dark:bg-[#111d33]"
           role="group"
         >
           {COMPOSER_EMOJIS.map((emoji) => (

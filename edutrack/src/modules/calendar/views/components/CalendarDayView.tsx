@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import type { CalendarEvent, VietnameseHolidayItem } from '@/modules/calendar/models/calendar.types'
 import { CALENDAR_KEYS } from '@/modules/calendar/models/calendarI18nKeys'
@@ -58,6 +59,7 @@ export function CalendarDayView({
   onRequestToggleTask,
   t,
 }: CalendarDayViewProps) {
+  const { language } = useTranslation()
   const {
     draggedEvent,
     dragOverTarget,
@@ -139,7 +141,7 @@ export function CalendarDayView({
                   event.stopPropagation()
                   onSelectHoliday(holiday)
                 }}
-                title={formatHolidayTooltip(holiday, vm.calendarPreferences.showLunarCalendar)}
+                title={formatHolidayTooltip(holiday, vm.calendarPreferences.showLunarCalendar, language)}
                 type="button"
               >
                 <span className={`size-1.5 shrink-0 rounded-full ${VIETNAM_HOLIDAY_DOT_CLASS}`} />
@@ -185,7 +187,7 @@ export function CalendarDayView({
             })}
             {dragOverTarget === 'day-allday' && (
               <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 animate-pulse">
-                + Thả vào đây để chuyển thành Cả ngày
+                {t('calendar.dayView.dropAllDay')}
               </span>
             )}
           </div>
@@ -233,7 +235,7 @@ export function CalendarDayView({
                 )
                 vm.handleOpenCreateEvent(clickD)
               }}
-              title={`Thêm lịch trình lúc ${h.label}`}
+              title={t('calendar.dayView.addSlotTitle', { time: h.label })}
             />
           ))}
 
@@ -284,7 +286,7 @@ export function CalendarDayView({
             const isTask = event.entryType === 'task'
             const isBeingDragged = draggedEvent?.id === event.id
             const effectiveEndIso = activeResize ? activeResize.previewEndDate : event.endDate
-            const segmentTimeLabel = formatEventTime(event.startDate, effectiveEndIso, false)
+            const segmentTimeLabel = formatEventTime(event.startDate, effectiveEndIso, false, allDayLabel, locale)
             const resizeEndD = activeResize ? new Date(activeResize.previewEndDate) : null
             const resizePreviewLabel = resizeEndD
               ? formatMinutesToHHMM(resizeEndD.getHours() * 60 + resizeEndD.getMinutes())
@@ -326,7 +328,7 @@ export function CalendarDayView({
                   zIndex,
                   ...cardColors,
                 }}
-                title={`${event.title} (${formatEventTime(event.startDate, event.endDate, false)})`}
+                title={`${event.title} (${formatEventTime(event.startDate, event.endDate, false, allDayLabel, locale)})`}
               >
                 <div className="flex h-full items-center justify-between text-xs font-semibold leading-tight">
                   <span className="flex min-w-0 items-center gap-1.5">
@@ -347,12 +349,12 @@ export function CalendarDayView({
                       </span>
                     ) : widthPct >= 50 && isTask ? (
                       <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-current/30 ring-inset">
-                        Độc lập
+                        {t('calendar.dayView.independent')}
                       </span>
                     ) : null}
                     {widthPct >= 50 && isTask && event.calendar && (
                       <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-current/30 ring-inset">
-                        Nhiệm vụ
+                        {t('calendar.dayView.taskBadge')}
                       </span>
                     )}
                   </div>
@@ -375,7 +377,7 @@ export function CalendarDayView({
 
                 {isEndSegment && !event.isGoogleReadOnly && (
                   <div
-                    aria-label="Kéo đổi thời lượng"
+                    aria-label={t('calendar.dayView.resizeAria')}
                     className={`absolute bottom-0 inset-x-0 h-2.5 cursor-ns-resize transition-opacity bg-black/20 flex items-center justify-center z-30 ${
                       isResizingThis ? 'opacity-100' : 'opacity-0 group-hover/item:opacity-100'
                     }`}
@@ -384,7 +386,7 @@ export function CalendarDayView({
                       e.preventDefault()
                     }}
                     onPointerDown={(e) => handleResizeStart(e, event, segmentId, height)}
-                    title="Kéo cạnh dưới để tăng hoặc giảm thời lượng"
+                    title={t('calendar.dayView.resizeTitle')}
                   >
                     {isResizingThis ? (
                       <span className="pointer-events-none -translate-y-3 rounded bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm">

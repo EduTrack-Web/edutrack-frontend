@@ -1,9 +1,10 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { validateChangePasswordForm } from '@/modules/account/models/accountValidation'
 import { accountApi } from '@/modules/account/services/accountApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 
 interface UseChangePasswordViewModelOptions {
@@ -16,6 +17,7 @@ export function useChangePasswordViewModel({
   onSuccess,
 }: UseChangePasswordViewModelOptions = {}) {
   const { showToast } = useToast()
+  const { language, t } = useTranslation()
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -62,11 +64,12 @@ export function useChangePasswordViewModel({
     const errors = validateChangePasswordForm(
       { currentPassword, newPassword, confirmPassword },
       hasPassword,
+      language,
     )
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
-      showToast('Vui lòng kiểm tra lại thông tin mật khẩu chưa hợp lệ.', 'warning')
+      showToast(t('account.changePw.toastInvalid'), 'warning')
       return
     }
 
@@ -79,7 +82,7 @@ export function useChangePasswordViewModel({
         logoutOtherDevices,
       })
 
-      showToast(response.message ?? 'Đổi mật khẩu thành công.', 'success')
+      showToast(response.message ?? t('account.changePw.toastSuccess'), 'success')
       resetForm()
       onSuccess?.()
     } catch (err) {
@@ -89,7 +92,7 @@ export function useChangePasswordViewModel({
         }
         showToast(err.message, 'error')
       } else {
-        showToast('Có lỗi xảy ra khi đổi mật khẩu. Vui lòng thử lại.', 'error')
+        showToast(t('account.changePw.toastError'), 'error')
       }
     } finally {
       setIsSubmitting(false)

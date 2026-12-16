@@ -1,5 +1,6 @@
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
+import { ThemeSelect } from '../../../../shared/components/ThemeSelect'
 import type { CalendarCategory, ReminderMethod, ReminderUnit } from '../../models/calendar.types'
 import { COMMON_TIMEZONES, EXTENDED_CALENDAR_COLORS } from '../../models/calendarConstants'
 import { useCategoryModalViewModel } from '../../viewmodels/useCategoryModalViewModel'
@@ -260,22 +261,25 @@ export function CategoryModal({
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="time-zone">
                   {t('calendar.category.timezoneLabel')}
                 </label>
-                <select
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-900 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/5 dark:text-white"
+                <ThemeSelect
+                  align="left"
+                  ariaLabel={t('calendar.category.timezoneLabel')}
+                  className="mt-1.5 w-full px-3 py-2 font-semibold"
                   disabled={!canEditCategory}
                   id="time-zone"
-                  onChange={(e) => setTimeZone(e.target.value)}
+                  onChange={(value) => setTimeZone(value)}
+                  options={[
+                    ...COMMON_TIMEZONES.map((tz) => ({
+                      value: tz.value,
+                      label: tz.labelKey ? t(tz.labelKey) : tz.label,
+                    })),
+                    ...(!COMMON_TIMEZONES.some((tz) => tz.value === timeZone) && timeZone
+                      ? [{ value: timeZone, label: timeZone }]
+                      : []),
+                  ]}
+                  size="compact"
                   value={timeZone}
-                >
-                  {COMMON_TIMEZONES.map((tz) => (
-                    <option key={tz.value} value={tz.value}>
-                      {tz.label}
-                    </option>
-                  ))}
-                  {!COMMON_TIMEZONES.some((tz) => tz.value === timeZone) && (
-                    <option value={timeZone}>{timeZone}</option>
-                  )}
-                </select>
+                />
                 <p className="mt-1 text-[11px] text-slate-400">
                   {t('calendar.category.timezoneHint')}
                 </p>
@@ -364,16 +368,19 @@ export function CategoryModal({
                       <span className="text-xs font-bold text-slate-400 w-5 text-center">{idx + 1}</span>
 
 
-                      <select
-                        aria-label={t('calendar.category.reminderMethodAria')}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-white"
+                      <ThemeSelect
+                        align="left"
+                        ariaLabel={t('calendar.category.reminderMethodAria')}
+                        className="rounded-lg font-semibold"
                         disabled={!canEditCategory}
-                        onChange={(e) => handleUpdateReminder(row.id, 'method', e.target.value as ReminderMethod)}
+                        onChange={(value) => handleUpdateReminder(row.id, 'method', value as ReminderMethod)}
+                        options={[
+                          { value: 'in-app', label: t('calendar.category.reminderInApp') },
+                          { value: 'email', label: t('calendar.category.reminderEmail') },
+                        ]}
+                        size="compact"
                         value={row.method}
-                      >
-                        <option value="in-app">{t('calendar.category.reminderInApp')}</option>
-                        <option value="email">{t('calendar.category.reminderEmail')}</option>
-                      </select>
+                      />
 
                       <span className="text-xs text-slate-500">{t('calendar.category.reminderBefore')}</span>
 
@@ -390,18 +397,21 @@ export function CategoryModal({
                       />
 
 
-                      <select
-                        aria-label={t('calendar.category.reminderUnitAria')}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-white"
+                      <ThemeSelect
+                        align="left"
+                        ariaLabel={t('calendar.category.reminderUnitAria')}
+                        className="rounded-lg font-semibold"
                         disabled={!canEditCategory}
-                        onChange={(e) => handleUpdateReminder(row.id, 'unit', e.target.value as ReminderUnit)}
+                        onChange={(value) => handleUpdateReminder(row.id, 'unit', value as ReminderUnit)}
+                        options={[
+                          { value: 'minutes', label: t('calendar.category.unitMinutes') },
+                          { value: 'hours', label: t('calendar.category.unitHours') },
+                          { value: 'days', label: t('calendar.category.unitDays') },
+                          { value: 'weeks', label: t('calendar.category.unitWeeks') },
+                        ]}
+                        size="compact"
                         value={row.unit}
-                      >
-                        <option value="minutes">{t('calendar.category.unitMinutes')}</option>
-                        <option value="hours">{t('calendar.category.unitHours')}</option>
-                        <option value="days">{t('calendar.category.unitDays')}</option>
-                        <option value="weeks">{t('calendar.category.unitWeeks')}</option>
-                      </select>
+                      />
 
                       {canEditCategory && (
                         <button
@@ -564,17 +574,20 @@ export function CategoryModal({
                     value={newGuestEmail}
                   />
 
-                  <select
-                    aria-label={t('calendar.category.guestRoleAria')}
-                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-hidden disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-white"
+                  <ThemeSelect
+                    align="right"
+                    ariaLabel={t('calendar.category.guestRoleAria')}
+                    className="rounded-lg font-semibold"
                     disabled={!canEditCategory || isResolvingGuest}
-                    onChange={(e) => setNewGuestRole(e.target.value as 'viewer' | 'editor' | 'admin')}
+                    onChange={(value) => setNewGuestRole(value as 'viewer' | 'editor' | 'admin')}
+                    options={[
+                      { value: 'viewer', label: t('calendar.category.roleViewer') },
+                      { value: 'editor', label: t('calendar.category.roleEditor') },
+                      { value: 'admin', label: t('calendar.category.roleAdmin') },
+                    ]}
+                    size="compact"
                     value={newGuestRole}
-                  >
-                    <option value="viewer">{t('calendar.category.roleViewer')}</option>
-                    <option value="editor">{t('calendar.category.roleEditor')}</option>
-                    <option value="admin">{t('calendar.category.roleAdmin')}</option>
-                  </select>
+                  />
 
                   <button
                     className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white shadow-2xs hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-default"
@@ -608,19 +621,22 @@ export function CategoryModal({
                           </span>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <select
-                              aria-label={t('calendar.category.changeGuestRoleAria', { email: guest.email })}
-                              className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 outline-hidden disabled:opacity-60 disabled:cursor-default dark:border-white/10 dark:bg-white/10 dark:text-slate-200"
+                            <ThemeSelect
+                              align="right"
+                              ariaLabel={t('calendar.category.changeGuestRoleAria', { email: guest.email })}
+                              className="rounded-lg px-2 py-0.5 text-[11px] font-semibold"
                               disabled={!canEditCategory}
-                              onChange={(e) =>
-                                handleUpdateGuestRole(guest.email, e.target.value as 'viewer' | 'editor' | 'admin')
+                              onChange={(value) =>
+                                handleUpdateGuestRole(guest.email, value as 'viewer' | 'editor' | 'admin')
                               }
+                              options={[
+                                { value: 'viewer', label: t('calendar.category.roleViewer') },
+                                { value: 'editor', label: t('calendar.category.roleEditorShort') },
+                                { value: 'admin', label: t('calendar.category.roleAdminShort') },
+                              ]}
+                              size="compact"
                               value={guest.role}
-                            >
-                              <option value="viewer">{t('calendar.category.roleViewer')}</option>
-                              <option value="editor">{t('calendar.category.roleEditorShort')}</option>
-                              <option value="admin">{t('calendar.category.roleAdminShort')}</option>
-                            </select>
+                            />
 
                             {canEditCategory && (
                               <button

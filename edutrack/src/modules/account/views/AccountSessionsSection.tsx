@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react'
 
 import type { SessionItem } from '@/modules/account/models/account.types'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 const DEFAULT_VISIBLE_DEVICES = 3
 
-const formatDeviceLabel = (userAgent?: string): string => {
-  if (!userAgent) return 'Trình duyệt Web'
+const formatDeviceLabel = (userAgent: string | undefined, webBrowserLabel: string): string => {
+  if (!userAgent) return webBrowserLabel
   const ua = userAgent.toLowerCase()
 
-  let browser = 'Trình duyệt Web'
+  let browser = webBrowserLabel
   if (ua.includes('edg/')) browser = 'Microsoft Edge'
   else if (ua.includes('opr/') || ua.includes('opera')) browser = 'Opera'
   else if (ua.includes('chrome/') && !ua.includes('edg/')) browser = 'Google Chrome'
@@ -27,11 +29,11 @@ const formatDeviceLabel = (userAgent?: string): string => {
   return os ? `${browser} • ${os}` : browser
 }
 
-const formatDateTime = (value: string): string => {
+const formatDateTime = (value: string, locale: string): string => {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  const time = date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-  const day = date.toLocaleDateString('vi-VN')
+  const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  const day = date.toLocaleDateString(locale)
   return `${time} • ${day}`
 }
 
@@ -44,11 +46,15 @@ interface DeviceGroup {
   sessions: SessionItem[]
 }
 
-const groupSessionsByDevice = (sessions: SessionItem[]): DeviceGroup[] => {
+const groupSessionsByDevice = (
+  sessions: SessionItem[],
+  webBrowserLabel: string,
+  unknownIpLabel: string,
+): DeviceGroup[] => {
   const map = new Map<string, SessionItem[]>()
 
   for (const session of sessions) {
-    const label = formatDeviceLabel(session.userAgent)
+    const label = formatDeviceLabel(session.userAgent, webBrowserLabel)
     const list = map.get(label)
     if (list) {
       list.push(session)
@@ -68,7 +74,7 @@ const groupSessionsByDevice = (sessions: SessionItem[]): DeviceGroup[] => {
       key: label,
       label,
       hasCurrent: sorted.some((item) => item.isCurrent),
-      latestIp: primary?.ipAddress || 'Không rõ IP',
+      latestIp: primary?.ipAddress || unknownIpLabel,
       latestUsedAt: primary?.lastUsedAt || '',
       sessions: sorted,
     })
@@ -93,10 +99,18 @@ export function AccountSessionsSection({
   isRevokingAll,
   onRevokeAllOther,
 }: AccountSessionsSectionProps) {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
+  const webBrowserLabel = t('account.sessions.webBrowser')
+  const unknownIpLabel = t('account.sessions.unknownIp')
+
   const [expandedDevices, setExpandedDevices] = useState<Record<string, boolean>>({})
   const [showAllDevices, setShowAllDevices] = useState(false)
 
-  const deviceGroups = useMemo(() => groupSessionsByDevice(sessions), [sessions])
+  const deviceGroups = useMemo(
+    () => groupSessionsByDevice(sessions, webBrowserLabel, unknownIpLabel),
+    [sessions, unknownIpLabel, webBrowserLabel],
+  )
   const hasMoreDevices = deviceGroups.length > DEFAULT_VISIBLE_DEVICES
   const visibleDevices = showAllDevices
     ? deviceGroups
@@ -110,7 +124,7 @@ export function AccountSessionsSection({
     <div className="space-y-3 rounded-xl border border-palette-200/50 bg-white/50 p-4 dark:border-white/10 dark:bg-white/5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-bold text-palette-900 dark:text-white">
-          Thiết bị &amp; Phiên hoạt động
+          {t('account.sessions.title')}
         </p>
         {sessions.length > 1 && (
           <button
@@ -119,18 +133,18 @@ export function AccountSessionsSection({
             onClick={onRevokeAllOther}
             type="button"
           >
-            {isRevokingAll ? 'Đang xử lý…' : 'Đăng xuất thiết bị khác'}
+            {isRevokingAll ? t('account.security.processing') : t('account.sessions.logoutOthers')}
           </button>
         )}
       </div>
 
       <div className="space-y-2 border-t border-palette-200/40 pt-2 dark:border-white/5">
         {isLoading ? (
-          <p className="text-xs text-slate-400">Đang tải danh sách thiết bị…</p>
+          <p className="text-xs text-slate-400">{t('account.sessions.loading')}</p>
         ) : visibleDevices.length > 0 ? (
           visibleDevices.map((group) => {
             const isExpanded = Boolean(expandedDevices[group.key])
-            const latestLabel = formatDateTime(group.latestUsedAt)
+            const latestLabel = formatDateTime(group.latestUsedAt, locale)
 
             return (
               <div
@@ -154,7 +168,7 @@ export function AccountSessionsSection({
                         </p>
                         {group.sessions.length > 1 && (
                           <span className="shrink-0 rounded-md bg-palette-100 px-1.5 py-0.5 text-[10px] font-bold text-palette-700 dark:bg-white/10 dark:text-palette-200">
-                            {group.sessions.length} phiên
+                            {t('account.sessions.count', { count: group.sessions.length })}
                           </span>
                         )}
                       </div>
@@ -168,7 +182,7 @@ export function AccountSessionsSection({
                   <div className="flex shrink-0 items-center gap-2">
                     {group.hasCurrent && (
                       <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                        Thiết bị này
+                        {t('account.sessions.thisDevice')}
                       </span>
                     )}
                     <Icon
@@ -183,7 +197,7 @@ export function AccountSessionsSection({
                 {isExpanded && (
                   <div className="max-h-56 space-y-1.5 overflow-y-auto border-t border-palette-200/40 bg-white/40 px-3 py-2 dark:border-white/5 dark:bg-black/10">
                     {group.sessions.map((session) => {
-                      const lastUsed = formatDateTime(session.lastUsedAt)
+                      const lastUsed = formatDateTime(session.lastUsedAt, locale)
                       return (
                         <div
                           className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11px] text-slate-600 dark:text-slate-300"
@@ -199,7 +213,7 @@ export function AccountSessionsSection({
                           </div>
                           {session.isCurrent ? (
                             <span className="shrink-0 font-semibold text-emerald-600 dark:text-emerald-400">
-                              Phiên hiện tại
+                              {t('account.sessions.currentSession')}
                             </span>
                           ) : (
                             <span className="shrink-0 text-slate-400">{lastUsed}</span>
@@ -214,7 +228,7 @@ export function AccountSessionsSection({
           })
         ) : (
           <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-            <span>Phiên làm việc hiện tại đang được mã hóa an toàn.</span>
+            <span>{t('account.sessions.encrypted')}</span>
             <span className="rounded-full bg-palette-100 px-2 py-0.5 text-[10px] font-bold text-palette-700 dark:bg-white/10 dark:text-palette-200">
               Lax • HttpOnly
             </span>
@@ -230,7 +244,9 @@ export function AccountSessionsSection({
             type="button"
           >
             <span>
-              {showAllDevices ? 'Thu gọn' : `Xem tất cả (${deviceGroups.length} thiết bị)`}
+              {showAllDevices
+                ? t('account.sessions.collapse')
+                : t('account.sessions.viewAll', { count: deviceGroups.length })}
             </span>
             <Icon
               className={`size-3.5 transition-transform ${showAllDevices ? 'rotate-180' : ''}`}

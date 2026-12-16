@@ -26,6 +26,7 @@ import { CustomRangePopover } from '@/modules/dashboard/views/components/CustomR
 import { DashboardExportModal } from '@/modules/dashboard/views/components/DashboardExportModal'
 import { QuarterRangePopover } from '@/modules/dashboard/views/components/QuarterRangePopover'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { resolveNoteDisplayTitle } from '@/modules/notes/config/notes.config'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { GlassSelect } from '@/shared/components/GlassSelect'
 import { Icon, type IconName } from '@/shared/components/Icon'
@@ -1299,7 +1300,7 @@ export function DashboardPage() {
                   className="flex items-center justify-between gap-2 rounded-xl border border-palette-200/50 bg-white/50 p-2.5 transition hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
                 >
                   <span className="truncate text-sm font-bold text-palette-950 dark:text-white">
-                    {note.title}
+                    {resolveNoteDisplayTitle(note.title, t('notes.editor.titlePlaceholder'))}
                   </span>
                   <span className="shrink-0 text-xs text-slate-500 tabular-nums dark:text-slate-400">
                     {formatDateTime(note.updatedAt, dateLocale)}

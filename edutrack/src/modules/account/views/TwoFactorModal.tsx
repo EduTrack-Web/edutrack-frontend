@@ -4,6 +4,7 @@ import { ApiError } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { accountApi } from '@/modules/account/services/accountApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 interface TwoFactorModalProps {
   isOpen: boolean
@@ -21,6 +22,7 @@ export function TwoFactorModal({
   onSuccess,
 }: TwoFactorModalProps) {
   const { showToast } = useToast()
+  const { t } = useTranslation()
 
   const [otp, setOtp] = useState('')
   const [resendOtpId, setResendOtpId] = useState<string | null>(null)
@@ -61,9 +63,9 @@ export function TwoFactorModal({
       const response = await accountApi.send2faOtp()
       setResendOtpId(response.data.otpId)
       setResendCooldown(10)
-      showToast('Mã OTP mới đã được gửi đến email.', 'info')
+      showToast(t('account.twoFactor.otpResentToast'), 'info')
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Không thể gửi lại mã OTP.'
+      const msg = err instanceof ApiError ? err.message : t('account.twoFactor.otpResendError')
       setError(msg)
       showToast(msg, 'error')
     } finally {
@@ -76,7 +78,7 @@ export function TwoFactorModal({
     e.preventDefault()
     const cleanOtp = otp.trim()
     if (!otpId || cleanOtp.length !== 6) {
-      setError('Vui lòng nhập đủ 6 chữ số của mã xác thực.')
+      setError(t('account.twoFactor.otpInvalidError'))
       return
     }
 
@@ -88,12 +90,12 @@ export function TwoFactorModal({
         code: cleanOtp,
         otp: cleanOtp,
       })
-      showToast(response.message ?? 'Đã kích hoạt xác thực 2 bước thành công!', 'success')
+      showToast(response.message ?? t('account.twoFactor.enabledToast'), 'success')
       onSuccess()
       onClose()
     } catch (err) {
       const msg =
-        err instanceof ApiError ? err.message : 'Xác thực OTP thất bại. Vui lòng thử lại.'
+        err instanceof ApiError ? err.message : t('account.twoFactor.verifyError')
       setError(msg)
       showToast(msg, 'error')
     } finally {
@@ -121,7 +123,7 @@ export function TwoFactorModal({
       <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
         {/* Nút đóng */}
         <button
-          aria-label="Đóng cửa sổ kích hoạt 2FA"
+          aria-label={t('account.twoFactor.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-palette-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
           disabled={isSubmitting}
           onClick={onClose}
@@ -140,10 +142,10 @@ export function TwoFactorModal({
               className="text-lg font-black tracking-tight text-palette-900 dark:text-white"
               id="two-factor-title"
             >
-              Kích hoạt xác thực 2 bước
+              {t('account.twoFactor.title')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Bảo vệ tài khoản qua mã OTP gửi đến Email
+              {t('account.twoFactor.subtitle')}
             </p>
           </div>
         </div>
@@ -151,8 +153,9 @@ export function TwoFactorModal({
         {/* Thông tin mô tả */}
         <div className="mt-4 rounded-2xl border border-palette-200/60 bg-palette-50/70 p-3.5 text-xs text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
           <p className="leading-relaxed">
-            Hệ thống đã gửi một mã xác thực gồm 6 chữ số đến hộp thư{' '}
-            <strong className="font-bold text-palette-900 dark:text-white">{userEmail}</strong>. Mã này có hiệu lực trong 10 phút.
+            {t('account.twoFactor.sentPrefix')}
+            <strong className="font-bold text-palette-900 dark:text-white">{userEmail}</strong>
+            {t('account.twoFactor.sentSuffix')}
           </p>
         </div>
 
@@ -164,7 +167,7 @@ export function TwoFactorModal({
                 className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                 htmlFor="otpCode"
               >
-                Mã xác thực OTP <span className="text-rose-500">*</span>
+                {t('account.twoFactor.otpLabel')} <span className="text-rose-500">*</span>
               </label>
 
               <button
@@ -174,10 +177,10 @@ export function TwoFactorModal({
                 type="button"
               >
                 {isSendingOtp
-                  ? 'Đang gửi…'
+                  ? t('account.twoFactor.sending')
                   : resendCooldown > 0
-                  ? `Gửi lại sau ${resendCooldown}s`
-                  : 'Gửi lại mã'}
+                    ? t('account.twoFactor.resendCooldown', { seconds: resendCooldown })
+                    : t('account.twoFactor.resend')}
               </button>
             </div>
 
@@ -226,7 +229,7 @@ export function TwoFactorModal({
               onClick={onClose}
               type="button"
             >
-              Hủy bỏ
+              {t('account.form.cancel')}
             </button>
 
             <button
@@ -237,10 +240,10 @@ export function TwoFactorModal({
               {isSubmitting ? (
                 <>
                   <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span>Đang xác thực…</span>
+                  <span>{t('account.twoFactor.verifying')}</span>
                 </>
               ) : (
-                <span>Kích hoạt 2FA</span>
+                <span>{t('account.twoFactor.submit')}</span>
               )}
             </button>
           </div>

@@ -1,4 +1,5 @@
 
+import { translate, type InterfaceLanguage } from '@/modules/i18n/services/translator'
 import type { CalendarEvent, RecurrenceConfig } from '../models/calendar.types'
 
 function isSameDay(d1: Date, d2: Date): boolean {
@@ -174,24 +175,60 @@ export function expandAllRecurringEvents(
   return result
 }
 
-export function getRecurrenceDisplayLabel(rec: RecurrenceConfig | undefined): string {
+export function getRecurrenceDisplayLabel(
+  rec: RecurrenceConfig | undefined,
+  language: InterfaceLanguage = 'VI',
+): string {
   if (!rec || rec.frequency === 'none') return ''
   switch (rec.frequency) {
-    case 'daily': return `Hàng ngày${rec.interval > 1 ? ` (mỗi ${rec.interval} ngày)` : ''}`
-    case 'weekly': return `Hàng tuần${rec.interval > 1 ? ` (mỗi ${rec.interval} tuần)` : ''}`
-    case 'monthly': return `Hàng tháng${rec.interval > 1 ? ` (mỗi ${rec.interval} tháng)` : ''}`
-    case 'yearly': return `Hàng năm${rec.interval > 1 ? ` (mỗi ${rec.interval} năm)` : ''}`
-    case 'weekdays': return 'Mọi ngày trong tuần (T2–T6)'
+    case 'daily':
+      return rec.interval > 1
+        ? translate(language, 'calendar.recurrence.dailyInterval', { interval: rec.interval })
+        : translate(language, 'calendar.event.repeatDaily')
+    case 'weekly':
+      return rec.interval > 1
+        ? translate(language, 'calendar.recurrence.weeklyInterval', { interval: rec.interval })
+        : translate(language, 'calendar.event.repeatWeekly')
+    case 'monthly':
+      return rec.interval > 1
+        ? translate(language, 'calendar.recurrence.monthlyInterval', { interval: rec.interval })
+        : translate(language, 'calendar.event.repeatMonthly')
+    case 'yearly':
+      return rec.interval > 1
+        ? translate(language, 'calendar.recurrence.yearlyInterval', { interval: rec.interval })
+        : translate(language, 'calendar.event.repeatYearly')
+    case 'weekdays':
+      return translate(language, 'calendar.event.repeatWeekdays')
     case 'custom': {
-      const unitMap: Record<string, string> = { day: 'ngày', week: 'tuần', month: 'tháng', year: 'năm' }
-      const dayMap: Record<number, string> = { 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7', 0: 'CN' }
+      const unitMap: Record<string, string> = {
+        day: translate(language, 'calendar.event.unitDay'),
+        week: translate(language, 'calendar.event.unitWeek'),
+        month: translate(language, 'calendar.event.unitMonth'),
+        year: translate(language, 'calendar.event.unitYear'),
+      }
+      const dayMap: Record<number, string> = {
+        1: translate(language, 'calendar.weekday.short.mon'),
+        2: translate(language, 'calendar.weekday.short.tue'),
+        3: translate(language, 'calendar.weekday.short.wed'),
+        4: translate(language, 'calendar.weekday.short.thu'),
+        5: translate(language, 'calendar.weekday.short.fri'),
+        6: translate(language, 'calendar.weekday.short.sat'),
+        0: translate(language, 'calendar.weekday.short.sun'),
+      }
       if (rec.daysOfWeek && rec.daysOfWeek.length > 0) {
         const days = rec.daysOfWeek.map((d) => dayMap[d]).join(', ')
-        return `Mỗi ${rec.interval} tuần vào ${days}`
+        return translate(language, 'calendar.recurrence.customWeekdays', {
+          interval: rec.interval,
+          days,
+        })
       }
-      const unit = unitMap['week'] || 'tuần'
-      return `Mỗi ${rec.interval} ${unit}`
+      const unit = unitMap['week'] || translate(language, 'calendar.event.unitWeek')
+      return translate(language, 'calendar.recurrence.customEachUnit', {
+        interval: rec.interval,
+        unit,
+      })
     }
-    default: return ''
+    default:
+      return ''
   }
 }

@@ -19,6 +19,8 @@ import type {
   SystemHealthReport,
 } from '@/modules/admin/models/admin.types'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
+import { readInterfaceLanguage } from '@/modules/i18n/services/languageStorage'
+import { translate } from '@/modules/i18n/services/translator'
 import { API_BASE_URL, ApiError, request } from '@/shared/api/httpClient'
 
 export const adminApi = {
@@ -121,7 +123,11 @@ export const adminApi = {
       credentials: 'include',
     })
     if (!response.ok) {
-      throw new ApiError(response.status, 'EXPORT_FAILED', 'Không thể xuất tệp thống kê lúc này.')
+      throw new ApiError(
+        response.status,
+        'EXPORT_FAILED',
+        translate(readInterfaceLanguage(), 'admin.api.exportFailed'),
+      )
     }
     const blob = await response.blob()
     const url = URL.createObjectURL(blob)

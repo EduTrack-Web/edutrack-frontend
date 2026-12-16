@@ -28,14 +28,16 @@ import {
   startsMessageRun,
 } from '@/modules/chat/models/chatMessageDisplay'
 import type { StoredReplyPreview } from '@/modules/chat/services/chatDraftStorage'
+import type { ChatAttachmentDraftState } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useChatGroupViewModel } from '@/modules/chat/viewmodels/useChatGroupViewModel'
 import { useSmartMessageScroll } from '@/modules/chat/viewmodels/useSmartMessageScroll'
 
-const roleLabel = { owner: 'Trưởng nhóm', manager: 'Phó nhóm', member: 'Thành viên' } as const
+const ROLE_KEYS = { owner: 'chat.role.owner', manager: 'chat.role.manager', member: 'chat.role.member' } as const
 
 export function ChatGroupPage() {
+  const { t } = useTranslation()
   const vm = useChatGroupViewModel()
   const [isInformationOpen, setIsInformationOpen] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
@@ -57,12 +59,12 @@ export function ChatGroupPage() {
     }
   }, [isInformationOpen])
 
-  if (vm.isLoading) return <div className="content-card mx-auto h-full max-w-[96rem] animate-pulse" aria-label="Đang tải nhóm" />
+  if (vm.isLoading) return <div className="content-card mx-auto h-full max-w-[96rem] animate-pulse" aria-label={t('chat.groupPage.loadingAria')} />
   if (vm.loadError || !vm.group) return (
     <section className="content-card mx-auto max-w-xl p-6 text-center">
-      <h1 className="text-xl font-black text-[#052659] dark:text-white">Không thể mở nhóm</h1>
+      <h1 className="text-xl font-black text-[#052659] dark:text-white">{t('chat.groupPage.openErrorTitle')}</h1>
       <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{vm.loadError}</p>
-      <div className="mt-5 flex justify-center gap-3"><button className="secondary-button" onClick={vm.goBack} type="button">Về danh sách</button><button className="primary-button" onClick={() => void vm.retry()} type="button">Thử lại</button></div>
+      <div className="mt-5 flex justify-center gap-3"><button className="secondary-button" onClick={vm.goBack} type="button">{t('chat.common.backToList')}</button><button className="primary-button" onClick={() => void vm.retry()} type="button">{t('chat.common.retry')}</button></div>
     </section>
   )
 
@@ -102,17 +104,17 @@ export function ChatGroupPage() {
 
   return (
     <div className="grid h-full min-h-0 min-w-0 xl:grid-cols-[minmax(20rem,1fr)_18rem] 2xl:grid-cols-[minmax(28rem,1fr)_20rem]">
-      <section className="flex h-full min-h-0 min-w-0 flex-col bg-slate-50/60 dark:bg-[#141416]" aria-label={`Trò chuyện trong nhóm ${group.name}`}>
-        <header className="relative flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-[#2C2E33] dark:bg-[#1C1D20]">
-          <button aria-label="Trở lại danh sách nhóm" className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 lg:hidden dark:text-white dark:hover:bg-white/10" onClick={vm.goBack} type="button"><ChatActionIcon name="back" /></button>
+      <section className="flex h-full min-h-0 min-w-0 flex-col bg-slate-50/60 dark:bg-[#070e1b]" aria-label={t('chat.groupPage.chatAria', { name: group.name })}>
+        <header className="relative flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-white/10 dark:bg-[#070e1b]">
+          <button aria-label={t('chat.groupPage.backAria')} className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 lg:hidden dark:text-white dark:hover:bg-white/10" onClick={vm.goBack} type="button"><ChatActionIcon name="back" /></button>
           {groupAvatarUrl
             ? <img alt={group.name} className="size-9 shrink-0 rounded-full object-cover" src={groupAvatarUrl} />
             : <span className="grid size-9 shrink-0 place-items-center rounded-full bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200"><ChatActionIcon className="size-4.5" name="group" /></span>}
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-black text-[#052659] sm:text-base dark:text-white">{group.name}</h1>
-            <p className="truncate text-[11px] text-slate-500 dark:text-white/55">{group.memberCount} thành viên · {roleLabel[group.role]}</p>
+            <p className="truncate text-[11px] text-slate-500 dark:text-white/55">{t('chat.groupPanel.membersSummary', { count: group.memberCount, role: t(ROLE_KEYS[group.role]) })}</p>
           </div>
-          <button aria-expanded={isInformationOpen} aria-label="Mở thông tin nhóm" className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 xl:hidden dark:text-palette-200 dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
+          <button aria-expanded={isInformationOpen} aria-label={t('chat.groupPage.openInfoAria')} className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 xl:hidden dark:text-palette-200 dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
         </header>
 
         <ChatPinnedBanner
@@ -163,14 +165,14 @@ export function ChatGroupPage() {
         />
       </section>
 
-      <aside className="hidden min-h-0 border-l border-slate-200 bg-white xl:flex xl:flex-col dark:border-[#2C2E33] dark:bg-[#1C1D20]" aria-label="Thông tin nhóm">
+      <aside className="hidden min-h-0 border-l border-slate-200 bg-white xl:flex xl:flex-col dark:border-white/10 dark:bg-[#070e1b]" aria-label={t('chat.groupPage.infoTitle')}>
         <InformationPanelHeader />
         <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5 pb-10">{renderRightSidebarBody()}</div>
       </aside>
 
       {isInformationOpen && createPortal(
         <div className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-[2px] xl:hidden" onMouseDown={() => setIsInformationOpen(false)} role="presentation">
-          <aside aria-label="Thông tin nhóm" aria-modal="true" className="absolute top-2 right-2 bottom-2 flex w-[min(22rem,calc(100vw-1rem))] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+          <aside aria-label={t('chat.groupPage.infoTitle')} aria-modal="true" className="absolute top-2 right-2 bottom-2 flex w-[min(22rem,calc(100vw-1rem))] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#213352] dark:bg-[#0b1424]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
             <InformationPanelHeader onClose={() => setIsInformationOpen(false)} />
             <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5 pb-10">{renderRightSidebarBody()}</div>
           </aside>
@@ -190,10 +192,11 @@ export function ChatGroupPage() {
 }
 
 function InformationPanelHeader({ onClose }: { onClose?: () => void }) {
+  const { t } = useTranslation()
   return (
-    <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 dark:border-[#2C2E33]">
-      <h2 className="text-sm font-black text-[#052659] dark:text-white">Thông tin nhóm</h2>
-      {onClose && <button aria-label="Đóng thông tin nhóm" className="grid size-11 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white dark:hover:bg-white/10" onClick={onClose} type="button"><ChatActionIcon name="close" /></button>}
+    <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 dark:border-white/10">
+      <h2 className="text-sm font-black text-[#052659] dark:text-white">{t('chat.groupPage.infoTitle')}</h2>
+      {onClose && <button aria-label={t('chat.groupPage.closeInfoAria')} className="grid size-11 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white dark:hover:bg-white/10" onClick={onClose} type="button"><ChatActionIcon name="close" /></button>}
     </header>
   )
 }
@@ -230,13 +233,7 @@ interface ChatMessagesPanelProps {
   onLoadOlder: () => Promise<void>
   onGoToLatest: () => Promise<void>
   onSend: () => Promise<void>
-  attachment: {
-    selectedFile: File | null
-    previewUrl: string | null
-    attachmentError: string | null
-    selectFile: (file: File | null) => boolean
-    clearAttachment: () => void
-  }
+  attachment: ChatAttachmentDraftState
   onShareLink: (content: string) => Promise<void>
   onCreatePoll: (poll: CreateChatMessagePollInput) => Promise<void>
   onVotePoll: (messageId: string, optionIds: string[]) => Promise<void>
@@ -364,84 +361,84 @@ function ChatMessagesPanel({
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
-          className="gcal-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-3 sm:p-4 dark:bg-[#141416]"
+          className="gcal-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-3 sm:p-4 dark:bg-[#070e1b]"
           onScroll={handleScroll}
           ref={listRef}
         >
-        {hasOlderMessages && (
-          <div className="flex justify-center">
-            <button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">
-              {isLoadingOlder ? 'Đang tải…' : 'Xem tin nhắn trước đó'}
-            </button>
-          </div>
-        )}
-        {highlightedMessageId && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-white" onClick={() => void onGoToLatest()} type="button">Về tin nhắn mới nhất</button></div>}
-        {messages.length === 0 ? (
-          <div className="grid h-full min-h-64 place-items-center text-center">
-            <div>
-              <span className="mx-auto grid size-14 place-items-center rounded-full bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200"><ChatActionIcon name="message" /></span>
-              <p className="mt-3 text-sm font-bold text-[#052659] dark:text-white">Bắt đầu cuộc trò chuyện</p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-white/55">Gửi tin nhắn đầu tiên cho nhóm.</p>
+          {hasOlderMessages && (
+            <div className="flex justify-center">
+              <button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">
+                {isLoadingOlder ? t('chat.common.loading') : t('chat.groupPage.loadOlder')}
+              </button>
             </div>
-          </div>
-        ) : messages.map((message, index) => <Fragment key={message.id}>
-          {startsMessageDate(messages, index) && <div className="flex justify-center py-2"><time className="rounded-full bg-slate-500/18 px-3 py-1 text-[11px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300" dateTime={message.createdAt}>{formatMessageDate(message.createdAt, language)}</time></div>}
-          <ChatMessageBubble
-            canManagePins={canManagePins}
-            currentUserId={currentUserId}
-            highlighted={message.id === highlightedMessageId}
-            isOwnMessage={message.sender.id === currentUserId}
-            isPinBusy={pinningMessageIds.has(message.id)}
-            isReactionBusy={reactingMessageIds.has(message.id)}
-            isReactionPickerOpen={openReactionMessageId === message.id}
-            language={language}
-            message={message}
-            extraActions={(msg, closeMenu) => (
-              <ChatMessageExtraActions
-                message={msg}
-                onAfterAction={closeMenu}
-                onOpenCalendarDialog={setCalendarSourceText}
-              />
-            )}
-            onClosePoll={onClosePoll}
-            onEdit={onEditMessage}
-            onJumpToReply={(replyId) => void onJumpToMessage(replyId)}
-            onRecall={onRecallMessage}
-            onDeleteForMe={onDeleteForMe}
-            onVotePoll={onVotePoll}
-            onReply={(target) => {
-              onReply(target)
-              window.requestAnimationFrame(() => textareaRef.current?.focus())
-            }}
-            onReport={(msg) =>
-              setReportTarget({
-                targetType: 'group_message',
-                messageId: msg.id,
-                senderName: msg.sender.fullName,
-                contentPreview: msg.content,
-              })
-            }
-            onSelectReaction={(emoji) => {
-              setOpenReactionMessageId(null)
-              void onToggleReaction(message.id, emoji)
-            }}
-            onTogglePin={onTogglePin}
-            onToggleReactionPicker={() =>
-              setOpenReactionMessageId((current) => (current === message.id ? null : message.id))
-            }
-            reactActionLabel={t('chat.group.reactAction')}
-            replyActionLabel={t('chat.group.replyAction')}
-            replyUnavailableLabel={t('chat.group.replyUnavailable')}
-            showAvatar={startsMessageRun(messages, index)}
-            showSenderName={startsMessageRun(messages, index)}
-            showTime={endsMessageRun(messages, index)}
-          />
-        </Fragment>)}
+          )}
+          {highlightedMessageId && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-white" onClick={() => void onGoToLatest()} type="button">{t('chat.groupPage.goLatest')}</button></div>}
+          {messages.length === 0 ? (
+            <div className="grid h-full min-h-64 place-items-center text-center">
+              <div>
+                <span className="mx-auto grid size-14 place-items-center rounded-full bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200"><ChatActionIcon name="message" /></span>
+                <p className="mt-3 text-sm font-bold text-[#052659] dark:text-white">{t('chat.common.startTitle')}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-white/55">{t('chat.groupPage.startDesc')}</p>
+              </div>
+            </div>
+          ) : messages.map((message, index) => <Fragment key={message.id}>
+            {startsMessageDate(messages, index) && <div className="flex justify-center py-2"><time className="rounded-full bg-slate-500/18 px-3 py-1 text-[11px] font-bold text-slate-600 dark:border dark:border-palette-200/12 dark:bg-[#0f1d35]/90 dark:text-palette-100/85" dateTime={message.createdAt}>{formatMessageDate(message.createdAt, language)}</time></div>}
+            <ChatMessageBubble
+              canManagePins={canManagePins}
+              currentUserId={currentUserId}
+              highlighted={message.id === highlightedMessageId}
+              isOwnMessage={message.sender.id === currentUserId}
+              isPinBusy={pinningMessageIds.has(message.id)}
+              isReactionBusy={reactingMessageIds.has(message.id)}
+              isReactionPickerOpen={openReactionMessageId === message.id}
+              language={language}
+              message={message}
+              extraActions={(msg, closeMenu) => (
+                <ChatMessageExtraActions
+                  message={msg}
+                  onAfterAction={closeMenu}
+                  onOpenCalendarDialog={setCalendarSourceText}
+                />
+              )}
+              onClosePoll={onClosePoll}
+              onEdit={onEditMessage}
+              onJumpToReply={(replyId) => void onJumpToMessage(replyId)}
+              onRecall={onRecallMessage}
+              onDeleteForMe={onDeleteForMe}
+              onVotePoll={onVotePoll}
+              onReply={(target) => {
+                onReply(target)
+                window.requestAnimationFrame(() => textareaRef.current?.focus())
+              }}
+              onReport={(msg) =>
+                setReportTarget({
+                  targetType: 'group_message',
+                  messageId: msg.id,
+                  senderName: msg.sender.fullName,
+                  contentPreview: msg.content,
+                })
+              }
+              onSelectReaction={(emoji) => {
+                setOpenReactionMessageId(null)
+                void onToggleReaction(message.id, emoji)
+              }}
+              onTogglePin={onTogglePin}
+              onToggleReactionPicker={() =>
+                setOpenReactionMessageId((current) => (current === message.id ? null : message.id))
+              }
+              reactActionLabel={t('chat.group.reactAction')}
+              replyActionLabel={t('chat.group.replyAction')}
+              replyUnavailableLabel={t('chat.group.replyUnavailable')}
+              showAvatar={startsMessageRun(messages, index)}
+              showSenderName={startsMessageRun(messages, index)}
+              showTime={endsMessageRun(messages, index)}
+            />
+          </Fragment>)}
         </div>
 
         {typingText && (
           <div className="pointer-events-none absolute bottom-2 left-3 z-20">
-            <p aria-live="polite" className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-palette-900 shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-palette-200">
+            <p aria-live="polite" className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-palette-900 shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-palette-200">
               {typingText}
             </p>
           </div>
@@ -450,7 +447,7 @@ function ChatMessagesPanel({
         {(!isNearBottom || pendingNewCount > 0) && messages.length > 0 && (
           <div className="pointer-events-none absolute right-3 bottom-2 z-20 flex justify-end">
             <button
-              className="pointer-events-auto min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-extrabold text-palette-900 shadow-lg transition hover:bg-palette-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+              className="pointer-events-auto min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-extrabold text-palette-900 shadow-lg transition hover:bg-palette-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:hover:bg-[#172642]"
               onClick={() => scrollToBottom('smooth')}
               type="button"
             >
@@ -469,20 +466,21 @@ function ChatMessagesPanel({
         />
       )}
 
-      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-[#2C2E33] dark:bg-[#1C1D20]" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
+      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
         <ChatComposerGuide userId={currentUserId} />
         <ChatAttachmentPreview
           attachmentError={attachment.attachmentError}
           disabled={isSending}
-          onClear={attachment.clearAttachment}
-          previewUrl={attachment.previewUrl}
-          selectedFile={attachment.selectedFile}
+          onClearAll={attachment.clearAttachments}
+          onRemove={attachment.removeAttachment}
+          previews={attachment.previews}
+          totalBytes={attachment.totalBytes}
         />
 
         {mentionSuggestions.length > 0 && (
           <div
             aria-label={t('chat.group.mentionLabel')}
-            className="absolute right-3 bottom-[calc(100%+8px)] left-3 z-30 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl sm:right-auto sm:w-80 dark:border-[#343740] dark:bg-[#27292E]"
+            className="absolute right-3 bottom-[calc(100%+8px)] left-3 z-30 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl sm:right-auto sm:w-80 dark:border-[#213352] dark:bg-[#111d33]"
             role="listbox"
           >
             {mentionSuggestions.map((member, index) => {
@@ -491,11 +489,10 @@ function ChatMessagesPanel({
               return (
                 <button
                   aria-selected={active}
-                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition ${
-                    active
-                      ? 'bg-palette-100/80 text-palette-900 dark:bg-palette-900/70 dark:text-white'
-                      : 'text-[#052659] hover:bg-slate-100 dark:text-white/90 dark:hover:bg-white/8'
-                  }`}
+                  className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition ${active
+                    ? 'bg-palette-100/80 text-palette-900 dark:bg-palette-900/70 dark:text-white'
+                    : 'text-[#052659] hover:bg-slate-100 dark:text-white/90 dark:hover:bg-white/8'
+                    }`}
                   key={member.user.id}
                   onMouseDown={(event) => {
                     event.preventDefault()
@@ -515,8 +512,8 @@ function ChatMessagesPanel({
                     <span className="block truncate text-xs font-extrabold">{member.user.fullName}</span>
                     <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">@{member.user.username}</span>
                   </span>
-                  <span className="shrink-0 rounded-full bg-palette-100 px-2 py-0.5 text-[10px] font-bold text-palette-900 dark:bg-[#1C1D20] dark:text-palette-200">
-                    {roleLabel[member.role]}
+                  <span className="shrink-0 rounded-full bg-palette-100 px-2 py-0.5 text-[10px] font-bold text-palette-900 dark:bg-[#0b1424] dark:text-palette-200">
+                    {t(ROLE_KEYS[member.role])}
                   </span>
                 </button>
               )
@@ -525,7 +522,7 @@ function ChatMessagesPanel({
         )}
 
         {replyTarget && (
-          <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-palette-900 bg-palette-50 px-3 py-2 dark:border-palette-500 dark:bg-[#27292E]">
+          <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-palette-900 bg-palette-50 px-3 py-2 dark:border-palette-500 dark:bg-[#111d33]">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-extrabold text-palette-900 dark:text-palette-200">
                 {t('chat.group.replyingTo', { name: replyTarget.senderName })}
@@ -544,18 +541,18 @@ function ChatMessagesPanel({
         )}
 
         <div className="flex items-end gap-1.5">
-          <ChatAttachmentButton disabled={isSending} onSelectFile={attachment.selectFile} />
+          <ChatAttachmentButton disabled={isSending} onSelectFiles={attachment.selectFiles} />
           <ChatComposerIntegrationsMenu
             disabled={isSending}
             onCreatePoll={onCreatePoll}
             onShareLink={onShareLink}
           />
-          <div className={`flex min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-[#27292E] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 focus-within:ring-2 focus-within:ring-palette-200/70 dark:border-[#343740] dark:focus-within:border-palette-500 dark:focus-within:ring-palette-500/25'}`}>
-            <label className="sr-only" htmlFor="chat-message-content">Nội dung tin nhắn</label>
+          <div className={`flex min-h-11 min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-white/[0.04] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 focus-within:ring-2 focus-within:ring-palette-200/70 dark:border-white/12 dark:focus-within:border-[#7da0ca]/60 dark:focus-within:ring-[#7da0ca]/20'}`}>
+            <label className="sr-only" htmlFor="chat-message-content">{t('chat.common.messageContentLabel')}</label>
             <textarea
               aria-describedby={error ? 'chat-message-error' : undefined}
               aria-invalid={Boolean(error)}
-              className="gcal-scrollbar max-h-28 min-h-9 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-1.5 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-white/45"
+              className="gcal-scrollbar max-h-28 min-h-[42px] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3.5 py-2.5 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-white/45"
               id="chat-message-content"
               onChange={(event) => {
                 onDraftChange(event.target.value, event.target.selectionStart ?? event.target.value.length)
@@ -605,7 +602,7 @@ function ChatMessagesPanel({
               rows={1}
               value={draft}
             />
-            <div className="pb-0.5 pr-1">
+            <div className="pb-[3px] pr-1">
               <ChatEmojiPickerButton
                 disabled={isSending}
                 label={t('chat.composer.emojiLabel')}
@@ -614,12 +611,12 @@ function ChatMessagesPanel({
             </div>
           </div>
           <button
-            aria-label="Gửi tin nhắn"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-palette-900 text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-palette-900 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
+            aria-label={t('chat.common.sendAria')}
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-palette-900 text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-palette-900 dark:ring-1 dark:ring-palette-200/25 dark:hover:brightness-125"
             disabled={isSending || !canSend}
             type="submit"
           >
-            <ChatActionIcon className="size-4" name="send" />
+            <ChatActionIcon className="size-4.5" name="send" />
           </button>
         </div>
         {error && (

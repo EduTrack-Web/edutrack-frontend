@@ -124,7 +124,7 @@ export function AdminUsersPanel({
     target.role !== 'admin' && target.status === 'locked'
 
   return (
-    <section aria-label="Quản lý tài khoản người dùng" className="space-y-4 sm:space-y-6">
+    <section aria-label={t('admin.users.sectionAria')} className="space-y-4 sm:space-y-6">
       {/* Thống kê nhanh */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {[

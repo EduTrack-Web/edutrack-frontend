@@ -123,16 +123,16 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             >
               <Icon className="size-5 text-palette-900 dark:text-palette-100" name="bell" />
               {unreadCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-red-600 text-[10px] font-black text-white shadow-xs">
+                <span className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-rose-600 text-[10px] font-black text-white ring-2 ring-white shadow-xs dark:ring-[#091222]">
                   {unreadCount}
                 </span>
               )}
             </button>
 
             {notifOpen && (
-              <div className="glass-panel absolute right-0 top-14 w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
-                <div className="flex items-center justify-between border-b border-palette-200/70 pb-2.5 px-2 dark:border-white/10">
-                  <span className="text-xs font-black uppercase tracking-wider text-palette-900 dark:text-white">
+              <div className="glass-panel absolute right-0 top-14 w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3 animate-in fade-in zoom-in-95 duration-150 sm:w-88">
+                <div className="flex items-center justify-between border-b border-palette-200/70 px-2 pb-2.5 dark:border-white/10">
+                  <span className="text-xs font-black tracking-wider text-palette-900 uppercase dark:text-white">
                     {t('header.notifications.title')}
                   </span>
                   {unreadCount > 0 && (
@@ -146,9 +146,9 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                   )}
                 </div>
 
-                <div className="mt-2 max-h-80 overflow-y-auto divide-y divide-palette-200/50 dark:divide-white/5">
+                <div className="mt-2 max-h-80 space-y-1.5 overflow-y-auto pr-0.5">
                   {notifications.length === 0 ? (
-                    <div className="py-6 text-center text-xs text-palette-600 dark:text-palette-300">
+                    <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-300">
                       {t('header.notifications.empty')}
                     </div>
                   ) : (
@@ -158,7 +158,9 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                       const localized = localizeNotification(item, language, t)
                       return (
                         <div
-                          className={`flex flex-col gap-2 p-2.5 rounded-xl cursor-pointer transition ${!item.isRead ? 'bg-palette-100/60 dark:bg-white/5' : 'hover:bg-black/5 dark:hover:bg-white/5'
+                          className={`flex cursor-pointer flex-col gap-2 rounded-xl border p-2.5 transition ${!item.isRead
+                              ? 'border-palette-200/80 bg-palette-50/95 hover:bg-palette-100/70 dark:border-palette-500/25 dark:bg-palette-500/12 dark:hover:bg-palette-500/18'
+                              : 'border-transparent hover:bg-slate-100/75 dark:hover:bg-white/[0.06]'
                             }`}
                           key={item.id}
                           onClick={() => {
@@ -172,126 +174,125 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                             }
                           }}
                         >
-                        <div className="flex items-start gap-2.5">
-                          <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ${
-                            isPriorityMention
-                              ? 'bg-amber-500/20 text-amber-700 dark:bg-amber-400/20 dark:text-amber-300'
-                              : 'bg-palette-200/80 text-palette-700 dark:bg-white/10 dark:text-palette-200'
-                          }`}>
-                            <Icon
-                              className="size-3.5"
-                              name={item.type === 'event_invitation' ? 'account' : item.type === 'chat_mention' ? 'chat' : 'clock'}
-                            />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <p className="min-w-0 flex-1 text-xs font-bold text-palette-950 dark:text-white leading-tight">
-                                {localized.title}
+                          <div className="flex items-start gap-2.5">
+                            <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ${isPriorityMention
+                                ? 'bg-amber-500/20 text-amber-700 dark:bg-amber-400/20 dark:text-amber-300'
+                                : 'bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200'
+                              }`}>
+                              <Icon
+                                className="size-3.5"
+                                name={item.type === 'event_invitation' ? 'account' : item.type === 'chat_mention' ? 'chat' : 'clock'}
+                              />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <p className="min-w-0 flex-1 text-xs leading-tight font-bold text-palette-950 dark:text-white">
+                                  {localized.title}
+                                </p>
+                                {isPriorityMention && (
+                                  <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">
+                                    {t('chat.mention.priorityBadge')}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-600 dark:text-slate-300">
+                                {localized.message}
                               </p>
-                              {isPriorityMention && (
-                                <span className="shrink-0 rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">
-                                  {t('chat.mention.priorityBadge')}
+                              <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                                {formatNotificationTimeAgo(item.createdAt, language, t)}
+                              </p>
+                            </div>
+                            {!item.isRead && (
+                              <span className="mt-1 size-2 shrink-0 rounded-full bg-palette-700 dark:bg-palette-200" />
+                            )}
+                          </div>
+
+                          {item.type === 'event_invitation' && item.eventId && (
+                            <div className="ml-9 flex items-center gap-2 pt-1">
+                              {item.metadata?.status === 'accepted' ? (
+                                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                                  {t('header.notifications.invitationAccepted')}
                                 </span>
+                              ) : item.metadata?.status === 'declined' ? (
+                                <span className="text-[11px] font-bold text-rose-500">
+                                  {t('header.notifications.invitationDeclined')}
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    className="rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-palette-950 active:scale-95 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void respondInvitation(item.id, item.eventId!, 'accepted')
+                                    }}
+                                  >
+                                    {t('header.notifications.accept')}
+                                  </button>
+                                  <button
+                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-palette-900 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/15"
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void respondInvitation(item.id, item.eventId!, 'declined')
+                                    }}
+                                  >
+                                    {t('header.notifications.decline')}
+                                  </button>
+                                </>
                               )}
                             </div>
-                            <p className="mt-0.5 text-[11px] text-palette-800 dark:text-palette-200 line-clamp-2">
-                              {localized.message}
-                            </p>
-                            <p className="mt-1 text-[10px] text-palette-500 dark:text-palette-400">
-                              {formatNotificationTimeAgo(item.createdAt, language, t)}
-                            </p>
-                          </div>
-                          {!item.isRead && (
-                            <span className="mt-1 size-2 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400" />
+                          )}
+
+                          {item.type === 'event_join_request' && item.eventId && typeof item.metadata?.requestId === 'string' && (
+                            <div className="ml-9 flex items-center gap-2 pt-1">
+                              {item.metadata?.status === 'approved' ? (
+                                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                                  {t('header.notifications.joinApproved')}
+                                </span>
+                              ) : item.metadata?.status === 'rejected' ? (
+                                <span className="text-[11px] font-bold text-rose-500">
+                                  {t('header.notifications.joinRejected')}
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    className="rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-palette-950 active:scale-95 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void respondJoinRequest(
+                                        item.id,
+                                        item.eventId!,
+                                        String(item.metadata!.requestId),
+                                        'approved',
+                                      )
+                                    }}
+                                  >
+                                    {t('header.notifications.approve')}
+                                  </button>
+                                  <button
+                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-palette-900 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/15"
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      void respondJoinRequest(
+                                        item.id,
+                                        item.eventId!,
+                                        String(item.metadata!.requestId),
+                                        'rejected',
+                                      )
+                                    }}
+                                  >
+                                    {t('header.notifications.reject')}
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           )}
                         </div>
-
-                        {item.type === 'event_invitation' && item.eventId && (
-                          <div className="ml-9 flex items-center gap-2 pt-1">
-                            {item.metadata?.status === 'accepted' ? (
-                              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                {t('header.notifications.invitationAccepted')}
-                              </span>
-                            ) : item.metadata?.status === 'declined' ? (
-                              <span className="text-[11px] font-bold text-rose-500">
-                                {t('header.notifications.invitationDeclined')}
-                              </span>
-                            ) : (
-                              <>
-                                <button
-                                  className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 active:scale-95"
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void respondInvitation(item.id, item.eventId!, 'accepted')
-                                  }}
-                                >
-                                  {t('header.notifications.accept')}
-                                </button>
-                                <button
-                                  className="rounded-lg border border-palette-300 bg-white/50 px-2.5 py-1 text-[11px] font-semibold text-palette-700 transition hover:bg-palette-200/60 dark:border-white/10 dark:bg-white/10 dark:text-palette-200"
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void respondInvitation(item.id, item.eventId!, 'declined')
-                                  }}
-                                >
-                                  {t('header.notifications.decline')}
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-
-                        {item.type === 'event_join_request' && item.eventId && typeof item.metadata?.requestId === 'string' && (
-                          <div className="ml-9 flex items-center gap-2 pt-1">
-                            {item.metadata?.status === 'approved' ? (
-                              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                {t('header.notifications.joinApproved')}
-                              </span>
-                            ) : item.metadata?.status === 'rejected' ? (
-                              <span className="text-[11px] font-bold text-rose-500">
-                                {t('header.notifications.joinRejected')}
-                              </span>
-                            ) : (
-                              <>
-                                <button
-                                  className="rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 active:scale-95"
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void respondJoinRequest(
-                                      item.id,
-                                      item.eventId!,
-                                      String(item.metadata!.requestId),
-                                      'approved',
-                                    )
-                                  }}
-                                >
-                                  {t('header.notifications.approve')}
-                                </button>
-                                <button
-                                  className="rounded-lg border border-palette-300 bg-white/50 px-2.5 py-1 text-[11px] font-semibold text-palette-700 transition hover:bg-palette-200/60 dark:border-white/10 dark:bg-white/10 dark:text-palette-200"
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    void respondJoinRequest(
-                                      item.id,
-                                      item.eventId!,
-                                      String(item.metadata!.requestId),
-                                      'rejected',
-                                    )
-                                  }}
-                                >
-                                  {t('header.notifications.reject')}
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  }))}
+                      )
+                    }))}
                 </div>
 
                 <div className="mt-2 border-t border-palette-200/70 pt-2 text-center dark:border-white/10">
@@ -343,16 +344,16 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                       {user?.role === 'admin'
                         ? 'Admin'
                         : t(
-                            user?.userType === 'pupil'
-                              ? 'header.userType.pupil'
-                              : user?.userType === 'worker'
-                                ? 'header.userType.worker'
-                                : user?.userType === 'teacher'
-                                  ? 'header.userType.teacher'
-                                  : user?.userType === 'other'
-                                    ? 'header.userType.other'
-                                    : 'header.userType.student',
-                          )}
+                          user?.userType === 'pupil'
+                            ? 'header.userType.pupil'
+                            : user?.userType === 'worker'
+                              ? 'header.userType.worker'
+                              : user?.userType === 'teacher'
+                                ? 'header.userType.teacher'
+                                : user?.userType === 'other'
+                                  ? 'header.userType.other'
+                                  : 'header.userType.student',
+                        )}
                     </span>
                   </div>
                   <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
@@ -391,14 +392,14 @@ export function Header({ onOpenSidebar }: HeaderProps) {
 
                 <div className="border-t border-palette-200/70 pt-1 dark:border-white/10">
                   <button
-                    className="account-menu-item w-full text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/20"
+                    className="account-menu-item account-menu-item-danger w-full"
                     type="button"
                     onClick={() => {
                       setMenuOpen(false)
                       setIsLogoutModalOpen(true)
                     }}
                   >
-                    <Icon name="login" />
+                    <Icon name="logout" />
                     <span>{t('header.account.logout')}</span>
                   </button>
                 </div>

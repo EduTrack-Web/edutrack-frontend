@@ -1,3 +1,4 @@
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
 
 interface TaskTickButtonProps {
@@ -7,12 +8,13 @@ interface TaskTickButtonProps {
 }
 
 export function TaskTickButton({ isCompleted, onToggle, size = 'md' }: TaskTickButtonProps) {
+  const { t } = useTranslation()
   const dimension = size === 'sm' ? 'size-4' : 'size-5'
   const iconSize = size === 'sm' ? 'size-2.5' : 'size-3'
 
   return (
     <button
-      aria-label={isCompleted ? 'Mở lại nhiệm vụ' : 'Đánh dấu hoàn thành'}
+      aria-label={t(isCompleted ? 'calendar.tick.reopenAria' : 'calendar.tick.completeAria')}
       aria-pressed={isCompleted}
       className={`relative grid ${dimension} shrink-0 place-items-center rounded-full border-2 transition-all before:absolute before:-inset-2 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
         isCompleted
@@ -23,7 +25,7 @@ export function TaskTickButton({ isCompleted, onToggle, size = 'md' }: TaskTickB
         event.stopPropagation()
         onToggle()
       }}
-      title={isCompleted ? 'Đã hoàn thành • Nhấn để mở lại' : 'Đánh dấu đã hoàn thành'}
+      title={t(isCompleted ? 'calendar.tick.completedTitle' : 'calendar.tick.markCompleteTitle')}
       type="button"
     >
       <Icon className={iconSize} name="check" />

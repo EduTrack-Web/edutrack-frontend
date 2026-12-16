@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { SharedEventPreview } from '../models/calendar.types'
 import { calendarApi } from '../services/calendarApi'
@@ -8,6 +9,7 @@ export function useSharedEventViewModel() {
   const { shareToken = '' } = useParams<{ shareToken: string }>()
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { t } = useTranslation()
 
   const [event, setEvent] = useState<SharedEventPreview | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -23,14 +25,12 @@ export function useSharedEventViewModel() {
       setEvent(res.data?.event ?? null)
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      setErrorMessage(
-        maybeErr.message || 'Sự kiện không còn tồn tại hoặc liên kết đã hết hiệu lực.',
-      )
+      setErrorMessage(maybeErr.message || t('calendar.shared.notFoundDesc'))
       setEvent(null)
     } finally {
       setIsLoading(false)
     }
-  }, [shareToken])
+  }, [shareToken, t])
 
   useEffect(() => {
     let active = true
@@ -47,12 +47,12 @@ export function useSharedEventViewModel() {
     try {
       setIsSubmitting(true)
       await calendarApi.requestJoinSharedEvent(shareToken, joinMessage)
-      showToast('Đã gửi yêu cầu xin tham gia tới người tạo sự kiện.', 'success')
+      showToast(t('calendar.vm.sharedRequestSent'), 'success')
       setJoinMessage('')
       await fetchSharedEvent()
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      showToast(maybeErr.message || 'Không thể gửi yêu cầu tham gia lúc này.', 'error')
+      showToast(maybeErr.message || t('calendar.vm.sharedRequestError'), 'error')
     } finally {
       setIsSubmitting(false)
     }
@@ -62,11 +62,11 @@ export function useSharedEventViewModel() {
     try {
       setIsSubmitting(true)
       await calendarApi.cancelJoinRequest(shareToken)
-      showToast('Đã hủy yêu cầu xin tham gia.', 'info')
+      showToast(t('calendar.vm.sharedRequestCanceled'), 'info')
       await fetchSharedEvent()
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      showToast(maybeErr.message || 'Không thể hủy yêu cầu lúc này.', 'error')
+      showToast(maybeErr.message || t('calendar.vm.sharedCancelError'), 'error')
     } finally {
       setIsSubmitting(false)
     }
@@ -77,11 +77,11 @@ export function useSharedEventViewModel() {
     try {
       setIsSubmitting(true)
       await calendarApi.respondInvite(event.id, 'accepted')
-      showToast('Đã chấp nhận lời mời tham gia sự kiện.', 'success')
+      showToast(t('calendar.vm.sharedInviteAccepted'), 'success')
       await fetchSharedEvent()
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      showToast(maybeErr.message || 'Không thể phản hồi lời mời.', 'error')
+      showToast(maybeErr.message || t('calendar.vm.sharedInviteError'), 'error')
     } finally {
       setIsSubmitting(false)
     }

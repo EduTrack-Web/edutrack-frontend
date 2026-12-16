@@ -1,61 +1,81 @@
+import type { InterfaceLanguage } from '@/modules/i18n/models/i18n.types'
+import { translate } from '@/modules/i18n/services/translator'
 import {
-  PASSWORD_MISMATCH_MESSAGE,
-  PASSWORD_RULE_MESSAGE,
+  getPasswordMismatchMessage,
+  getPasswordRuleMessage,
   isValidPasswordFormat,
 } from '@/shared/models/credentialValidation'
 import { isValidEmailFormat } from '@/shared/models/emailValidation'
 
 export type FieldErrors = Readonly<Record<string, string>>
 
-const requiredMessage = (label: string) => `Vui lòng nhập ${label}.`
-
-export function validateLogin(identifier: string, password: string): FieldErrors {
+export function validateLogin(
+  identifier: string,
+  password: string,
+  language: InterfaceLanguage = 'VI',
+): FieldErrors {
   const errors: Record<string, string> = {}
-  if (!identifier.trim()) errors.identifier = requiredMessage('username hoặc email')
-  if (!password) errors.password = requiredMessage('mật khẩu')
+  if (!identifier.trim()) errors.identifier = translate(language, 'auth.validation.requiredIdentifier')
+  if (!password) errors.password = translate(language, 'auth.validation.requiredPassword')
   return errors
 }
 
-export function validateRegistration(form: {
-  fullName: string
-  email: string
-  password: string
-  confirmPassword: string
-}): FieldErrors {
+export function validateRegistration(
+  form: {
+    fullName: string
+    email: string
+    password: string
+    confirmPassword: string
+  },
+  language: InterfaceLanguage = 'VI',
+): FieldErrors {
   const errors: Record<string, string> = {}
   const fullName = form.fullName.trim()
   const email = form.email.trim()
 
-  if (!fullName) errors.fullName = requiredMessage('họ và tên')
-  else if (fullName.length < 2 || fullName.length > 50) errors.fullName = 'Họ và tên phải dài từ 2 đến 50 ký tự.'
+  if (!fullName) errors.fullName = translate(language, 'auth.validation.requiredFullName')
+  else if (fullName.length < 2 || fullName.length > 50) {
+    errors.fullName = translate(language, 'auth.validation.fullNameLength')
+  }
 
-  if (!email) errors.email = requiredMessage('email')
-  else if (!isValidEmailFormat(email)) errors.email = 'Email không hợp lệ. Ví dụ: ten@example.com.'
+  if (!email) errors.email = translate(language, 'auth.validation.requiredEmail')
+  else if (!isValidEmailFormat(email)) errors.email = translate(language, 'auth.validation.invalidEmail')
 
-  if (!form.password) errors.password = requiredMessage('mật khẩu')
-  else if (!isValidPasswordFormat(form.password)) errors.password = PASSWORD_RULE_MESSAGE
+  if (!form.password) errors.password = translate(language, 'auth.validation.requiredPassword')
+  else if (!isValidPasswordFormat(form.password)) errors.password = getPasswordRuleMessage(language)
 
-  if (!form.confirmPassword) errors.confirmPassword = requiredMessage('xác nhận mật khẩu')
-  else if (form.password !== form.confirmPassword) errors.confirmPassword = PASSWORD_MISMATCH_MESSAGE
+  if (!form.confirmPassword) {
+    errors.confirmPassword = translate(language, 'auth.validation.requiredConfirmPassword')
+  } else if (form.password !== form.confirmPassword) {
+    errors.confirmPassword = getPasswordMismatchMessage(language)
+  }
   return errors
 }
 
-export function validateEmail(emailInput: string): FieldErrors {
+export function validateEmail(emailInput: string, language: InterfaceLanguage = 'VI'): FieldErrors {
   const email = emailInput.trim()
-  if (!email) return { email: requiredMessage('email') }
-  if (!isValidEmailFormat(email)) return { email: 'Email không hợp lệ. Ví dụ: ten@example.com.' }
+  if (!email) return { email: translate(language, 'auth.validation.requiredEmail') }
+  if (!isValidEmailFormat(email)) return { email: translate(language, 'auth.validation.invalidEmail') }
   return {}
 }
 
-export function validateOtp(code: string): FieldErrors {
-  return /^\d{6}$/.test(code) ? {} : { otp: 'Mã OTP phải gồm đúng 6 chữ số.' }
+export function validateOtp(code: string, language: InterfaceLanguage = 'VI'): FieldErrors {
+  return /^\d{6}$/.test(code) ? {} : { otp: translate(language, 'auth.validation.otpFormat') }
 }
 
-export function validatePasswordReset(code: string, password: string, confirmPassword: string): FieldErrors {
-  const errors: Record<string, string> = { ...validateOtp(code) }
-  if (!password) errors.newPassword = requiredMessage('mật khẩu mới')
-  else if (!isValidPasswordFormat(password)) errors.newPassword = PASSWORD_RULE_MESSAGE
-  if (!confirmPassword) errors.confirmPassword = requiredMessage('xác nhận mật khẩu')
-  else if (password !== confirmPassword) errors.confirmPassword = PASSWORD_MISMATCH_MESSAGE
+export function validatePasswordReset(
+  code: string,
+  password: string,
+  confirmPassword: string,
+  language: InterfaceLanguage = 'VI',
+): FieldErrors {
+  const errors: Record<string, string> = { ...validateOtp(code, language) }
+  if (!password) errors.newPassword = translate(language, 'auth.validation.requiredNewPassword')
+  else if (!isValidPasswordFormat(password)) errors.newPassword = getPasswordRuleMessage(language)
+  if (!confirmPassword) {
+    errors.confirmPassword = translate(language, 'auth.validation.requiredConfirmPassword')
+  } else if (password !== confirmPassword) {
+    errors.confirmPassword = getPasswordMismatchMessage(language)
+  }
   return errors
 }

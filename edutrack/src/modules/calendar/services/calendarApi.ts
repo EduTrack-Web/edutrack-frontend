@@ -1,3 +1,5 @@
+import { readInterfaceLanguage } from '@/modules/i18n/services/languageStorage'
+import { translate } from '@/modules/i18n/services/translator'
 import { API_BASE_URL, request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
 import type {
@@ -82,7 +84,7 @@ export const calendarApi = {
     const res = await fetch(`${API_BASE_URL}/calendar/categories/${categoryId}/export-file`, {
       credentials: 'include',
     })
-    if (!res.ok) throw new Error('Không thể xuất file lịch')
+    if (!res.ok) throw new Error(translate(readInterfaceLanguage(), 'calendar.api.exportCategoryError'))
     const blob = await res.blob()
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -382,7 +384,7 @@ export const calendarApi = {
 
   exportPublicCalendarIcs: async (publicToken: string) => {
     const res = await fetch(`${API_BASE_URL}/calendar/public/${encodeURIComponent(publicToken)}/export-file`)
-    if (!res.ok) throw new Error('Không thể xuất file .ics')
+    if (!res.ok) throw new Error(translate(readInterfaceLanguage(), 'calendar.api.exportPublicError'))
     const blob = await res.blob()
     const disposition = res.headers.get('Content-Disposition') || ''
     const match = disposition.match(/filename="?([^"]+)"?/)

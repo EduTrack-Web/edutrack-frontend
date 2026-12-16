@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import {
@@ -9,6 +10,7 @@ import {
   NOTE_TAG_COLOR_OPTIONS,
   NOTE_TAG_MAX_PER_NOTE,
   NOTE_TAG_NAME_MAX_LENGTH,
+  toEditableNoteTitle,
   validateNoteImageFile,
   type NoteBackground,
 } from '@/modules/notes/config/notes.config'
@@ -80,6 +82,7 @@ export function useNoteEditorViewModel() {
   const { user } = useAuth()
   const { language } = useLanguage()
   const { t } = useTranslation()
+  const locale = interfaceLocale(language)
   const { showToast } = useToast()
 
   const [note, setNote] = useState<NoteDetail | null>(null)
@@ -149,7 +152,7 @@ export function useNoteEditorViewModel() {
     verifiedReturnEventId: string | null,
   ) => {
     const serverDraft: NoteDraft = {
-      title: loaded.title,
+      title: toEditableNoteTitle(loaded.title),
       content: loaded.content,
       background: loaded.background,
     }
@@ -165,20 +168,26 @@ export function useNoteEditorViewModel() {
     const offlineDraft = loaded.access.canEdit ? noteOfflineDraftStorage.read(loaded.id) : null
     autosaveRef.current.initialize(serverDraft)
 
-    if (offlineDraft && JSON.stringify(offlineDraft) !== JSON.stringify(serverDraft)) {
-      restoredOfflineDraftRef.current = true
-      autosaveRef.current.change(offlineDraft)
-      setTitle(offlineDraft.title)
-      setContent(offlineDraft.content)
-      setBackground(offlineDraft.background)
-      setSaveStatus(isBrowserOnline() ? 'unsaved' : 'offline')
-      showToast(t('notes.editor.offlineRestoredToast'), 'warning')
-      return
+    if (offlineDraft) {
+      const normalizedOfflineDraft: NoteDraft = {
+        ...offlineDraft,
+        title: toEditableNoteTitle(offlineDraft.title),
+      }
+      if (JSON.stringify(normalizedOfflineDraft) !== JSON.stringify(serverDraft)) {
+        restoredOfflineDraftRef.current = true
+        autosaveRef.current.change(normalizedOfflineDraft)
+        setTitle(normalizedOfflineDraft.title)
+        setContent(normalizedOfflineDraft.content)
+        setBackground(normalizedOfflineDraft.background)
+        setSaveStatus(isBrowserOnline() ? 'unsaved' : 'offline')
+        showToast(t('notes.editor.offlineRestoredToast'), 'warning')
+        return
+      }
     }
 
     restoredOfflineDraftRef.current = false
     if (offlineDraft) noteOfflineDraftStorage.clear(loaded.id)
-    setTitle(loaded.title)
+    setTitle(serverDraft.title)
     setContent(loaded.content)
     setBackground(loaded.background)
     setSaveStatus('saved')
@@ -186,7 +195,7 @@ export function useNoteEditorViewModel() {
 
   const loadNote = useCallback(async () => {
     if (!noteId) {
-      setLoadError('Không tìm thấy ghi chú.')
+      setLoadError(t('notes.vm.notFound'))
       setIsAccessDenied(false)
       setReturnEventId(null)
       setIsLoading(false)
@@ -199,7 +208,7 @@ export function useNoteEditorViewModel() {
       const result = await fetchNoteEditorData(noteId, candidateEventId)
       applyLoadedNote(result.note, result.tags, result.comments, result.verifiedReturnEventId)
       if (result.tagsUnavailable) {
-        showToast('Ghi chú đã được mở nhưng chưa thể tải danh sách thẻ.', 'warning')
+        showToast(t('notes.vm.tagsUnavailableWarning'), 'warning')
       }
     } catch (error) {
       if (error instanceof ApiError && (error.code === 'NOTE_ACCESS_DENIED' || error.code === 'NOTE_ACCESS_REQUEST_PENDING')) {
@@ -210,12 +219,12 @@ export function useNoteEditorViewModel() {
         setContent(null)
       } else {
         setReturnEventId(null)
-        setLoadError(error instanceof ApiError ? error.message : 'Không thể tải ghi chú.')
+        setLoadError(error instanceof ApiError ? error.message : t('notes.vm.loadNoteError'))
       }
     } finally {
       setIsLoading(false)
     }
-  }, [applyLoadedNote, candidateEventId, noteId, showToast])
+  }, [applyLoadedNote, candidateEventId, noteId, showToast, t])
 
   useEffect(() => {
     let active = true
@@ -223,7 +232,7 @@ export function useNoteEditorViewModel() {
       Promise.resolve().then(() => {
         if (!active) return
         setReturnEventId(null)
-        setLoadError('Không tìm thấy ghi chú.')
+        setLoadError(t('notes.vm.notFound'))
         setIsLoading(false)
       })
       return () => { active = false }
@@ -233,7 +242,7 @@ export function useNoteEditorViewModel() {
         if (!active) return
         applyLoadedNote(result.note, result.tags, result.comments, result.verifiedReturnEventId)
         if (result.tagsUnavailable) {
-          showToast('Ghi chú đã được mở nhưng chưa thể tải danh sách thẻ.', 'warning')
+          showToast(t('notes.vm.tagsUnavailableWarning'), 'warning')
         }
       })
       .catch((error: unknown) => {
@@ -247,11 +256,11 @@ export function useNoteEditorViewModel() {
           return
         }
         setReturnEventId(null)
-        setLoadError(error instanceof ApiError ? error.message : 'Không thể tải ghi chú.')
+        setLoadError(error instanceof ApiError ? error.message : t('notes.vm.loadNoteError'))
       })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }
-  }, [applyLoadedNote, candidateEventId, noteId, showToast])
+  }, [applyLoadedNote, candidateEventId, noteId, showToast, t])
 
   const markChanged = useCallback((nextDraft: NoteDraft) => {
     if (!canEdit) return
@@ -346,7 +355,7 @@ export function useNoteEditorViewModel() {
         try {
           const result = await notesApi.updateNote(noteId, attempt.draft)
           const savedDraft: NoteDraft = {
-            title: result.data.note.title,
+            title: toEditableNoteTitle(result.data.note.title),
             content: result.data.note.content,
             background: result.data.note.background,
           }
@@ -380,7 +389,7 @@ export function useNoteEditorViewModel() {
           }
           setSaveStatus(hasPendingChanges ? 'error' : 'saved')
           if (hasPendingChanges && lastErrorSnapshotRef.current !== attempt.snapshot) {
-            showToast(error instanceof ApiError ? error.message : 'Không thể lưu ghi chú. Hệ thống sẽ thử lại.', 'error')
+            showToast(error instanceof ApiError ? error.message : t('notes.vm.saveRetryError'), 'error')
             lastErrorSnapshotRef.current = attempt.snapshot
           }
           if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
@@ -405,7 +414,7 @@ export function useNoteEditorViewModel() {
       }
       return ok
     }
-  }, [canEdit, loadNote, noteId, showToast])
+  }, [canEdit, loadNote, noteId, showToast, t])
 
   const hasOtherViewers = activeViewers.some((viewer) => viewer.id !== currentUserId)
 
@@ -518,7 +527,7 @@ export function useNoteEditorViewModel() {
         return
       }
       const incomingDraft: NoteDraft = {
-        title: payload.note.title,
+        title: toEditableNoteTitle(payload.note.title),
         content: payload.note.content,
         background: payload.note.background,
       }
@@ -630,7 +639,7 @@ export function useNoteEditorViewModel() {
       if (error instanceof ApiError && (error.fieldErrors?.content || error.fieldErrors?.quote)) {
         setCommentFieldError(error.fieldErrors.content ?? error.fieldErrors.quote ?? null)
       } else {
-        showToast(error instanceof ApiError ? error.message : 'Không thể gửi nhận xét.', 'error')
+        showToast(error instanceof ApiError ? error.message : t('notes.vm.commentSendError'), 'error')
       }
     } finally {
       setIsSubmittingComment(false)
@@ -644,14 +653,14 @@ export function useNoteEditorViewModel() {
       await notesApi.deleteComment(noteId, commentId)
       setComments((current) => current.filter((item) => item.id !== commentId))
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể xóa nhận xét.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.commentDeleteError'), 'error')
     } finally {
       setDeletingCommentId(null)
     }
   }
 
   const uploadImage = async (file: File): Promise<NoteImageUploadResult | undefined> => {
-    const validationError = validateNoteImageFile(file)
+    const validationError = validateNoteImageFile(file, language)
     if (validationError) {
       showToast(validationError, 'error')
       return undefined
@@ -661,7 +670,7 @@ export function useNoteEditorViewModel() {
       const result = await notesApi.uploadImage(file)
       return result.data.image
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải ảnh lên.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.imageUploadError'), 'error')
       return undefined
     } finally {
       setIsUploadingImage(false)
@@ -671,13 +680,13 @@ export function useNoteEditorViewModel() {
   const moveToTrash = async () => {
     if (!noteId || isDeleting) return
     if (note?.access.role !== 'owner') {
-      showToast('Chỉ chủ sở hữu mới có thể xóa ghi chú.', 'warning')
+      showToast(t('notes.vm.onlyOwnerDelete'), 'warning')
       return
     }
     setIsDeleting(true)
     const isSaved = await save(true)
     if (!isSaved) {
-      showToast('Vui lòng đợi ghi chú lưu xong rồi thử xóa lại.', 'warning')
+      showToast(t('notes.vm.waitSaveBeforeDelete'), 'warning')
       setIsDeleting(false)
       return
     }
@@ -685,10 +694,10 @@ export function useNoteEditorViewModel() {
       const result = await notesApi.moveToTrash(noteId)
       noteOfflineDraftStorage.clear(noteId)
       setIsDeleteDialogOpen(false)
-      showToast(result.message ?? 'Đã chuyển ghi chú vào thùng rác.', 'success')
+      showToast(result.message ?? t('notes.vm.trashedToast'), 'success')
       navigate('/notes', { replace: true })
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể chuyển ghi chú vào thùng rác.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.trashError'), 'error')
       setIsDeleting(false)
     }
   }
@@ -709,7 +718,7 @@ export function useNoteEditorViewModel() {
       setNoteTags(noteTagsResult.data.tags)
       setSelectedTagIds(noteTagsResult.data.tags.map((tag) => tag.id))
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải danh sách thẻ.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.loadTagsError'), 'error')
       setIsTagDialogOpen(false)
     } finally {
       setIsLoadingTags(false)
@@ -720,7 +729,7 @@ export function useNoteEditorViewModel() {
     setSelectedTagIds((current) => {
       if (current.includes(tagId)) return current.filter((id) => id !== tagId)
       if (current.length >= NOTE_TAG_MAX_PER_NOTE) {
-        showToast(`Mỗi ghi chú chỉ được gắn tối đa ${NOTE_TAG_MAX_PER_NOTE} thẻ.`, 'warning')
+        showToast(t('notes.vm.maxTagsToast', { max: NOTE_TAG_MAX_PER_NOTE }), 'warning')
         return current
       }
       return [...current, tagId]
@@ -731,11 +740,11 @@ export function useNoteEditorViewModel() {
     if (isCreatingTag) return
     const normalizedName = tagName.trim().replace(/\s+/gu, ' ')
     if (!normalizedName) {
-      setTagFieldError('Vui lòng nhập tên thẻ.')
+      setTagFieldError(t('notes.vm.tagNameRequired'))
       return
     }
     if (normalizedName.length > NOTE_TAG_NAME_MAX_LENGTH) {
-      setTagFieldError(`Tên thẻ không được vượt quá ${NOTE_TAG_NAME_MAX_LENGTH} ký tự.`)
+      setTagFieldError(t('notes.vm.tagNameMaxLength', { max: NOTE_TAG_NAME_MAX_LENGTH }))
       return
     }
     setIsCreatingTag(true)
@@ -747,7 +756,7 @@ export function useNoteEditorViewModel() {
       const savedTag = result.data.tag
       setAvailableTags((current) => {
         const withoutSavedTag = current.filter((tag) => tag.id !== savedTag.id)
-        return [...withoutSavedTag, savedTag].sort((left, right) => left.name.localeCompare(right.name, 'vi'))
+        return [...withoutSavedTag, savedTag].sort((left, right) => left.name.localeCompare(right.name, locale))
       })
       setNoteTags((current) => current.map((tag) => tag.id === savedTag.id ? savedTag : tag))
       if (!editingTagId) {
@@ -755,10 +764,10 @@ export function useNoteEditorViewModel() {
       }
       setTagName('')
       setEditingTagId(null)
-      showToast(result.message ?? (editingTagId ? 'Đã cập nhật thẻ.' : 'Đã tạo và chọn thẻ.'), 'success')
+      showToast(result.message ?? t(editingTagId ? 'notes.vm.tagUpdatedToast' : 'notes.vm.tagCreatedToast'), 'success')
     } catch (error) {
       if (error instanceof ApiError && error.fieldErrors?.name) setTagFieldError(error.fieldErrors.name)
-      else showToast(error instanceof ApiError ? error.message : 'Không thể tạo thẻ.', 'error')
+      else showToast(error instanceof ApiError ? error.message : t('notes.vm.tagCreateError'), 'error')
     } finally {
       setIsCreatingTag(false)
     }
@@ -778,9 +787,9 @@ export function useNoteEditorViewModel() {
         setTagName('')
       }
       setTagPendingDelete(null)
-      showToast(result.message ?? 'Đã xóa thẻ.', 'success')
+      showToast(result.message ?? t('notes.vm.tagDeletedToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể xóa thẻ.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.tagDeleteError'), 'error')
     } finally {
       setIsDeletingTag(false)
     }
@@ -793,9 +802,9 @@ export function useNoteEditorViewModel() {
       const result = await notesApi.setNoteTags(noteId, selectedTagIds)
       setNoteTags(result.data.tags)
       setIsTagDialogOpen(false)
-      showToast(result.message ?? 'Gắn thẻ thành công.', 'success')
+      showToast(result.message ?? t('notes.vm.tagsSavedToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật thẻ.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.tagsSaveError'), 'error')
     } finally {
       setIsSavingTags(false)
     }
@@ -806,9 +815,9 @@ export function useNoteEditorViewModel() {
     try {
       const result = await notesApi.removeNoteTag(noteId, tagId)
       setNoteTags((current) => current.filter((tag) => tag.id !== tagId))
-      showToast(result.message ?? 'Đã bỏ thẻ khỏi ghi chú.', 'success')
+      showToast(result.message ?? t('notes.vm.tagRemovedToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể bỏ thẻ.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.tagRemoveError'), 'error')
     }
   }
 
@@ -817,16 +826,16 @@ export function useNoteEditorViewModel() {
     setIsDuplicating(true)
     const isSaved = await save(true)
     if (!isSaved) {
-      showToast('Vui lòng đợi ghi chú lưu xong rồi thử nhân bản lại.', 'warning')
+      showToast(t('notes.vm.waitSaveBeforeDuplicate'), 'warning')
       setIsDuplicating(false)
       return
     }
     try {
       const result = await notesApi.duplicateNote(noteId, language === 'EN' ? 'en' : 'vi')
-      showToast(result.message ?? 'Đã nhân bản ghi chú.', 'success')
+      showToast(result.message ?? t('notes.vm.duplicatedToast'), 'success')
       navigate(`/notes/${result.data.note.id}`)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể nhân bản ghi chú.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.duplicateError'), 'error')
       setIsDuplicating(false)
     }
   }

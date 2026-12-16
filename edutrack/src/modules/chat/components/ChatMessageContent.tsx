@@ -126,8 +126,8 @@ function PollCard({
     <div
       className={`min-w-60 rounded-xl border p-3 ${
         isOwnMessage
-          ? 'border-white/25 bg-white/12 text-white'
-          : 'border-slate-200 bg-slate-50/90 text-slate-900 dark:border-[#343740] dark:bg-[#1C1D20] dark:text-white'
+          ? 'border-palette-200/20 bg-palette-200/10 text-white'
+          : 'border-slate-200 bg-slate-50/90 text-slate-900 dark:border-[#213352] dark:bg-[#0b1424] dark:text-white'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -159,9 +159,9 @@ function PollCard({
                   ? (isOwnMessage
                     ? 'border-white bg-white/22 font-extrabold text-white'
                     : 'border-palette-900 bg-palette-50 font-extrabold text-palette-900 dark:border-palette-500 dark:bg-palette-900/70 dark:text-white')
-                  : (isOwnMessage
-                    ? 'border-white/20 bg-black/10 text-white/95 hover:bg-white/15'
-                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white/90 dark:hover:bg-[#30333A]')
+                    : (isOwnMessage
+                    ? 'border-palette-200/20 bg-[#07152b]/45 text-white/95 hover:bg-white/15'
+                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white/90 dark:hover:bg-[#172642]')
               }`}
               disabled={poll.isClosed || isUpdating || !onVotePoll}
               key={opt.id}
@@ -239,7 +239,7 @@ export function ChatMessageContent({
             <div className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] ${isOwnMessage ? 'bg-black/20 text-white/90' : 'bg-slate-50 text-slate-600 dark:bg-white/5 dark:text-slate-300'}`}>
               <span className="truncate">{attachment.originalName}</span>
               <a className="shrink-0 font-bold underline-offset-2 hover:underline" download={attachment.originalName} href={chatApi.getAttachmentUrl(attachment.id, true)}>
-                Tải về
+                {t('chat.content.download')}
               </a>
             </div>
           </div>
@@ -255,7 +255,7 @@ export function ChatMessageContent({
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-bold">{attachment.originalName}</p>
               <p className={`text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-slate-500 dark:text-slate-300'}`}>
-                {formatFileSize(attachment.sizeBytes)} • Nhấn để tải xuống
+                {formatFileSize(attachment.sizeBytes)} • {t('chat.content.clickToDownload')}
               </p>
             </div>
           </a>
@@ -276,9 +276,9 @@ export function ChatMessageContent({
 
       {eventPath && (
         <Link
-          className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${
+            className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${
             isOwnMessage
-              ? 'border-white/25 bg-white/15 text-white hover:bg-white/25'
+              ? 'border-palette-200/20 bg-palette-200/10 text-white hover:bg-palette-200/18'
               : 'border-palette-200/80 bg-palette-50/70 text-slate-900 hover:bg-palette-100/70 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10'
           }`}
           to={eventPath}
@@ -291,9 +291,9 @@ export function ChatMessageContent({
             <Icon className="size-4" name="calendar" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold">Sự kiện được chia sẻ</p>
+            <p className="truncate text-xs font-bold">{t('chat.content.sharedEventTitle')}</p>
             <p className={`truncate text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-palette-900 dark:text-palette-200'}`}>
-              Nhấn để mở sự kiện &amp; xin tham gia →
+              {t('chat.content.sharedEventHint')}
             </p>
           </div>
         </Link>

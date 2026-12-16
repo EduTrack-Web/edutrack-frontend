@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
+import { interfaceLocale, translate, type InterfaceLanguage } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import type { GoogleCalendarConflictItem, GoogleSyncConflictVersion } from '../../models/calendar.types'
-import { formatConflictVersionRange, GOOGLE_CONFLICT_FIELD_LABELS } from '../../models/googleCalendarSync'
+import {
+  formatConflictVersionRange,
+  formatGoogleCalendarDisplayName,
+  getGoogleConflictFieldLabel,
+} from '../../models/googleCalendarSync'
 
 interface GoogleSyncConflictModalProps {
   isOpen: boolean
@@ -32,8 +37,8 @@ function ConflictVersionCard({
   disabled: boolean
   onSelect: () => void
 }) {
-  const { t } = useTranslation()
-  const updatedAtLabel = new Date(version.updatedAt).toLocaleString('vi-VN', {
+  const { language, t } = useTranslation()
+  const updatedAtLabel = new Date(version.updatedAt).toLocaleString(interfaceLocale(language), {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -57,7 +62,7 @@ function ConflictVersionCard({
         <div className="min-w-0">
           <p className="break-words text-sm font-bold text-slate-900 dark:text-white">{version.title}</p>
           <p className="mt-1 break-words text-xs font-medium text-slate-600 dark:text-slate-300">
-            {formatConflictVersionRange(version)}
+            {formatConflictVersionRange(version, language)}
           </p>
         </div>
 
@@ -86,21 +91,43 @@ function ConflictVersionCard({
   )
 }
 
-function formatFieldDisplay(field: string, version: GoogleSyncConflictVersion): string {
+function formatFieldDisplay(
+  field: string,
+  version: GoogleSyncConflictVersion,
+  language: InterfaceLanguage,
+): string {
+  const locale = interfaceLocale(language)
   switch (field) {
     case 'startDate':
-      return new Date(version.startDate).toLocaleString('vi-VN', { hour12: false })
+      return new Date(version.startDate).toLocaleString(locale, { hour12: false })
     case 'endDate':
-      return new Date(version.endDate).toLocaleString('vi-VN', { hour12: false })
+      return new Date(version.endDate).toLocaleString(locale, { hour12: false })
     case 'isAllDay':
-      return version.isAllDay ? 'Cả ngày' : 'Theo giờ'
+      return translate(
+        language,
+        version.isAllDay ? 'calendar.google.conflictAllDay' : 'calendar.google.conflictTimed',
+      )
     case 'availability':
-      return version.availability === 'free' ? 'Rảnh' : 'Bận'
+      return translate(
+        language,
+        version.availability === 'free'
+          ? 'calendar.readOnly.availabilityFree'
+          : 'calendar.readOnly.availabilityBusy',
+      )
     case 'visibility':
-      return version.visibility === 'private' ? 'Riêng tư' : version.visibility === 'public' ? 'Công khai' : 'Mặc định'
+      return translate(
+        language,
+        version.visibility === 'private'
+          ? 'calendar.readOnly.visibilityPrivate'
+          : version.visibility === 'public'
+            ? 'calendar.readOnly.visibilityPublic'
+            : 'calendar.readOnly.visibilityDefault',
+      )
     default: {
       const value = (version as unknown as Record<string, unknown>)[field]
-      return typeof value === 'string' && value.trim() ? value : '(Trống)'
+      return typeof value === 'string' && value.trim()
+        ? value
+        : translate(language, 'calendar.google.conflictEmpty')
     }
   }
 }
@@ -112,7 +139,7 @@ export function GoogleSyncConflictModal({
   onClose,
   onResolve,
 }: GoogleSyncConflictModalProps) {
-  const { t } = useTranslation()
+  const { language, t } = useTranslation()
   const currentConflict = conflicts[0]
   const isBusy = Boolean(currentConflict && resolvingConflictId === currentConflict.id)
   const [fieldChoicesByConflict, setFieldChoicesByConflict] = useState<
@@ -165,7 +192,12 @@ export function GoogleSyncConflictModal({
             </div>
             {(currentConflict.accountEmail || currentConflict.calendarName) && (
               <p className="mt-1 break-words text-xs font-semibold text-blue-600 dark:text-blue-400">
-                {[currentConflict.accountEmail, currentConflict.calendarName].filter(Boolean).join(' • ')}
+                {[
+                  currentConflict.accountEmail,
+                  currentConflict.calendarName
+                    ? formatGoogleCalendarDisplayName(currentConflict.calendarName, language)
+                    : '',
+                ].filter(Boolean).join(' • ')}
               </p>
             )}
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -216,7 +248,7 @@ export function GoogleSyncConflictModal({
               return (
                 <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-white/5" key={field}>
                   <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                    {GOOGLE_CONFLICT_FIELD_LABELS[field] ?? field}
+                    {getGoogleConflictFieldLabel(field, language)}
                   </p>
                   <div className="mt-1.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <label className="flex min-w-0 cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white p-2 text-xs dark:border-white/10 dark:bg-[#021024]">
@@ -238,7 +270,7 @@ export function GoogleSyncConflictModal({
                       <span className="min-w-0 flex-1">
                         <span className="block font-bold text-blue-600 dark:text-blue-400">EduTrack</span>
                         <span className="block break-words text-slate-700 dark:text-slate-200">
-                          {formatFieldDisplay(field, currentConflict.localVersion)}
+                          {formatFieldDisplay(field, currentConflict.localVersion, language)}
                         </span>
                       </span>
                     </label>
@@ -261,7 +293,7 @@ export function GoogleSyncConflictModal({
                       <span className="min-w-0 flex-1">
                         <span className="block font-bold text-emerald-600 dark:text-emerald-400">Google</span>
                         <span className="block break-words text-slate-700 dark:text-slate-200">
-                          {formatFieldDisplay(field, currentConflict.googleVersion)}
+                          {formatFieldDisplay(field, currentConflict.googleVersion, language)}
                         </span>
                       </span>
                     </label>

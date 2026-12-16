@@ -61,13 +61,13 @@ function AdminReportDetailModalBody({
     const trimmedLockReason = lockReason.trim()
 
     if (trimmedNote.length > 500) {
-      nextErrors.resolutionNote = 'Ghi chú xử lý không được vượt quá 500 ký tự.'
+      nextErrors.resolutionNote = t('admin.reports.modal.errorNoteLength')
     }
     if (action === 'warn_user' && trimmedNote.length < 5) {
-      nextErrors.resolutionNote = 'Vui lòng nhập nội dung cảnh báo (từ 5 đến 500 ký tự).'
+      nextErrors.resolutionNote = t('admin.reports.modal.errorWarnLength')
     }
     if (action === 'lock_user' && (trimmedLockReason.length < 5 || trimmedLockReason.length > 500)) {
-      nextErrors.lockReason = 'Lý do khóa tài khoản phải từ 5 đến 500 ký tự.'
+      nextErrors.lockReason = t('admin.reports.modal.errorLockReasonLength')
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -276,8 +276,10 @@ function AdminReportDetailModalBody({
                   )}
                   {report.resolvedBy && report.resolvedAt && (
                     <p className="mt-1 opacity-80">
-                      Xử lý bởi {report.resolvedBy.fullName} lúc{' '}
-                      {new Date(report.resolvedAt).toLocaleString(locale)}
+                      {t('admin.reports.modal.resolvedByAt', {
+                        name: report.resolvedBy.fullName,
+                        time: new Date(report.resolvedAt).toLocaleString(locale),
+                      })}
                     </p>
                   )}
                 </div>

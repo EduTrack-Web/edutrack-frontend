@@ -324,7 +324,7 @@ export function NoteEditor({
         {canComment && selectionAction && onCommentSelection && (
           <button
             aria-label={t('notes.comments.quoteAction')}
-            className="absolute z-20 grid size-9 place-items-center rounded-full border border-palette-200/90 bg-white text-palette-800 shadow-lg transition hover:scale-105 hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:border-white/20 dark:bg-palette-900 dark:text-palette-100 dark:hover:bg-palette-800"
+            className="absolute z-20 grid size-9 place-items-center rounded-full border border-palette-200/90 bg-white text-palette-800 shadow-lg transition hover:scale-105 hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:border-white/20 dark:bg-[#0d182b] dark:text-palette-100 dark:hover:bg-[#15243d]"
             onClick={() => {
               onCommentSelection(selectionAction.quote)
               setSelectionAction(null)

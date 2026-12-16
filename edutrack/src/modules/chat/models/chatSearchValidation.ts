@@ -1,3 +1,4 @@
+import { translate, type InterfaceLanguage } from '@/modules/i18n/services/translator'
 import { isValidUsernameFormat } from '@/shared/models/credentialValidation'
 import { EMAIL_MAX_LENGTH, EMAIL_PATTERN } from '@/shared/models/emailValidation'
 
@@ -9,13 +10,18 @@ export interface ChatSearchValidationResult {
   canSearchAccount: boolean
 }
 
-export const validateChatSearchQuery = (value: string): ChatSearchValidationResult => {
+export const validateChatSearchQuery = (
+  value: string,
+  language: InterfaceLanguage = 'VI',
+): ChatSearchValidationResult => {
   const query = value.trim()
   if (!query) return { query, error: null, canSearchAccount: false }
   if (query.length > CHAT_SEARCH_QUERY_MAX_LENGTH) {
     return {
       query,
-      error: `Từ khóa không được vượt quá ${CHAT_SEARCH_QUERY_MAX_LENGTH} ký tự.`,
+      error: translate(language, 'chat.validation.searchQueryMax', {
+        max: CHAT_SEARCH_QUERY_MAX_LENGTH,
+      }),
       canSearchAccount: false,
     }
   }
@@ -24,7 +30,7 @@ export const validateChatSearchQuery = (value: string): ChatSearchValidationResu
       ? { query, error: null, canSearchAccount: true }
       : {
         query,
-        error: 'Email không đúng định dạng. Ví dụ: ten@example.com.',
+        error: translate(language, 'chat.validation.searchEmailFormat'),
         canSearchAccount: false,
       }
   }

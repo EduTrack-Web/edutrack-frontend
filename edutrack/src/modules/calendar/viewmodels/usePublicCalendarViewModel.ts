@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { CalendarEvent, RecurrenceConfig } from '../models/calendar.types'
 import { calendarApi } from '../services/calendarApi'
@@ -77,6 +78,7 @@ export function usePublicCalendarViewModel() {
   const [isSubscribed, setIsSubscribed] = useState(false)
   const [isOwnCalendar, setIsOwnCalendar] = useState(false)
   const [isSubscribing, setIsSubscribing] = useState(false)
+  const { t } = useTranslation()
   const [isExporting, setIsExporting] = useState(false)
   const [selectedEvent, setSelectedEvent] = useState<PublicCalendarEvent | null>(null)
 
@@ -97,14 +99,12 @@ export function usePublicCalendarViewModel() {
       }
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      setErrorMsg(
-        maybeErr.message || 'Lịch công khai không tồn tại hoặc đã chuyển sang chế độ riêng tư.',
-      )
+      setErrorMsg(maybeErr.message || t('calendar.public.notFoundDesc'))
       setCategory(null)
     } finally {
       setIsLoading(false)
     }
-  }, [publicToken, user])
+  }, [publicToken, t, user])
 
   useEffect(() => {
     let active = true
@@ -128,15 +128,15 @@ export function usePublicCalendarViewModel() {
       if (isSubscribed) {
         await calendarApi.unsubscribePublicCalendar(category.id)
         setIsSubscribed(false)
-        showToast('Đã bỏ theo dõi lịch công khai.', 'info')
+        showToast(t('calendar.vm.publicUnsubscribed'), 'info')
       } else {
         await calendarApi.subscribePublicCalendar(publicToken)
         setIsSubscribed(true)
-        showToast('Đã theo dõi lịch công khai. Lịch đã được thêm vào thanh bên của bạn.', 'success')
+        showToast(t('calendar.vm.publicSubscribed'), 'success')
       }
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      showToast(maybeErr.message || 'Không thể cập nhật trạng thái theo dõi.', 'error')
+      showToast(maybeErr.message || t('calendar.vm.publicSubscribeError'), 'error')
     } finally {
       setIsSubscribing(false)
     }
@@ -146,9 +146,9 @@ export function usePublicCalendarViewModel() {
     try {
       setIsExporting(true)
       await calendarApi.exportPublicCalendarIcs(publicToken)
-      showToast('Đã xuất file .ics thành công!', 'success')
+      showToast(t('calendar.vm.publicExportSuccess'), 'success')
     } catch {
-      showToast('Không thể xuất file .ics lúc này.', 'error')
+      showToast(t('calendar.vm.publicExportError'), 'error')
     } finally {
       setIsExporting(false)
     }

@@ -1,4 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import { toLocalDateKey } from '../models/lunarCalendar'
 import {
@@ -6,10 +8,20 @@ import {
   type PublicCalendarEvent,
 } from '../viewmodels/usePublicCalendarViewModel'
 
-const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+const WEEKDAY_SHORT_KEYS = [
+  'calendar.weekday.short.mon',
+  'calendar.weekday.short.tue',
+  'calendar.weekday.short.wed',
+  'calendar.weekday.short.thu',
+  'calendar.weekday.short.fri',
+  'calendar.weekday.short.sat',
+  'calendar.weekday.short.sun',
+] as const
 
 export function PublicCalendarPage() {
   const location = useLocation()
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const vm = usePublicCalendarViewModel()
 
   return (
@@ -29,7 +41,7 @@ export function PublicCalendarPage() {
                 className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
                 to="/calendar"
               >
-                Về Lịch của tôi
+                {t('calendar.public.backToMyCalendar')}
               </Link>
             ) : (
               <Link
@@ -37,7 +49,7 @@ export function PublicCalendarPage() {
                 state={{ from: location }}
                 to="/login"
               >
-                Đăng nhập EduTrack
+                {t('calendar.public.loginEduTrack')}
               </Link>
             )}
           </div>
@@ -47,13 +59,13 @@ export function PublicCalendarPage() {
       <main className="mx-auto max-w-6xl p-4 sm:p-6">
         {vm.isLoading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-semibold text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-            Đang tải lịch công khai...
+            {t('calendar.public.loading')}
           </div>
         ) : vm.errorMsg || !vm.category ? (
           <div className="mx-auto max-w-lg rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-xs dark:border-rose-900/40 dark:bg-white/5 space-y-3">
-            <h1 className="text-base font-bold">Không thể mở lịch công khai</h1>
+            <h1 className="text-base font-bold">{t('calendar.public.notFoundTitle')}</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {vm.errorMsg || 'Lịch công khai không tồn tại hoặc đã chuyển sang chế độ riêng tư.'}
+              {vm.errorMsg || t('calendar.public.notFoundDesc')}
             </p>
           </div>
         ) : (
@@ -68,11 +80,13 @@ export function PublicCalendarPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="truncate text-lg font-extrabold">{vm.category.name}</h1>
                     <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                      Công khai • Chỉ xem
+                      {t('calendar.public.badgeReadOnly')}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Chủ lịch: <strong className="text-slate-700 dark:text-slate-200">{vm.category.ownerName}</strong> • Múi giờ: {vm.category.timeZone}
+                    {t('calendar.public.ownerLabel')}{' '}
+                    <strong className="text-slate-700 dark:text-slate-200">{vm.category.ownerName}</strong> •{' '}
+                    {t('calendar.public.timezoneLabel')} {vm.category.timeZone}
                   </p>
                   {vm.category.description && (
                     <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{vm.category.description}</p>
@@ -87,7 +101,7 @@ export function PublicCalendarPage() {
                   onClick={() => void vm.handleExportIcs()}
                   type="button"
                 >
-                  {vm.isExporting ? 'Đang xuất...' : 'Xuất file .ics'}
+                  {vm.isExporting ? t('calendar.public.exporting') : t('calendar.public.exportIcs')}
                 </button>
 
                 {!vm.isOwnCalendar && (
@@ -102,10 +116,10 @@ export function PublicCalendarPage() {
                     type="button"
                   >
                     {vm.isSubscribing
-                      ? 'Đang xử lý...'
+                      ? t('calendar.common.processing')
                       : vm.isSubscribed
-                        ? 'Đang theo dõi (Bỏ theo dõi)'
-                        : '+ Theo dõi lịch'}
+                        ? t('calendar.public.followingButton')
+                        : t('calendar.public.followButton')}
                   </button>
                 )}
               </div>
@@ -114,7 +128,7 @@ export function PublicCalendarPage() {
             <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs dark:border-white/10 dark:bg-white/5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-sm font-bold capitalize">
-                  {vm.currentDate.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}
+                  {vm.currentDate.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}
                 </h2>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -122,28 +136,28 @@ export function PublicCalendarPage() {
                     onClick={vm.goPrevMonth}
                     type="button"
                   >
-                    Tháng trước
+                    {t('calendar.sidebar.prevMonthAria')}
                   </button>
                   <button
                     className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/10"
                     onClick={vm.goToday}
                     type="button"
                   >
-                    Hôm nay
+                    {t('calendar.ui.today')}
                   </button>
                   <button
                     className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/10"
                     onClick={vm.goNextMonth}
                     type="button"
                   >
-                    Tháng sau
+                    {t('calendar.sidebar.nextMonthAria')}
                   </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-7 border-b border-slate-100 pb-2 text-center text-[11px] font-bold text-slate-500 dark:border-white/10">
-                {WEEKDAYS.map((d) => (
-                  <div key={d}>{d}</div>
+                {WEEKDAY_SHORT_KEYS.map((key) => (
+                  <div key={key}>{t(key)}</div>
                 ))}
               </div>
 
@@ -169,8 +183,8 @@ export function PublicCalendarPage() {
                           const publicEv = ev as PublicCalendarEvent
                           const masked = publicEv.isMaskedBusy
                           const timeStr = ev.isAllDay
-                            ? 'Cả ngày'
-                            : new Date(ev.startDate).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+                            ? t('calendar.ui.allDay')
+                            : new Date(ev.startDate).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
                           return (
                             <button
                               className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-semibold transition ${
@@ -189,7 +203,7 @@ export function PublicCalendarPage() {
                         })}
                         {dayEvents.length > 3 && (
                           <div className="px-1 text-[10px] font-semibold text-slate-400">
-                            +{dayEvents.length - 3} mục khác
+                            {t('calendar.public.moreItems', { count: dayEvents.length - 3 })}
                           </div>
                         )}
                       </div>
@@ -215,10 +229,10 @@ export function PublicCalendarPage() {
           >
             <div className="flex items-start justify-between gap-2">
               <h3 className="text-base font-bold">
-                {vm.selectedEvent.isMaskedBusy ? 'Bận (Sự kiện riêng tư)' : vm.selectedEvent.title}
+                {vm.selectedEvent.isMaskedBusy ? t('calendar.public.maskedBusy') : vm.selectedEvent.title}
               </h3>
               <button
-                aria-label="Đóng"
+                aria-label={t('calendar.common.close')}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10"
                 onClick={() => vm.setSelectedEvent(null)}
                 type="button"
@@ -228,12 +242,12 @@ export function PublicCalendarPage() {
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300">
               {vm.selectedEvent.isAllDay
-                ? new Date(vm.selectedEvent.startDate).toLocaleDateString('vi-VN')
-                : `${new Date(vm.selectedEvent.startDate).toLocaleString('vi-VN')} – ${new Date(vm.selectedEvent.endDate).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`}
+                ? new Date(vm.selectedEvent.startDate).toLocaleDateString(locale)
+                : `${new Date(vm.selectedEvent.startDate).toLocaleString(locale)} – ${new Date(vm.selectedEvent.endDate).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`}
             </p>
             {!vm.selectedEvent.isMaskedBusy && vm.selectedEvent.location && (
               <p className="text-xs text-slate-600 dark:text-slate-300">
-                <strong>Địa điểm:</strong> {vm.selectedEvent.location}
+                <strong>{t('calendar.public.locationLabel')}</strong> {vm.selectedEvent.location}
               </p>
             )}
             {!vm.selectedEvent.isMaskedBusy && vm.selectedEvent.onlineMeetingUrl && (

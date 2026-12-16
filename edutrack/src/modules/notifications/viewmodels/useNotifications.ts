@@ -110,7 +110,7 @@ export function useNotifications() {
       )
       setUnreadCount((prev) => Math.max(0, prev - 1))
     } catch {
-      showToast('Không thể đánh dấu đã đọc thông báo.', 'error')
+      showToast(t('notifications.toast.markReadError'), 'error')
     }
   }
 
@@ -119,9 +119,9 @@ export function useNotifications() {
       await notificationApi.markAllAsRead()
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
       setUnreadCount(0)
-      showToast('Đã đánh dấu đã đọc tất cả thông báo.', 'info')
+      showToast(t('notifications.toast.markAllSuccess'), 'info')
     } catch {
-      showToast('Không thể đánh dấu tất cả đã đọc.', 'error')
+      showToast(t('notifications.toast.markAllError'), 'error')
     }
   }
 
@@ -134,7 +134,7 @@ export function useNotifications() {
         return item && !item.isRead ? Math.max(0, prev - 1) : prev
       })
     } catch {
-      showToast('Không thể xóa thông báo.', 'error')
+      showToast(t('notifications.toast.deleteError'), 'error')
     }
   }
 
@@ -162,14 +162,16 @@ export function useNotifications() {
       )
       setUnreadCount((prev) => Math.max(0, prev - 1))
       showToast(
-        status === 'accepted'
-          ? 'Đã đồng ý tham gia sự kiện. Sự kiện đã được thêm vào lịch của bạn.'
-          : 'Đã từ chối tham gia sự kiện.',
+        t(
+          status === 'accepted'
+            ? 'notifications.toast.inviteAccepted'
+            : 'notifications.toast.inviteDeclined',
+        ),
         status === 'accepted' ? 'success' : 'info',
       )
       window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Không thể phản hồi lời mời.', 'error')
+      showToast(err instanceof Error ? err.message : t('notifications.toast.inviteError'), 'error')
     }
   }
 
@@ -197,14 +199,16 @@ export function useNotifications() {
       )
       setUnreadCount((prev) => Math.max(0, prev - 1))
       showToast(
-        decision === 'approved'
-          ? 'Đã duyệt yêu cầu tham gia sự kiện.'
-          : 'Đã từ chối yêu cầu tham gia sự kiện.',
+        t(
+          decision === 'approved'
+            ? 'notifications.toast.joinApproved'
+            : 'notifications.toast.joinRejected',
+        ),
         decision === 'approved' ? 'success' : 'info',
       )
       window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Không thể xử lý yêu cầu tham gia.', 'error')
+      showToast(err instanceof Error ? err.message : t('notifications.toast.joinError'), 'error')
     }
   }
 

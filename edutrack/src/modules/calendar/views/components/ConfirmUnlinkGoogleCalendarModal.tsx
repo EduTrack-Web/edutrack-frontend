@@ -74,12 +74,12 @@ export function ConfirmUnlinkGoogleCalendarModal({
         </div>
 
         <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-          Hệ thống sẽ thu hồi quyền truy cập, xóa token đồng bộ và{' '}
+          {t('calendar.google.unlinkBodyLine1')}{' '}
           <strong className="font-semibold text-slate-800 dark:text-white">
-            xóa các sự kiện đã đồng bộ từ tài khoản Google này khỏi EduTrack
+            {t('calendar.google.unlinkBodyHighlight')}
           </strong>{' '}
-          (dữ liệu trên Google Lịch và các sự kiện bạn tự tạo trên EduTrack vẫn được giữ nguyên).
-          Các tài khoản Google khác (nếu có) vẫn tiếp tục hoạt động bình thường.
+          {t('calendar.google.unlinkBodyLine2')}{' '}
+          {t('calendar.google.unlinkBodyLine3')}
         </p>
 
         <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">

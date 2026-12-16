@@ -5,6 +5,7 @@ import { Icon } from '@/shared/components/Icon'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { Disable2faPayload } from '@/modules/account/models/account.types'
 import { accountApi } from '@/modules/account/services/accountApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 interface DisableTwoFactorModalProps {
   isOpen: boolean
@@ -24,6 +25,7 @@ export function DisableTwoFactorModal({
   onSuccess,
 }: DisableTwoFactorModalProps) {
   const { showToast } = useToast()
+  const { t } = useTranslation()
 
   // State xác thực qua mật khẩu
   const [password, setPassword] = useState('')
@@ -70,9 +72,9 @@ export function DisableTwoFactorModal({
       const response = await accountApi.send2faOtp()
       setResendOtpId(response.data.otpId)
       setResendCooldown(10)
-      showToast('Mã OTP mới đã được gửi đến email.', 'info')
+      showToast(t('account.twoFactor.otpResentToast'), 'info')
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Không thể gửi lại mã OTP.'
+      const msg = err instanceof ApiError ? err.message : t('account.twoFactor.otpResendError')
       setError(msg)
       showToast(msg, 'error')
     } finally {
@@ -89,12 +91,12 @@ export function DisableTwoFactorModal({
 
     if (hasPassword) {
       if (!password) {
-        setError('Vui lòng nhập mật khẩu hiện tại để xác nhận tắt 2FA.')
+        setError(t('account.disable2fa.passwordRequired'))
         return
       }
     } else {
       if (!otpId || cleanOtp.length !== 6) {
-        setError('Vui lòng nhập đủ 6 chữ số của mã xác thực.')
+        setError(t('account.twoFactor.otpInvalidError'))
         return
       }
     }
@@ -105,12 +107,12 @@ export function DisableTwoFactorModal({
         ? { password }
         : { otp: cleanOtp, code: cleanOtp, otpId: otpId ?? '' }
       const response = await accountApi.disable2fa(payload)
-      showToast(response.message ?? 'Đã tắt tính năng xác thực 2 bước thành công.', 'success')
+      showToast(response.message ?? t('account.disable2fa.successToast'), 'success')
       onSuccess()
       onClose()
     } catch (err) {
       const msg =
-        err instanceof ApiError ? err.message : 'Không thể tắt 2FA lúc này. Vui lòng thử lại sau.'
+        err instanceof ApiError ? err.message : t('account.disable2fa.error')
       setError(msg)
       showToast(msg, 'error')
     } finally {
@@ -138,7 +140,7 @@ export function DisableTwoFactorModal({
       <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
         {/* Nút đóng */}
         <button
-          aria-label="Đóng cửa sổ tắt 2FA"
+          aria-label={t('account.disable2fa.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-palette-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
           disabled={isSubmitting}
           onClick={onClose}
@@ -157,10 +159,10 @@ export function DisableTwoFactorModal({
               className="text-lg font-black tracking-tight text-palette-900 dark:text-white"
               id="disable-2fa-title"
             >
-              Tắt xác thực 2 bước (2FA)
+              {t('account.disable2fa.title')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Xác thực danh tính trước khi giảm mức bảo mật
+              {t('account.disable2fa.subtitle')}
             </p>
           </div>
         </div>
@@ -168,7 +170,7 @@ export function DisableTwoFactorModal({
         {/* Cảnh báo rủi ro */}
         <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-50/70 p-3.5 text-xs text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/40 dark:text-amber-200">
           <p className="font-semibold leading-relaxed">
-            Khi tắt xác thực 2 bước, tài khoản của bạn sẽ chỉ được bảo vệ bằng một lớp mật khẩu hoặc tài khoản liên kết. Hãy cân nhắc kỹ trước khi thực hiện.
+            {t('account.disable2fa.warning')}
           </p>
         </div>
 
@@ -180,7 +182,7 @@ export function DisableTwoFactorModal({
                 className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                 htmlFor="currentPassword"
               >
-                Mật khẩu hiện tại <span className="text-rose-500">*</span>
+                {t('account.changePw.currentLabel')} <span className="text-rose-500">*</span>
               </label>
               <div className="relative mt-2">
                 <input
@@ -200,12 +202,12 @@ export function DisableTwoFactorModal({
                     setPassword(e.target.value)
                     if (error) setError(null)
                   }}
-                  placeholder="Nhập mật khẩu của bạn để xác nhận"
+                  placeholder={t('account.disable2fa.passwordPlaceholder')}
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                 />
                 <button
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={t(showPassword ? 'account.changePw.hidePasswordAria' : 'account.changePw.showPasswordAria')}
                   className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
                   onClick={() => setShowPassword((prev) => !prev)}
                   tabIndex={-1}
@@ -223,7 +225,7 @@ export function DisableTwoFactorModal({
                   className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                   htmlFor="disableOtp"
                 >
-                  Mã OTP xác thực email <span className="text-rose-500">*</span>
+                  {t('account.disable2fa.otpLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <button
                   className="text-xs font-bold text-palette-700 transition hover:underline disabled:opacity-50 dark:text-palette-200"
@@ -232,10 +234,10 @@ export function DisableTwoFactorModal({
                   type="button"
                 >
                   {isSendingOtp
-                    ? 'Đang gửi…'
+                    ? t('account.twoFactor.sending')
                     : resendCooldown > 0
-                    ? `Gửi lại sau ${resendCooldown}s`
-                    : 'Gửi lại mã'}
+                      ? t('account.twoFactor.resendCooldown', { seconds: resendCooldown })
+                      : t('account.twoFactor.resend')}
                 </button>
               </div>
 
@@ -264,7 +266,7 @@ export function DisableTwoFactorModal({
                 value={otp}
               />
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                Mã xác thực gồm 6 số được gửi tới <span className="font-semibold text-slate-700 dark:text-slate-300">{userEmail}</span>
+                {t('account.disable2fa.sentTo')}<span className="font-semibold text-slate-700 dark:text-slate-300">{userEmail}</span>
               </p>
             </div>
           )}
@@ -288,7 +290,7 @@ export function DisableTwoFactorModal({
               onClick={onClose}
               type="button"
             >
-              Hủy bỏ
+              {t('account.form.cancel')}
             </button>
 
             <button
@@ -299,10 +301,10 @@ export function DisableTwoFactorModal({
               {isSubmitting ? (
                 <>
                   <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span>Đang xử lý…</span>
+                  <span>{t('account.security.processing')}</span>
                 </>
               ) : (
-                <span>Xác nhận tắt 2FA</span>
+                <span>{t('account.disable2fa.submit')}</span>
               )}
             </button>
           </div>

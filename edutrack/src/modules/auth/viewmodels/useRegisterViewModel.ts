@@ -5,10 +5,12 @@ import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { validateOtp, validateRegistration } from '@/modules/auth/models/authValidation'
 import { authApi } from '@/modules/auth/services/authApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 export function useRegisterViewModel() {
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { language, t } = useTranslation()
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '' })
   const [otp, setOtp] = useState('')
   const [otpId, setOtpId] = useState<string>()
@@ -25,21 +27,26 @@ export function useRegisterViewModel() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    const validationErrors = otpId ? validateOtp(otp) : validateRegistration(form)
+    const validationErrors = otpId ? validateOtp(otp, language) : validateRegistration(form, language)
     setFieldErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
     setIsSubmitting(true)
     try {
       if (otpId) {
         await authApi.verifyRegistration(otpId, otp)
-        showToast('Tạo tài khoản thành công. Bạn có thể đăng nhập ngay.', 'success')
+        showToast(t('auth.register.toast.success'), 'success')
         navigate('/login', { replace: true })
         return
       }
       const result = await authApi.register(form)
-      setOtpId(result.data.otpId); showToast(result.message ?? 'Mã OTP đã được gửi.', 'info')
+      setOtpId(result.data.otpId)
+      showToast(result.message ?? t('auth.register.toast.otpSent'), 'info')
     } catch (error) {
-      if (error instanceof ApiError) { const errors = error.fieldErrors ?? {}; setFieldErrors(errors); if (Object.keys(errors).length === 0) showToast(error.message, 'error') } else showToast('Không thể kết nối hệ thống. Vui lòng thử lại.', 'error')
+      if (error instanceof ApiError) {
+        const errors = error.fieldErrors ?? {}
+        setFieldErrors(errors)
+        if (Object.keys(errors).length === 0) showToast(error.message, 'error')
+      } else showToast(t('auth.login.toast.networkError'), 'error')
     } finally { setIsSubmitting(false) }
   }
   const updateOtp = (value: string) => { setOtp(value); setFieldErrors({}) }

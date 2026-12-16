@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 interface ConfirmUnlinkGoogleModalProps {
@@ -19,6 +20,8 @@ export function ConfirmUnlinkGoogleModal({
   onConfirm,
   onOpenChangePassword,
 }: ConfirmUnlinkGoogleModalProps) {
+  const { t } = useTranslation()
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen && !isLoading) {
@@ -50,7 +53,7 @@ export function ConfirmUnlinkGoogleModal({
       {/* Modal card */}
       <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
         <button
-          aria-label="Đóng cửa sổ xác nhận"
+          aria-label={t('account.unlinkGoogle.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-palette-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
           disabled={isLoading}
           onClick={onClose}
@@ -71,20 +74,22 @@ export function ConfirmUnlinkGoogleModal({
                   className="text-lg font-black tracking-tight text-palette-900 dark:text-white"
                   id="confirm-unlink-title"
                 >
-                  Không thể hủy liên kết
+                  {t('account.unlinkGoogle.blockedTitle')}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Cần thiết lập mật khẩu bảo vệ tài khoản
+                  {t('account.unlinkGoogle.blockedSubtitle')}
                 </p>
               </div>
             </div>
 
             <div className="rounded-2xl border border-rose-500/20 bg-rose-50/70 p-4 text-xs font-medium leading-relaxed text-rose-900 dark:border-rose-400/20 dark:bg-rose-950/40 dark:text-rose-200">
-              Tài khoản của bạn được tạo qua Google và hiện <strong className="font-bold">chưa có mật khẩu đăng nhập</strong>. Nếu hủy liên kết Google, bạn sẽ bị mất quyền truy cập vào tài khoản EduTrack này.
+              {t('account.unlinkGoogle.blockedWarningPrefix')}
+              <strong className="font-bold">{t('account.unlinkGoogle.blockedWarningBold')}</strong>
+              {t('account.unlinkGoogle.blockedWarningSuffix')}
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              Vui lòng bấm nút bên dưới để tạo mật khẩu đăng nhập trước khi hủy liên kết tài khoản Google.
+              {t('account.unlinkGoogle.blockedHint')}
             </p>
 
             <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
@@ -93,7 +98,7 @@ export function ConfirmUnlinkGoogleModal({
                 onClick={onClose}
                 type="button"
               >
-                Đóng
+                {t('account.unlinkGoogle.closeBtn')}
               </button>
               <button
                 className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
@@ -104,7 +109,7 @@ export function ConfirmUnlinkGoogleModal({
                 type="button"
               >
                 <Icon className="size-4" name="lock" />
-                <span>Thiết lập mật khẩu ngay</span>
+                <span>{t('account.unlinkGoogle.setupPasswordBtn')}</span>
               </button>
             </div>
           </div>
@@ -120,16 +125,18 @@ export function ConfirmUnlinkGoogleModal({
                   className="text-lg font-black tracking-tight text-palette-900 dark:text-white"
                   id="confirm-unlink-title"
                 >
-                  Hủy liên kết Google?
+                  {t('account.unlinkGoogle.confirmTitle')}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Xác nhận gỡ bỏ phương thức đăng nhập bằng Google
+                  {t('account.unlinkGoogle.confirmSubtitle')}
                 </p>
               </div>
             </div>
 
             <p className="text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-300">
-              Sau khi hủy liên kết, bạn sẽ không thể sử dụng nút <span className="font-bold">Đăng nhập bằng Google</span> cho tài khoản này nữa. Bạn vẫn có thể đăng nhập bình thường bằng email hoặc tên đăng nhập và mật khẩu của mình.
+              {t('account.unlinkGoogle.confirmBodyPrefix')}
+              <span className="font-bold">{t('account.unlinkGoogle.confirmBodyBold')}</span>
+              {t('account.unlinkGoogle.confirmBodySuffix')}
             </p>
 
             <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
@@ -139,7 +146,7 @@ export function ConfirmUnlinkGoogleModal({
                 onClick={onClose}
                 type="button"
               >
-                Giữ liên kết
+                {t('account.unlinkGoogle.keepBtn')}
               </button>
 
               <button
@@ -151,10 +158,10 @@ export function ConfirmUnlinkGoogleModal({
                 {isLoading ? (
                   <>
                     <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    <span>Đang hủy liên kết…</span>
+                    <span>{t('account.unlinkGoogle.unlinking')}</span>
                   </>
                 ) : (
-                  <span>Xác nhận hủy liên kết</span>
+                  <span>{t('account.unlinkGoogle.confirmBtn')}</span>
                 )}
               </button>
             </div>
