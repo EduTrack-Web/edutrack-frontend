@@ -48,21 +48,21 @@ export function ChatCreateFromMessageDialog({
     const errors: { title?: string; startDate?: string; endDate?: string } = {}
     const cleanTitle = title.trim()
     if (!cleanTitle) {
-      errors.title = 'Vui lòng nhập tiêu đề.'
+      errors.title = t('chat.fromMessage.titleRequired')
     } else if (cleanTitle.length > 150) {
-      errors.title = 'Tiêu đề tối đa 150 ký tự.'
+      errors.title = t('chat.fromMessage.titleMax')
     }
 
     const parsedStart = startDate ? new Date(startDate) : null
     if (!parsedStart || Number.isNaN(parsedStart.getTime())) {
-      errors.startDate = 'Vui lòng chọn thời gian bắt đầu hợp lệ.'
+      errors.startDate = t('chat.fromMessage.startInvalid')
     }
 
     const parsedEnd = endDate ? new Date(endDate) : null
     if (!parsedEnd || Number.isNaN(parsedEnd.getTime())) {
-      errors.endDate = 'Vui lòng chọn thời gian kết thúc hợp lệ.'
+      errors.endDate = t('chat.fromMessage.endInvalid')
     } else if (parsedStart && !Number.isNaN(parsedStart.getTime()) && parsedEnd < parsedStart) {
-      errors.endDate = 'Thời gian kết thúc không được sớm hơn thời gian bắt đầu.'
+      errors.endDate = t('chat.fromMessage.endBeforeStart')
     }
     return { cleanTitle, parsedStart, parsedEnd, errors }
   }
@@ -84,12 +84,12 @@ export function ChatCreateFromMessageDialog({
         ...(entryType === 'task' ? { deadline: parsedEnd.toISOString() } : {}),
       })
       showToast(
-        entryType === 'task' ? 'Đã tạo công việc trong Lịch.' : 'Đã tạo sự kiện trong Lịch.',
+        t(entryType === 'task' ? 'chat.fromMessage.createdTask' : 'chat.fromMessage.createdEvent'),
         'success',
       )
       onClose()
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tạo sự kiện từ tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.fromMessage.createError'), 'error')
     } finally {
       setIsSubmitting(false)
     }
@@ -104,7 +104,7 @@ export function ChatCreateFromMessageDialog({
       <div
         aria-labelledby="chat-calendar-dialog-title"
         aria-modal="true"
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
       >
@@ -113,7 +113,7 @@ export function ChatCreateFromMessageDialog({
             {t('chat.integrations.calendarDialogTitle')}
           </h2>
           <button
-            aria-label="Đóng"
+            aria-label={t('chat.common.close')}
             className="grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-white/65 dark:hover:bg-white/10"
             onClick={onClose}
             type="button"
@@ -123,7 +123,7 @@ export function ChatCreateFromMessageDialog({
         </div>
 
         <form className="mt-4 space-y-3" noValidate onSubmit={(event) => void handleSubmit(event)}>
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-[#141416]">
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-[#070d18]">
             {(['event', 'task'] as const).map((type) => (
               <button
                 className={`rounded-lg py-1.5 text-xs font-semibold transition ${
@@ -135,20 +135,20 @@ export function ChatCreateFromMessageDialog({
                 onClick={() => setEntryType(type)}
                 type="button"
               >
-                {type === 'event' ? 'Sự kiện' : 'Nhắc việc'}
+                {t(type === 'event' ? 'chat.fromMessage.typeEvent' : 'chat.fromMessage.typeTask')}
               </button>
             ))}
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-extrabold text-[#052659] dark:text-white/90" htmlFor="chat-event-title">
-              Tiêu đề
+              {t('chat.fromMessage.titleLabel')}
             </label>
             <input
               aria-describedby={fieldErrors.title ? 'chat-event-title-err' : undefined}
               aria-invalid={Boolean(fieldErrors.title)}
-              className={`w-full rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none dark:bg-[#27292E] dark:text-white ${
-                fieldErrors.title ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#343740] dark:focus:border-palette-500'
+              className={`w-full rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none dark:bg-[#111d33] dark:text-white ${
+                fieldErrors.title ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#213352] dark:focus:border-palette-500'
               }`}
               id="chat-event-title"
               maxLength={150}
@@ -166,13 +166,13 @@ export function ChatCreateFromMessageDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-extrabold text-[#052659] dark:text-white/90" htmlFor="chat-event-start">
-                Bắt đầu
+                {t('chat.fromMessage.startLabel')}
               </label>
               <input
                 aria-describedby={fieldErrors.startDate ? 'chat-event-start-err' : undefined}
                 aria-invalid={Boolean(fieldErrors.startDate)}
-                className={`w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs text-slate-900 outline-none dark:bg-[#27292E] dark:text-white ${
-                  fieldErrors.startDate ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#343740] dark:focus:border-palette-500'
+                className={`w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs text-slate-900 outline-none dark:bg-[#111d33] dark:text-white ${
+                  fieldErrors.startDate ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#213352] dark:focus:border-palette-500'
                 }`}
                 id="chat-event-start"
                 onChange={(event) => setStartDate(event.target.value)}
@@ -187,13 +187,13 @@ export function ChatCreateFromMessageDialog({
             </div>
             <div>
               <label className="mb-1 block text-xs font-extrabold text-[#052659] dark:text-white/90" htmlFor="chat-event-end">
-                Kết thúc
+                {t('chat.fromMessage.endLabel')}
               </label>
               <input
                 aria-describedby={fieldErrors.endDate ? 'chat-event-end-err' : undefined}
                 aria-invalid={Boolean(fieldErrors.endDate)}
-                className={`w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs text-slate-900 outline-none dark:bg-[#27292E] dark:text-white ${
-                  fieldErrors.endDate ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#343740] dark:focus:border-palette-500'
+                className={`w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs text-slate-900 outline-none dark:bg-[#111d33] dark:text-white ${
+                  fieldErrors.endDate ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#213352] dark:focus:border-palette-500'
                 }`}
                 id="chat-event-end"
                 onChange={(event) => setEndDate(event.target.value)}
@@ -221,7 +221,7 @@ export function ChatCreateFromMessageDialog({
               disabled={isSubmitting}
               type="submit"
             >
-              Tạo ngay
+              {t('chat.fromMessage.createNow')}
             </button>
           </div>
         </form>

@@ -19,7 +19,7 @@ export function ChatMessageExtraActions({
   onOpenCalendarDialog,
   onAfterAction,
 }: ChatMessageExtraActionsProps) {
-  const { t } = useTranslation()
+  const { language, t } = useTranslation()
   const { showToast } = useToast()
   const [isSavingNote, setIsSavingNote] = useState(false)
 
@@ -32,16 +32,16 @@ export function ChatMessageExtraActions({
     try {
       const created = await notesApi.createNote()
       const note = created.data.note
-      const title = cleanText.split('\n')[0]?.trim().slice(0, 80) || 'Ghi chú từ trò chuyện'
+      const title = cleanText.split('\n')[0]?.trim().slice(0, 80) || t('chat.quickActions.noteTitleFallback')
       await notesApi.updateNote(note.id, {
         title,
-        content: buildTextNoteContentNode(cleanText, message.sender.fullName),
+        content: buildTextNoteContentNode(cleanText, message.sender.fullName, language),
         background: note.background,
       })
       showToast(t('chat.integrations.savedToNote'), 'success')
       onAfterAction?.()
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể lưu vào Ghi chú.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.quickActions.saveNoteError'), 'error')
     } finally {
       setIsSavingNote(false)
     }

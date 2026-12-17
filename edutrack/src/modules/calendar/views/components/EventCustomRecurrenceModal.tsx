@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { LocalizedDateInput } from '@/modules/calendar/views/components/LocalizedDateInput'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
 const WEEKDAY_BUTTONS: {
   day: number
@@ -112,16 +113,20 @@ export function EventCustomRecurrenceModal({
             type="text"
             value={isIntervalFocused ? intervalDraft : customInterval}
           />
-          <select
-            className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 outline-hidden dark:border-white/10 dark:bg-white/5 dark:text-white"
-            onChange={(e) => onUnitChange(e.target.value as 'day' | 'week' | 'month' | 'year')}
+          <ThemeSelect
+            align="left"
+            ariaLabel={t('calendar.category.reminderUnitAria')}
+            className="font-semibold"
+            onChange={(value) => onUnitChange(value as 'day' | 'week' | 'month' | 'year')}
+            options={[
+              { value: 'day', label: t('calendar.event.unitDay') },
+              { value: 'week', label: t('calendar.event.unitWeek') },
+              { value: 'month', label: t('calendar.event.unitMonth') },
+              { value: 'year', label: t('calendar.event.unitYear') },
+            ]}
+            size="compact"
             value={customUnit}
-          >
-            <option value="day">{t('calendar.event.unitDay')}</option>
-            <option value="week">{t('calendar.event.unitWeek')}</option>
-            <option value="month">{t('calendar.event.unitMonth')}</option>
-            <option value="year">{t('calendar.event.unitYear')}</option>
-          </select>
+          />
         </div>
 
         {customUnit === 'week' && (

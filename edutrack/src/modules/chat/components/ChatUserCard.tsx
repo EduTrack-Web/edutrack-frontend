@@ -1,3 +1,4 @@
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import type { ChatUserSummary } from '@/modules/chat/models/chat.types'
 
@@ -9,6 +10,7 @@ interface ChatUserCardProps {
 }
 
 export function ChatUserCard({ user, description, actions, onViewProfile }: ChatUserCardProps) {
+  const { t } = useTranslation()
   const avatarUrl = formatAvatarUrl(user.avatarUrl)
   const content = <>
     {avatarUrl
@@ -22,9 +24,9 @@ export function ChatUserCard({ user, description, actions, onViewProfile }: Chat
   </>
 
   return (
-    <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs dark:border-[#343740] dark:bg-[#27292E]">
+    <article className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xs dark:border-[#213352] dark:bg-[#111d33]">
       {onViewProfile
-        ? <button aria-label={`Xem thông tin tài khoản ${user.fullName}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700" onClick={onViewProfile} type="button">{content}</button>
+        ? <button aria-label={t('chat.userCard.viewProfileAria', { name: user.fullName })} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700" onClick={onViewProfile} type="button">{content}</button>
         : <div className="flex min-w-0 flex-1 items-center gap-3">{content}</div>}
       {actions && <div className="flex shrink-0 flex-wrap justify-end gap-2">{actions}</div>}
     </article>

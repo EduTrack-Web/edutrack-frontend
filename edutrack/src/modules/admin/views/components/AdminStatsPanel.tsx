@@ -31,20 +31,20 @@ interface AdminStatsPanelProps {
 
 type ChartMetric = 'total' | 'newUsers' | 'events' | 'tasks' | 'notes' | 'messages'
 
-const presetButtons: ReadonlyArray<{ value: Exclude<StatsPreset, 'custom'>; label: string }> = [
-  { value: '7d', label: '7 ngày' },
-  { value: '30d', label: '30 ngày' },
-  { value: '90d', label: '90 ngày' },
-  { value: '365d', label: '1 năm' },
+const presetButtons: ReadonlyArray<{ value: Exclude<StatsPreset, 'custom'> }> = [
+  { value: '7d' },
+  { value: '30d' },
+  { value: '90d' },
+  { value: '365d' },
 ]
 
-const metricOptions: ReadonlyArray<{ value: ChartMetric; label: string; colorClass: string }> = [
-  { value: 'total', label: 'Tổng hoạt động', colorClass: 'bg-palette-900 dark:bg-palette-200' },
-  { value: 'newUsers', label: 'Người dùng mới', colorClass: 'bg-emerald-500' },
-  { value: 'events', label: 'Sự kiện', colorClass: 'bg-sky-500' },
-  { value: 'tasks', label: 'Công việc', colorClass: 'bg-indigo-500' },
-  { value: 'notes', label: 'Ghi chú', colorClass: 'bg-amber-500' },
-  { value: 'messages', label: 'Tin nhắn', colorClass: 'bg-rose-500' },
+const metricOptions: ReadonlyArray<{ value: ChartMetric; colorClass: string }> = [
+  { value: 'total', colorClass: 'bg-palette-900 dark:bg-palette-200' },
+  { value: 'newUsers', colorClass: 'bg-emerald-500' },
+  { value: 'events', colorClass: 'bg-sky-500' },
+  { value: 'tasks', colorClass: 'bg-indigo-500' },
+  { value: 'notes', colorClass: 'bg-amber-500' },
+  { value: 'messages', colorClass: 'bg-rose-500' },
 ]
 
 const getPointValue = (point: StatsTimeseriesPoint, metric: ChartMetric): number => {
@@ -90,7 +90,6 @@ export function AdminStatsPanel({
   const activeMetricMeta =
     metricOptions.find((item) => item.value === selectedMetric) ?? {
       value: 'total' as const,
-      label: 'Tổng hoạt động',
       colorClass: 'bg-palette-900 dark:bg-palette-200',
     }
   const points = stats?.timeseries ?? []
@@ -98,7 +97,7 @@ export function AdminStatsPanel({
   const totalInChart = points.reduce((sum, point) => sum + getPointValue(point, selectedMetric), 0)
 
   return (
-    <section aria-label="Thống kê hệ thống" className="space-y-4 sm:space-y-6">
+    <section aria-label={t('admin.stats.sectionAria')} className="space-y-4 sm:space-y-6">
       {/* Bộ lọc thời gian & Xuất báo cáo */}
       <div className="space-y-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 print:hidden dark:border-white/10 dark:bg-white/[0.04]">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

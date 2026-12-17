@@ -1,6 +1,8 @@
+import type { InterfaceLanguage } from '@/modules/i18n/models/i18n.types'
+import { translate } from '@/modules/i18n/services/translator'
 import {
-  PASSWORD_MISMATCH_MESSAGE,
-  PASSWORD_RULE_MESSAGE,
+  getPasswordMismatchMessage,
+  getPasswordRuleMessage,
   isValidPasswordFormat,
 } from '@/shared/models/credentialValidation'
 
@@ -13,33 +15,36 @@ export type AccountFieldErrors = Readonly<Record<string, string>>
  * Kiểm tra định dạng tên đăng nhập (Username).
  * Báo lỗi cụ thể, chuẩn mực cho từng trường hợp vi phạm.
  */
-export function validateUsernameFormat(username: string): string | null {
+export function validateUsernameFormat(
+  username: string,
+  language: InterfaceLanguage = 'VI',
+): string | null {
   const trimmed = username.trim()
   if (!trimmed) {
-    return 'Tên đăng nhập không được để trống.'
+    return translate(language, 'account.validation.usernameEmpty')
   }
 
   const hasSpace = /\s/.test(username)
   const hasAccent = VIETNAMESE_ACCENT_REGEX.test(username)
 
   if (hasSpace && hasAccent) {
-    return 'Tên đăng nhập không được chứa khoảng trắng và dấu tiếng Việt.'
+    return translate(language, 'account.validation.usernameSpaceAndAccent')
   }
 
   if (hasSpace) {
-    return 'Tên đăng nhập không được chứa khoảng trắng.'
+    return translate(language, 'account.validation.usernameSpace')
   }
 
   if (hasAccent) {
-    return 'Tên đăng nhập không được chứa dấu tiếng Việt.'
+    return translate(language, 'account.validation.usernameAccent')
   }
 
   if (trimmed.length < 3 || trimmed.length > 30) {
-    return 'Tên đăng nhập phải có độ dài từ 3 đến 30 ký tự.'
+    return translate(language, 'account.validation.usernameLength')
   }
 
   if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) {
-    return 'Tên đăng nhập chỉ gồm chữ cái không dấu, chữ số (0-9), gạch ngang (-) hoặc gạch dưới (_).'
+    return translate(language, 'account.validation.usernameChars')
   }
 
   return null
@@ -57,19 +62,22 @@ export interface ProfileFormData {
 /**
  * Kiểm tra toàn bộ form hồ sơ cá nhân.
  */
-export function validateProfileForm(form: ProfileFormData): AccountFieldErrors {
+export function validateProfileForm(
+  form: ProfileFormData,
+  language: InterfaceLanguage = 'VI',
+): AccountFieldErrors {
   const errors: Record<string, string> = {}
 
   // 1. Kiểm tra Họ và tên
   const trimmedName = form.fullName.trim()
   if (!trimmedName) {
-    errors.fullName = 'Vui lòng nhập họ và tên.'
+    errors.fullName = translate(language, 'account.validation.requiredFullName')
   } else if (trimmedName.length < 2 || trimmedName.length > 50) {
-    errors.fullName = 'Họ và tên phải từ 2 đến 50 ký tự.'
+    errors.fullName = translate(language, 'account.validation.fullNameLength')
   }
 
   // 2. Kiểm tra Tên đăng nhập
-  const usernameError = validateUsernameFormat(form.username)
+  const usernameError = validateUsernameFormat(form.username, language)
   if (usernameError) {
     errors.username = usernameError
   }
@@ -78,7 +86,7 @@ export function validateProfileForm(form: ProfileFormData): AccountFieldErrors {
   if (form.phone) {
     const trimmedPhone = form.phone.trim()
     if (trimmedPhone && !VIETNAM_PHONE_REGEX.test(trimmedPhone)) {
-      errors.phone = 'Số điện thoại không hợp lệ. Vui lòng nhập 10 chữ số (ví dụ: 0912345678).'
+      errors.phone = translate(language, 'account.validation.phoneInvalid')
     }
   }
 
@@ -86,7 +94,7 @@ export function validateProfileForm(form: ProfileFormData): AccountFieldErrors {
   if (form.organization) {
     const trimmedOrg = form.organization.trim()
     if (trimmedOrg.length > 100) {
-      errors.organization = 'Tên trường học hoặc đơn vị không được vượt quá 100 ký tự.'
+      errors.organization = translate(language, 'account.validation.orgMaxLength')
     }
   }
 
@@ -94,7 +102,7 @@ export function validateProfileForm(form: ProfileFormData): AccountFieldErrors {
   if (form.fieldOfStudy) {
     const trimmedField = form.fieldOfStudy.trim()
     if (trimmedField.length > 100) {
-      errors.fieldOfStudy = 'Lĩnh vực hoặc chuyên ngành không được vượt quá 100 ký tự.'
+      errors.fieldOfStudy = translate(language, 'account.validation.fieldOfStudyMaxLength')
     }
   }
 
@@ -103,7 +111,7 @@ export function validateProfileForm(form: ProfileFormData): AccountFieldErrors {
     const trimmedDob = form.dateOfBirth.trim()
     if (trimmedDob) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDob)) {
-        errors.dateOfBirth = 'Ngày sinh không hợp lệ.'
+        errors.dateOfBirth = translate(language, 'account.validation.dobInvalid')
       } else {
         const [y, m, d] = trimmedDob.split('-').map(Number)
         const parsed = new Date(Date.UTC(y!, m! - 1, d!))
@@ -114,7 +122,7 @@ export function validateProfileForm(form: ProfileFormData): AccountFieldErrors {
           || y! < 1900
           || parsed.getTime() > Date.now()
         ) {
-          errors.dateOfBirth = 'Ngày sinh không hợp lệ hoặc vượt quá ngày hiện tại.'
+          errors.dateOfBirth = translate(language, 'account.validation.dobFutureOrRange')
         }
       }
     }
@@ -135,30 +143,31 @@ export interface ChangePasswordFormData {
 export function validateChangePasswordForm(
   form: ChangePasswordFormData,
   hasPassword = true,
+  language: InterfaceLanguage = 'VI',
 ): AccountFieldErrors {
   const errors: Record<string, string> = {}
 
   // 1. Kiểm tra mật khẩu hiện tại (nếu tài khoản đã có mật khẩu)
   if (hasPassword) {
     if (!form.currentPassword) {
-      errors.currentPassword = 'Vui lòng nhập mật khẩu hiện tại.'
+      errors.currentPassword = translate(language, 'account.validation.requiredCurrentPassword')
     }
   }
 
   // 2. Kiểm tra mật khẩu mới
   if (!form.newPassword) {
-    errors.newPassword = 'Vui lòng nhập mật khẩu mới.'
+    errors.newPassword = translate(language, 'account.validation.requiredNewPassword')
   } else if (!isValidPasswordFormat(form.newPassword)) {
-    errors.newPassword = PASSWORD_RULE_MESSAGE
+    errors.newPassword = getPasswordRuleMessage(language)
   } else if (hasPassword && form.currentPassword && form.newPassword === form.currentPassword) {
-    errors.newPassword = 'Mật khẩu mới không được trùng với mật khẩu hiện tại.'
+    errors.newPassword = translate(language, 'account.validation.newPasswordSameAsCurrent')
   }
 
   // 3. Kiểm tra xác nhận mật khẩu
   if (!form.confirmPassword) {
-    errors.confirmPassword = 'Vui lòng nhập xác nhận mật khẩu mới.'
+    errors.confirmPassword = translate(language, 'account.validation.requiredConfirmNewPassword')
   } else if (form.confirmPassword !== form.newPassword) {
-    errors.confirmPassword = PASSWORD_MISMATCH_MESSAGE
+    errors.confirmPassword = getPasswordMismatchMessage(language)
   }
 
   return errors

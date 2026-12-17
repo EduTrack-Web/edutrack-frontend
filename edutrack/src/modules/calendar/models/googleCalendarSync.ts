@@ -1,9 +1,32 @@
+import { interfaceLocale, translate, type InterfaceLanguage, type TranslationKey } from '@/modules/i18n/services/translator'
 import type {
   GoogleCalendarAccessRole,
   GoogleCalendarConnectionItem,
   GoogleCalendarIntegrationStatus,
   GoogleSyncConflictVersion,
 } from './calendar.types'
+
+const GOOGLE_CONFLICT_FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
+  title: 'calendar.google.conflictField.title',
+  description: 'calendar.google.conflictField.description',
+  startDate: 'calendar.google.conflictField.startDate',
+  endDate: 'calendar.google.conflictField.endDate',
+  isAllDay: 'calendar.google.conflictField.isAllDay',
+  location: 'calendar.google.conflictField.location',
+  onlineMeetingUrl: 'calendar.google.conflictField.onlineMeetingUrl',
+  availability: 'calendar.google.conflictField.availability',
+  visibility: 'calendar.google.conflictField.visibility',
+  timeZone: 'calendar.google.conflictField.timeZone',
+  recurrence: 'calendar.google.conflictField.recurrence',
+}
+
+export const getGoogleConflictFieldLabel = (
+  field: string,
+  language: InterfaceLanguage = 'VI',
+): string => {
+  const key = GOOGLE_CONFLICT_FIELD_KEYS[field]
+  return key ? translate(language, key) : field
+}
 
 export const GOOGLE_CONFLICT_FIELD_LABELS: Readonly<Record<string, string>> = {
   title: 'Tiêu đề sự kiện',
@@ -19,11 +42,14 @@ export const GOOGLE_CONFLICT_FIELD_LABELS: Readonly<Record<string, string>> = {
   recurrence: 'Quy tắc lặp lại',
 }
 
-export const resolveGoogleSyncRedirectFeedback = (params: {
-  googleSyncSuccess: string | null
-  googleSyncError: string | null
-  integrationId?: string | null
-}): {
+export const resolveGoogleSyncRedirectFeedback = (
+  params: {
+    googleSyncSuccess: string | null
+    googleSyncError: string | null
+    integrationId?: string | null
+  },
+  language: InterfaceLanguage = 'VI',
+): {
   type: 'success' | 'warning' | 'error'
   message: string
   openConflicts: boolean
@@ -32,7 +58,7 @@ export const resolveGoogleSyncRedirectFeedback = (params: {
   if (params.googleSyncSuccess === 'ACCOUNT_CONNECTED') {
     return {
       type: 'success',
-      message: 'Liên kết tài khoản Google thành công. Hãy chọn các lịch Google bạn muốn đồng bộ.',
+      message: translate(language, 'calendar.google.redirect.accountConnected'),
       openConflicts: false,
       ...(params.integrationId ? { openCalendarSelectionIntegrationId: params.integrationId } : {}),
     }
@@ -40,14 +66,14 @@ export const resolveGoogleSyncRedirectFeedback = (params: {
   if (params.googleSyncSuccess === 'SYNCED') {
     return {
       type: 'success',
-      message: 'Đồng bộ Google Lịch thành công.',
+      message: translate(language, 'calendar.google.redirect.synced'),
       openConflicts: false,
     }
   }
   if (params.googleSyncSuccess === 'CONNECTED_WITH_CONFLICTS') {
     return {
       type: 'warning',
-      message: 'Đã liên kết Google Lịch, nhưng có xung đột dữ liệu cần bạn chọn bản ghi ưu tiên.',
+      message: translate(language, 'calendar.google.redirect.syncedWithConflicts'),
       openConflicts: true,
     }
   }
@@ -55,34 +81,34 @@ export const resolveGoogleSyncRedirectFeedback = (params: {
     if (params.googleSyncError === 'GOOGLE_CALENDAR_PERMISSION_DENIED') {
       return {
         type: 'error',
-        message: 'Không thể đồng bộ do chưa cấp quyền',
+        message: translate(language, 'calendar.google.redirect.permissionDenied'),
         openConflicts: false,
       }
     }
     if (params.googleSyncError === 'GOOGLE_CALENDAR_CONNECT_FAILED') {
       return {
         type: 'error',
-        message: 'Không thể kết nối Google, vui lòng thử lại',
+        message: translate(language, 'calendar.google.redirect.connectFailed'),
         openConflicts: false,
       }
     }
     if (params.googleSyncError === 'GOOGLE_ACCOUNT_MISMATCH') {
       return {
         type: 'error',
-        message: 'Vui lòng chọn đúng tài khoản Google đã liên kết trước đó để kết nối lại.',
+        message: translate(language, 'calendar.google.redirect.accountMismatch'),
         openConflicts: false,
       }
     }
     if (params.googleSyncError === 'GOOGLE_REFRESH_TOKEN_MISSING') {
       return {
         type: 'error',
-        message: 'Google chưa cấp đủ quyền đồng bộ nền. Vui lòng thử liên kết lại.',
+        message: translate(language, 'calendar.google.redirect.missingScope'),
         openConflicts: false,
       }
     }
     return {
       type: 'error',
-      message: 'Lỗi kết nối Google Lịch trong lúc đồng bộ. Vui lòng thử đồng bộ lại.',
+      message: translate(language, 'calendar.google.redirect.syncFailed'),
       openConflicts: false,
     }
   }
@@ -99,44 +125,56 @@ export const sortGoogleIntegrations = (
     return a.googleEmail.localeCompare(b.googleEmail)
   })
 
-export const getGoogleAccessRoleLabel = (role: GoogleCalendarAccessRole): string => {
+export const getGoogleAccessRoleLabel = (
+  role: GoogleCalendarAccessRole,
+  language: InterfaceLanguage = 'VI',
+): string => {
   switch (role) {
     case 'owner':
-      return 'Chủ sở hữu'
+      return translate(language, 'calendar.google.role.owner')
     case 'writer':
-      return 'Có quyền sửa'
+      return translate(language, 'calendar.google.role.writer')
     case 'reader':
     case 'freeBusyReader':
     default:
-      return 'Chỉ xem'
+      return translate(language, 'calendar.google.role.reader')
   }
 }
 
-export const getGoogleCalendarSyncStatusLabel = (cal: GoogleCalendarConnectionItem): string => {
+export const getGoogleCalendarSyncStatusLabel = (
+  cal: GoogleCalendarConnectionItem,
+  language: InterfaceLanguage = 'VI',
+): string => {
+  const locale = interfaceLocale(language)
   switch (cal.syncStatus) {
     case 'initial_sync_pending':
-      return 'Chờ đồng bộ ban đầu'
+      return translate(language, 'calendar.google.status.initialPending')
     case 'initial_sync_running':
-      return `Đang tải (${cal.fullSyncProgress?.syncedCount ?? 0} sự kiện)`
+      return translate(language, 'calendar.google.status.initialRunning', {
+        count: cal.fullSyncProgress?.syncedCount ?? 0,
+      })
     case 'initial_sync_failed':
-      return 'Đồng bộ ban đầu lỗi'
+      return translate(language, 'calendar.google.status.initialFailed')
     case 'error':
-      return 'Đồng bộ gặp lỗi'
+      return translate(language, 'calendar.google.status.syncError')
     case 'active':
       return cal.lastSyncedAt
-        ? `Đồng bộ lúc ${new Date(cal.lastSyncedAt).toLocaleTimeString('vi-VN', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        })}`
-        : 'Đang hoạt động'
+        ? translate(language, 'calendar.google.status.syncedAt', {
+            time: new Date(cal.lastSyncedAt).toLocaleTimeString(locale, {
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            }),
+          })
+        : translate(language, 'calendar.google.status.active')
     default:
-      return 'Chưa chọn'
+      return translate(language, 'calendar.google.status.unselected')
   }
 }
 
 export const formatConflictVersionRange = (
   version: Pick<GoogleSyncConflictVersion, 'startDate' | 'endDate' | 'isAllDay'>,
+  language: InterfaceLanguage = 'VI',
 ): string => {
   const start = new Date(version.startDate)
   const end = new Date(version.endDate)
@@ -144,28 +182,32 @@ export const formatConflictVersionRange = (
     return `${version.startDate} – ${version.endDate}`
   }
 
+  const locale = interfaceLocale(language)
   if (version.isAllDay) {
-    const startLabel = start.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    const endLabel = end.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    return startLabel === endLabel ? `Cả ngày (${startLabel})` : `Cả ngày (${startLabel} – ${endLabel})`
+    const startLabel = start.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+    const endLabel = end.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+    return startLabel === endLabel
+      ? translate(language, 'calendar.google.schedule.allDaySingle', { start: startLabel })
+      : translate(language, 'calendar.google.schedule.allDayRange', { start: startLabel, end: endLabel })
   }
 
   const sameDay = start.toDateString() === end.toDateString()
-  const datePart = start.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const startTime = start.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
-  const endTime = end.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false })
+  const datePart = start.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const startTime = start.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })
+  const endTime = end.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })
 
   if (sameDay) {
     return `${datePart}, ${startTime} – ${endTime}`
   }
-  const endDatePart = end.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const endDatePart = end.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
   return `${datePart} ${startTime} – ${endDatePart} ${endTime}`
 }
 
 const capitalizeFirst = (text: string): string =>
   text ? text.charAt(0).toUpperCase() + text.slice(1) : text
 
-const getZonedDateParts = (date: Date, timeZone: string) => {
+const getZonedDateParts = (date: Date, timeZone: string, language: InterfaceLanguage = 'VI') => {
+  const locale = interfaceLocale(language)
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -184,7 +226,7 @@ const getZonedDateParts = (date: Date, timeZone: string) => {
   const day = getNum('day')
   const hourStr = String(getNum('hour') % 24).padStart(2, '0')
   const minuteStr = String(getNum('minute')).padStart(2, '0')
-  const weekdayRaw = new Intl.DateTimeFormat('vi-VN', { timeZone, weekday: 'long' }).format(date)
+  const weekdayRaw = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'long' }).format(date)
 
   return {
     key: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
@@ -202,24 +244,35 @@ export const formatReadOnlyEventSchedule = (
   isAllDay: boolean,
   timeZone: string,
   currentYear = new Date().getFullYear(),
+  language: InterfaceLanguage = 'VI',
 ): string => {
   const start = new Date(startIso)
   const end = new Date(endIso)
   if (Number.isNaN(start.getTime())) return ''
 
   let safeZone = timeZone || 'Asia/Ho_Chi_Minh'
+  const locale = interfaceLocale(language)
   try {
-    new Intl.DateTimeFormat('vi-VN', { timeZone: safeZone })
+    new Intl.DateTimeFormat(locale, { timeZone: safeZone })
   } catch {
     safeZone = 'Asia/Ho_Chi_Minh'
   }
 
-  const s = getZonedDateParts(start, safeZone)
-  const e = Number.isNaN(end.getTime()) ? s : getZonedDateParts(end, safeZone)
-  const formatDay = (p: ReturnType<typeof getZonedDateParts>, includeYear: boolean) =>
-    includeYear
+  const s = getZonedDateParts(start, safeZone, language)
+  const e = Number.isNaN(end.getTime()) ? s : getZonedDateParts(end, safeZone, language)
+  const formatDay = (p: ReturnType<typeof getZonedDateParts>, includeYear: boolean) => {
+    if (language === 'EN') {
+      const monthName = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: safeZone }).format(
+        new Date(Date.UTC(p.year, p.month - 1, p.day, 12, 0, 0)),
+      )
+      return includeYear
+        ? `${p.weekday}, ${monthName} ${p.day}, ${p.year}`
+        : `${p.weekday}, ${monthName} ${p.day}`
+    }
+    return includeYear
       ? `${p.weekday}, ${p.day} tháng ${p.month}, ${p.year}`
       : `${p.weekday}, ${p.day} tháng ${p.month}`
+  }
 
   const sameDay = s.key === e.key
   if (isAllDay) {
@@ -235,4 +288,24 @@ export const formatReadOnlyEventSchedule = (
   }
   const showYear = s.year !== currentYear || e.year !== currentYear || s.year !== e.year
   return `${s.time}, ${formatDay(s, s.year !== e.year && showYear)} – ${e.time}, ${formatDay(e, showYear)}`
+}
+
+const GOOGLE_TECHNICAL_CALENDAR_ID_IN_PARENS_REGEX = /\s*\([^)]*@[\w.-]*calendar\.google\.com\)/gi
+const GOOGLE_TECHNICAL_CALENDAR_ID_REGEX = /^[^\s@]+@[\w.-]*calendar\.google\.com$/i
+
+/**
+ * Strip technical `@group.calendar.google.com` IDs from Google Calendar display labels
+ * while keeping the underlying calendar ID intact for sync operations.
+ */
+export const formatGoogleCalendarDisplayName = (
+  summary: string | null | undefined,
+  language: InterfaceLanguage = 'VI',
+): string => {
+  const raw = (summary ?? '').trim()
+  if (!raw) return ''
+  const cleaned = raw.replace(GOOGLE_TECHNICAL_CALENDAR_ID_IN_PARENS_REGEX, '').trim()
+  if (!cleaned || GOOGLE_TECHNICAL_CALENDAR_ID_REGEX.test(cleaned)) {
+    return language === 'EN' ? 'Google sub-calendar' : 'Lịch phụ Google'
+  }
+  return cleaned
 }

@@ -24,6 +24,7 @@ import { playChatNotificationSound } from '@/modules/chat/services/chatNotificat
 import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 import { ChatUnreadContext } from '@/modules/chat/viewmodels/chatUnreadContext'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 
 interface IncomingMessageBannerItem {
@@ -47,6 +48,7 @@ const activeKeyFromPathname = (pathname: string): string | null => {
 
 export function ChatUnreadProvider({ children }: PropsWithChildren) {
   const { user } = useAuth()
+  const { t } = useTranslation()
   const currentUserId = user?.id ?? ''
   const location = useLocation()
   const navigate = useNavigate()
@@ -221,7 +223,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
 
             return (
               <div
-                className="pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-2xl backdrop-blur-md transition hover:border-palette-500 dark:border-[#343740] dark:bg-[#1C1D20]/95 dark:hover:border-palette-500"
+                className="pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-2xl backdrop-blur-md transition hover:border-palette-500 dark:border-[#213352] dark:bg-[#0b1424]/95 dark:hover:border-palette-500"
                 key={banner.id}
               >
                 <button
@@ -252,7 +254,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
                   </span>
                 </button>
                 <button
-                  aria-label="Đóng thông báo tin nhắn"
+                  aria-label={t('chat.vm.closeNotificationAria')}
                   className="grid size-6 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
                   onClick={() => dismissBanner(banner.id)}
                   type="button"

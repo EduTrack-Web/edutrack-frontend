@@ -7,6 +7,7 @@ import type {
   MaintenanceSummary,
 } from '@/modules/admin/models/admin.types'
 import { adminApi } from '@/modules/admin/services/admin.api'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 
 interface UseAdminMaintenanceViewModelParams {
@@ -20,6 +21,7 @@ export function useAdminMaintenanceViewModel({
   showToast,
   onPendingUsersDeleted,
 }: UseAdminMaintenanceViewModelParams) {
+  const { t } = useTranslation()
   const [maintenanceSummary, setMaintenanceSummary] = useState<MaintenanceSummary | null>(null)
   const [pendingDays, setPendingDays] = useState(7)
   const [notificationDays, setNotificationDays] = useState(30)
@@ -45,14 +47,14 @@ export function useAdminMaintenanceViewModel({
       setMaintenanceError(
         error instanceof ApiError
           ? error.message
-          : 'Không thể tải thông tin dọn dẹp dữ liệu.',
+          : t('admin.maintenance.errorLoad'),
       )
     } finally {
       if (seq === requestSeqRef.current) {
         setIsLoadingMaintenance(false)
       }
     }
-  }, [notificationDays, pendingDays])
+  }, [notificationDays, pendingDays, t])
 
   useEffect(() => {
     if (!enabled) return
@@ -84,13 +86,13 @@ export function useAdminMaintenanceViewModel({
       })
       setMaintenanceSummary(response.data.summary)
       setConfirmCleanupTarget(null)
-      showToast(response.message ?? 'Đã dọn dẹp dữ liệu thừa thành công.', 'success')
+      showToast(response.message ?? t('admin.maintenance.toastCleanSuccess'), 'success')
       if (response.data.deleted.pendingUsers > 0) {
         onPendingUsersDeleted?.()
       }
     } catch (error: unknown) {
       showToast(
-        error instanceof ApiError ? error.message : 'Không thể dọn dẹp dữ liệu lúc này.',
+        error instanceof ApiError ? error.message : t('admin.maintenance.errorClean'),
         'error',
       )
     } finally {
@@ -108,7 +110,7 @@ export function useAdminMaintenanceViewModel({
       showToast(
         error instanceof ApiError
           ? error.message
-          : 'Không thể tải danh sách chi tiết lúc này.',
+          : t('admin.maintenance.errorDetail'),
         'error',
       )
     } finally {

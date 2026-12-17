@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type {
   ChatReportReasonCategory,
   ChatReportTargetType,
@@ -20,6 +21,7 @@ export function useReportMessageViewModel(
   onClose: () => void,
 ) {
   const { showToast } = useToast()
+  const { t } = useTranslation()
   const [reasonCategory, setReasonCategory] = useState<ChatReportReasonCategory>('spam')
   const [description, setDescription] = useState('')
   const [descriptionError, setDescriptionError] = useState<string | null>(null)
@@ -55,11 +57,11 @@ export function useReportMessageViewModel(
 
     const trimmed = description.trim()
     if (trimmed.length > 500) {
-      setDescriptionError('Mô tả chi tiết không được vượt quá 500 ký tự.')
+      setDescriptionError(t('chat.vm.reportMaxLength'))
       return
     }
     if (reasonCategory === 'other' && trimmed.length < 5) {
-      setDescriptionError('Vui lòng nhập mô tả ngắn gọn (ít nhất 5 ký tự) cho lý do khác.')
+      setDescriptionError(t('chat.vm.reportMinLength'))
       return
     }
 
@@ -71,7 +73,7 @@ export function useReportMessageViewModel(
         reasonCategory,
         ...(trimmed ? { description: trimmed } : {}),
       })
-      showToast(response.message ?? 'Đã gửi báo cáo vi phạm tới quản trị viên.', 'success')
+      showToast(response.message ?? t('chat.vm.reportSuccess'), 'success')
       resetForm()
       onClose()
     } catch (error: unknown) {
@@ -82,7 +84,7 @@ export function useReportMessageViewModel(
         }
         showToast(error.message, 'error')
       } else {
-        showToast('Không thể gửi báo cáo lúc này.', 'error')
+        showToast(t('chat.vm.reportError'), 'error')
       }
     } finally {
       setIsSubmitting(false)

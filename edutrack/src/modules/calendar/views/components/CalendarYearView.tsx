@@ -1,3 +1,5 @@
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatHolidayTooltip } from '@/modules/calendar/models/vietnameseHolidays'
 import type { useCalendarViewModel } from '@/modules/calendar/viewmodels/useCalendarViewModel'
 import { CalendarDateLabel } from './CalendarDateLabel'
@@ -19,11 +21,13 @@ export function CalendarYearView({
   shortWeekdays,
   locale,
 }: CalendarYearViewProps) {
+  const { language } = useTranslation()
+  const activeLocale = locale || interfaceLocale(language)
   return (
     <div className="gcal-scrollbar mt-2.5 grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
       {Array.from({ length: 12 }).map((_, mIdx) => {
         const monthDate = new Date(currentYear, mIdx, 1)
-        const monthName = monthDate.toLocaleDateString(locale, { month: 'long' })
+        const monthName = monthDate.toLocaleDateString(activeLocale, { month: 'long' })
         const mDays = new Date(currentYear, mIdx + 1, 0).getDate()
         const mOffset = (monthDate.getDay() - weekStartsOn + 7) % 7
 
@@ -62,7 +66,7 @@ export function CalendarYearView({
                   : []
                 const yearCellTooltip =
                   dayHolidays
-                    .map((holiday) => formatHolidayTooltip(holiday, vm.calendarPreferences.showLunarCalendar))
+                    .map((holiday) => formatHolidayTooltip(holiday, vm.calendarPreferences.showLunarCalendar, language))
                     .join(' • ') || undefined
 
                 return (

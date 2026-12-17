@@ -2,20 +2,22 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { useChatUnread } from '@/modules/chat/viewmodels/chatUnreadContext'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { NavigationItem } from '@/shared/models/navigation'
-
-const baseNavigationItems: readonly NavigationItem[] = [
-  { label: 'Tổng quan', icon: 'dashboard', to: '/dashboard', available: true },
-  { label: 'Lịch trình', icon: 'calendar', to: '/calendar', available: true },
-  { label: 'Ghi chú', icon: 'notes', to: '/notes', available: true },
-  { label: 'Trò chuyện', icon: 'chat', to: '/chat', available: true },
-  { label: 'Tài khoản', icon: 'account', to: '/account', available: true },
-]
 
 export function useAppShellViewModel() {
   const { user } = useAuth()
   const { unreadConversationCount } = useChatUnread()
+  const { t } = useTranslation()
+
   const navigationItems = useMemo<readonly NavigationItem[]>(() => {
+    const baseNavigationItems: readonly NavigationItem[] = [
+      { label: t('common.nav.dashboard'), icon: 'dashboard', to: '/dashboard', available: true },
+      { label: t('common.nav.calendar'), icon: 'calendar', to: '/calendar', available: true },
+      { label: t('common.nav.notes'), icon: 'notes', to: '/notes', available: true },
+      { label: t('common.nav.chat'), icon: 'chat', to: '/chat', available: true },
+      { label: t('common.nav.account'), icon: 'account', to: '/account', available: true },
+    ]
     const withBadge = baseNavigationItems.map((item) =>
       item.to === '/chat' && unreadConversationCount > 0
         ? { ...item, badge: unreadConversationCount }
@@ -24,11 +26,11 @@ export function useAppShellViewModel() {
     if (user?.role === 'admin') {
       return [
         ...withBadge,
-        { label: 'Quản trị', icon: 'admin', to: '/admin', available: true },
+        { label: t('common.nav.admin'), icon: 'admin', to: '/admin', available: true },
       ]
     }
     return withBadge
-  }, [unreadConversationCount, user?.role])
+  }, [t, unreadConversationCount, user?.role])
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const stored = localStorage.getItem('edutrack-sidebar')
     if (stored) return stored === 'collapsed'

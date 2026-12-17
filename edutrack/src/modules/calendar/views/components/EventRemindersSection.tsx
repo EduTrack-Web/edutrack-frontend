@@ -1,4 +1,5 @@
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 import type { ReminderMethod, ReminderUnit } from '@/modules/calendar/models/calendar.types'
 import type { CalendarTranslateFn } from '@/modules/calendar/models/calendarViewUtils'
 import type { useEventModalViewModel } from '@/modules/calendar/viewmodels/useEventModalViewModel'
@@ -30,15 +31,19 @@ export function EventRemindersSection({
       <div className="min-w-0 flex-1 space-y-2">
         {reminders.map((rem) => (
           <div className="flex flex-wrap items-center gap-2" key={rem.id}>
-            <select
-              className="rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:opacity-75 disabled:cursor-default dark:border-white/10 dark:bg-white/5 dark:text-white"
+            <ThemeSelect
+              align="left"
+              ariaLabel={t('calendar.category.reminderMethodAria')}
+              className="font-medium"
               disabled={!canModify}
-              onChange={(e) => onUpdateReminder(rem.id, 'method', e.target.value as ReminderMethod)}
+              onChange={(value) => onUpdateReminder(rem.id, 'method', value as ReminderMethod)}
+              options={[
+                { value: 'in-app', label: t('calendar.event.reminderInAppShort') },
+                { value: 'email', label: t('calendar.event.reminderEmailShort') },
+              ]}
+              size="compact"
               value={rem.method}
-            >
-              <option value="in-app">{t('calendar.event.reminderInAppShort')}</option>
-              <option value="email">{t('calendar.event.reminderEmailShort')}</option>
-            </select>
+            />
 
             <input
               className="w-16 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:opacity-75 disabled:cursor-default dark:border-white/10 dark:bg-white/5 dark:text-white"
@@ -50,17 +55,21 @@ export function EventRemindersSection({
               value={rem.quantity}
             />
 
-            <select
-              className="rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden disabled:opacity-75 disabled:cursor-default dark:border-white/10 dark:bg-white/5 dark:text-white"
+            <ThemeSelect
+              align="left"
+              ariaLabel={t('calendar.category.reminderUnitAria')}
+              className="font-medium"
               disabled={!canModify}
-              onChange={(e) => onUpdateReminder(rem.id, 'unit', e.target.value as ReminderUnit)}
+              onChange={(value) => onUpdateReminder(rem.id, 'unit', value as ReminderUnit)}
+              options={[
+                { value: 'minutes', label: t('calendar.category.unitMinutes') },
+                { value: 'hours', label: t('calendar.category.unitHours') },
+                { value: 'days', label: t('calendar.category.unitDays') },
+                { value: 'weeks', label: t('calendar.category.unitWeeks') },
+              ]}
+              size="compact"
               value={rem.unit}
-            >
-              <option value="minutes">{t('calendar.category.unitMinutes')}</option>
-              <option value="hours">{t('calendar.category.unitHours')}</option>
-              <option value="days">{t('calendar.category.unitDays')}</option>
-              <option value="weeks">{t('calendar.category.unitWeeks')}</option>
-            </select>
+            />
 
             {canModify && (
               <button

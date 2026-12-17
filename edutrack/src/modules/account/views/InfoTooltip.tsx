@@ -1,5 +1,6 @@
 import { useId } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
 interface InfoTooltipProps {
@@ -7,14 +8,16 @@ interface InfoTooltipProps {
   label?: string
 }
 
-export function InfoTooltip({ text, label = 'Ghi chú' }: InfoTooltipProps) {
+export function InfoTooltip({ text, label }: InfoTooltipProps) {
   const tooltipId = useId()
+  const { t } = useTranslation()
+  const resolvedLabel = label ?? t('account.tooltip.defaultLabel')
 
   return (
     <span className="group relative inline-flex shrink-0 items-center">
       <button
         aria-describedby={tooltipId}
-        aria-label={`${label}: ${text}`}
+        aria-label={`${resolvedLabel}: ${text}`}
         className="inline-flex size-5 items-center justify-center rounded-full text-slate-400 transition hover:bg-palette-100 hover:text-palette-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-palette-200"
         type="button"
       >

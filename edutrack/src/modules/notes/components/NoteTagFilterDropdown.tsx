@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { NoteTag } from '@/modules/notes/models/notes.types'
 import { getTagTextColor } from '@/modules/notes/models/tagColor'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
@@ -18,6 +20,8 @@ export function NoteTagFilterDropdown({
   onToggle,
   onClear,
 }: NoteTagFilterDropdownProps) {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -26,14 +30,14 @@ export function NoteTagFilterDropdown({
   const [position, setPosition] = useState({ left: 12, top: 12, width: 240, listMaxHeight: 308, menuMaxHeight: 420 })
   const selectedSet = useMemo(() => new Set(selectedTagIds), [selectedTagIds])
   const filteredTags = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase('vi-VN')
+    const normalizedQuery = query.trim().toLocaleLowerCase(locale)
     const matchingTags = normalizedQuery
-      ? tags.filter((tag) => tag.name.toLocaleLowerCase('vi-VN').includes(normalizedQuery))
+      ? tags.filter((tag) => tag.name.toLocaleLowerCase(locale).includes(normalizedQuery))
       : tags
     return [...matchingTags].sort((left, right) =>
-      left.name.localeCompare(right.name, 'vi-VN', { sensitivity: 'base' }),
+      left.name.localeCompare(right.name, locale, { sensitivity: 'base' }),
     )
-  }, [query, tags])
+  }, [locale, query, tags])
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -92,22 +96,22 @@ export function NoteTagFilterDropdown({
 
   return (
     <>
-      <button aria-expanded={isOpen} aria-haspopup="listbox" aria-label="Lọc theo thẻ" className="glass-select-trigger w-28 shrink-0 sm:w-36" onClick={toggleDropdown} ref={triggerRef} type="button">
-        <span className="truncate">Tags{selectedTagIds.length > 0 ? ` (${selectedTagIds.length})` : ''}</span>
+      <button aria-expanded={isOpen} aria-haspopup="listbox" aria-label={t('notes.tags.filterAria')} className="glass-select-trigger w-28 shrink-0 sm:w-36" onClick={toggleDropdown} ref={triggerRef} type="button">
+        <span className="truncate">{t('notes.tags.filterTrigger')}{selectedTagIds.length > 0 ? ` (${selectedTagIds.length})` : ''}</span>
         <svg aria-hidden="true" className={`size-4 shrink-0 transition ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" /></svg>
       </button>
 
       {isOpen && createPortal(
-        <div aria-label="Chọn thẻ để lọc" aria-multiselectable="true" className="glass-select-menu p-2" ref={menuRef} role="listbox" style={{ left: position.left, maxHeight: position.menuMaxHeight, top: position.top, width: position.width }}>
+        <div aria-label={t('notes.tags.filterMenuAria')} aria-multiselectable="true" className="glass-select-menu p-2" ref={menuRef} role="listbox" style={{ left: position.left, maxHeight: position.menuMaxHeight, top: position.top, width: position.width }}>
           <div className="relative mx-2 my-1">
             <NoteActionIcon className="absolute left-2 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-300" name="search" />
-            <input aria-label="Tìm kiếm trong thẻ" className="min-h-11 w-full rounded-xl border border-palette-200/80 bg-white/65 py-[2px] pl-8 pr-9 text-sm text-palette-900 outline-none focus:border-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-white" onChange={(event) => setQuery(event.target.value)} placeholder="Tìm Tags" ref={searchRef} value={query} />
-            {query && <button aria-label="Xóa tìm kiếm thẻ" className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500 dark:text-slate-300" onClick={() => setQuery('')} type="button"><NoteActionIcon className="size-4" name="close" /></button>}
+            <input aria-label={t('notes.tags.filterSearchAria')} className="min-h-11 w-full rounded-xl border border-palette-200/80 bg-white/65 py-[2px] pl-8 pr-9 text-sm text-palette-900 outline-none focus:border-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-white" onChange={(event) => setQuery(event.target.value)} placeholder={t('notes.tags.filterSearchPlaceholder')} ref={searchRef} value={query} />
+            {query && <button aria-label={t('notes.tags.filterClearSearchAria')} className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500 dark:text-slate-300" onClick={() => setQuery('')} type="button"><NoteActionIcon className="size-4" name="close" /></button>}
           </div>
 
           <div className="auto-hide-scrollbar mt-2 overflow-y-auto overscroll-contain" style={{ maxHeight: position.listMaxHeight }}>
             {filteredTags.length === 0 ? (
-              <p className="px-3 py-5 text-center text-sm text-slate-500 dark:text-slate-300">Không tìm thấy thẻ phù hợp.</p>
+              <p className="px-3 py-5 text-center text-sm text-slate-500 dark:text-slate-300">{t('notes.tags.filterEmpty')}</p>
             ) : filteredTags.map((tag) => {
               const selected = selectedSet.has(tag.id)
               return (
@@ -119,7 +123,7 @@ export function NoteTagFilterDropdown({
             })}
           </div>
 
-          {selectedTagIds.length > 0 && <button className="mt-2 min-h-11 w-full rounded-xl px-3 text-sm font-bold text-palette-700 transition hover:bg-palette-100/70 dark:text-palette-200 dark:hover:bg-white/10" onClick={onClear} type="button">Xóa bộ lọc thẻ</button>}
+          {selectedTagIds.length > 0 && <button className="mt-2 min-h-11 w-full rounded-xl px-3 text-sm font-bold text-palette-700 transition hover:bg-palette-100/70 dark:text-palette-200 dark:hover:bg-white/10" onClick={onClear} type="button">{t('notes.tags.filterClearAll')}</button>}
         </div>,
         document.body,
       )}

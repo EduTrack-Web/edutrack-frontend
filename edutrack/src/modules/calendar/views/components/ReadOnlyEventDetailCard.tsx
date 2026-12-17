@@ -64,7 +64,7 @@ export function ReadOnlyEventDetailCard({
   onRespondInvite,
   onRequestLeave,
 }: ReadOnlyEventDetailCardProps) {
-  const { t } = useTranslation()
+  const { language, t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -86,6 +86,8 @@ export function ReadOnlyEventDetailCard({
     event.endDate,
     event.isAllDay,
     activeTimeZone,
+    undefined,
+    language,
   )
 
   const visibilityLabel =

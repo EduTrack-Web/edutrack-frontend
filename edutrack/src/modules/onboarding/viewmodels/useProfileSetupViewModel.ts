@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { ApiError } from '@/shared/api/httpClient'
@@ -8,39 +8,55 @@ import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import type { ProfileSetupPayload } from '@/modules/account/models/account.types'
 import { validateUsernameFormat } from '@/modules/account/models/accountValidation'
 import { accountApi } from '@/modules/account/services/accountApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 
 export type SetupStep = 1 | 2 | 3 | 4
 
-export const USER_ROLES: { type: UserType; title: string; subtitle: string; icon: string }[] = [
+export const USER_ROLE_DEFINITIONS: readonly {
+  type: UserType
+  titleKey:
+    | 'onboarding.role.student.title'
+    | 'onboarding.role.pupil.title'
+    | 'onboarding.role.worker.title'
+    | 'onboarding.role.teacher.title'
+    | 'onboarding.role.other.title'
+  subtitleKey:
+    | 'onboarding.role.student.subtitle'
+    | 'onboarding.role.pupil.subtitle'
+    | 'onboarding.role.worker.subtitle'
+    | 'onboarding.role.teacher.subtitle'
+    | 'onboarding.role.other.subtitle'
+  icon: string
+}[] = [
   {
     type: 'student',
-    title: 'Sinh viên',
-    subtitle: 'Đại học, Cao đẳng — Quản lý tín chỉ, thời khóa biểu, thi cử và đồ án.',
+    titleKey: 'onboarding.role.student.title',
+    subtitleKey: 'onboarding.role.student.subtitle',
     icon: '🎓',
   },
   {
     type: 'pupil',
-    title: 'Học sinh',
-    subtitle: 'THCS, THPT — Theo dõi thời khóa biểu lớp, bài tập về nhà và ôn thi.',
+    titleKey: 'onboarding.role.pupil.title',
+    subtitleKey: 'onboarding.role.pupil.subtitle',
     icon: '🎒',
   },
   {
     type: 'worker',
-    title: 'Người đi làm',
-    subtitle: 'Chuyên viên, Công sở — Lịch làm việc, khóa học kỹ năng, chứng chỉ và dự án.',
+    titleKey: 'onboarding.role.worker.title',
+    subtitleKey: 'onboarding.role.worker.subtitle',
     icon: '💼',
   },
   {
     type: 'teacher',
-    title: 'Giảng viên / Giáo viên',
-    subtitle: 'Tổ chức lịch giảng dạy, theo dõi nhóm sinh viên và nghiên cứu học thuật.',
+    titleKey: 'onboarding.role.teacher.title',
+    subtitleKey: 'onboarding.role.teacher.subtitle',
     icon: '👨‍🏫',
   },
   {
     type: 'other',
-    title: 'Tự do / Tự học & Tìm việc',
-    subtitle: 'Học tập độc lập, luyện thi chứng chỉ, chuyển nghề hoặc tìm kiếm việc làm.',
+    titleKey: 'onboarding.role.other.title',
+    subtitleKey: 'onboarding.role.other.subtitle',
     icon: '📖',
   },
 ]
@@ -48,6 +64,7 @@ export const USER_ROLES: { type: UserType; title: string; subtitle: string; icon
 export function useProfileSetupViewModel() {
   const { user, setAuthenticatedUser, logout } = useAuth()
   const { showToast } = useToast()
+  const { language, t } = useTranslation()
   const navigate = useNavigate()
 
   const [step, setStep] = useState<SetupStep>(1)
@@ -82,7 +99,7 @@ export function useProfileSetupViewModel() {
     setUsernameError(null)
     setUsernameAvailable(null)
 
-    const formatError = validateUsernameFormat(candidate)
+    const formatError = validateUsernameFormat(candidate, language)
     if (formatError) {
       setUsernameError(formatError)
       return false
@@ -104,11 +121,11 @@ export function useProfileSetupViewModel() {
         return true
       } else {
         setUsernameAvailable(false)
-        setUsernameError(res.data.message || 'Tên đăng nhập này đã có người sử dụng.')
+        setUsernameError(res.data.message || t('onboarding.error.usernameTaken'))
         return false
       }
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Không thể kiểm tra tên đăng nhập lúc này.'
+      const msg = err instanceof ApiError ? err.message : t('onboarding.error.usernameCheckFailed')
       setUsernameError(msg)
       return false
     } finally {
@@ -183,16 +200,16 @@ export function useProfileSetupViewModel() {
     try {
       const res = await accountApi.setupProfile(payload)
       setAuthenticatedUser(res.data.user)
-      showToast('Hồ sơ của bạn đã được thiết lập thành công. Chào mừng bạn đến với EduTrack!', 'success')
+      showToast(t('onboarding.toast.success'), 'success')
       navigate('/dashboard', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         await logout()
-        showToast('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.', 'warning')
+        showToast(t('onboarding.toast.sessionExpired'), 'warning')
         navigate('/login', { replace: true })
         return
       }
-      const msg = err instanceof ApiError ? err.message : 'Không thể lưu hồ sơ lúc này. Vui lòng thử lại.'
+      const msg = err instanceof ApiError ? err.message : t('onboarding.toast.saveFailed')
       setGeneralError(msg)
       showToast(msg, 'error')
     } finally {
@@ -207,16 +224,16 @@ export function useProfileSetupViewModel() {
     try {
       const res = await accountApi.setupProfile({})
       setAuthenticatedUser(res.data.user)
-      showToast('Bạn có thể cập nhật hồ sơ cá nhân bất cứ lúc nào trong trang Cài đặt.', 'info')
+      showToast(t('onboarding.toast.skipAllInfo'), 'info')
       navigate('/dashboard', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         await logout()
-        showToast('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.', 'warning')
+        showToast(t('onboarding.toast.sessionExpired'), 'warning')
         navigate('/login', { replace: true })
         return
       }
-      const msg = err instanceof ApiError ? err.message : 'Không thể bỏ qua lúc này. Vui lòng thử lại.'
+      const msg = err instanceof ApiError ? err.message : t('onboarding.toast.skipAllFailed')
       setGeneralError(msg)
       showToast(msg, 'error')
     } finally {
@@ -229,7 +246,7 @@ export function useProfileSetupViewModel() {
     try {
       await logout()
     } finally {
-      showToast('Đã hủy thiết lập hồ sơ và quay về trang đăng nhập.', 'info')
+      showToast(t('onboarding.toast.cancelled'), 'info')
       navigate('/login', { replace: true })
     }
   }

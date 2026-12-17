@@ -16,7 +16,7 @@ interface HolidayDetailModalProps {
 }
 
 export function HolidayDetailModal({ holiday, showLunarCalendar, onClose }: HolidayDetailModalProps) {
-  const { t } = useTranslation()
+  const { language, t } = useTranslation()
   useEffect(() => {
     if (!holiday) return
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -30,7 +30,7 @@ export function HolidayDetailModal({ holiday, showLunarCalendar, onClose }: Holi
 
   if (!holiday) return null
 
-  const lunarSubtitle = formatHolidayLunarSubtitle(holiday, showLunarCalendar)
+  const lunarSubtitle = formatHolidayLunarSubtitle(holiday, showLunarCalendar, language)
   const holidayNote = getHolidayNote(holiday, {
     typePublic: t('calendar.holiday.typePublic'),
     typeCompensatory: t('calendar.holiday.typeCompensatory'),
@@ -74,7 +74,7 @@ export function HolidayDetailModal({ holiday, showLunarCalendar, onClose }: Holi
               {holiday.name}
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {formatHolidaySolarDate(holiday.solarDate)}
+              {formatHolidaySolarDate(holiday.solarDate, language)}
             </p>
             {lunarSubtitle && (
               <p className="mt-0.5 text-sm font-medium text-[#548383] dark:text-[#C1E8FF]">

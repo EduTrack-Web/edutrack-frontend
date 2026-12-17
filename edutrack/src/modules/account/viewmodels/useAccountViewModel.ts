@@ -8,12 +8,14 @@ import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import type { SessionItem, UserProfile } from '@/modules/account/models/account.types'
 import { validateProfileForm } from '@/modules/account/models/accountValidation'
 import { accountApi } from '@/modules/account/services/accountApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024 // 5MB
 
 export function useAccountViewModel() {
   const { user, logout, setAuthenticatedUser } = useAuth()
   const { showToast } = useToast()
+  const { language, t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
 
@@ -161,7 +163,7 @@ export function useAccountViewModel() {
 
     if (oauthSuccess) {
       if (oauthSuccess === 'GOOGLE_LINKED') {
-        showToast('Liên kết tài khoản Google thành công!', 'success')
+        showToast(t('account.toast.googleLinked'), 'success')
         window.setTimeout(() => {
           void fetchProfileDetails()
         }, 0)
@@ -169,25 +171,25 @@ export function useAccountViewModel() {
       searchParams.delete('oauthSuccess')
       setSearchParams(searchParams, { replace: true })
     } else if (oauthError) {
-      let errorMessage = 'Liên kết Google thất bại.'
+      let errorMessage = t('account.toast.googleLinkFailed')
       if (oauthError === 'GOOGLE_ALREADY_LINKED') {
-        errorMessage = 'Tài khoản Google này đã được liên kết với một tài khoản EduTrack khác.'
+        errorMessage = t('account.toast.googleAlreadyLinked')
       } else if (oauthError === 'GOOGLE_LINK_FAILED') {
-        errorMessage = 'Không thể liên kết tài khoản Google. Vui lòng thử lại.'
+        errorMessage = t('account.toast.googleCannotLink')
       } else if (oauthError === 'GOOGLE_AUTH_FAILED') {
-        errorMessage = 'Xác thực Google không thành công hoặc phiên liên kết đã hết hạn.'
+        errorMessage = t('account.toast.googleAuthFailed')
       } else if (oauthError === 'GOOGLE_AUTH_SESSION_EXPIRED') {
-        errorMessage = 'Phiên xác thực Google đã hết hạn hoặc đã được sử dụng. Vui lòng liên kết lại.'
+        errorMessage = t('account.toast.googleSessionExpired')
       } else if (oauthError === 'GOOGLE_OAUTH_NOT_CONFIGURED') {
-        errorMessage = 'Cấu hình đăng nhập Google chưa hợp lệ. Vui lòng liên hệ quản trị viên.'
+        errorMessage = t('account.toast.googleNotConfigured')
       } else if (oauthError === 'GOOGLE_PROVIDER_UNAVAILABLE') {
-        errorMessage = 'Không thể kết nối với Google lúc này. Vui lòng thử lại sau.'
+        errorMessage = t('account.toast.googleUnavailable')
       }
       showToast(errorMessage, 'error')
       searchParams.delete('oauthError')
       setSearchParams(searchParams, { replace: true })
     }
-  }, [searchParams, setSearchParams, showToast, fetchProfileDetails])
+  }, [searchParams, setSearchParams, showToast, fetchProfileDetails, t])
 
   // Kiểm tra xem người dùng có thực hiện thay đổi nào so với dữ liệu gốc không
   const hasChanges = useMemo(() => {
@@ -258,12 +260,12 @@ export function useAccountViewModel() {
   // Chọn ảnh đại diện mới
   const handleAvatarSelect = (file: File) => {
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
-      showToast('Định dạng ảnh không được hỗ trợ. Vui lòng chọn JPG, PNG hoặc WebP.', 'error')
+      showToast(t('account.toast.avatarInvalidType'), 'error')
       return
     }
 
     if (file.size > MAX_AVATAR_SIZE) {
-      showToast('Dung lượng ảnh vượt quá 5MB. Vui lòng chọn ảnh nhỏ hơn.', 'error')
+      showToast(t('account.toast.avatarTooLarge'), 'error')
       return
     }
 
@@ -277,23 +279,26 @@ export function useAccountViewModel() {
     e.preventDefault()
 
     if (!hasChanges) {
-      showToast('Bạn chưa thực hiện thay đổi nào trên hồ sơ.', 'info')
+      showToast(t('account.toast.noChanges'), 'info')
       setIsEditing(false)
       return
     }
 
-    const errors = validateProfileForm({
-      fullName,
-      username,
-      phone,
-      dateOfBirth,
-      organization,
-      fieldOfStudy,
-    })
+    const errors = validateProfileForm(
+      {
+        fullName,
+        username,
+        phone,
+        dateOfBirth,
+        organization,
+        fieldOfStudy,
+      },
+      language,
+    )
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors)
-      showToast('Vui lòng kiểm tra lại các trường thông tin chưa hợp lệ.', 'warning')
+      showToast(t('account.toast.invalidFields'), 'warning')
       return
     }
 
@@ -328,8 +333,8 @@ export function useAccountViewModel() {
       })
 
       const successText = avatarFile
-        ? 'Cập nhật ảnh đại diện và thông tin cá nhân thành công!'
-        : (updateResult.message ?? 'Cập nhật thông tin cá nhân thành công!')
+        ? t('account.toast.avatarAndProfileUpdated')
+        : (updateResult.message ?? t('account.toast.profileUpdated'))
 
       setAuthenticatedUser(updateResult.data.user)
       setIsEditing(false)
@@ -342,7 +347,7 @@ export function useAccountViewModel() {
         }
         showToast(err.message, 'error')
       } else {
-        showToast('Có lỗi xảy ra khi lưu thông tin. Vui lòng thử lại.', 'error')
+        showToast(t('account.toast.saveError'), 'error')
       }
     } finally {
       setIsSaving(false)
@@ -354,10 +359,10 @@ export function useAccountViewModel() {
     setIsRevokingSessions(true)
     try {
       const response = await accountApi.revokeOtherSessions()
-      showToast(response.message ?? 'Đã đăng xuất các thiết bị khác thành công.', 'success')
+      showToast(response.message ?? t('account.toast.logoutOthersSuccess'), 'success')
       void fetchSessions()
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Không thể đăng xuất các thiết bị khác lúc này.', 'error')
+      showToast(err instanceof ApiError ? err.message : t('account.toast.logoutOthersError'), 'error')
     } finally {
       setIsRevokingSessions(false)
     }
@@ -369,9 +374,9 @@ export function useAccountViewModel() {
     try {
       const response = await accountApi.revokeSession(sessionId)
       setSessions((prev) => prev.filter((item) => item.id !== sessionId))
-      showToast(response.message ?? 'Đã đăng xuất khỏi thiết bị đã chọn.', 'success')
+      showToast(response.message ?? t('account.toast.logoutSessionSuccess'), 'success')
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Không thể đăng xuất thiết bị này lúc này.', 'error')
+      showToast(err instanceof ApiError ? err.message : t('account.toast.logoutSessionError'), 'error')
     } finally {
       setRevokingSessionId(null)
     }
@@ -392,7 +397,7 @@ export function useAccountViewModel() {
       closeLogoutModal()
     } catch {
       setIsLoggingOut(false)
-      showToast('Không thể đăng xuất lúc này. Vui lòng thử lại.', 'error')
+      showToast(t('account.toast.logoutError'), 'error')
     }
   }
 
@@ -403,9 +408,9 @@ export function useAccountViewModel() {
       const response = await accountApi.send2faOtp()
       setActive2faOtpId(response.data.otpId)
       setIs2faModalOpen(true)
-      showToast(response.message ?? 'Mã xác thực đã được gửi về email của bạn.', 'info')
+      showToast(response.message ?? t('account.toast.otpSentEmail'), 'info')
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Không thể gửi mã OTP lúc này. Vui lòng thử lại sau.'
+      const msg = err instanceof ApiError ? err.message : t('account.toast.otpSendError')
       showToast(msg, 'error')
     } finally {
       setIsStarting2fa(false)
@@ -432,9 +437,9 @@ export function useAccountViewModel() {
         const response = await accountApi.send2faOtp()
         setDisableOtpId(response.data.otpId)
         setIsDisable2faModalOpen(true)
-        showToast(response.message ?? 'Mã xác thực đã được gửi về email của bạn.', 'info')
+        showToast(response.message ?? t('account.toast.otpSentEmail'), 'info')
       } catch (err) {
-        const msg = err instanceof ApiError ? err.message : 'Không thể gửi mã OTP lúc này.'
+        const msg = err instanceof ApiError ? err.message : t('account.toast.otpSendErrorShort')
         showToast(msg, 'error')
       } finally {
         setIsStartingDisable2fa(false)
@@ -466,7 +471,7 @@ export function useAccountViewModel() {
 
   const handleConfirmUnlinkGoogle = async () => {
     if (profileDetails && !profileDetails.hasPassword) {
-      showToast('Bạn cần thiết lập mật khẩu tài khoản trước khi hủy liên kết Google để tránh mất quyền đăng nhập.', 'warning')
+      showToast(t('account.toast.needPasswordBeforeUnlink'), 'warning')
       closeConfirmUnlinkGoogleModal()
       return
     }
@@ -475,10 +480,10 @@ export function useAccountViewModel() {
     try {
       const response = await accountApi.unlinkGoogle()
       setProfileDetails((prev) => (prev ? { ...prev, isGoogleLinked: false } : null))
-      showToast(response.message ?? 'Đã hủy liên kết tài khoản Google thành công.', 'success')
+      showToast(response.message ?? t('account.toast.googleUnlinked'), 'success')
       closeConfirmUnlinkGoogleModal()
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Không thể hủy liên kết Google lúc này.'
+      const msg = err instanceof ApiError ? err.message : t('account.toast.googleUnlinkError')
       showToast(msg, 'error')
     } finally {
       setIsUnlinkingGoogle(false)
@@ -493,9 +498,9 @@ export function useAccountViewModel() {
         const response = await accountApi.sendDeleteAccountOtp()
         setDeleteAccountOtpId(response.data.otpId)
         setIsDeleteAccountOpen(true)
-        showToast(response.message ?? 'Mã xác nhận xóa tài khoản đã được gửi về email của bạn.', 'info')
+        showToast(response.message ?? t('account.toast.deleteOtpSent'), 'info')
       } catch (err) {
-        const msg = err instanceof ApiError ? err.message : 'Không thể gửi mã OTP xác nhận lúc này.'
+        const msg = err instanceof ApiError ? err.message : t('account.toast.deleteOtpError')
         showToast(msg, 'error')
       } finally {
         setIsStartingDeleteAccount(false)
@@ -514,7 +519,7 @@ export function useAccountViewModel() {
     try {
       await logout()
     } finally {
-      showToast(customMessage || 'Tài khoản của bạn đã được xóa vĩnh viễn khỏi hệ thống.', 'success')
+      showToast(customMessage || t('account.toast.accountDeleted'), 'success')
       navigate('/login', { replace: true })
     }
   }

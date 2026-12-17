@@ -1,3 +1,6 @@
+import type { InterfaceLanguage } from '@/modules/i18n/models/i18n.types'
+import { translate } from '@/modules/i18n/services/translator'
+
 export const EMAIL_MAX_LENGTH = 254
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -12,16 +15,20 @@ export const isValidEmailFormat = (value: string): boolean => {
  */
 export const validateEmailWhileTyping = (
   value: string,
-  invalidMessage = 'Email không đúng định dạng. Ví dụ: ten@example.com.',
-  maxLengthLabel = 'Email',
+  invalidMessage?: string,
+  maxLengthLabel?: string,
+  language: InterfaceLanguage = 'VI',
 ): string | null => {
   const trimmed = value.trim()
   if (!trimmed) return null
   if (trimmed.length > EMAIL_MAX_LENGTH) {
-    return `${maxLengthLabel} không được vượt quá ${EMAIL_MAX_LENGTH} ký tự.`
+    return translate(language, 'common.validation.emailMaxLength', {
+      label: maxLengthLabel ?? translate(language, 'common.validation.emailDefaultLabel'),
+      max: EMAIL_MAX_LENGTH,
+    })
   }
   if (trimmed.includes('@') && !EMAIL_PATTERN.test(trimmed)) {
-    return invalidMessage
+    return invalidMessage ?? translate(language, 'common.validation.emailInvalid')
   }
   return null
 }

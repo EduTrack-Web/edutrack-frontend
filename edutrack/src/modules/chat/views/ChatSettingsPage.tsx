@@ -13,12 +13,12 @@ import { ChatEmptyState, ChatSectionHeader } from '@/modules/chat/views/ChatPage
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
-const secondaryButtonClass = 'inline-flex min-h-9 items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]'
+const secondaryButtonClass = 'inline-flex min-h-9 items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:hover:bg-[#172642]'
 
-const VISIBILITY_OPTIONS: Array<{ value: ChatProfileVisibility; label: string }> = [
-  { value: 'everyone', label: 'Mọi người' },
-  { value: 'friends', label: 'Bạn bè' },
-  { value: 'private', label: 'Riêng tư' },
+const VISIBILITY_OPTIONS: Array<{ value: ChatProfileVisibility; labelKey: 'chat.settingsPage.visibility.everyone' | 'chat.settingsPage.visibility.friends' | 'chat.settingsPage.visibility.private' }> = [
+  { value: 'everyone', labelKey: 'chat.settingsPage.visibility.everyone' },
+  { value: 'friends', labelKey: 'chat.settingsPage.visibility.friends' },
+  { value: 'private', labelKey: 'chat.settingsPage.visibility.private' },
 ]
 
 export function ChatSettingsPage() {
@@ -76,24 +76,24 @@ export function ChatSettingsPage() {
       if (key === 'showActivityStatus' || key === 'showReadReceipts' || key === 'soundEnabled' || key === 'messageBannerEnabled') {
         updatePrivacyState({ [key]: previousValue })
       }
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật cài đặt.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.settingsPage.updateError'), 'error')
     } finally {
       setSavingKey(null)
     }
   }
 
   return (
-    <main className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-slate-50/70 dark:bg-[#141416]">
-      <ChatSectionHeader description="Quản lý quyền riêng tư và người dùng đã chặn" icon="settings" title="Cài đặt trò chuyện" />
+    <main className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-slate-50/70 dark:bg-[#070e1b]">
+      <ChatSectionHeader description={t('chat.settingsPage.description')} icon="settings" title={t('chat.settingsPage.title')} />
 
       <div className="auto-hide-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-2.5 sm:p-5">
         <div className="w-full min-w-0 space-y-5">
           {/* Nhóm 1: Hoạt động & Trạng thái */}
           <section className="space-y-2" id="activity">
             <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-white/70">
-              Trạng thái trò chuyện
+              {t('chat.settingsPage.activityGroupTitle')}
             </h2>
-            <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white px-4 dark:divide-[#2C2E33] dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+            <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white px-4 dark:divide-white/10 dark:border-white/10 dark:bg-[#0b1526]">
               <PrivacyToggleRow
                 checked={preferences.showActivityStatus}
                 description={t('chat.settings.activityDescription')}
@@ -116,33 +116,33 @@ export function ChatSettingsPage() {
           {/* Nhóm 2: Thông báo & Âm thanh */}
           <section className="space-y-2" id="notifications">
             <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-white/70">
-              Thông báo & Âm thanh
+              {t('chat.settingsPage.soundGroupTitle')}
             </h2>
-            <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white px-4 dark:divide-[#2C2E33] dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+            <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white px-4 dark:divide-white/10 dark:border-white/10 dark:bg-[#0b1526]">
               <PrivacyToggleRow
                 actionExtra={
                   <button
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-palette-900 transition hover:bg-palette-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-palette-900 transition hover:bg-palette-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:hover:bg-[#172642]"
                     onClick={playChatNotificationSound}
                     type="button"
                   >
-                    Nghe thử
+                    {t('chat.settingsPage.testSound')}
                   </button>
                 }
                 checked={preferences.soundEnabled}
-                description="Phát chuông nhẹ khi có tin nhắn mới đến từ cuộc trò chuyện bạn chưa mở."
+                description={t('chat.settingsPage.soundDesc')}
                 disabled={isLoadingPrefs || savingKey === 'soundEnabled'}
                 icon="volume"
                 onToggle={() => void updatePreference('soundEnabled', !preferences.soundEnabled)}
-                title="Âm thanh tin nhắn đến"
+                title={t('chat.settingsPage.soundTitle')}
               />
               <PrivacyToggleRow
                 checked={preferences.messageBannerEnabled}
-                description="Hiển thị thẻ thông báo nổi ở góc trên bên phải khi có tin nhắn đến lúc bạn đang ở trang khác hoặc cuộc trò chuyện khác."
+                description={t('chat.settingsPage.toastDesc')}
                 disabled={isLoadingPrefs || savingKey === 'messageBannerEnabled'}
                 icon="bell"
                 onToggle={() => void updatePreference('messageBannerEnabled', !preferences.messageBannerEnabled)}
-                title="Thanh báo khi có tin nhắn đến"
+                title={t('chat.settingsPage.toastTitle')}
               />
             </div>
           </section>
@@ -150,35 +150,35 @@ export function ChatSettingsPage() {
           {/* Nhóm 3: Hiển thị thông tin cá nhân */}
           <section className="space-y-2" id="profile-privacy">
             <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-white/70">
-              Hiển thị thông tin cá nhân
+              {t('chat.settingsPage.privacyGroupTitle')}
             </h2>
-            <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white px-4 dark:divide-[#2C2E33] dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+            <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white px-4 dark:divide-white/10 dark:border-white/10 dark:bg-[#0b1526]">
               <VisibilitySelectRow
-                description="Chọn đối tượng được xem địa chỉ email trong hộp thoại thông tin của bạn."
+                description={t('chat.settingsPage.emailDesc')}
                 disabled={isLoadingPrefs || savingKey === 'emailVisibility'}
                 onChange={(val) => void updatePreference('emailVisibility', val)}
-                title="Địa chỉ Email"
+                title={t('chat.settingsPage.emailTitle')}
                 value={preferences.emailVisibility}
               />
               <VisibilitySelectRow
-                description="Chọn đối tượng được xem số điện thoại trong hộp thoại thông tin của bạn."
+                description={t('chat.settingsPage.phoneDesc')}
                 disabled={isLoadingPrefs || savingKey === 'phoneVisibility'}
                 onChange={(val) => void updatePreference('phoneVisibility', val)}
-                title="Số điện thoại"
+                title={t('chat.settingsPage.phoneTitle')}
                 value={preferences.phoneVisibility}
               />
               <VisibilitySelectRow
-                description="Chọn đối tượng được xem giới tính của bạn."
+                description={t('chat.settingsPage.genderDesc')}
                 disabled={isLoadingPrefs || savingKey === 'genderVisibility'}
                 onChange={(val) => void updatePreference('genderVisibility', val)}
-                title="Giới tính"
+                title={t('chat.settingsPage.genderTitle')}
                 value={preferences.genderVisibility}
               />
               <VisibilitySelectRow
-                description="Chọn đối tượng được xem ngày sinh của bạn."
+                description={t('chat.settingsPage.dobDesc')}
                 disabled={isLoadingPrefs || savingKey === 'dateOfBirthVisibility'}
                 onChange={(val) => void updatePreference('dateOfBirthVisibility', val)}
-                title="Ngày sinh"
+                title={t('chat.settingsPage.dobTitle')}
                 value={preferences.dateOfBirthVisibility}
               />
             </div>
@@ -188,11 +188,11 @@ export function ChatSettingsPage() {
           <section className="space-y-2" id="blocked">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-white/70">
-                Danh sách chặn ({vm.blockedUsers.length})
+                {t('chat.settingsPage.blockedGroupTitle', { count: vm.blockedUsers.length })}
               </h2>
             </div>
 
-            <div className="rounded-xl border border-slate-200/80 bg-white p-3 sm:p-4 dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-3 sm:p-4 dark:border-white/10 dark:bg-[#0b1526]">
               {vm.isLoading ? (
                 <div className="space-y-2">{[0, 1].map((item) => <div className="h-14 animate-pulse rounded-xl bg-slate-100 dark:bg-white/5" key={item} />)}</div>
               ) : vm.blockedUsers.length > 0 ? (
@@ -206,7 +206,7 @@ export function ChatSettingsPage() {
                           onClick={() => void vm.unblock(user)}
                           type="button"
                         >
-                          Bỏ chặn
+                          {t('chat.settingsPage.unblock')}
                         </button>
                       }
                       key={user.id}
@@ -215,7 +215,7 @@ export function ChatSettingsPage() {
                   ))}
                 </div>
               ) : (
-                <ChatEmptyState icon="block" message="Bạn chưa chặn người dùng nào." />
+                <ChatEmptyState icon="block" message={t('chat.settingsPage.blockedEmpty')} />
               )}
             </div>
           </section>
@@ -288,6 +288,8 @@ function VisibilitySelectRow({
   disabled: boolean
   onChange: (value: ChatProfileVisibility) => void
 }) {
+  const { t } = useTranslation()
+  const options = VISIBILITY_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="min-w-0 flex-1">
@@ -298,7 +300,7 @@ function VisibilitySelectRow({
         ariaLabel={title}
         disabled={disabled}
         onChange={onChange}
-        options={VISIBILITY_OPTIONS}
+        options={options}
         size="compact"
         value={value}
       />

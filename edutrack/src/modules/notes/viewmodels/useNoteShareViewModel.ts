@@ -61,7 +61,7 @@ export function useNoteShareViewModel() {
       setAccessRequests(requestsResult.data.requests)
     } catch (error) {
       setNoteId(null)
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải quyền truy cập ghi chú.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.share.loadError'), 'error')
     } finally {
       setIsLoading(false)
     }
@@ -77,7 +77,7 @@ export function useNoteShareViewModel() {
       void notesApi.searchShareUsers(noteId, query.trim())
         .then((result) => { if (active) setResults(result.data.users) })
         .catch((error: unknown) => {
-          if (active) showToast(error instanceof ApiError ? error.message : 'Không thể tìm người dùng.', 'error')
+          if (active) showToast(error instanceof ApiError ? error.message : t('notes.share.searchError'), 'error')
         })
         .finally(() => { if (active) setIsSearching(false) })
     }, 300)
@@ -85,7 +85,7 @@ export function useNoteShareViewModel() {
       active = false
       window.clearTimeout(timer)
     }
-  }, [canManageAccess, noteId, query, showToast])
+  }, [canManageAccess, noteId, query, showToast, t])
 
   const shareUrl = noteId && typeof window !== 'undefined'
     ? `${window.location.origin}/notes/${noteId}`
@@ -114,17 +114,17 @@ export function useNoteShareViewModel() {
           const withoutTarget = current.filter((item) => item.id !== result.data.collaborator.id)
           return [...withoutTarget, result.data.collaborator].sort((left, right) => left.username.localeCompare(right.username))
         })
-        showToast(result.message ?? 'Đã cập nhật quyền truy cập ghi chú.', 'success')
+        showToast(result.message ?? t('notes.share.updatedToast'), 'success')
       } else {
         const result = await notesApi.removeCollaborator(noteId, pendingAction.user.id)
         setCollaborators((current) => current.filter((item) => item.id !== pendingAction.user.id))
-        showToast(result.message ?? 'Đã thu hồi quyền truy cập ghi chú.', 'success')
+        showToast(result.message ?? t('notes.share.revokedToast'), 'success')
       }
       setPendingAction(null)
       setQuery('')
       setResults([])
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật quyền truy cập.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.share.updateError'), 'error')
     } finally {
       setIsSaving(false)
     }
@@ -144,9 +144,9 @@ export function useNoteShareViewModel() {
         const refreshed = await notesApi.getCollaborators(noteId)
         setCollaborators(refreshed.data.collaborators)
       }
-      showToast(result.message ?? 'Đã xử lý yêu cầu quyền truy cập.', 'success')
+      showToast(result.message ?? t('notes.share.requestHandledToast'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể xử lý yêu cầu truy cập.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('notes.share.requestHandleError'), 'error')
     } finally {
       setRespondingRequestId(null)
     }

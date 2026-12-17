@@ -5,6 +5,7 @@ import { Icon } from '@/shared/components/Icon'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { DeleteAccountPayload } from '@/modules/account/models/account.types'
 import { accountApi } from '@/modules/account/services/accountApi'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 interface DeleteAccountModalProps {
   isOpen: boolean
@@ -26,6 +27,7 @@ export function DeleteAccountModal({
   onSuccess,
 }: DeleteAccountModalProps) {
   const { showToast } = useToast()
+  const { t } = useTranslation()
 
   // Xác thực mật khẩu
   const [password, setPassword] = useState('')
@@ -75,9 +77,9 @@ export function DeleteAccountModal({
       const response = await accountApi.sendDeleteAccountOtp()
       setResendOtpId(response.data.otpId)
       setResendCooldown(10)
-      showToast('Mã OTP mới xác nhận xóa tài khoản đã được gửi đến email.', 'info')
+      showToast(t('account.delete.otpResentToast'), 'info')
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : 'Không thể gửi lại mã OTP.'
+      const msg = err instanceof ApiError ? err.message : t('account.twoFactor.otpResendError')
       setError(msg)
       showToast(msg, 'error')
     } finally {
@@ -105,7 +107,7 @@ export function DeleteAccountModal({
     setError(null)
 
     if (!isConfirmed) {
-      setError(`Vui lòng nhập chính xác tên tài khoản "${username}" hoặc chữ "DELETE" để xác nhận.`)
+      setError(t('account.delete.phraseError', { username }))
       return
     }
 
@@ -113,12 +115,12 @@ export function DeleteAccountModal({
 
     if (hasPassword) {
       if (!password) {
-        setError('Vui lòng nhập mật khẩu hiện tại để xác nhận xóa tài khoản.')
+        setError(t('account.delete.passwordRequired'))
         return
       }
     } else {
       if (!otpId || cleanOtp.length !== 6) {
-        setError('Vui lòng nhập đủ 6 chữ số của mã xác nhận OTP.')
+        setError(t('account.delete.otpRequired'))
         return
       }
     }
@@ -133,7 +135,7 @@ export function DeleteAccountModal({
       onClose()
     } catch (err) {
       const msg =
-        err instanceof ApiError ? err.message : 'Không thể xóa tài khoản lúc này. Vui lòng thử lại sau.'
+        err instanceof ApiError ? err.message : t('account.delete.error')
       setError(msg)
       showToast(msg, 'error')
     } finally {
@@ -161,7 +163,7 @@ export function DeleteAccountModal({
       <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-rose-300/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-rose-900/60 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
         {/* Nút đóng */}
         <button
-          aria-label="Đóng cửa sổ xóa tài khoản"
+          aria-label={t('account.delete.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-rose-50 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
           disabled={isSubmitting}
           onClick={onClose}
@@ -180,22 +182,22 @@ export function DeleteAccountModal({
               className="text-lg font-black tracking-tight text-rose-600 dark:text-rose-400"
               id="delete-account-title"
             >
-              Xác nhận xóa tài khoản vĩnh viễn
+              {t('account.delete.title')}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Vùng nguy hiểm — Thao tác này không thể hoàn tác
+              {t('account.delete.subtitle')}
             </p>
           </div>
         </div>
 
         {/* Nội dung cảnh báo dữ liệu bị xóa */}
         <div className="mt-4 rounded-2xl border border-rose-500/20 bg-rose-50/70 p-4 text-xs font-medium leading-relaxed text-rose-950 dark:border-rose-400/20 dark:bg-rose-950/40 dark:text-rose-200">
-          <p className="font-bold">Khi bạn tiến hành xóa tài khoản:</p>
+          <p className="font-bold">{t('account.delete.warningHeading')}</p>
           <ul className="mt-2 list-inside list-disc space-y-1 text-[11px] text-rose-900/90 dark:text-rose-300/90">
-            <li>Toàn bộ thông tin cá nhân, hồ sơ và ảnh đại diện sẽ bị xóa sạch khỏi hệ thống.</li>
-            <li>Dữ liệu thời khóa biểu, sự kiện lịch trình, sổ tay ghi chú và kênh chat sẽ bị hủy bỏ.</li>
-            <li>Tất cả các phiên đăng nhập trên mọi thiết bị sẽ bị thu hồi ngay lập tức.</li>
-            <li>Bạn sẽ không thể khôi phục lại tài khoản này sau khi đã xác nhận.</li>
+            <li>{t('account.delete.warning1')}</li>
+            <li>{t('account.delete.warning2')}</li>
+            <li>{t('account.delete.warning3')}</li>
+            <li>{t('account.delete.warning4')}</li>
           </ul>
         </div>
 
@@ -207,7 +209,7 @@ export function DeleteAccountModal({
                 className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                 htmlFor="deletePassword"
               >
-                Mật khẩu hiện tại <span className="text-rose-500">*</span>
+                {t('account.changePw.currentLabel')} <span className="text-rose-500">*</span>
               </label>
               <div className="relative mt-2">
                 <input
@@ -227,12 +229,12 @@ export function DeleteAccountModal({
                     setPassword(e.target.value)
                     if (error) setError(null)
                   }}
-                  placeholder="Nhập mật khẩu hiện tại của bạn"
+                  placeholder={t('account.delete.passwordPlaceholder')}
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                 />
                 <button
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  aria-label={t(showPassword ? 'account.changePw.hidePasswordAria' : 'account.changePw.showPasswordAria')}
                   className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
                   onClick={() => setShowPassword((prev) => !prev)}
                   tabIndex={-1}
@@ -249,7 +251,7 @@ export function DeleteAccountModal({
                   className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
                   htmlFor="deleteOtp"
                 >
-                  Mã xác nhận OTP <span className="text-rose-500">*</span>
+                  {t('account.delete.otpLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <button
                   className="text-xs font-bold text-rose-600 transition hover:underline disabled:opacity-50 dark:text-rose-400"
@@ -258,10 +260,10 @@ export function DeleteAccountModal({
                   type="button"
                 >
                   {isSendingOtp
-                    ? 'Đang gửi…'
+                    ? t('account.twoFactor.sending')
                     : resendCooldown > 0
-                    ? `Gửi lại sau ${resendCooldown}s`
-                    : 'Gửi lại mã'}
+                      ? t('account.twoFactor.resendCooldown', { seconds: resendCooldown })
+                      : t('account.twoFactor.resend')}
                 </button>
               </div>
 
@@ -290,7 +292,7 @@ export function DeleteAccountModal({
                 value={otp}
               />
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                Mã gồm 6 chữ số đã được gửi tới <span className="font-semibold text-slate-700 dark:text-slate-300">{userEmail}</span>
+                {t('account.delete.otpSentTo')}<span className="font-semibold text-slate-700 dark:text-slate-300">{userEmail}</span>
               </p>
             </div>
           )}
@@ -301,11 +303,11 @@ export function DeleteAccountModal({
               className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
               htmlFor="confirmPhrase"
             >
-              Để xác nhận, vui lòng nhập tên tài khoản{' '}
+              {t('account.delete.confirmPromptPart1')}
               <span className="font-mono font-black text-rose-600 dark:text-rose-400">
                 {username}
-              </span>{' '}
-              hoặc chữ{' '}
+              </span>
+              {t('account.delete.confirmPromptPart2')}
               <span className="font-mono font-black text-rose-600 dark:text-rose-400">
                 DELETE
               </span>{' '}
@@ -321,12 +323,12 @@ export function DeleteAccountModal({
                 setConfirmPhrase(e.target.value)
                 if (error) setError(null)
               }}
-              placeholder={`Nhập "${username}" hoặc "DELETE"`}
+              placeholder={t('account.delete.confirmPlaceholder', { username })}
               type="text"
               value={confirmPhrase}
             />
             <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-              Không phân biệt chữ hoa hay chữ thường.
+              {t('account.delete.caseInsensitiveHint')}
             </p>
           </div>
 
@@ -349,7 +351,7 @@ export function DeleteAccountModal({
               onClick={onClose}
               type="button"
             >
-              Giữ tài khoản
+              {t('account.delete.keepBtn')}
             </button>
 
             <button
@@ -360,10 +362,10 @@ export function DeleteAccountModal({
               {isSubmitting ? (
                 <>
                   <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <span>Đang xóa vĩnh viễn…</span>
+                  <span>{t('account.delete.deleting')}</span>
                 </>
               ) : (
-                <span>Xác nhận xóa tài khoản vĩnh viễn</span>
+                <span>{t('account.delete.submitBtn')}</span>
               )}
             </button>
           </div>

@@ -1,3 +1,4 @@
+import { translate, type InterfaceLanguage } from '@/modules/i18n/services/translator'
 import type {
   ChatGroupMemberItem,
   ChatMessage,
@@ -210,14 +211,17 @@ export interface ChatPollValidationResult {
 export const validateChatPollDraft = (
   rawQuestion: string,
   rawOptions: readonly string[],
+  language: InterfaceLanguage = 'VI',
 ): ChatPollValidationResult => {
   const question = rawQuestion.trim().replace(/\s+/gu, ' ')
   const fieldErrors: { question?: string; options?: string } = {}
   const questionLen = Array.from(question).length
   if (!question) {
-    fieldErrors.question = 'Vui lòng nhập câu hỏi bình chọn.'
+    fieldErrors.question = translate(language, 'chat.validation.pollQuestionRequired')
   } else if (questionLen > CHAT_POLL_QUESTION_MAX_LENGTH) {
-    fieldErrors.question = `Câu hỏi bình chọn tối đa ${CHAT_POLL_QUESTION_MAX_LENGTH} ký tự.`
+    fieldErrors.question = translate(language, 'chat.validation.pollQuestionMax', {
+      max: CHAT_POLL_QUESTION_MAX_LENGTH,
+    })
   }
 
   const options: string[] = []
@@ -241,11 +245,16 @@ export const validateChatPollDraft = (
   }
 
   if (hasTooLongOption) {
-    fieldErrors.options = `Mỗi lựa chọn tối đa ${CHAT_POLL_OPTION_MAX_LENGTH} ký tự.`
+    fieldErrors.options = translate(language, 'chat.validation.pollOptionMax', {
+      max: CHAT_POLL_OPTION_MAX_LENGTH,
+    })
   } else if (hasDuplicate) {
-    fieldErrors.options = 'Các lựa chọn bình chọn không được trùng nhau.'
+    fieldErrors.options = translate(language, 'chat.validation.pollOptionDuplicate')
   } else if (options.length < CHAT_POLL_MIN_OPTIONS || options.length > CHAT_POLL_MAX_OPTIONS) {
-    fieldErrors.options = `Cần từ ${CHAT_POLL_MIN_OPTIONS} đến ${CHAT_POLL_MAX_OPTIONS} lựa chọn không trống.`
+    fieldErrors.options = translate(language, 'chat.validation.pollOptionsRange', {
+      min: CHAT_POLL_MIN_OPTIONS,
+      max: CHAT_POLL_MAX_OPTIONS,
+    })
   }
 
   return { question, options, fieldErrors }
@@ -280,7 +289,11 @@ export const extractSharedLinks = (content: string): ExtractedSharedLinks => {
   return { eventPath, notePath, remainingText }
 }
 
-export const buildTextNoteContentNode = (rawText: string, senderName?: string) => {
+export const buildTextNoteContentNode = (
+  rawText: string,
+  senderName?: string,
+  language: InterfaceLanguage = 'VI',
+) => {
   const lines = rawText
     .replace(/\r\n/g, '\n')
     .split('\n')
@@ -292,7 +305,15 @@ export const buildTextNoteContentNode = (rawText: string, senderName?: string) =
   )
   const content = senderName
     ? [
-        { type: 'paragraph', content: [{ type: 'text', text: `Nguồn từ trò chuyện (${senderName}):` }] },
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'text',
+              text: translate(language, 'chat.validation.noteFromChatPrefix', { senderName }),
+            },
+          ],
+        },
         ...paragraphs,
       ]
     : paragraphs

@@ -29,13 +29,16 @@ import {
   startsMessageRun,
 } from '@/modules/chat/models/chatMessageDisplay'
 import type { StoredReplyPreview } from '@/modules/chat/services/chatDraftStorage'
+import type { ChatAttachmentDraftState } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useDirectConversationViewModel } from '@/modules/chat/viewmodels/useDirectConversationViewModel'
+import { useSharedEventConflictHints } from '@/modules/chat/viewmodels/useSharedEventConflictHints'
 import { useSmartMessageScroll } from '@/modules/chat/viewmodels/useSmartMessageScroll'
 import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 export function DirectChatPage() {
+  const { t } = useTranslation()
   const vm = useDirectConversationViewModel()
   const [isInformationOpen, setIsInformationOpen] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
@@ -57,26 +60,26 @@ export function DirectChatPage() {
     }
   }, [isInformationOpen])
 
-  if (vm.isLoading) return <div className="content-card mx-auto h-full max-w-[96rem] animate-pulse" aria-label="Đang tải cuộc trò chuyện" />
+  if (vm.isLoading) return <div className="content-card mx-auto h-full max-w-[96rem] animate-pulse" aria-label={t('chat.directPage.loadingAria')} />
   if (vm.loadError || !vm.conversation) return (
     <section className="content-card mx-auto max-w-xl p-6 text-center">
-      <h1 className="text-xl font-black text-[#052659] dark:text-white">Không thể mở cuộc trò chuyện</h1>
+      <h1 className="text-xl font-black text-[#052659] dark:text-white">{t('chat.directPage.openErrorTitle')}</h1>
       <p className="mt-2 text-sm text-slate-600 dark:text-white/70">{vm.loadError}</p>
-      <div className="mt-5 flex justify-center gap-3"><button className="secondary-button" onClick={vm.goBack} type="button">Về danh sách</button><button className="primary-button" onClick={() => void vm.retry()} type="button">Thử lại</button></div>
+      <div className="mt-5 flex justify-center gap-3"><button className="secondary-button" onClick={vm.goBack} type="button">{t('chat.common.backToList')}</button><button className="primary-button" onClick={() => void vm.retry()} type="button">{t('chat.common.retry')}</button></div>
     </section>
   )
 
   const conversation = vm.conversation
   const isSelfConversation = conversation.participant.id === vm.currentUserId
-  const displayTitle = isSelfConversation ? 'Tin nhắn của tôi' : conversation.participant.fullName
+  const displayTitle = isSelfConversation ? t('chat.common.selfMessages') : conversation.participant.fullName
 
   return (
     <div className="grid h-full min-h-0 min-w-0 2xl:grid-cols-[minmax(28rem,1fr)_19rem]">
-      <section className="flex h-full min-h-0 min-w-0 flex-col bg-slate-50/60 dark:bg-[#141416]" aria-label={`Trò chuyện với ${displayTitle}`}>
-        <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-[#2C2E33] dark:bg-[#1C1D20]">
-          <button aria-label="Trở lại danh sách đoạn chat" className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 lg:hidden dark:text-white dark:hover:bg-white/10" onClick={vm.goBack} type="button"><ChatActionIcon name="back" /></button>
+      <section className="flex h-full min-h-0 min-w-0 flex-col bg-slate-50/60 dark:bg-[#070e1b]" aria-label={t('chat.directPage.chatAria', { name: displayTitle })}>
+        <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-white/10 dark:bg-[#070e1b]">
+          <button aria-label={t('chat.directPage.backAria')} className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 lg:hidden dark:text-white dark:hover:bg-white/10" onClick={vm.goBack} type="button"><ChatActionIcon name="back" /></button>
           <button
-            aria-label={`Xem thông tin ${displayTitle}`}
+            aria-label={t('chat.directPage.viewInfoAria', { name: displayTitle })}
             className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-palette-700"
             onClick={() => setProfileUser(conversation.participant)}
             type="button"
@@ -85,11 +88,11 @@ export function DirectChatPage() {
             <div className="min-w-0 flex-1">
               <h1 className="truncate text-sm font-black text-[#052659] sm:text-base dark:text-white">{displayTitle}</h1>
               {isSelfConversation
-                ? <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">Lưu trữ tin nhắn cá nhân</span>
+                ? <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">{t('chat.common.selfStorageSubtitle')}</span>
                 : <ChatPresenceLabel className="block truncate text-[11px] text-slate-500 dark:text-white/55" user={conversation.participant} />}
             </div>
           </button>
-          <button aria-expanded={isInformationOpen} aria-label="Mở thông tin trò chuyện" className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 2xl:hidden dark:text-palette-200 dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
+          <button aria-expanded={isInformationOpen} aria-label={t('chat.directPage.openInfoAria')} className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 2xl:hidden dark:text-palette-200 dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
         </header>
 
         <ChatPinnedBanner
@@ -133,9 +136,9 @@ export function DirectChatPage() {
         />
       </section>
 
-      <aside className="hidden min-h-0 border-l border-slate-200 bg-white 2xl:flex 2xl:flex-col dark:border-[#2C2E33] dark:bg-[#1C1D20]" aria-label="Thông tin trò chuyện">
-        <header className="flex h-14 shrink-0 items-center border-b border-slate-200 px-4 dark:border-[#2C2E33]">
-          <h2 className="text-sm font-black text-[#052659] dark:text-white">Thông tin đoạn chat</h2>
+      <aside className="hidden min-h-0 border-l border-slate-200 bg-white 2xl:flex 2xl:flex-col dark:border-white/10 dark:bg-[#070e1b]" aria-label={t('chat.directPage.infoAria')}>
+        <header className="flex h-14 shrink-0 items-center border-b border-slate-200 px-4 dark:border-white/10">
+          <h2 className="text-sm font-black text-[#052659] dark:text-white">{t('chat.directPage.infoHeading')}</h2>
         </header>
         <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5">
           <ConversationInformation
@@ -153,10 +156,10 @@ export function DirectChatPage() {
 
       {isInformationOpen && createPortal(
         <div className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-[2px] 2xl:hidden" onMouseDown={() => setIsInformationOpen(false)} role="presentation">
-          <aside aria-label="Thông tin trò chuyện" aria-modal="true" className="absolute top-2 right-2 bottom-2 flex w-[min(22rem,calc(100vw-1rem))] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#343740] dark:bg-[#1C1D20]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
-            <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 dark:border-[#2C2E33]">
-              <h2 className="text-sm font-black text-[#052659] dark:text-white">Thông tin đoạn chat</h2>
-              <button aria-label="Đóng thông tin trò chuyện" className="grid size-9 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white dark:hover:bg-white/10" onClick={() => setIsInformationOpen(false)} type="button"><ChatActionIcon name="close" /></button>
+          <aside aria-label={t('chat.directPage.infoAria')} aria-modal="true" className="absolute top-2 right-2 bottom-2 flex w-[min(22rem,calc(100vw-1rem))] min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-[#213352] dark:bg-[#0b1424]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+            <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 dark:border-[#192740]">
+              <h2 className="text-sm font-black text-[#052659] dark:text-white">{t('chat.directPage.infoHeading')}</h2>
+              <button aria-label={t('chat.directPage.closeInfoAria')} className="grid size-9 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-white dark:hover:bg-white/10" onClick={() => setIsInformationOpen(false)} type="button"><ChatActionIcon name="close" /></button>
             </header>
             <div className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-3.5">
               <ConversationInformation
@@ -220,13 +223,7 @@ interface DirectMessagesPanelProps {
   onLoadOlder: () => Promise<void>
   onGoToLatest: () => Promise<void>
   onSend: () => Promise<void>
-  attachment: {
-    selectedFile: File | null
-    previewUrl: string | null
-    attachmentError: string | null
-    selectFile: (file: File | null) => boolean
-    clearAttachment: () => void
-  }
+  attachment: ChatAttachmentDraftState
   onShareLink: (content: string) => Promise<void>
 }
 
@@ -275,6 +272,7 @@ function DirectMessagesPanel({
     conversationId,
   )
   const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null)
+  const sharedEventConflictHints = useSharedEventConflictHints(messages)
   const [calendarSourceText, setCalendarSourceText] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<{
     targetType: 'direct_message'
@@ -337,22 +335,22 @@ function DirectMessagesPanel({
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
-          className="gcal-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-3 sm:p-4 dark:bg-[#141416]"
+          className="gcal-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/70 p-3 sm:p-4 dark:bg-[#070e1b]"
           onScroll={handleScroll}
           ref={listRef}
         >
-        {hasOlderMessages && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">{isLoadingOlder ? 'Đang tải…' : 'Xem tin nhắn trước đó'}</button></div>}
-        {highlightedMessageId && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-white" onClick={() => void onGoToLatest()} type="button">Về tin nhắn mới nhất</button></div>}
+        {hasOlderMessages && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm disabled:opacity-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">{isLoadingOlder ? t('chat.common.loading') : t('chat.groupPage.loadOlder')}</button></div>}
+        {highlightedMessageId && <div className="flex justify-center"><button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-white" onClick={() => void onGoToLatest()} type="button">{t('chat.groupPage.goLatest')}</button></div>}
         {messages.length === 0 ? (
           <div className="grid h-full min-h-64 place-items-center text-center">
             <div>
               <span className="mx-auto grid size-14 place-items-center rounded-full bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200"><ChatActionIcon name="message" /></span>
-              <p className="mt-3 text-sm font-bold text-[#052659] dark:text-white">Bắt đầu cuộc trò chuyện</p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-white/55">Gửi tin nhắn đầu tiên cho bạn bè.</p>
+              <p className="mt-3 text-sm font-bold text-[#052659] dark:text-white">{t('chat.common.startTitle')}</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-white/55">{t('chat.directPage.startDesc')}</p>
             </div>
           </div>
         ) : messages.map((message, index) => <Fragment key={message.id}>
-          {startsMessageDate(messages, index) && <div className="flex justify-center py-2"><time className="rounded-full bg-slate-500/18 px-3 py-1 text-[11px] font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300" dateTime={message.createdAt}>{formatMessageDate(message.createdAt, language)}</time></div>}
+          {startsMessageDate(messages, index) && <div className="flex justify-center py-2"><time className="rounded-full bg-slate-500/18 px-3 py-1 text-[11px] font-bold text-slate-600 dark:border dark:border-palette-200/12 dark:bg-[#0f1d35]/90 dark:text-palette-100/85" dateTime={message.createdAt}>{formatMessageDate(message.createdAt, language)}</time></div>}
           <ChatMessageBubble
             canManagePins
             currentUserId={currentUserId}
@@ -363,6 +361,7 @@ function DirectMessagesPanel({
             isReactionPickerOpen={openReactionMessageId === message.id}
             language={language}
             message={message}
+            sharedEventConflictHints={sharedEventConflictHints}
             extraActions={(msg, closeMenu) => (
               <ChatMessageExtraActions
                 message={msg}
@@ -410,7 +409,7 @@ function DirectMessagesPanel({
 
         {typingText && (
           <div className="pointer-events-none absolute bottom-2 left-3 z-20">
-            <p aria-live="polite" className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-palette-900 shadow-sm dark:border-[#343740] dark:bg-[#27292E] dark:text-palette-200">
+            <p aria-live="polite" className="rounded-full border border-slate-200/80 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-palette-900 shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-palette-200">
               {typingText}
             </p>
           </div>
@@ -419,7 +418,7 @@ function DirectMessagesPanel({
         {(!isNearBottom || pendingNewCount > 0) && messages.length > 0 && (
           <div className="pointer-events-none absolute right-3 bottom-2 z-20 flex justify-end">
             <button
-              className="pointer-events-auto min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-extrabold text-palette-900 shadow-lg transition hover:bg-palette-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:bg-[#30333A]"
+              className="pointer-events-auto min-h-8 rounded-full border border-slate-200 bg-white px-3 text-xs font-extrabold text-palette-900 shadow-lg transition hover:bg-palette-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:hover:bg-[#172642]"
               onClick={() => scrollToBottom('smooth')}
               type="button"
             >
@@ -438,18 +437,19 @@ function DirectMessagesPanel({
         />
       )}
 
-      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-[#2C2E33] dark:bg-[#1C1D20]" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
+      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
         <ChatComposerGuide userId={currentUserId} />
         <ChatAttachmentPreview
           attachmentError={attachment.attachmentError}
           disabled={isSending}
-          onClear={attachment.clearAttachment}
-          previewUrl={attachment.previewUrl}
-          selectedFile={attachment.selectedFile}
+          onClearAll={attachment.clearAttachments}
+          onRemove={attachment.removeAttachment}
+          previews={attachment.previews}
+          totalBytes={attachment.totalBytes}
         />
 
         {replyTarget && (
-          <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-palette-900 bg-palette-50 px-3 py-2 dark:border-palette-500 dark:bg-[#27292E]">
+          <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-palette-900 bg-palette-50 px-3 py-2 dark:border-palette-500 dark:bg-[#111d33]">
             <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-extrabold text-palette-900 dark:text-palette-200">
                 {t('chat.group.replyingTo', { name: replyTarget.senderName })}
@@ -468,17 +468,17 @@ function DirectMessagesPanel({
         )}
 
         <div className="flex items-end gap-1.5">
-          <ChatAttachmentButton disabled={isSending} onSelectFile={attachment.selectFile} />
+          <ChatAttachmentButton disabled={isSending} onSelectFiles={attachment.selectFiles} />
           <ChatComposerIntegrationsMenu
             disabled={isSending}
             onShareLink={onShareLink}
           />
-          <div className={`flex min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-[#27292E] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 focus-within:ring-2 focus-within:ring-palette-200/70 dark:border-[#343740] dark:focus-within:border-palette-500 dark:focus-within:ring-palette-500/25'}`}>
-            <label className="sr-only" htmlFor="direct-chat-message-content">Nội dung tin nhắn</label>
+          <div className={`flex min-h-11 min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-white/[0.04] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 focus-within:ring-2 focus-within:ring-palette-200/70 dark:border-white/12 dark:focus-within:border-[#7da0ca]/60 dark:focus-within:ring-[#7da0ca]/20'}`}>
+            <label className="sr-only" htmlFor="direct-chat-message-content">{t('chat.common.messageContentLabel')}</label>
             <textarea
               aria-describedby={error ? 'direct-chat-message-error' : undefined}
               aria-invalid={Boolean(error)}
-              className="gcal-scrollbar max-h-28 min-h-9 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3 py-1.5 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-white/45"
+              className="gcal-scrollbar max-h-28 min-h-[42px] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-3.5 py-2.5 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-white/45"
               id="direct-chat-message-content"
               onChange={(event) => onDraftChange(event.target.value)}
               onKeyDown={(event) => {
@@ -492,7 +492,7 @@ function DirectMessagesPanel({
               rows={1}
               value={draft}
             />
-            <div className="pb-0.5 pr-1">
+            <div className="pb-[3px] pr-1">
               <ChatEmojiPickerButton
                 disabled={isSending}
                 label={t('chat.composer.emojiLabel')}
@@ -501,12 +501,12 @@ function DirectMessagesPanel({
             </div>
           </div>
           <button
-            aria-label="Gửi tin nhắn"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-palette-900 text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-palette-900 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125"
+            aria-label={t('chat.common.sendAria')}
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-palette-900 text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-palette-900 dark:ring-1 dark:ring-palette-200/25 dark:hover:brightness-125"
             disabled={isSending || !canSend}
             type="submit"
           >
-            <ChatActionIcon className="size-4" name="send" />
+            <ChatActionIcon className="size-4.5" name="send" />
           </button>
         </div>
         {error && (
@@ -538,13 +538,14 @@ function ConversationInformation({
   onJumpToMessage: (messageId: string) => void
   onUnpin: (messageId: string) => Promise<void>
 }) {
+  const { t } = useTranslation()
   return (
     <div className="space-y-5">
       <div className="text-center">
         <button className="inline-flex flex-col items-center rounded-2xl p-2 transition hover:bg-slate-100/80 dark:hover:bg-white/6" onClick={onOpenProfile} type="button">
           <ChatPresenceAvatar size="large" user={conversation.participant} />
           <h2 className="mt-3 break-words text-lg font-black text-[#052659] dark:text-white">
-            {isSelfConversation ? 'Tin nhắn của tôi' : conversation.participant.fullName}
+            {isSelfConversation ? t('chat.common.selfMessages') : conversation.participant.fullName}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-white/55">@{conversation.participant.username}</p>
         </button>
@@ -553,7 +554,7 @@ function ConversationInformation({
         )}
       </div>
 
-      <div className="border-t border-slate-200 pt-4 dark:border-[#2C2E33]">
+      <div className="border-t border-slate-200 pt-4 dark:border-[#192740]">
         <ChatArchivePanel
           archive={archive}
           canManagePins

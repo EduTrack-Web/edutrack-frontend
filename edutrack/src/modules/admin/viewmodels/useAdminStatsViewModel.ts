@@ -58,14 +58,14 @@ export function useAdminStatsViewModel({ enabled, showToast }: UseAdminStatsView
         }
         setStatsError(error.message)
       } else {
-        setStatsError('Không thể tải dữ liệu thống kê hệ thống.')
+        setStatsError(t('admin.stats.errorLoad'))
       }
     } finally {
       if (seq === requestSeqRef.current) {
         setIsLoadingStats(false)
       }
     }
-  }, [appliedStatsQuery])
+  }, [appliedStatsQuery, t])
 
   useEffect(() => {
     if (!enabled) return
@@ -101,21 +101,21 @@ export function useAdminStatsViewModel({ enabled, showToast }: UseAdminStatsView
   const applyCustomStatsRange = () => {
     const errors: Record<string, string> = {}
     if (!statsFromDate) {
-      errors.from = 'Vui lòng chọn ngày bắt đầu.'
+      errors.from = t('admin.stats.errorFromRequired')
     }
     if (!statsToDate) {
-      errors.to = 'Vui lòng chọn ngày kết thúc.'
+      errors.to = t('admin.stats.errorToRequired')
     }
     if (statsFromDate && statsToDate) {
       const fromMs = new Date(`${statsFromDate}T00:00:00Z`).getTime()
       const toMs = new Date(`${statsToDate}T00:00:00Z`).getTime()
       if (fromMs > toMs) {
-        errors.from = 'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.'
-        errors.to = 'Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.'
+        errors.from = t('admin.stats.errorFromAfterTo')
+        errors.to = t('admin.stats.errorToBeforeFrom')
       } else {
         const diffDays = Math.floor((toMs - fromMs) / (24 * 60 * 60 * 1000)) + 1
         if (diffDays > 365) {
-          errors.to = 'Khoảng thời gian thống kê tối đa là 365 ngày.'
+          errors.to = t('admin.stats.errorMaxRange')
         }
       }
     }

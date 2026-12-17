@@ -64,7 +64,7 @@ export function NoteCommentsPanel({
             const avatarSrc = formatAvatarUrl(comment.author.avatarUrl)
             return (
               <li
-                className="rounded-xl border border-palette-200/70 bg-white/75 p-2.5 text-xs dark:border-white/10 dark:bg-palette-900/40"
+                className="rounded-xl border border-palette-200/70 bg-white/75 p-2.5 text-xs dark:border-white/10 dark:bg-white/[0.04]"
                 key={comment.id}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -138,7 +138,7 @@ export function NoteCommentsPanel({
             aria-describedby={fieldError ? errorId : undefined}
             aria-invalid={Boolean(fieldError)}
             aria-label={t('notes.comments.placeholder')}
-            className={`min-h-18 w-full resize-y rounded-xl border bg-white/80 p-2.5 text-xs text-palette-900 outline-none transition dark:bg-palette-900/60 dark:text-white ${
+            className={`min-h-18 w-full resize-y rounded-xl border bg-white/80 p-2.5 text-xs text-palette-900 outline-none transition dark:bg-[#0b1424]/90 dark:text-white ${
               fieldError
                 ? 'border-rose-500 focus:border-rose-500'
                 : 'border-palette-200/80 focus:border-palette-700 dark:border-white/15'

@@ -132,11 +132,11 @@ export function useDirectConversationViewModel() {
       void markRead()
       void loadArchive()
     } catch (error) {
-      setLoadError(error instanceof ApiError ? error.message : 'Không thể tải cuộc trò chuyện.')
+      setLoadError(error instanceof ApiError ? error.message : t('chat.vm.loadDirectError'))
     } finally {
       setIsLoading(false)
     }
-  }, [conversationId, highlightedMessageId, loadArchive, markRead])
+  }, [conversationId, highlightedMessageId, loadArchive, markRead, t])
 
   const catchUpMessages = useCallback(async () => {
     if (!conversationId) return
@@ -275,7 +275,7 @@ export function useDirectConversationViewModel() {
       setMessages((current) => mergeMessages(result.data.messages, current))
       setNextMessageCursor(result.data.nextCursor)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải thêm tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.loadMoreMessagesError'), 'error')
     } finally {
       setIsLoadingOlderMessages(false)
     }
@@ -316,44 +316,50 @@ export function useDirectConversationViewModel() {
     persistDraftState(messageDraft, null)
   }
 
-  const canSend = canSubmitChatMessage(messageDraft) || Boolean(attachment.selectedFile)
+  const canSend = canSubmitChatMessage(messageDraft) || attachment.selectedFiles.length > 0
 
   const sendMessage = async () => {
     if (!conversationId || isSendingMessage || !canSend) return
     const chunks = splitChatMessageIntoChunks(messageDraft)
-    const hasAttachment = Boolean(attachment.selectedFile)
-    if (chunks.length === 0 && !hasAttachment) return
+    const files = attachment.selectedFiles
+    if (chunks.length === 0 && files.length === 0) return
 
     setMessageError(null)
     setIsSendingMessage(true)
     stopTyping()
-    let sentCount = 0
+    let sentChunksCount = 0
+    let sentFilesCount = 0
     try {
-      if (chunks.length === 0 && hasAttachment) {
-        const result = await chatApi.sendDirectConversationMessage(
-          conversationId,
-          messageDraft.trim(),
-          createClientMessageId(),
-          {
-            ...(replyTarget ? { replyToMessageId: replyTarget.id } : {}),
-            file: attachment.selectedFile,
-          },
-        )
-        setMessages((current) => mergeMessages(current, [result.data.message]))
-        recordDirectMessage(result.data.message, user?.id ?? '')
+      if (chunks.length === 0 && files.length > 0) {
+        for (let fileIndex = 0; fileIndex < files.length; fileIndex += 1) {
+          const result = await chatApi.sendDirectConversationMessage(
+            conversationId,
+            '',
+            createClientMessageId(),
+            {
+              ...(fileIndex === 0 && replyTarget ? { replyToMessageId: replyTarget.id } : {}),
+              file: files[fileIndex],
+            },
+          )
+          sentFilesCount += 1
+          setMessages((current) => mergeMessages(current, [result.data.message]))
+          recordDirectMessage(result.data.message, user?.id ?? '')
+        }
       } else {
         for (let index = 0; index < chunks.length; index += 1) {
           const chunk = chunks[index]!
+          const attachedFirstFile = index === 0 ? files[0] : undefined
           const result = await chatApi.sendDirectConversationMessage(
             conversationId,
             chunk,
             createClientMessageId(),
             {
               ...(index === 0 && replyTarget ? { replyToMessageId: replyTarget.id } : {}),
-              ...(index === 0 && attachment.selectedFile ? { file: attachment.selectedFile } : {}),
+              ...(attachedFirstFile ? { file: attachedFirstFile } : {}),
             },
           )
-          sentCount += 1
+          sentChunksCount += 1
+          if (attachedFirstFile) sentFilesCount += 1
           setMessages((current) => mergeMessages(current, [result.data.message]))
           recordDirectMessage(result.data.message, user?.id ?? '')
           if (
@@ -364,18 +370,37 @@ export function useDirectConversationViewModel() {
             void loadArchive()
           }
         }
+        for (let fileIndex = 1; fileIndex < files.length; fileIndex += 1) {
+          const result = await chatApi.sendDirectConversationMessage(
+            conversationId,
+            '',
+            createClientMessageId(),
+            {
+              file: files[fileIndex],
+            },
+          )
+          sentFilesCount += 1
+          setMessages((current) => mergeMessages(current, [result.data.message]))
+          recordDirectMessage(result.data.message, user?.id ?? '')
+        }
       }
       setMessageDraftState('')
       setMessageError(null)
       setReplyTarget(null)
-      attachment.clearAttachment()
+      attachment.clearAttachments()
       clearChatDraft('direct', conversationId)
     } catch (error) {
-      if (sentCount > 0) {
-        const remaining = chunks.slice(sentCount).join('\n')
+      if (sentFilesCount > 0) {
+        attachment.removeSentAttachments(sentFilesCount)
+      }
+      if (sentChunksCount > 0) {
+        const remaining = chunks.slice(sentChunksCount).join('\n')
         setMessageDraftState(remaining)
         setReplyTarget(null)
         persistDraftState(remaining, null)
+      } else if (sentFilesCount > 0 && replyTarget) {
+        setReplyTarget(null)
+        persistDraftState(messageDraft, null)
       }
       if (error instanceof ApiError && error.fieldErrors?.file) {
         attachment.setAttachmentError(error.fieldErrors.file)
@@ -386,7 +411,7 @@ export function useDirectConversationViewModel() {
           setReplyTarget(null)
           persistDraftState(messageDraft, null)
         }
-        showToast(error instanceof ApiError ? error.message : 'Không thể gửi tin nhắn.', 'error')
+        showToast(error instanceof ApiError ? error.message : t('chat.vm.sendMessageError'), 'error')
       }
     } finally {
       setIsSendingMessage(false)
@@ -405,7 +430,7 @@ export function useDirectConversationViewModel() {
         void loadArchive()
       }
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể gửi tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.sendMessageError'), 'error')
       throw error
     } finally {
       setIsSendingMessage(false)
@@ -421,7 +446,7 @@ export function useDirectConversationViewModel() {
         current.map((item) => (item.id === messageId ? { ...item, content: result.data.message.content } : item)),
       )
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể chỉnh sửa tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.editMessageError'), 'error')
       throw error
     }
   }
@@ -434,7 +459,7 @@ export function useDirectConversationViewModel() {
       setPinnedMessages((current) => current.filter((item) => item.id !== messageId))
       void loadArchive()
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể thu hồi tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.recallMessageError'), 'error')
     }
   }
 
@@ -447,7 +472,7 @@ export function useDirectConversationViewModel() {
       void loadArchive()
       void silentReload()
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể xóa tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.deleteMessageError'), 'error')
     }
   }
 
@@ -480,7 +505,7 @@ export function useDirectConversationViewModel() {
         showToast(t('chat.pin.pinnedSelfNotice'), 'success')
       }
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể cập nhật ghim tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.pinMessageError'), 'error')
     } finally {
       setPinningMessageIds((current) => {
         const next = new Set(current)
@@ -501,7 +526,7 @@ export function useDirectConversationViewModel() {
       setPinnedMessages((current) => current.filter((item) => item.id !== messageId))
       showToast(t('chat.pin.unpinnedSelfNotice'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể bỏ ghim tin nhắn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.unpinMessageError'), 'error')
     } finally {
       setPinningMessageIds((current) => {
         const next = new Set(current)
@@ -527,7 +552,7 @@ export function useDirectConversationViewModel() {
       setNextMessageCursor(result.data.nextCursor)
       setJumpedMessageId(messageId)
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể mở tin nhắn đã chọn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.jumpMessageError'), 'error')
     }
   }
 
@@ -554,7 +579,7 @@ export function useDirectConversationViewModel() {
       const result = await chatApi.toggleDirectConversationMessageReaction(conversationId, messageId, emoji)
       setMessages((current) => applyMessageReactionsUpdate(current, result.data))
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể bày tỏ cảm xúc.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.reactionError'), 'error')
     } finally {
       setReactingMessageIds((current) => {
         const next = new Set(current)

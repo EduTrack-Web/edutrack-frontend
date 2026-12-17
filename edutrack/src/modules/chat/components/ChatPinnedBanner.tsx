@@ -60,7 +60,7 @@ export function ChatPinnedBanner({
   const preview = current.content.trim()
 
   return (
-    <div ref={rootRef} className="relative z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+    <div ref={rootRef} className="relative z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-[#192740] dark:bg-[#0b1424]">
       <div className="flex items-center gap-2 px-3 py-1.5">
         <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
           <ChatActionIcon className="size-3.5" name="pin" />
@@ -95,7 +95,7 @@ export function ChatPinnedBanner({
         <button
           aria-expanded={isDropdownOpen}
           aria-label={t('chat.pin.listToggle')}
-          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-palette-900 transition hover:border-palette-500/60 hover:bg-palette-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:border-palette-500/60 dark:hover:bg-[#30333A]"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-palette-900 transition hover:border-palette-500/60 hover:bg-palette-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:hover:border-palette-500/60 dark:hover:bg-[#172642]"
           onClick={() => setIsDropdownOpen((open) => !open)}
           title={t('chat.pin.listToggle')}
           type="button"
@@ -110,16 +110,16 @@ export function ChatPinnedBanner({
       </div>
 
       {isDropdownOpen && (
-        <div className="absolute inset-x-0 top-full z-30 border-b border-slate-200 bg-white px-3 py-2.5 shadow-xl dark:border-[#2C2E33] dark:bg-[#1C1D20]">
+        <div className="absolute inset-x-0 top-full z-30 border-b border-slate-200 bg-white px-3 py-2.5 shadow-xl dark:border-[#192740] dark:bg-[#0b1424]">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-xs font-extrabold text-[#052659] dark:text-white">
               {t('chat.pin.listToggle')} ({pinnedMessages.length})
             </p>
             <button
-              aria-label="Đóng danh sách ghim"
+              aria-label={t('chat.pinned.closeAria')}
               className="grid size-7 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 dark:text-white/60 dark:hover:bg-white/10"
               onClick={() => setIsDropdownOpen(false)}
-              title="Đóng danh sách"
+              title={t('chat.pinned.closeTitle')}
               type="button"
             >
               <ChatActionIcon className="size-3.5" name="close" />
@@ -131,7 +131,7 @@ export function ChatPinnedBanner({
               <ChatActionIcon className="size-3.5" name="search" />
             </span>
             <input
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-8 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-palette-900 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:placeholder:text-white/45 dark:focus:border-palette-500"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-8 text-xs text-slate-800 outline-none placeholder:text-slate-400 focus:border-palette-900 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:placeholder:text-white/45 dark:focus:border-palette-500"
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t('chat.pin.searchPlaceholder')}
               type="search"
@@ -148,7 +148,7 @@ export function ChatPinnedBanner({
               filteredPins.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-2.5 py-2 transition hover:border-palette-500/60 hover:bg-palette-50/80 dark:border-[#343740] dark:bg-[#27292E] dark:hover:border-palette-500/50 dark:hover:bg-[#2E3138]"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-2.5 py-2 transition hover:border-palette-500/60 hover:bg-palette-50/80 dark:border-[#213352] dark:bg-[#111d33] dark:hover:border-palette-500/50 dark:hover:bg-[#142139]"
                 >
                   <button
                     className="min-w-0 flex-1 text-left"
@@ -176,7 +176,7 @@ export function ChatPinnedBanner({
                   {canManagePins && (
                     <button
                       aria-label={`${t('chat.pin.unpinAction')}: ${item.content.slice(0, 24)}`}
-                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-[#3D404A] dark:bg-[#1C1D20] dark:text-white/75 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                      className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-white/75 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                       onClick={() => void onUnpin(item.id)}
                       type="button"
                     >

@@ -25,7 +25,7 @@ export function ChatCreatePollDialog({
   onClose,
   onSubmit,
 }: ChatCreatePollDialogProps) {
-  const { t } = useTranslation()
+  const { language, t } = useTranslation()
   const [question, setQuestion] = useState('')
   const [options, setOptions] = useState<string[]>(['', ''])
   const [allowsMultiple, setAllowsMultiple] = useState(false)
@@ -45,13 +45,13 @@ export function ChatCreatePollDialog({
 
   const revalidateIfNeeded = (nextQuestion: string, nextOptions: string[]) => {
     if (!submittedOnce) return
-    setFieldErrors(validateChatPollDraft(nextQuestion, nextOptions).fieldErrors)
+    setFieldErrors(validateChatPollDraft(nextQuestion, nextOptions, language).fieldErrors)
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setSubmittedOnce(true)
-    const validated = validateChatPollDraft(question, options)
+    const validated = validateChatPollDraft(question, options, language)
     setFieldErrors(validated.fieldErrors)
     if (validated.fieldErrors.question || validated.fieldErrors.options) return
 
@@ -72,7 +72,7 @@ export function ChatCreatePollDialog({
       <div
         aria-labelledby="create-poll-dialog-title"
         aria-modal="true"
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
       >
@@ -81,7 +81,7 @@ export function ChatCreatePollDialog({
             {t('chat.poll.title')}
           </h2>
           <button
-            aria-label="Đóng"
+            aria-label={t('chat.common.close')}
             className="grid size-9 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-white/65 dark:hover:bg-white/10 dark:hover:text-white"
             onClick={resetAndClose}
             type="button"
@@ -98,10 +98,10 @@ export function ChatCreatePollDialog({
             <input
               aria-describedby={fieldErrors.question ? 'poll-question-error' : undefined}
               aria-invalid={Boolean(fieldErrors.question)}
-              className={`w-full rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none transition dark:bg-[#27292E] dark:text-white ${
+              className={`w-full rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none transition dark:bg-[#111d33] dark:text-white ${
                 fieldErrors.question
                   ? 'border-red-500 focus:ring-2 focus:ring-red-200'
-                  : 'border-slate-200 focus:border-palette-900 focus:ring-2 focus:ring-palette-200/70 dark:border-[#343740] dark:focus:border-palette-500'
+                  : 'border-slate-200 focus:border-palette-900 focus:ring-2 focus:ring-palette-200/70 dark:border-[#213352] dark:focus:border-palette-500'
               }`}
               id="poll-question-input"
               maxLength={CHAT_POLL_QUESTION_MAX_LENGTH}
@@ -132,10 +132,10 @@ export function ChatCreatePollDialog({
                     aria-describedby={fieldErrors.options ? 'poll-options-error' : undefined}
                     aria-invalid={Boolean(fieldErrors.options)}
                     aria-label={t('chat.poll.optionPlaceholder', { index: index + 1 })}
-                    className={`min-w-0 flex-1 rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none transition dark:bg-[#27292E] dark:text-white ${
+                    className={`min-w-0 flex-1 rounded-xl border bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none transition dark:bg-[#111d33] dark:text-white ${
                       fieldErrors.options
                         ? 'border-red-500 focus:ring-2 focus:ring-red-200'
-                        : 'border-slate-200 focus:border-palette-900 dark:border-[#343740] dark:focus:border-palette-500'
+                        : 'border-slate-200 focus:border-palette-900 dark:border-[#213352] dark:focus:border-palette-500'
                     }`}
                     maxLength={CHAT_POLL_OPTION_MAX_LENGTH}
                     onChange={(event) => {
@@ -149,7 +149,7 @@ export function ChatCreatePollDialog({
                   />
                   {options.length > CHAT_POLL_MIN_OPTIONS && (
                     <button
-                      aria-label={`Xóa lựa chọn ${index + 1}`}
+                      aria-label={t('chat.poll.removeOptionAria', { index: index + 1 })}
                       className="grid size-9 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-rose-500/10 hover:text-rose-600"
                       onClick={() => {
                         const next = options.filter((_, idx) => idx !== index)

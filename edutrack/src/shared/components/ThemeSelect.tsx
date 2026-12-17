@@ -12,24 +12,30 @@ export interface ThemeSelectOption<T extends string = string> {
 interface ThemeSelectProps<T extends string = string> {
   id?: string
   ariaLabel?: string
+  ariaDescribedBy?: string
+  ariaInvalid?: boolean
   value: T
   options: ReadonlyArray<ThemeSelectOption<T>>
   disabled?: boolean
   size?: 'compact' | 'default'
   align?: 'auto' | 'left' | 'right'
   className?: string
+  menuClassName?: string
   onChange: (value: T) => void
 }
 
 export function ThemeSelect<T extends string = string>({
   id,
   ariaLabel,
+  ariaDescribedBy,
+  ariaInvalid,
   value,
   options,
   disabled = false,
   size = 'compact',
   align,
   className = '',
+  menuClassName = '',
   onChange,
 }: ThemeSelectProps<T>) {
   const [isOpen, setIsOpen] = useState(false)
@@ -74,7 +80,10 @@ export function ThemeSelect<T extends string = string>({
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsOpen(false)
     }
-    const handleViewport = () => setIsOpen(false)
+    const handleViewport = (event?: Event) => {
+      if (event && event.target instanceof Node && menuRef.current?.contains(event.target)) return
+      setIsOpen(false)
+    }
     document.addEventListener('pointerdown', handleOutside)
     document.addEventListener('keydown', handleEscape)
     window.addEventListener('resize', handleViewport)
@@ -108,14 +117,16 @@ export function ThemeSelect<T extends string = string>({
   }
 
   const triggerClasses = size === 'compact'
-    ? 'inline-flex min-w-28 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#052659] transition hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 dark:border-[#343740] dark:bg-[#27292E] dark:text-white dark:hover:border-[#3382f4]'
-    : 'mt-2 flex w-full items-center justify-between gap-2 rounded-2xl border border-palette-200/80 bg-white/70 px-4 py-3 text-left text-sm font-medium text-slate-800 transition outline-none hover:border-palette-500 focus-visible:border-palette-700 focus-visible:ring-4 focus-visible:ring-palette-200/40 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:border-[#3382f4]'
+    ? 'inline-flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#052659] transition hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-default disabled:opacity-65 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:hover:border-palette-500'
+    : 'mt-2 flex w-full items-center justify-between gap-2 rounded-2xl border border-palette-200/80 bg-white/70 px-4 py-3 text-left text-sm font-medium text-slate-800 transition outline-none hover:border-palette-500 focus-visible:border-palette-700 focus-visible:ring-4 focus-visible:ring-palette-200/40 disabled:cursor-default disabled:opacity-65 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:border-[#3382f4]'
 
   return (
     <>
       <button
+        aria-describedby={ariaDescribedBy}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
+        aria-invalid={ariaInvalid}
         aria-label={ariaLabel}
         className={`${triggerClasses} ${className}`}
         disabled={disabled}
@@ -134,7 +145,7 @@ export function ThemeSelect<T extends string = string>({
       {isOpen && createPortal(
         <div
           aria-label={ariaLabel}
-          className="auto-hide-scrollbar fixed z-[110] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-[#343740] dark:bg-[#27292E]"
+          className={`auto-hide-scrollbar fixed z-[120] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-[#213352] dark:bg-[#0d182b] ${menuClassName}`}
           ref={menuRef}
           role="listbox"
           style={{

@@ -1,3 +1,5 @@
+import type { InterfaceLanguage } from '@/modules/i18n/models/i18n.types'
+import { interfaceLocale, translate } from '@/modules/i18n/services/translator'
 import type { NoteContentNode, NoteSummary } from '@/modules/notes/models/notes.types'
 
 export interface NoteCardTimestamp {
@@ -117,7 +119,11 @@ export const distributeNotesIntoColumns = <T extends NoteSummary>(
   return columns
 }
 
-export const formatNoteCardTimestamp = (value: string, now: Date = new Date()): NoteCardTimestamp => {
+export const formatNoteCardTimestamp = (
+  value: string,
+  now: Date = new Date(),
+  language: InterfaceLanguage = 'VI',
+): NoteCardTimestamp => {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) {
     return { compact: '', full: '', tooltip: '' }
@@ -126,13 +132,14 @@ export const formatNoteCardTimestamp = (value: string, now: Date = new Date()): 
   const dayMonth = `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}`
   const isSameYear = date.getFullYear() === now.getFullYear()
   const isSameDay = isSameYear && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()
-  const tooltip = `Cập nhật ${new Intl.DateTimeFormat('vi-VN', {
+  const formatted = new Intl.DateTimeFormat(interfaceLocale(language), {
     dateStyle: 'medium',
     timeStyle: 'short',
-  }).format(date)}`
+  }).format(date)
+  const tooltip = translate(language, 'notes.layout.updatedAt', { time: formatted })
 
   if (isSameDay) {
-    return { compact: time, full: `Hôm nay, ${time}`, tooltip }
+    return { compact: time, full: translate(language, 'notes.layout.todayAt', { time }), tooltip }
   }
   if (isSameYear) {
     return { compact: dayMonth, full: `${dayMonth} · ${time}`, tooltip }

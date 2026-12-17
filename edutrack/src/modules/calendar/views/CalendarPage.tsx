@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { RefreshCw, Settings } from 'lucide-react'
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 import type {
   CalendarCategory,
   CalendarEvent,
@@ -477,29 +478,32 @@ export function CalendarPage() {
 
             <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:justify-end 2xl:gap-2">
               <div className="flex items-center gap-1.5 xl:hidden">
-                <select
-                  aria-label={t(CALENDAR_KEYS.VIEW_SELECT_ARIA)}
-                  className="h-8 rounded-lg border border-slate-200 bg-slate-100 px-2 text-xs font-bold text-slate-800 outline-hidden focus:border-palette-700 dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                  onChange={(event) => vm.setViewMode(event.target.value as CalendarViewMode)}
+                <ThemeSelect
+                  align="left"
+                  ariaLabel={t(CALENDAR_KEYS.VIEW_SELECT_ARIA)}
+                  className="h-8 rounded-lg px-2.5 py-1"
+                  onChange={(value) => vm.setViewMode(value as CalendarViewMode)}
+                  options={VIEW_OPTIONS.map((opt) => ({
+                    value: opt.mode,
+                    label: t(opt.labelKey),
+                  }))}
+                  size="compact"
                   value={vm.viewMode}
-                >
-                  {VIEW_OPTIONS.map((opt) => (
-                    <option key={opt.mode} value={opt.mode}>
-                      {t(opt.labelKey)}
-                    </option>
-                  ))}
-                </select>
+                />
 
-                <select
-                  aria-label={t(CALENDAR_KEYS.FILTER_SELECT_ARIA)}
-                  className="h-8 rounded-lg border border-slate-200 bg-slate-100 px-2 text-xs font-semibold text-slate-700 outline-hidden focus:border-palette-700 dark:border-white/10 dark:bg-slate-800 dark:text-white"
-                  onChange={(event) => vm.setActiveFilterTab(event.target.value as 'all' | 'event' | 'task')}
+                <ThemeSelect
+                  align="left"
+                  ariaLabel={t(CALENDAR_KEYS.FILTER_SELECT_ARIA)}
+                  className="h-8 rounded-lg px-2.5 py-1 font-semibold"
+                  onChange={(value) => vm.setActiveFilterTab(value as 'all' | 'event' | 'task')}
+                  options={[
+                    { value: 'all', label: t(CALENDAR_KEYS.FILTER_ALL) },
+                    { value: 'event', label: t(CALENDAR_KEYS.FILTER_EVENT) },
+                    { value: 'task', label: t(CALENDAR_KEYS.FILTER_TASK) },
+                  ]}
+                  size="compact"
                   value={vm.activeFilterTab}
-                >
-                  <option value="all">{t(CALENDAR_KEYS.FILTER_ALL)}</option>
-                  <option value="event">{t(CALENDAR_KEYS.FILTER_EVENT)}</option>
-                  <option value="task">{t(CALENDAR_KEYS.FILTER_TASK)}</option>
-                </select>
+                />
               </div>
 
               <div className="hidden items-center gap-1.5 xl:flex 2xl:gap-2">
@@ -771,17 +775,19 @@ export function CalendarPage() {
       </Suspense>
 
       <CalendarConfirmDialog
-        cancelLabel="Hủy"
-        confirmLabel="Xóa vĩnh viễn"
+        cancelLabel={t('calendar.common.cancel')}
+        confirmLabel={t('calendar.page.deleteCategoryConfirm')}
         description={
           <>
             <p>
-              Bạn sẽ xóa vĩnh viễn &quot;
-              {vm.categories.find((c) => c.id === categoryToDelete)?.name || 'lịch này'}
-              &quot; đối với tất cả những người sử dụng lịch này. Bạn có muốn tiếp tục không?
+              {t('calendar.page.deleteCategoryDesc', {
+                name:
+                  vm.categories.find((c) => c.id === categoryToDelete)?.name ||
+                  t('calendar.page.thisCalendarFallback'),
+              })}
             </p>
             <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-              Toàn bộ sự kiện và nhiệm vụ thuộc lịch này cũng sẽ bị xóa vĩnh viễn.
+              {t('calendar.page.deleteCategoryNote')}
             </p>
           </>
         }
@@ -794,7 +800,7 @@ export function CalendarPage() {
           setCategoryToDelete(null)
           await vm.handleDeleteCategory(id)
         }}
-        title="Xóa vĩnh viễn lịch?"
+        title={t('calendar.page.deleteCategoryTitle')}
       />
 
       <Suspense fallback={null}>
@@ -868,9 +874,9 @@ export function CalendarPage() {
         }
         return (
           <CalendarConfirmDialog
-            cancelLabel="Hủy"
-            confirmLabel={isDeletingEvent ? 'Đang xóa...' : 'Xác nhận xóa'}
-            description={`Bạn có chắc chắn muốn xóa "${eventToDelete.title}" không? Thao tác này không thể hoàn tác.`}
+            cancelLabel={t('calendar.common.cancel')}
+            confirmLabel={isDeletingEvent ? t('calendar.event.deleting') : t('calendar.event.confirmDelete')}
+            description={t('calendar.page.deleteEventDesc', { title: eventToDelete.title })}
             iconName="trash"
             isOpen={true}
             isSubmitting={isDeletingEvent}
@@ -882,7 +888,11 @@ export function CalendarPage() {
               setIsDeletingEvent(false)
               setEventToDelete(null)
             }}
-            title={eventToDelete.entryType === 'task' ? 'Xóa nhiệm vụ?' : 'Xóa sự kiện?'}
+            title={t(
+              eventToDelete.entryType === 'task'
+                ? 'calendar.page.deleteTaskTitle'
+                : 'calendar.page.deleteEventTitle',
+            )}
           />
         )
       })()}
@@ -992,10 +1002,10 @@ export function CalendarPage() {
             onClick={() => void vm.handleUndo()}
             type="button"
           >
-            {vm.isUndoing ? 'Đang hoàn tác...' : 'Hoàn tác'}
+            {vm.isUndoing ? t('calendar.page.undoing') : t('calendar.page.undo')}
           </button>
           <button
-            aria-label="Đóng thông báo hoàn tác"
+            aria-label={t('calendar.page.closeUndoAria')}
             className="rounded-md p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
             onClick={vm.dismissUndo}
             type="button"

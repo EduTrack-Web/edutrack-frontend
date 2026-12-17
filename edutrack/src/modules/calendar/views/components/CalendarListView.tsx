@@ -1,5 +1,6 @@
 import type { MutableRefObject, RefObject } from 'react'
 import { Copy } from 'lucide-react'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import type { CalendarEvent, VietnameseHolidayItem } from '@/modules/calendar/models/calendar.types'
 import { CALENDAR_KEYS } from '@/modules/calendar/models/calendarI18nKeys'
@@ -52,6 +53,7 @@ export function CalendarListView({
   onRequestDeleteEvent,
   t,
 }: CalendarListViewProps) {
+  const { language } = useTranslation()
   return (
     <div
       className="gcal-scrollbar relative mt-2 max-h-[560px] flex-1 divide-y divide-slate-100 overflow-y-auto pt-1 pr-1 lg:max-h-none lg:min-h-0 dark:divide-white/5"
@@ -123,6 +125,7 @@ export function CalendarListView({
                     const lunarSubtitle = formatHolidayLunarSubtitle(
                       holiday,
                       vm.calendarPreferences.showLunarCalendar,
+                      language,
                     )
                     const noteText = getHolidayNote(holiday, {
                       typePublic: t('calendar.holiday.typePublic'),
@@ -171,7 +174,11 @@ export function CalendarListView({
                         <div className="flex min-w-0 flex-1 items-center gap-3.5">
                           {isTask ? (
                             <button
-                              aria-label={event.isCompleted ? 'Mở lại nhiệm vụ' : 'Đánh dấu hoàn thành'}
+                              aria-label={t(
+                                event.isCompleted
+                                  ? 'calendar.listView.reopenAria'
+                                  : 'calendar.listView.completeAria',
+                              )}
                               className={`grid size-5 shrink-0 place-items-center rounded-md border transition-all ${
                                 event.isCompleted
                                   ? 'border-emerald-600 bg-emerald-600 text-white'
@@ -204,11 +211,13 @@ export function CalendarListView({
                                   className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white"
                                   style={{ backgroundColor: event.calendar.color }}
                                 >
-                                  {event.calendar.name}
+                                  {event.calendar.name === 'Nhiệm vụ & Deadline'
+                                    ? t('calendar.event.tabTask')
+                                    : event.calendar.name}
                                 </span>
                               ) : isTask ? (
                                 <span className="rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-300">
-                                  Nhiệm vụ độc lập
+                                  {t('calendar.listView.independentTask')}
                                 </span>
                               ) : null}
 
@@ -227,20 +236,14 @@ export function CalendarListView({
                                   }}
                                 >
                                   <Icon className="size-2.5 shrink-0" name="flag" />
-                                  {event.priority === 'urgent'
-                                    ? 'Khẩn cấp'
-                                    : event.priority === 'high'
-                                      ? 'Ưu tiên cao'
-                                      : event.priority === 'medium'
-                                        ? 'Trung bình'
-                                        : 'Thấp'}
+                                  {t(`calendar.event.priority.${event.priority}`)}
                                 </span>
                               )}
 
                               {event.deadline && (
                                 <span className="inline-flex items-center gap-1 rounded-md border border-rose-200/70 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:border-rose-500/20 dark:bg-rose-950/40 dark:text-rose-300">
                                   <Icon className="size-3 shrink-0" name="clock" />
-                                  Hạn chót:{' '}
+                                  {t('calendar.listView.deadlinePrefix')}{' '}
                                   {new Date(event.deadline).toLocaleDateString(locale, {
                                     day: '2-digit',
                                     month: '2-digit',
@@ -258,21 +261,21 @@ export function CalendarListView({
                               {event.availability === 'free' && (
                                 <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200/70 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-950/40 dark:text-emerald-300">
                                   <span className="size-1.5 rounded-full bg-emerald-500" />
-                                  Rảnh
+                                  {t('calendar.readOnly.availabilityFree')}
                                 </span>
                               )}
 
                               {event.recurrence && event.recurrence.frequency !== 'none' && (
                                 <span className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-100/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300">
                                   <Icon className="size-3 shrink-0" name="refresh" />
-                                  Lặp lại
+                                  {t('calendar.listView.repeatBadge')}
                                 </span>
                               )}
                             </div>
 
                             <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                               <span>
-                                {formatEventTime(event.startDate, event.endDate, event.isAllDay, allDayLabel)}
+                                {formatEventTime(event.startDate, event.endDate, event.isAllDay, allDayLabel, locale)}
                               </span>
                               {event.location && (
                                 <span className="flex min-w-0 items-center gap-1 break-words">
@@ -289,7 +292,7 @@ export function CalendarListView({
                                   title={event.onlineMeetingUrl}
                                 >
                                   <Icon className="size-3" name="link" />
-                                  Liên kết đính kèm
+                                  {t('calendar.listView.attachedLink')}
                                 </a>
                               )}
                               {event.submissionUrl && (
@@ -301,7 +304,7 @@ export function CalendarListView({
                                   title={event.submissionUrl}
                                 >
                                   <Icon className="size-3" name="link" />
-                                  Link nộp bài
+                                  {t('calendar.listView.submissionLink')}
                                 </a>
                               )}
                             </div>
@@ -319,7 +322,7 @@ export function CalendarListView({
                             <Copy className="size-4" />
                           </button>
                           <button
-                            aria-label="Sửa"
+                            aria-label={t('calendar.listView.editAria')}
                             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
                             onClick={() => vm.handleOpenEditEvent(event)}
                             type="button"
@@ -327,7 +330,7 @@ export function CalendarListView({
                             <Icon className="size-4" name="edit" />
                           </button>
                           <button
-                            aria-label="Xóa"
+                            aria-label={t('calendar.listView.deleteAria')}
                             className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                             onClick={() => onRequestDeleteEvent(event)}
                             type="button"

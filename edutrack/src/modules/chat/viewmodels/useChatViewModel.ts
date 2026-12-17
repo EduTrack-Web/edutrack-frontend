@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
@@ -40,6 +41,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     activeConversationRef.current = activeConversation
   }, [activeConversation])
   const { showToast } = useToast()
+  const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<ChatFriendsTab>('friends')
   const [groups, setGroups] = useState<ChatGroupSummary[]>([])
   const [directConversations, setDirectConversations] = useState<DirectConversationSummary[]>([])
@@ -73,13 +75,13 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       setGroupInvitations(groupInvitationsResult.data.invitations)
       setBlockedUsers(sortUsers(blockedResult.data.users))
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tải dữ liệu bạn bè.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.loadContactsError'), 'error')
       } finally {
       if (!silent) {
         setIsLoading(false)
       }
     }
-  }, [showToast])
+  }, [showToast, t])
 
   const silentReload = useCallback(() => load(true), [load])
 
@@ -233,9 +235,9 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
           updatedAt: new Date().toISOString(),
         }, ...current.filter((item) => item.participant.id !== result.data.friend.id)])
       }
-      showToast(result.message ?? 'Đã chấp nhận lời mời kết bạn.', 'success')
+      showToast(result.message ?? t('chat.vm.acceptFriendSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể chấp nhận lời mời.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.acceptFriendError'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -247,9 +249,9 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     try {
       const result = await chatApi.declineFriendRequest(request.id)
       setRequests((current) => current.filter((item) => item.id !== request.id))
-      showToast(result.message ?? 'Đã từ chối lời mời kết bạn.', 'success')
+      showToast(result.message ?? t('chat.vm.declineFriendSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể từ chối lời mời.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.declineFriendError'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -261,9 +263,9 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     try {
       const result = await chatApi.revokeFriendRequest(request.id)
       setRequests((current) => current.filter((item) => item.id !== request.id))
-      showToast(result.message ?? 'Đã thu hồi lời mời kết bạn.', 'success')
+      showToast(result.message ?? t('chat.vm.revokeFriendSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể thu hồi lời mời kết bạn.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.revokeFriendError'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -279,10 +281,10 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       setGroups((current) => [joinedGroup, ...current.filter((item) => item.id !== joinedGroup.id)].sort(
         (first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
       ))
-      showToast(result.message ?? 'Đã tham gia nhóm trò chuyện.', 'success')
+      showToast(result.message ?? t('chat.vm.acceptGroupInviteSuccess'), 'success')
       return joinedGroup
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể tham gia nhóm.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.inviteJoinError'), 'error')
       return null
     } finally {
       setBusyId(null)
@@ -295,9 +297,9 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     try {
       const result = await chatApi.declineGroupInvitation(invitation.id)
       setGroupInvitations((current) => current.filter((item) => item.id !== invitation.id))
-      showToast(result.message ?? 'Đã từ chối lời mời vào nhóm.', 'success')
+      showToast(result.message ?? t('chat.vm.declineGroupInviteSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể từ chối lời mời.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.declineFriendError'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -370,9 +372,9 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       setBlockedUsers((current) => sortUsers([...current.filter((item) => item.id !== target.id), result.data.user]))
       setDirectConversations((current) => current.filter((item) => item.participant.id !== target.id))
       setBlockTarget(null)
-      showToast(result.message ?? 'Đã chặn người dùng.', 'success')
+      showToast(result.message ?? t('chat.vm.blockUserSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể chặn người dùng.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.blockUserError'), 'error')
     } finally {
       setBusyId(null)
     }
@@ -384,9 +386,9 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     try {
       const result = await chatApi.unblockUser(user.id)
       setBlockedUsers((current) => current.filter((item) => item.id !== user.id))
-      showToast(result.message ?? 'Đã bỏ chặn người dùng.', 'success')
+      showToast(result.message ?? t('chat.vm.unblockUserSuccess'), 'success')
     } catch (error) {
-      showToast(error instanceof ApiError ? error.message : 'Không thể bỏ chặn người dùng.', 'error')
+      showToast(error instanceof ApiError ? error.message : t('chat.vm.unblockUserError'), 'error')
     } finally {
       setBusyId(null)
     }

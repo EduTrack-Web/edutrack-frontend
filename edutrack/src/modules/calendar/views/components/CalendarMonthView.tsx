@@ -1,3 +1,5 @@
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import type { CalendarEvent, VietnameseHolidayItem } from '@/modules/calendar/models/calendar.types'
 import { CALENDAR_KEYS } from '@/modules/calendar/models/calendarI18nKeys'
@@ -55,6 +57,8 @@ export function CalendarMonthView({
   onRequestToggleTask,
   t,
 }: CalendarMonthViewProps) {
+  const { language } = useTranslation()
+  const locale = interfaceLocale(language)
   const {
     draggedEvent,
     dragOverTarget,
@@ -174,7 +178,7 @@ export function CalendarMonthView({
                           event.stopPropagation()
                           onSelectHoliday(holiday)
                         }}
-                        title={formatHolidayTooltip(holiday, vm.calendarPreferences.showLunarCalendar)}
+                        title={formatHolidayTooltip(holiday, vm.calendarPreferences.showLunarCalendar, language)}
                         type="button"
                       >
                         <span className={`size-1.5 shrink-0 rounded-full ${VIETNAM_HOLIDAY_DOT_CLASS}`} />
@@ -226,7 +230,7 @@ export function CalendarMonthView({
                         >
                           {!event.isAllDay && (
                             <span className="mr-1">
-                              {new Date(event.startDate).toLocaleTimeString('vi-VN', {
+                              {new Date(event.startDate).toLocaleTimeString(locale, {
                                 hour: '2-digit',
                                 minute: '2-digit',
                                 hour12: false,

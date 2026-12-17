@@ -5,6 +5,8 @@ import type {
   TranslationParameters,
 } from '@/modules/i18n/models/i18n.types'
 
+export type { InterfaceLanguage }
+
 export type TranslationKey = keyof typeof viTranslations
 
 const dictionaries: Record<InterfaceLanguage, Record<TranslationKey, string>> = {

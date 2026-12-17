@@ -61,7 +61,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
         <div className="auto-hide-scrollbar max-h-48 space-y-2 overflow-y-auto">
           {vm.linked.map((event) => (
             <div
-              className="space-y-2 rounded-xl border border-palette-200/70 bg-white/75 p-2.5 dark:border-white/10 dark:bg-palette-900/40"
+              className="space-y-2 rounded-xl border border-palette-200/70 bg-white/75 p-2.5 dark:border-white/10 dark:bg-white/[0.04]"
               key={event.id}
             >
               <div className="min-w-0">
@@ -137,7 +137,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
           }}
         >
           <section
-            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
+            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]"
             role="dialog"
             aria-modal="true"
             aria-label={t('notes.events.add')}
@@ -275,7 +275,7 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
           }}
         >
           <section
-            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#343740] dark:bg-[#1C1D20]"
+            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]"
             role="dialog"
             aria-modal="true"
             aria-label={t('notes.events.unlinkTitle')}

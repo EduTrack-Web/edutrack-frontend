@@ -1,30 +1,39 @@
+import { interfaceLocale } from '@/modules/i18n/services/translator'
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import { DEFAULT_CALENDAR_COLOR } from '../models/calendarConstants'
 import { useSharedEventViewModel } from '../viewmodels/useSharedEventViewModel'
 
-function formatEventTimeRange(startIso: string, endIso: string, isAllDay: boolean): string {
+function formatEventTimeRange(
+  startIso: string,
+  endIso: string,
+  isAllDay: boolean,
+  locale: string,
+): string {
   const start = new Date(startIso)
   const end = new Date(endIso)
   if (isAllDay) {
-    return start.toLocaleDateString('vi-VN', {
+    return start.toLocaleDateString(locale, {
       weekday: 'long',
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
     })
   }
-  const datePart = start.toLocaleDateString('vi-VN', {
+  const datePart = start.toLocaleDateString(locale, {
     weekday: 'long',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
   })
-  const startTime = start.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-  const endTime = end.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  const startTime = start.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+  const endTime = end.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
   return `${datePart} • ${startTime} – ${endTime}`
 }
 
 export function SharedEventPage() {
+  const { language, t } = useTranslation()
+  const locale = interfaceLocale(language)
   const vm = useSharedEventViewModel()
   const { event } = vm
 
@@ -32,7 +41,7 @@ export function SharedEventPage() {
     <div className="mx-auto max-w-2xl py-6 px-3 sm:px-4">
       {vm.isLoading ? (
         <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center text-sm font-semibold text-slate-500 shadow-xs dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
-          Đang tải thông tin sự kiện...
+          {t('calendar.shared.loading')}
         </div>
       ) : vm.errorMessage || !event ? (
         <div className="rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-xs dark:border-rose-900/40 dark:bg-white/5 space-y-4">
@@ -40,17 +49,17 @@ export function SharedEventPage() {
             <Icon className="size-6" name="calendar" />
           </div>
           <h1 className="text-base font-bold text-slate-900 dark:text-white">
-            Không thể mở liên kết chia sẻ
+            {t('calendar.shared.notFoundTitle')}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            {vm.errorMessage || 'Sự kiện không còn tồn tại hoặc liên kết đã hết hiệu lực.'}
+            {vm.errorMessage || t('calendar.shared.notFoundDesc')}
           </p>
           <button
             className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
             onClick={vm.navigateToCalendar}
             type="button"
           >
-            Quay về Lịch của tôi
+            {t('calendar.shared.backToMyCalendar')}
           </button>
         </div>
       ) : (
@@ -60,13 +69,14 @@ export function SharedEventPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-                  Sự kiện được chia sẻ
+                  {t('calendar.shared.sharedBadge')}
                 </span>
                 <h1 className="mt-2 text-xl font-bold text-slate-900 dark:text-white">
                   {event.title}
                 </h1>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Người tạo: <span className="font-semibold text-slate-700 dark:text-slate-200">{event.creator.fullName}</span>
+                  {t('calendar.shared.creatorLabel')}{' '}
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{event.creator.fullName}</span>
                 </p>
               </div>
               <button
@@ -74,7 +84,7 @@ export function SharedEventPage() {
                 onClick={vm.navigateToCalendar}
                 type="button"
               >
-                Mở Lịch EduTrack
+                {t('calendar.shared.openCalendar')}
               </button>
             </div>
 
@@ -82,7 +92,7 @@ export function SharedEventPage() {
               <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
                 <Icon className="size-4 shrink-0 text-slate-400" name="clock" />
                 <span className="font-semibold">
-                  {formatEventTimeRange(event.startDate, event.endDate, event.isAllDay)}
+                  {formatEventTimeRange(event.startDate, event.endDate, event.isAllDay, locale)}
                 </span>
               </div>
 
@@ -90,17 +100,19 @@ export function SharedEventPage() {
                 <div className="flex items-center gap-2.5 text-blue-700 dark:text-blue-300">
                   <Icon className="size-4 shrink-0" name="calendar" />
                   <span className="font-semibold">
-                    Sự kiện lặp lại ({event.recurrence.frequency === 'daily'
-                      ? 'Hàng ngày'
+                    {t('calendar.shared.recurringLabel')} (
+                    {event.recurrence.frequency === 'daily'
+                      ? t('calendar.event.repeatDaily')
                       : event.recurrence.frequency === 'weekly'
-                        ? 'Hàng tuần'
+                        ? t('calendar.event.repeatWeekly')
                         : event.recurrence.frequency === 'monthly'
-                          ? 'Hàng tháng'
+                          ? t('calendar.event.repeatMonthly')
                           : event.recurrence.frequency === 'yearly'
-                            ? 'Hàng năm'
+                            ? t('calendar.event.repeatYearly')
                             : event.recurrence.frequency === 'weekdays'
-                              ? 'Các ngày trong tuần'
-                              : 'Theo chu kỳ tùy chỉnh'}) — toàn bộ chuỗi sẽ hiển thị trên lịch của bạn khi được duyệt.
+                              ? t('calendar.event.repeatWeekdays')
+                              : t('calendar.shared.recurringCustom')}
+                    ) {t('calendar.shared.recurringDescSuffix')}
                   </span>
                 </div>
               )}
@@ -108,7 +120,7 @@ export function SharedEventPage() {
               {event.location && (
                 <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
                   <Icon className="size-4 shrink-0 text-slate-400" name="calendar" />
-                  <span>Địa điểm: {event.location}</span>
+                  <span>{t('calendar.shared.locationPrefix', { location: event.location })}</span>
                 </div>
               )}
 
@@ -137,14 +149,14 @@ export function SharedEventPage() {
               {event.viewerStatus === 'owner' && (
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-blue-50/70 p-3.5 text-xs dark:bg-blue-950/30">
                   <span className="font-semibold text-blue-900 dark:text-blue-200">
-                    Bạn là người tạo sự kiện này. Hãy mở lịch để chỉnh sửa hoặc duyệt yêu cầu tham gia.
+                    {t('calendar.shared.creatorHint')}
                   </span>
                   <button
                     className="shrink-0 rounded-lg bg-blue-600 px-3.5 py-1.5 font-bold text-white hover:bg-blue-700"
                     onClick={vm.navigateToCalendar}
                     type="button"
                   >
-                    Quản lý trên Lịch
+                    {t('calendar.shared.manageOnCalendar')}
                   </button>
                 </div>
               )}
@@ -152,14 +164,14 @@ export function SharedEventPage() {
               {event.viewerStatus === 'accepted' && (
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50 p-3.5 text-xs dark:bg-emerald-950/30">
                   <span className="font-bold text-emerald-700 dark:text-emerald-300">
-                    ✓ Bạn đã tham gia sự kiện này.
+                    {t('calendar.shared.acceptedBanner')}
                   </span>
                   <button
                     className="shrink-0 rounded-lg bg-emerald-600 px-3.5 py-1.5 font-bold text-white hover:bg-emerald-700"
                     onClick={vm.navigateToCalendar}
                     type="button"
                   >
-                    Xem trên Lịch
+                    {t('calendar.shared.viewOnCalendar')}
                   </button>
                 </div>
               )}
@@ -167,7 +179,7 @@ export function SharedEventPage() {
               {event.viewerStatus === 'pending_invite' && (
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-blue-50 p-3.5 text-xs dark:bg-blue-950/30">
                   <span className="font-semibold text-blue-800 dark:text-blue-200">
-                    Bạn đã có lời mời trực tiếp tham gia sự kiện này.
+                    {t('calendar.shared.invitedBanner')}
                   </span>
                   <button
                     className="shrink-0 rounded-lg bg-blue-600 px-4 py-1.5 font-bold text-white hover:bg-blue-700 disabled:opacity-50"
@@ -175,7 +187,7 @@ export function SharedEventPage() {
                     onClick={() => void vm.handleAcceptInvite()}
                     type="button"
                   >
-                    {vm.isSubmitting ? 'Đang xử lý...' : 'Chấp nhận lời mời'}
+                    {vm.isSubmitting ? t('calendar.common.processing') : t('calendar.shared.acceptInvite')}
                   </button>
                 </div>
               )}
@@ -183,7 +195,7 @@ export function SharedEventPage() {
               {event.viewerStatus === 'pending_request' && (
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3.5 text-xs dark:bg-amber-950/30">
                   <span className="font-semibold text-amber-800 dark:text-amber-300">
-                    Yêu cầu xin tham gia của bạn đang chờ người tạo duyệt.
+                    {t('calendar.shared.pendingBanner')}
                   </span>
                   <button
                     className="shrink-0 rounded-lg border border-rose-200 bg-white px-3.5 py-1.5 font-bold text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900/40 dark:bg-white/5 dark:text-rose-400"
@@ -191,7 +203,7 @@ export function SharedEventPage() {
                     onClick={() => void vm.handleCancelRequest()}
                     type="button"
                   >
-                    {vm.isSubmitting ? 'Đang hủy...' : 'Hủy yêu cầu'}
+                    {vm.isSubmitting ? t('calendar.shared.canceling') : t('calendar.shared.cancelRequest')}
                   </button>
                 </div>
               )}
@@ -200,14 +212,14 @@ export function SharedEventPage() {
                 <div className="space-y-3">
                   {event.viewerStatus === 'rejected' && (
                     <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-                      Yêu cầu tham gia trước đó của bạn đã bị từ chối. Bạn có thể gửi lại yêu cầu mới nếu cần.
+                      {t('calendar.shared.rejectedBanner')}
                     </p>
                   )}
                   <textarea
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 outline-hidden focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white"
                     maxLength={300}
                     onChange={(e) => vm.setJoinMessage(e.target.value)}
-                    placeholder="Lời nhắn gửi tới người tạo sự kiện (không bắt buộc)..."
+                    placeholder={t('calendar.shared.messagePlaceholder')}
                     rows={2}
                     value={vm.joinMessage}
                   />
@@ -218,7 +230,7 @@ export function SharedEventPage() {
                       onClick={() => void vm.handleRequestJoin()}
                       type="button"
                     >
-                      {vm.isSubmitting ? 'Đang gửi...' : 'Xin tham gia'}
+                      {vm.isSubmitting ? t('calendar.shared.sending') : t('calendar.shared.requestJoin')}
                     </button>
                   </div>
                 </div>

@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react'
 
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
-import { getNoteBackgroundOption, NOTE_DEFAULT_TITLE } from '@/modules/notes/config/notes.config'
+import {
+  getNoteBackgroundOption,
+  NOTE_DEFAULT_TITLE,
+  resolveNoteDisplayTitle,
+} from '@/modules/notes/config/notes.config'
 import { formatNoteCardTimestamp } from '@/modules/notes/models/noteLayout'
 import { NotePreview } from '@/modules/notes/components/NotePreview'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
@@ -15,6 +20,7 @@ import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareVi
 import { useNotesViewModel } from '@/modules/notes/viewmodels/useNotesViewModel'
 
 export function NotesPage() {
+  const { language, t } = useTranslation()
   const vm = useNotesViewModel()
   const { updateContainerWidth, reportCardHeights } = vm
   const shareVm = useNoteShareViewModel()
@@ -89,15 +95,15 @@ export function NotesPage() {
     <div className="w-full max-w-none space-y-3">
       <section aria-labelledby="notes-page-title" ref={sectionRef}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white" id="notes-page-title">Ghi chú</h1>
+          <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white" id="notes-page-title">{t('notes.list.title')}</h1>
           <div className="flex shrink-0 items-center gap-2">
-            <button aria-label="Thùng rác" className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 p-0 text-sm font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto sm:px-4 sm:py-2" onClick={vm.openTrash} type="button">
+            <button aria-label={t('notes.list.trash')} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 p-0 text-sm font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto sm:px-4 sm:py-2" onClick={vm.openTrash} type="button">
               <NoteActionIcon name="trash" />
-              <span className="hidden sm:inline">Thùng rác</span>
+              <span className="hidden sm:inline">{t('notes.list.trash')}</span>
             </button>
-            <button aria-label={vm.isCreating ? 'Đang tạo ghi chú' : 'Tạo ghi chú'} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 p-0 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto sm:px-4 sm:py-2" disabled={vm.isCreating} onClick={() => void vm.createNote()} type="button">
+            <button aria-label={t(vm.isCreating ? 'notes.list.creatingAria' : 'notes.list.create')} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 p-0 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto sm:px-4 sm:py-2" disabled={vm.isCreating} onClick={() => void vm.createNote()} type="button">
               <Icon className="size-4 shrink-0" name="plus" />
-              <span className="hidden sm:inline">{vm.isCreating ? 'Đang tạo…' : 'Tạo ghi chú'}</span>
+              <span className="hidden sm:inline">{t(vm.isCreating ? 'notes.list.creating' : 'notes.list.create')}</span>
             </button>
           </div>
         </div>
@@ -105,16 +111,16 @@ export function NotesPage() {
         <div className="mt-3 flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <NoteActionIcon className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-300" name="search" />
-            <input aria-label="Tìm kiếm ghi chú" className="min-h-10 w-full rounded-xl border border-palette-200/80 bg-white/75 py-2 pl-10 pr-10 text-sm text-palette-900 outline-none transition focus:border-palette-700 dark:border-white/15 dark:bg-palette-900/55 dark:text-white" maxLength={100} onChange={(event) => vm.updateSearchQuery(event.target.value)} placeholder="Tìm theo tiêu đề hoặc nội dung" value={vm.searchQuery} />
-            {vm.searchQuery && <button aria-label="Xóa từ khóa tìm kiếm" className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500" onClick={() => vm.updateSearchQuery('')} type="button"><NoteActionIcon name="close" /></button>}
+            <input aria-label={t('notes.list.searchAria')} className="min-h-10 w-full rounded-xl border border-palette-200/80 bg-white/75 py-2 pl-10 pr-10 text-sm text-palette-900 outline-none transition focus:border-palette-700 dark:border-white/15 dark:bg-[#0b1424]/90 dark:text-white" maxLength={100} onChange={(event) => vm.updateSearchQuery(event.target.value)} placeholder={t('notes.list.searchPlaceholder')} value={vm.searchQuery} />
+            {vm.searchQuery && <button aria-label={t('notes.list.clearSearchAria')} className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500" onClick={() => vm.updateSearchQuery('')} type="button"><NoteActionIcon name="close" /></button>}
           </div>
           <NoteTagFilterDropdown onClear={vm.clearTagFilters} onToggle={vm.toggleFilterTag} selectedTagIds={vm.filterTagIds} tags={vm.availableTags} />
-          {vm.isSearching && <span aria-live="polite" className="hidden whitespace-nowrap text-xs font-bold text-slate-500 sm:inline">Đang tìm…</span>}
+          {vm.isSearching && <span aria-live="polite" className="hidden whitespace-nowrap text-xs font-bold text-slate-500 sm:inline">{t('notes.list.searching')}</span>}
         </div>
 
         {vm.isLoading ? (
           <div
-            aria-label="Đang tải ghi chú"
+            aria-label={t('notes.list.loadingAria')}
             className="mt-3.5 grid items-start gap-2.5"
             style={{ gridTemplateColumns: `repeat(${vm.columnCount}, minmax(0, 1fr))` }}
           >
@@ -132,15 +138,15 @@ export function NotesPage() {
         ) : vm.loadFailed ? (
           <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50/70 px-4 py-8 text-center dark:border-red-400/20 dark:bg-red-950/20">
             <Icon className="size-9 text-red-600 dark:text-red-300" name="error" />
-            <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">Không thể tải danh sách ghi chú</h3>
-            <button className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={() => void vm.retry()} type="button">Thử lại</button>
+            <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">{t('notes.list.loadFailedTitle')}</h3>
+            <button className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={() => void vm.retry()} type="button">{t('notes.editor.retry')}</button>
           </div>
         ) : vm.notes.length === 0 ? (
           <div className="mt-3.5 flex flex-col items-center justify-center px-4 py-10 text-center">
             <span className="grid size-14 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
               <Icon className="size-7" name="notes" />
             </span>
-            <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">{vm.hasSearchFilters ? 'Không tìm thấy ghi chú phù hợp' : 'Bạn chưa có ghi chú nào'}</h3>
+            <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">{t(vm.hasSearchFilters ? 'notes.list.emptyFiltered' : 'notes.list.emptyAll')}</h3>
           </div>
         ) : (
           <div
@@ -150,10 +156,12 @@ export function NotesPage() {
             {vm.noteColumns.map((column, columnIndex) => (
               <div className="flex min-w-0 flex-col gap-2.5" key={`note-column-${columnIndex}`}>
                 {column.map((note) => {
-                  const timestamp = formatNoteCardTimestamp(note.updatedAt)
+                  const timestamp = formatNoteCardTimestamp(note.updatedAt, undefined, language)
+                  const isUntitled = !note.title || note.title === NOTE_DEFAULT_TITLE
+                  const displayTitle = resolveNoteDisplayTitle(note.title, t('notes.editor.titlePlaceholder'))
                   return (
                     <article
-                      aria-label={`Mở ghi chú ${note.title}`}
+                      aria-label={t('notes.list.openNoteAria', { title: displayTitle })}
                       className={`relative w-full rounded-2xl border border-palette-200/80 p-2.5 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-palette-500/50 hover:shadow-md focus-within:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 sm:p-3 dark:border-white/10 ${getNoteBackgroundOption(note.background).cardClass}`}
                       data-note-id={note.id}
                       key={note.id}
@@ -168,9 +176,9 @@ export function NotesPage() {
                       role="button"
                       tabIndex={0}
                     >
-                      <span className={`line-clamp-2 text-sm font-bold text-palette-900 dark:text-white ${note.title === NOTE_DEFAULT_TITLE ? 'opacity-70' : ''}`}>{note.title}</span>
+                      <span className={`line-clamp-2 text-sm font-bold text-palette-900 dark:text-white ${isUntitled ? 'opacity-70' : ''}`}>{displayTitle}</span>
                       <div className="mt-1.5 text-xs leading-5 text-slate-700 sm:text-sm dark:text-slate-200">
-                        {note.preview ? <NotePreview content={note.contentPreview} /> : <span className="italic opacity-60">Chưa có nội dung</span>}
+                        {note.preview ? <NotePreview content={note.contentPreview} /> : <span className="italic opacity-60">{t('notes.list.noContent')}</span>}
                       </div>
                       {note.tags.length > 0 && (
                         <div className="mt-2.5">
@@ -191,15 +199,15 @@ export function NotesPage() {
                             <button
                               aria-label={
                                 note.owner
-                                  ? `Chủ sở hữu: ${note.owner.fullName}`
-                                  : 'Ghi chú được chia sẻ với bạn'
+                                  ? t('notes.list.ownerShort', { name: note.owner.fullName })
+                                  : t('notes.list.sharedWithYou')
                               }
                               className="note-more-button !size-7 !p-1 text-palette-700 dark:text-palette-200"
                               onClick={(event) => { event.stopPropagation(); void shareVm.open(note) }}
                               title={
                                 note.owner
-                                  ? `Chủ sở hữu: ${note.owner.fullName} (@${note.owner.username})`
-                                  : 'Ghi chú được chia sẻ với bạn'
+                                  ? t('notes.list.ownerWithUser', { name: note.owner.fullName, username: note.owner.username })
+                                  : t('notes.list.sharedWithYou')
                               }
                               type="button"
                             >
@@ -207,10 +215,10 @@ export function NotesPage() {
                             </button>
                           )}
                           <button
-                            aria-label="Chia sẻ ghi chú"
+                            aria-label={t('notes.editor.shareAria')}
                             className="note-more-button !size-7 !p-1"
                             onClick={(event) => { event.stopPropagation(); void shareVm.open(note) }}
-                            title="Chia sẻ ghi chú"
+                            title={t('notes.editor.shareAria')}
                             type="button"
                           >
                             <NoteActionIcon className="size-4" name="share" />
@@ -235,13 +243,13 @@ export function NotesPage() {
 
       {vm.noteToTrash && (
         <NoteConfirmDialog
-          confirmLabel="Chuyển vào thùng rác"
-          description="Ghi chú sẽ được chuyển vào thùng rác và tự động xóa sau 30 ngày. Bạn có chắc chắn muốn tiếp tục không?"
+          confirmLabel={t('notes.editor.deleteConfirm')}
+          description={t('notes.editor.deleteDescription')}
           icon={<NoteActionIcon name="trash" />}
           isBusy={vm.busyNoteId === vm.noteToTrash.id}
           onCancel={vm.cancelMoveToTrash}
           onConfirm={() => void vm.moveToTrash()}
-          title="Xóa ghi chú?"
+          title={t('notes.editor.deleteTitle')}
         />
       )}
 

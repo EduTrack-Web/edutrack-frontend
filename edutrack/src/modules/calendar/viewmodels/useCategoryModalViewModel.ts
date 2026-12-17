@@ -46,7 +46,7 @@ export function useCategoryModalViewModel({
   onClose,
   onSaved,
 }: UseCategoryModalViewModelParams) {
-  const { t } = useTranslation()
+  const { language, t } = useTranslation()
   const { user } = useAuth()
 
   const [name, setName] = useState('')
@@ -193,6 +193,7 @@ export function useCategoryModalViewModel({
       user?.email,
       undefined,
       true,
+      language,
     )
     if (error) {
       setGuestEmailError(error)
@@ -228,6 +229,8 @@ export function useCategoryModalViewModel({
         nextValue,
         sharedWith.map((g) => ({ email: g.email })),
         user?.email,
+        undefined,
+        language,
       ),
     )
   }
@@ -292,7 +295,7 @@ export function useCategoryModalViewModel({
       sharedWith: finalSharedWith,
     }
 
-    const valErrors = validateCategoryForm(payload)
+    const valErrors = validateCategoryForm(payload, language)
     if (Object.keys(valErrors).length > 0) {
       setErrors(valErrors)
       return
