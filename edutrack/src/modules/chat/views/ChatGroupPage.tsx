@@ -32,6 +32,7 @@ import type { ChatAttachmentDraftState } from '@/modules/chat/viewmodels/useChat
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useChatGroupViewModel } from '@/modules/chat/viewmodels/useChatGroupViewModel'
+import { useSharedEventConflictHints } from '@/modules/chat/viewmodels/useSharedEventConflictHints'
 import { useSmartMessageScroll } from '@/modules/chat/viewmodels/useSmartMessageScroll'
 
 const ROLE_KEYS = { owner: 'chat.role.owner', manager: 'chat.role.manager', member: 'chat.role.member' } as const
@@ -281,6 +282,7 @@ function ChatMessagesPanel({
   const { language } = useLanguage()
   const { t } = useTranslation()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const sharedEventConflictHints = useSharedEventConflictHints(messages)
   const lastMessage = messages.at(-1)
   const { listRef, isNearBottom, pendingNewCount, handleScroll, scrollToBottom } = useSmartMessageScroll(
     lastMessage?.id,
@@ -393,6 +395,7 @@ function ChatMessagesPanel({
               isReactionPickerOpen={openReactionMessageId === message.id}
               language={language}
               message={message}
+              sharedEventConflictHints={sharedEventConflictHints}
               extraActions={(msg, closeMenu) => (
                 <ChatMessageExtraActions
                   message={msg}
