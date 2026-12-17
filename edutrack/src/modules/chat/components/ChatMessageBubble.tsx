@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatMessageContent } from '@/modules/chat/components/ChatMessageContent'
+import type { SharedEventConflictHint } from '@/modules/chat/models/chatSharedEventConflict'
 import {
   CHAT_MESSAGE_REACTION_EMOJIS,
   type ChatMessageAttachment,
@@ -53,6 +54,7 @@ interface ChatMessageBubbleProps<TMessage extends RenderableChatMessage> {
   highlighted: boolean
   language: 'VI' | 'EN'
   replyUnavailableLabel: string
+  sharedEventConflictHints?: Readonly<Record<string, SharedEventConflictHint>>
   replyActionLabel: string
   reactActionLabel: string
   onReply: (message: TMessage) => void
@@ -102,6 +104,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
   highlighted,
   language,
   replyUnavailableLabel,
+  sharedEventConflictHints,
   replyActionLabel,
   reactActionLabel,
   onReply,
@@ -510,6 +513,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
               onClosePoll={onClosePoll}
               onVotePoll={onVotePoll}
               poll={message.poll}
+              sharedEventConflictHints={sharedEventConflictHints}
             />
           )}
 

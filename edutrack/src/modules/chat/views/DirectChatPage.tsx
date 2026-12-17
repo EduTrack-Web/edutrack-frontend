@@ -31,6 +31,7 @@ import {
 import type { StoredReplyPreview } from '@/modules/chat/services/chatDraftStorage'
 import type { ChatAttachmentDraftState } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useDirectConversationViewModel } from '@/modules/chat/viewmodels/useDirectConversationViewModel'
+import { useSharedEventConflictHints } from '@/modules/chat/viewmodels/useSharedEventConflictHints'
 import { useSmartMessageScroll } from '@/modules/chat/viewmodels/useSmartMessageScroll'
 import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
@@ -271,6 +272,7 @@ function DirectMessagesPanel({
     conversationId,
   )
   const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null)
+  const sharedEventConflictHints = useSharedEventConflictHints(messages)
   const [calendarSourceText, setCalendarSourceText] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<{
     targetType: 'direct_message'
@@ -359,6 +361,7 @@ function DirectMessagesPanel({
             isReactionPickerOpen={openReactionMessageId === message.id}
             language={language}
             message={message}
+            sharedEventConflictHints={sharedEventConflictHints}
             extraActions={(msg, closeMenu) => (
               <ChatMessageExtraActions
                 message={msg}
