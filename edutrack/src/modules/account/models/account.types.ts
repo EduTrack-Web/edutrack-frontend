@@ -27,9 +27,19 @@ export interface CheckUsernameApiResponse {
   }
 }
 
+export interface ProfileSetupUser {
+  id: string
+  fullName: string
+  username: string
+  userType?: UserType
+  organization?: string
+  fieldOfStudy?: string
+  profileCompleted: boolean
+}
+
 export interface ProfileSetupApiResponse {
   success: true
-  data: { user: AuthUser }
+  data: { user: ProfileSetupUser }
   message?: string
 }
 

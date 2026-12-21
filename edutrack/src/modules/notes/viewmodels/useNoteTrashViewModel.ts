@@ -9,7 +9,7 @@ import { notesApi } from '@/modules/notes/services/notesApi'
 
 export function useNoteTrashViewModel() {
   const navigate = useNavigate()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const { showToast } = useToast()
   const [notes, setNotes] = useState<TrashedNoteSummary[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -56,7 +56,7 @@ export function useNoteTrashViewModel() {
     try {
       const result = await notesApi.restoreNote(noteId)
       setNotes((current) => current.filter((note) => note.id !== noteId))
-      showToast(result.message ?? t('notes.vm.restoredToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.restoredToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.restoreError'), 'error')
     } finally {
@@ -72,7 +72,7 @@ export function useNoteTrashViewModel() {
       const result = await notesApi.deletePermanently(noteId)
       setNotes((current) => current.filter((note) => note.id !== noteId))
       setNoteToDelete(null)
-      showToast(result.message ?? t('notes.vm.permanentDeletedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.permanentDeletedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.permanentDeleteError'), 'error')
     } finally {

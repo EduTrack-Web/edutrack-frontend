@@ -18,11 +18,11 @@ describe('NoteAutosaveTracker', () => {
     expect(NOTE_AUTOSAVE_INTERVAL_MS).toBe(5_000)
   })
 
-  it('rejects images over 5 MB and unsupported types before upload', () => {
+  it('rejects images over 10 MB and unsupported types before upload', () => {
     const oversized = new File([new Uint8Array(NOTE_IMAGE_MAX_SIZE_BYTES + 1)], 'large.png', { type: 'image/png' })
     const unsupported = new File([new Uint8Array([1])], 'image.gif', { type: 'image/gif' })
 
-    expect(validateNoteImageFile(oversized)).toContain('5 MB')
+    expect(validateNoteImageFile(oversized)).toContain('10 MB')
     expect(validateNoteImageFile(unsupported)).toContain('JPEG, PNG hoặc WebP')
   })
 

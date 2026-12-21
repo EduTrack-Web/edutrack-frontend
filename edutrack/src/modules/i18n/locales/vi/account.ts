@@ -40,7 +40,7 @@ export const accountVi = {
   'account.avatar.uploadAria': 'Tải lên ảnh đại diện mới',
   'account.avatar.change': 'Đổi ảnh',
   'account.avatar.tooltipLabel': 'Định dạng ảnh đại diện',
-  'account.avatar.tooltipText': 'Hỗ trợ JPG, PNG, WebP (Tối đa 5MB)',
+  'account.avatar.tooltipText': 'Hỗ trợ JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PSD, RAW (Tối đa 10MB)',
   'account.avatar.label': 'Ảnh đại diện',
   'account.avatar.selected': 'Đã chọn',
   'account.avatar.cancelSelection': '(Hủy)',
@@ -223,8 +223,8 @@ export const accountVi = {
   'account.toast.googleUnavailable':
     'Không thể kết nối với Google lúc này. Vui lòng thử lại sau.',
   'account.toast.avatarInvalidType':
-    'Định dạng ảnh không được hỗ trợ. Vui lòng chọn JPG, PNG hoặc WebP.',
-  'account.toast.avatarTooLarge': 'Dung lượng ảnh vượt quá 5MB. Vui lòng chọn ảnh nhỏ hơn.',
+    'Định dạng ảnh không được hỗ trợ. Vui lòng chọn JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PSD hoặc ảnh RAW.',
+  'account.toast.avatarTooLarge': 'Dung lượng ảnh vượt quá 10MB. Vui lòng chọn ảnh nhỏ hơn.',
   'account.toast.noChanges': 'Bạn chưa thực hiện thay đổi nào trên hồ sơ.',
   'account.toast.invalidFields': 'Vui lòng kiểm tra lại các trường thông tin chưa hợp lệ.',
   'account.toast.avatarAndProfileUpdated': 'Cập nhật ảnh đại diện và thông tin cá nhân thành công!',

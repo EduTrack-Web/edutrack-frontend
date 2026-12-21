@@ -9,6 +9,8 @@ import {
   getHolidayNote,
   getVisibleHolidayDateRange,
   groupHolidaysByDate,
+  localizeHolidayLunarLabel,
+  localizeHolidayName,
 } from './vietnameseHolidays'
 
 const sampleHolidays: VietnameseHolidayItem[] = [
@@ -108,5 +110,20 @@ describe('vietnamese holidays view helpers', () => {
       from: '2026-01-01',
       to: '2026-12-31',
     })
+  })
+
+  it('localizes Vietnamese holiday names, lunar labels, and tooltips in English mode', () => {
+    expect(localizeHolidayName(sampleHolidays[0]!, 'EN')).toBe("Hung Kings' Commemoration Day")
+    expect(localizeHolidayName(sampleHolidays[1]!, 'EN')).toBe("Vietnamese Teachers' Day")
+    expect(
+      localizeHolidayName(
+        { id: '2026-02-17:tet_1', name: 'Mùng 1 Tết Nguyên Đán' },
+        'EN',
+      ),
+    ).toBe('Lunar New Year (Day 1)')
+    expect(localizeHolidayLunarLabel('10/3 Âm lịch', 'EN')).toBe('10/3 (Lunar)')
+    expect(formatHolidayTooltip(sampleHolidays[0]!, true, 'EN')).toBe(
+      "Public holiday: Hung Kings' Commemoration Day (10/3 (Lunar))",
+    )
   })
 })

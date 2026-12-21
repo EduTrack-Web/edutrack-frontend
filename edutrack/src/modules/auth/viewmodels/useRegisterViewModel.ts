@@ -10,7 +10,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 export function useRegisterViewModel() {
   const navigate = useNavigate()
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmPassword: '' })
   const [otp, setOtp] = useState('')
   const [otpId, setOtpId] = useState<string>()
@@ -40,7 +40,7 @@ export function useRegisterViewModel() {
       }
       const result = await authApi.register(form)
       setOtpId(result.data.otpId)
-      showToast(result.message ?? t('auth.register.toast.otpSent'), 'info')
+      showToast(tApi(result.message, 'auth.register.toast.otpSent'), 'info')
     } catch (error) {
       if (error instanceof ApiError) {
         const errors = error.fieldErrors ?? {}

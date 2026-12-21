@@ -17,6 +17,7 @@ const PERMISSION_OPTIONS = [
 interface Props {
   noteId: string
   canEdit: boolean
+  canManageAccess: boolean
   onEntityMissing: () => void
 }
 
@@ -26,7 +27,7 @@ const formatEventRange = (event: LinkedCalendarEvent, locale: string): string =>
   return `${startLabel} – ${endLabel}`
 }
 
-export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
+export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissing }: Props) {
   const vm = useNoteEventLinksViewModel(noteId, onEntityMissing)
   const { t, language } = useTranslation()
   const navigate = useNavigate()
@@ -225,22 +226,24 @@ export function NoteEventLinks({ noteId, canEdit, onEntityMissing }: Props) {
                 <div className="space-y-2 rounded-lg bg-slate-100 p-3 text-sm dark:bg-white/10">
                   <p className="break-words font-semibold">{selected.title}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{formatEventRange(selected, locale)}</p>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
-                    {t('notes.events.sharePermissionLabel')}
-                    <select
-                      className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-white/15 dark:bg-slate-900 dark:text-white"
-                      onChange={(e) =>
-                        vm.setSelectedPermission(e.target.value as NoteEventSharePermission)
-                      }
-                      value={vm.selectedPermission}
-                    >
-                      {PERMISSION_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {t(option.labelKey)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {canManageAccess && (
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
+                      {t('notes.events.sharePermissionLabel')}
+                      <select
+                        className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-white/15 dark:bg-slate-900 dark:text-white"
+                        onChange={(e) =>
+                          vm.setSelectedPermission(e.target.value as NoteEventSharePermission)
+                        }
+                        value={vm.selectedPermission}
+                      >
+                        {PERMISSION_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {t(option.labelKey)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
               )}
 
