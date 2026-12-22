@@ -21,7 +21,7 @@ export function useAdminMaintenanceViewModel({
   showToast,
   onPendingUsersDeleted,
 }: UseAdminMaintenanceViewModelParams) {
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const [maintenanceSummary, setMaintenanceSummary] = useState<MaintenanceSummary | null>(null)
   const [pendingDays, setPendingDays] = useState(7)
   const [notificationDays, setNotificationDays] = useState(30)
@@ -86,7 +86,7 @@ export function useAdminMaintenanceViewModel({
       })
       setMaintenanceSummary(response.data.summary)
       setConfirmCleanupTarget(null)
-      showToast(response.message ?? t('admin.maintenance.toastCleanSuccess'), 'success')
+      showToast(tApi(response.message, 'admin.maintenance.toastCleanSuccess'), 'success')
       if (response.data.deleted.pendingUsers > 0) {
         onPendingUsersDeleted?.()
       }

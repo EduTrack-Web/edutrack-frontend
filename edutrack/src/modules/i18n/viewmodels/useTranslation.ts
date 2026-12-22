@@ -11,5 +11,10 @@ export const useTranslation = () => {
       translate(language, key, parameters),
     [language],
   )
-  return { language, t }
+  const tApi = useCallback(
+    (apiMessage: string | undefined, key: TranslationKey, parameters?: TranslationParameters) =>
+      language === 'EN' ? t(key, parameters) : (apiMessage ?? t(key, parameters)),
+    [language, t],
+  )
+  return { language, t, tApi }
 }

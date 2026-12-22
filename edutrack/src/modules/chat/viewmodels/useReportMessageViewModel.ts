@@ -21,7 +21,7 @@ export function useReportMessageViewModel(
   onClose: () => void,
 ) {
   const { showToast } = useToast()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const [reasonCategory, setReasonCategory] = useState<ChatReportReasonCategory>('spam')
   const [description, setDescription] = useState('')
   const [descriptionError, setDescriptionError] = useState<string | null>(null)
@@ -73,7 +73,7 @@ export function useReportMessageViewModel(
         reasonCategory,
         ...(trimmed ? { description: trimmed } : {}),
       })
-      showToast(response.message ?? t('chat.vm.reportSuccess'), 'success')
+      showToast(tApi(response.message, 'chat.vm.reportSuccess'), 'success')
       resetForm()
       onClose()
     } catch (error: unknown) {

@@ -2,7 +2,7 @@ import { interfaceLocale, translate, type InterfaceLanguage } from '@/modules/i1
 
 export const CHAT_MESSAGE_TEXT_MAX_LENGTH = 5_000
 export const CHAT_ATTACHMENT_MAX_COUNT = 10
-export const CHAT_ATTACHMENT_MAX_BYTES = 25 * 1024 * 1024
+export const CHAT_ATTACHMENT_MAX_BYTES = 50 * 1024 * 1024
 export const CHAT_ATTACHMENT_MAX_TOTAL_BYTES = 50 * 1024 * 1024
 export const CHAT_ATTACHMENT_ACCEPT = 'image/*,.pdf,.docx,.pptx'
 export const CHAT_MESSAGE_RECALL_WINDOW_HOURS = 12

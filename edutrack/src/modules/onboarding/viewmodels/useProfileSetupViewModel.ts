@@ -1,14 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { UserType } from '@/modules/auth/models/AuthUser'
+import { authApi } from '@/modules/auth/services/authApi'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
-import type { ProfileSetupPayload } from '@/modules/account/models/account.types'
-import { validateUsernameFormat } from '@/modules/account/models/accountValidation'
+import type { ProfileSetupPayload, ProfileSetupUser } from '@/modules/account/models/account.types'
 import { accountApi } from '@/modules/account/services/accountApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import {
+  createUsernameAvailabilityChecker,
+  mergeProfileSetupUser,
+} from '@/modules/onboarding/models/profileSetupHelpers'
 
 
 export type SetupStep = 1 | 2 | 3 | 4
@@ -75,8 +79,22 @@ export function useProfileSetupViewModel() {
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null)
 
   const [organization, setOrganization] = useState(() => user?.organization || '')
+  const [returnToReview, setReturnToReview] = useState(false)
+  const [isAdvancingStep, setIsAdvancingStep] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [generalError, setGeneralError] = useState<string | null>(null)
+
+  const editSnapshotRef = useRef<{
+    userType: UserType
+    username: string
+    organization: string
+  } | null>(null)
+  const usernameCheckerRef = useRef(createUsernameAvailabilityChecker())
+  const latestUsernameRef = useRef((user?.username || '').trim().toLowerCase())
+
+  useEffect(() => {
+    latestUsernameRef.current = username.trim().toLowerCase()
+  }, [username])
 
   // Đồng bộ ban đầu nếu user load trễ hơn render lần đầu
   const [prevUser, setPrevUser] = useState(user)
@@ -93,65 +111,97 @@ export function useProfileSetupViewModel() {
     }
   }
 
-  // Kiểm tra tính hợp lệ và khả dụng của username khi người dùng chỉnh sửa
-  const handleCheckUsername = async (candidate: string) => {
-    const raw = candidate.trim()
+  // Kiểm tra tính hợp lệ và khả dụng của username (tự động cache & khử gọi trùng lặp)
+  const handleCheckUsername = async (candidate: string): Promise<boolean> => {
+    const clean = candidate.trim().toLowerCase()
+    latestUsernameRef.current = clean
     setUsernameError(null)
     setUsernameAvailable(null)
-
-    const formatError = validateUsernameFormat(candidate, language)
-    if (formatError) {
-      setUsernameError(formatError)
-      return false
-    }
-
-    const clean = raw.toLowerCase()
-
-    // Nếu trùng với username hiện tại của chính user
-    if (user && clean === user.username.toLowerCase()) {
-      setUsernameAvailable(true)
-      return true
-    }
-
     setIsCheckingUsername(true)
+
     try {
-      const res = await accountApi.checkUsername(clean)
-      if (res.data.available) {
-        setUsernameAvailable(true)
-        return true
-      } else {
-        setUsernameAvailable(false)
-        setUsernameError(res.data.message || t('onboarding.error.usernameTaken'))
+      const outcome = await usernameCheckerRef.current.check({
+        candidate,
+        ownUsername: user?.username,
+        language,
+        fetcher: async (normalized) => {
+          const res = await accountApi.checkUsername(normalized)
+          return res.data
+        },
+        defaultTakenMessage: t('onboarding.error.usernameTaken'),
+        extractErrorMessage: (err) =>
+          err instanceof ApiError ? err.message : t('onboarding.error.usernameCheckFailed'),
+      })
+
+      // Bỏ qua kết quả cũ nếu người dùng đã nhập giá trị khác trong lúc chờ
+      if (latestUsernameRef.current !== outcome.normalized) {
         return false
       }
-    } catch (err) {
-      const msg = err instanceof ApiError ? err.message : t('onboarding.error.usernameCheckFailed')
-      setUsernameError(msg)
+
+      if (outcome.available) {
+        setUsernameAvailable(true)
+        return true
+      }
+
+      setUsernameAvailable(outcome.source === 'api' || outcome.source === 'cache' ? false : null)
+      setUsernameError(outcome.error ?? t('onboarding.error.usernameTaken'))
       return false
     } finally {
-      setIsCheckingUsername(false)
+      if (latestUsernameRef.current === clean) {
+        setIsCheckingUsername(false)
+      }
     }
+  }
+
+  // Chuyển từ Bước 4 về đúng bước cần sửa và quay thẳng lại Bước 4 sau khi xong
+  const handleEditStep = (targetStep: 1 | 2 | 3) => {
+    setGeneralError(null)
+    editSnapshotRef.current = { userType, username, organization }
+    setReturnToReview(true)
+    setStep(targetStep)
   }
 
   // Chuyển sang bước tiếp theo
   const handleNext = async () => {
+    if (isAdvancingStep || isSubmitting) return
     setGeneralError(null)
 
     if (step === 1) {
+      if (returnToReview) {
+        editSnapshotRef.current = null
+        setReturnToReview(false)
+        setStep(4)
+        return
+      }
       setStep(2)
       return
     }
 
     if (step === 2) {
-      const raw = username.trim()
-      const isOk = await handleCheckUsername(raw)
-      if (!isOk) return
-      setUsername(raw.toLowerCase())
-      setStep(3)
+      setIsAdvancingStep(true)
+      try {
+        const raw = username.trim()
+        const isOk = await handleCheckUsername(raw)
+        if (!isOk) return
+        const normalized = raw.toLowerCase()
+        latestUsernameRef.current = normalized
+        setUsername(normalized)
+        if (returnToReview) {
+          editSnapshotRef.current = null
+          setReturnToReview(false)
+          setStep(4)
+          return
+        }
+        setStep(3)
+      } finally {
+        setIsAdvancingStep(false)
+      }
       return
     }
 
     if (step === 3) {
+      editSnapshotRef.current = null
+      setReturnToReview(false)
       setStep(4)
       return
     }
@@ -161,9 +211,26 @@ export function useProfileSetupViewModel() {
     }
   }
 
-  // Quay lại bước trước
+  // Quay lại bước trước (nếu đang sửa từ Bước 4 thì khôi phục giá trị cũ và về thẳng Bước 4)
   const handleBack = () => {
     setGeneralError(null)
+    if (returnToReview) {
+      const snapshot = editSnapshotRef.current
+      if (snapshot) {
+        if (step === 1) setUserType(snapshot.userType)
+        if (step === 2) {
+          setUsername(snapshot.username)
+          latestUsernameRef.current = snapshot.username.trim().toLowerCase()
+          setUsernameError(null)
+          setUsernameAvailable(null)
+        }
+        if (step === 3) setOrganization(snapshot.organization)
+      }
+      editSnapshotRef.current = null
+      setReturnToReview(false)
+      setStep(4)
+      return
+    }
     if (step > 1) {
       setStep((prev) => (prev - 1) as SetupStep)
     }
@@ -174,20 +241,34 @@ export function useProfileSetupViewModel() {
     setGeneralError(null)
     if (step === 1) {
       setUserType('student')
-      setStep(2)
+      setStep(returnToReview ? 4 : 2)
     } else if (step === 2) {
       if (user?.username) setUsername(user.username)
       setUsernameError(null)
       setUsernameAvailable(null)
-      setStep(3)
+      setStep(returnToReview ? 4 : 3)
     } else if (step === 3) {
       setOrganization('')
       setStep(4)
     }
+    if (returnToReview) {
+      editSnapshotRef.current = null
+      setReturnToReview(false)
+    }
+  }
+
+  const applyCompletedSetupUser = async (setupUser: ProfileSetupUser) => {
+    if (user) {
+      setAuthenticatedUser(mergeProfileSetupUser(user, setupUser))
+      return
+    }
+    const meRes = await authApi.me()
+    setAuthenticatedUser(meRes.data.user)
   }
 
   // Hoàn tất lưu toàn bộ thông tin
   const handleComplete = async () => {
+    if (isSubmitting) return
     setIsSubmitting(true)
     setGeneralError(null)
 
@@ -199,7 +280,7 @@ export function useProfileSetupViewModel() {
 
     try {
       const res = await accountApi.setupProfile(payload)
-      setAuthenticatedUser(res.data.user)
+      await applyCompletedSetupUser(res.data.user)
       showToast(t('onboarding.toast.success'), 'success')
       navigate('/dashboard', { replace: true })
     } catch (err) {
@@ -219,11 +300,12 @@ export function useProfileSetupViewModel() {
 
   // Bỏ qua toàn bộ và vào thẳng Dashboard
   const handleSkipAll = async () => {
+    if (isSubmitting) return
     setIsSubmitting(true)
     setGeneralError(null)
     try {
       const res = await accountApi.setupProfile({})
-      setAuthenticatedUser(res.data.user)
+      await applyCompletedSetupUser(res.data.user)
       showToast(t('onboarding.toast.skipAllInfo'), 'info')
       navigate('/dashboard', { replace: true })
     } catch (err) {
@@ -259,18 +341,22 @@ export function useProfileSetupViewModel() {
     isCheckingUsername,
     usernameAvailable,
     organization,
+    returnToReview,
+    isAdvancingStep,
     isSubmitting,
     generalError,
     user,
     // Actions
     setUserType,
     setUsername: (val: string) => {
+      latestUsernameRef.current = val.trim().toLowerCase()
       setUsername(val)
       setUsernameError(null)
       setUsernameAvailable(null)
     },
     setOrganization,
     setStep,
+    handleEditStep,
     handleCheckUsername,
     handleNext,
     handleBack,

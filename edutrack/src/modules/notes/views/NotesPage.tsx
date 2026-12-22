@@ -115,25 +115,23 @@ export function NotesPage() {
             {vm.searchQuery && <button aria-label={t('notes.list.clearSearchAria')} className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500" onClick={() => vm.updateSearchQuery('')} type="button"><NoteActionIcon name="close" /></button>}
           </div>
           <NoteTagFilterDropdown onClear={vm.clearTagFilters} onToggle={vm.toggleFilterTag} selectedTagIds={vm.filterTagIds} tags={vm.availableTags} />
-          {vm.isSearching && <span aria-live="polite" className="hidden whitespace-nowrap text-xs font-bold text-slate-500 sm:inline">{t('notes.list.searching')}</span>}
+          {vm.isSearching && !vm.isLoading && <span aria-live="polite" className="hidden whitespace-nowrap text-xs font-bold text-slate-500 sm:inline">{t('notes.list.searching')}</span>}
         </div>
 
         {vm.isLoading ? (
           <div
             aria-label={t('notes.list.loadingAria')}
-            className="mt-3.5 grid items-start gap-2.5"
-            style={{ gridTemplateColumns: `repeat(${vm.columnCount}, minmax(0, 1fr))` }}
+            aria-live="polite"
+            className="mt-3.5 flex min-h-[16rem] flex-col items-center justify-center gap-3 rounded-2xl border border-palette-200/60 bg-white/50 px-4 py-12 text-center dark:border-white/10 dark:bg-white/[0.03]"
+            role="status"
           >
-            {Array.from({ length: vm.columnCount }, (_, columnIndex) => (
-              <div className="flex min-w-0 flex-col gap-2.5" key={`skeleton-column-${columnIndex}`}>
-                {[0, 1].map((rowIndex) => (
-                  <div
-                    className={`animate-pulse rounded-2xl bg-palette-100/80 dark:bg-white/5 ${(columnIndex + rowIndex) % 2 === 0 ? 'h-40' : 'h-28'}`}
-                    key={`${columnIndex}-${rowIndex}`}
-                  />
-                ))}
-              </div>
-            ))}
+            <span
+              aria-hidden="true"
+              className="size-9 animate-spin rounded-full border-3 border-palette-200 border-t-palette-900 dark:border-white/15 dark:border-t-palette-200"
+            />
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+              {t('notes.list.loadingLabel')}
+            </p>
           </div>
         ) : vm.loadFailed ? (
           <div className="mt-3.5 flex flex-col items-center justify-center rounded-2xl border border-red-200 bg-red-50/70 px-4 py-8 text-center dark:border-red-400/20 dark:bg-red-950/20">

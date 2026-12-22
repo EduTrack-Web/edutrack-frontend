@@ -41,7 +41,7 @@ export const NOTE_TAG_COLOR_OPTIONS = [
   '#9e9e9e',
 ] as const
 
-export const NOTE_IMAGE_MAX_SIZE_MB = 5
+export const NOTE_IMAGE_MAX_SIZE_MB = 10
 export const NOTE_IMAGE_MAX_SIZE_BYTES = NOTE_IMAGE_MAX_SIZE_MB * 1024 * 1024
 export const NOTE_IMAGE_ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const NOTE_IMAGE_FILE_ACCEPT = NOTE_IMAGE_ACCEPTED_MIME_TYPES.join(',')

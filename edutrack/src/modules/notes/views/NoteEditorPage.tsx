@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useBlocker, useNavigate } from 'react-router-dom'
 
 import '@/modules/notes/styles/noteTypography.css'
@@ -19,15 +19,20 @@ import {
   NOTE_BACKGROUND_OPTIONS,
   NOTE_TITLE_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
+import type { NotePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
 import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
 import { Icon } from '@/shared/components/Icon'
+
+const ACCESS_REQUEST_MESSAGE_MAX_LENGTH = 300
 
 export function NoteEditorPage() {
   const vm = useNoteEditorViewModel()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const shareVm = useNoteShareViewModel()
+  const [requestedPermission, setRequestedPermission] = useState<NotePermission>('view')
+  const [requestMessage, setRequestMessage] = useState('')
   const blocker = useBlocker(vm.hasUnsavedChanges && !vm.isReturningToEvent)
   const backgroundOption = getNoteBackgroundOption(vm.background)
 
@@ -76,11 +81,44 @@ export function NoteEditorPage() {
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           {vm.hasRequestedAccess ? t('notes.access.pendingDescription') : t('notes.access.deniedDescription')}
         </p>
+        {!vm.hasRequestedAccess && (
+          <div className="mx-auto mt-5 max-w-md space-y-3 text-left">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+              {t('notes.access.permissionLabel')}
+              <select
+                className="mt-1 min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 outline-none focus:border-palette-700 dark:border-white/15 dark:bg-slate-900 dark:text-white dark:focus:border-palette-200"
+                disabled={vm.isRequestingAccess}
+                onChange={(event) => setRequestedPermission(event.target.value as NotePermission)}
+                value={requestedPermission}
+              >
+                <option value="view">{t('notes.editor.roleView')}</option>
+                <option value="comment">{t('notes.editor.roleComment')}</option>
+                <option value="edit">{t('notes.editor.roleEdit')}</option>
+              </select>
+            </label>
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+              <span className="flex items-center justify-between gap-2">
+                <span>{t('notes.access.messageLabel')}</span>
+                <span className="font-normal text-slate-400">
+                  {requestMessage.length}/{ACCESS_REQUEST_MESSAGE_MAX_LENGTH}
+                </span>
+              </span>
+              <textarea
+                className="mt-1 min-h-20 w-full resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-palette-700 dark:border-white/15 dark:bg-slate-900 dark:text-white dark:focus:border-palette-200"
+                disabled={vm.isRequestingAccess}
+                maxLength={ACCESS_REQUEST_MESSAGE_MAX_LENGTH}
+                onChange={(event) => setRequestMessage(event.target.value)}
+                placeholder={t('notes.access.messagePlaceholder')}
+                value={requestMessage}
+              />
+            </label>
+          </div>
+        )}
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
           <button
             className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
             disabled={vm.isRequestingAccess || vm.hasRequestedAccess}
-            onClick={() => void vm.requestAccess('view')}
+            onClick={() => void vm.requestAccess(requestedPermission, requestMessage)}
             type="button"
           >
             {vm.isRequestingAccess
@@ -283,6 +321,7 @@ export function NoteEditorPage() {
               key={vm.note.id}
               noteId={vm.note.id}
               canEdit={canEdit}
+              canManageAccess={Boolean(vm.note.access.canManageAccess)}
               onEntityMissing={() => void vm.retry()}
             />
           )}

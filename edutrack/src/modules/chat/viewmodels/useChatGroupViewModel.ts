@@ -81,7 +81,7 @@ export function useChatGroupViewModel() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const { friends, recordGroupMessage, clearConversationUnread, removeGroup, syncGroupSummary, silentReload } = useChatLayout().vm
   const { showToast } = useToast()
   const attachment = useChatAttachmentDraft()
@@ -764,7 +764,7 @@ export function useChatGroupViewModel() {
       showToast(t('chat.vm.avatarInvalidType'), 'warning')
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > 10 * 1024 * 1024) {
       showToast(t('chat.vm.avatarTooLarge'), 'warning')
       return
     }
@@ -843,7 +843,7 @@ export function useChatGroupViewModel() {
     try {
       const result = await chatApi.createGroupInviteLink(groupId)
       setInvite(result.data.invite)
-      showToast(result.message ?? t('chat.vm.createInviteLinkSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.createInviteLinkSuccess'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.createInviteLinkError'), 'error')
     } finally {

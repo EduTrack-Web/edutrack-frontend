@@ -13,6 +13,10 @@ export function LanguageProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     saveInterfaceLanguage(language)
     document.documentElement.lang = language === 'EN' ? 'en' : 'vi'
+    document.title =
+      language === 'EN'
+        ? 'EduTrack — Study & Schedule Management'
+        : 'EduTrack — Quản lý học tập'
   }, [language])
 
   const value = useMemo(() => ({

@@ -34,7 +34,7 @@ export function AddFriendDialog({
   onFriendRequestSent,
 }: AddFriendDialogProps) {
   const { showToast } = useToast()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<FriendSearchResult[]>([])
@@ -81,7 +81,7 @@ export function AddFriendDialog({
       setResults((current) =>
         current.map((item) => (item.id === user.id ? { ...item, relation: 'outgoing' } : item)),
       )
-      showToast(response.message ?? t('chat.addFriend.requestSent'), 'success')
+      showToast(tApi(response.message, 'chat.addFriend.requestSent'), 'success')
       await onFriendRequestSent?.()
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.addFriend.requestSendError'), 'error')

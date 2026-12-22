@@ -25,7 +25,7 @@ export function DisableTwoFactorModal({
   onSuccess,
 }: DisableTwoFactorModalProps) {
   const { showToast } = useToast()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
 
   // State xác thực qua mật khẩu
   const [password, setPassword] = useState('')
@@ -107,7 +107,7 @@ export function DisableTwoFactorModal({
         ? { password }
         : { otp: cleanOtp, code: cleanOtp, otpId: otpId ?? '' }
       const response = await accountApi.disable2fa(payload)
-      showToast(response.message ?? t('account.disable2fa.successToast'), 'success')
+      showToast(tApi(response.message, 'account.disable2fa.successToast'), 'success')
       onSuccess()
       onClose()
     } catch (err) {
