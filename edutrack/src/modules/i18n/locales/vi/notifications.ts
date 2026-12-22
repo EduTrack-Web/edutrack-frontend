@@ -26,7 +26,7 @@ export const notificationsVi = {
   'header.userType.pupil': 'Học sinh',
   'header.userType.worker': 'Người đi làm',
   'header.userType.teacher': 'Giảng viên',
-  'header.userType.other': 'Tự do / Tự học',
+  'header.userType.other': 'Tự do/Tự học',
   'header.userType.student': 'Sinh viên',
   'notifications.time.justNow': 'Vừa xong',
   'notifications.time.minutesAgo': '{count} phút trước',

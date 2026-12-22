@@ -62,7 +62,7 @@ const VI_SECTIONS: readonly LegalSection[] = [
     title: '6. Quyền của bạn & Xóa dữ liệu',
     bullets: [
       'Chỉnh sửa thông tin cá nhân, tải/xóa ảnh đại diện và xuất lịch (.ics) bất cứ lúc nào.',
-      'Ngắt liên kết Google Đăng nhập hoặc hủy đồng bộ Google Lịch bất kỳ lúc nào trong trang Tài khoản / Lịch; bạn cũng có thể thu hồi quyền trực tiếp tại Google Account Permissions (https://myaccount.google.com/permissions).',
+      'Ngắt liên kết Google Đăng nhập hoặc hủy đồng bộ Google Lịch bất kỳ lúc nào trong trang Tài khoản/Lịch; bạn cũng có thể thu hồi quyền trực tiếp tại Google Account Permissions (https://myaccount.google.com/permissions).',
       'Xóa vĩnh viễn tài khoản trong mục Cài đặt Tài khoản: hệ thống sẽ xóa thông tin tài khoản, phiên đăng nhập và mã OTP liên quan.',
     ],
   },
@@ -123,7 +123,7 @@ const EN_SECTIONS: readonly LegalSection[] = [
     title: '6. Your Rights & Data Deletion',
     bullets: [
       'Update your profile details, avatar, and export your calendar (.ics) at any time.',
-      'Unlink Google Sign-In or disconnect Google Calendar sync anytime from Account / Calendar settings, or revoke permissions directly at Google Account Permissions (https://myaccount.google.com/permissions).',
+      'Unlink Google Sign-In or disconnect Google Calendar sync anytime from Account/Calendar settings, or revoke permissions directly at Google Account Permissions (https://myaccount.google.com/permissions).',
       'Permanently delete your account in Account settings, which removes your account record, active sessions, and OTP records.',
     ],
   },

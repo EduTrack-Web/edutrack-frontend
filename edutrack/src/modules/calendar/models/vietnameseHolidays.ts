@@ -225,12 +225,12 @@ export const getHolidayNote = (
 ): string => {
   if (holiday.notes?.trim()) return holiday.notes.trim()
   if (holiday.calendarType === 'compensatory') {
-    return labels.typeCompensatory ?? 'Ngày nghỉ bù / hoán đổi'
+    return labels.typeCompensatory ?? 'Ngày nghỉ bù/hoán đổi'
   }
   if (holiday.isDayOff) {
     return labels.typePublic ?? 'Ngày nghỉ lễ'
   }
-  return labels.typeObservance ?? 'Ngày lễ / Kỷ niệm'
+  return labels.typeObservance ?? 'Ngày lễ/Kỷ niệm'
 }
 
 export const getVisibleHolidayDateRange = (
