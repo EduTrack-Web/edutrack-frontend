@@ -41,7 +41,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     activeConversationRef.current = activeConversation
   }, [activeConversation])
   const { showToast } = useToast()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const [activeTab, setActiveTab] = useState<ChatFriendsTab>('friends')
   const [groups, setGroups] = useState<ChatGroupSummary[]>([])
   const [directConversations, setDirectConversations] = useState<DirectConversationSummary[]>([])
@@ -235,7 +235,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
           updatedAt: new Date().toISOString(),
         }, ...current.filter((item) => item.participant.id !== result.data.friend.id)])
       }
-      showToast(result.message ?? t('chat.vm.acceptFriendSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.acceptFriendSuccess'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.acceptFriendError'), 'error')
     } finally {
@@ -249,7 +249,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     try {
       const result = await chatApi.declineFriendRequest(request.id)
       setRequests((current) => current.filter((item) => item.id !== request.id))
-      showToast(result.message ?? t('chat.vm.declineFriendSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.declineFriendSuccess'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.declineFriendError'), 'error')
     } finally {
@@ -263,7 +263,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     try {
       const result = await chatApi.revokeFriendRequest(request.id)
       setRequests((current) => current.filter((item) => item.id !== request.id))
-      showToast(result.message ?? t('chat.vm.revokeFriendSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.revokeFriendSuccess'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.revokeFriendError'), 'error')
     } finally {
@@ -281,7 +281,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       setGroups((current) => [joinedGroup, ...current.filter((item) => item.id !== joinedGroup.id)].sort(
         (first, second) => Date.parse(second.updatedAt) - Date.parse(first.updatedAt),
       ))
-      showToast(result.message ?? t('chat.vm.acceptGroupInviteSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.acceptGroupInviteSuccess'), 'success')
       return joinedGroup
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.inviteJoinError'), 'error')
@@ -297,7 +297,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     try {
       const result = await chatApi.declineGroupInvitation(invitation.id)
       setGroupInvitations((current) => current.filter((item) => item.id !== invitation.id))
-      showToast(result.message ?? t('chat.vm.declineGroupInviteSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.declineGroupInviteSuccess'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.declineFriendError'), 'error')
     } finally {
@@ -372,7 +372,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       setBlockedUsers((current) => sortUsers([...current.filter((item) => item.id !== target.id), result.data.user]))
       setDirectConversations((current) => current.filter((item) => item.participant.id !== target.id))
       setBlockTarget(null)
-      showToast(result.message ?? t('chat.vm.blockUserSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.blockUserSuccess'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.blockUserError'), 'error')
     } finally {
@@ -386,7 +386,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     try {
       const result = await chatApi.unblockUser(user.id)
       setBlockedUsers((current) => current.filter((item) => item.id !== user.id))
-      showToast(result.message ?? t('chat.vm.unblockUserSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.unblockUserSuccess'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.unblockUserError'), 'error')
     } finally {

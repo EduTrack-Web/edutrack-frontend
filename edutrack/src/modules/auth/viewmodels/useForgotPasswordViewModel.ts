@@ -8,7 +8,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 export function useForgotPasswordViewModel() {
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const [email, setEmail] = useState('')
   const [otpId, setOtpId] = useState<string>()
   const [code, setCode] = useState('')
@@ -31,12 +31,12 @@ export function useForgotPasswordViewModel() {
       if (!otpId) {
         const result = await authApi.forgotPassword(email)
         if (result.data.otpId) setOtpId(result.data.otpId)
-        showToast(result.message ?? t('auth.register.toast.otpSent'), 'info')
+        showToast(tApi(result.message, 'auth.register.toast.otpSent'), 'info')
       } else {
         const result = await authApi.resetPassword({ otpId, code, newPassword, confirmPassword })
         setComplete(true)
         setMessage(result.message)
-        showToast(result.message ?? t('auth.forgot.toast.resetSuccess'), 'success')
+        showToast(tApi(result.message, 'auth.forgot.toast.resetSuccess'), 'success')
       }
     } catch (error) {
       if (error instanceof ApiError) {

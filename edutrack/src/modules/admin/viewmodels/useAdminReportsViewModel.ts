@@ -32,7 +32,7 @@ export function useAdminReportsViewModel({
   showToast,
   onUserLocked,
 }: UseAdminReportsViewModelParams) {
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const [reports, setReports] = useState<AdminReportListItem[]>([])
   const [reportsPagination, setReportsPagination] = useState<AdminUsersPagination>(DEFAULT_PAGINATION)
   const [reportsSummary, setReportsSummary] = useState<AdminReportsSummary>({
@@ -182,7 +182,7 @@ export function useAdminReportsViewModel({
     setReportFieldErrors({})
     try {
       const response = await adminApi.resolveReport(reportId, payload)
-      showToast(response.message ?? t('admin.reports.toastResolveSuccess'), 'success')
+      showToast(tApi(response.message, 'admin.reports.toastResolveSuccess'), 'success')
       setSelectedReportDetail(null)
       await fetchReports()
       if (payload.action === 'lock_user') {

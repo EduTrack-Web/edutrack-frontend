@@ -10,6 +10,7 @@ import {
 } from '@/modules/calendar/models/calendarViewUtils'
 import {
   formatHolidayTooltip,
+  localizeHolidayName,
   VIETNAM_HOLIDAY_BADGE_CLASSES,
   VIETNAM_HOLIDAY_DOT_CLASS,
 } from '@/modules/calendar/models/vietnameseHolidays'
@@ -164,7 +165,7 @@ export function CalendarWeekView({
                         type="button"
                       >
                         <span className={`size-1.5 shrink-0 rounded-full ${VIETNAM_HOLIDAY_DOT_CLASS}`} />
-                        <span className="min-w-0 flex-1 truncate">{holiday.name}</span>
+                        <span className="min-w-0 flex-1 truncate">{localizeHolidayName(holiday, language)}</span>
                       </button>
                     ))}
                     {dayAllDays.map((event) => {

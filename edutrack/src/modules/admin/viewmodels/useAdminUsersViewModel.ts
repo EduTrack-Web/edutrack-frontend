@@ -34,7 +34,7 @@ interface UseAdminUsersViewModelParams {
 }
 
 export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersViewModelParams) {
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const [users, setUsers] = useState<AdminUserItem[]>([])
   const [pagination, setPagination] = useState<AdminUsersPagination>(DEFAULT_PAGINATION)
   const [summary, setSummary] = useState<AdminUsersSummary>(DEFAULT_SUMMARY)
@@ -183,7 +183,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
         active: Math.max(0, prev.active - 1),
         locked: prev.locked + 1,
       }))
-      showToast(response.message ?? t('admin.users.toastLockSuccess'), 'success')
+      showToast(tApi(response.message, 'admin.users.toastLockSuccess'), 'success')
       setLockTarget(null)
       setLockReason('')
       setLockReasonError(null)
@@ -220,7 +220,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
         locked: Math.max(0, prev.locked - 1),
         active: prev.active + 1,
       }))
-      showToast(response.message ?? t('admin.users.toastUnlockSuccess'), 'success')
+      showToast(tApi(response.message, 'admin.users.toastUnlockSuccess'), 'success')
       setUnlockTarget(null)
       if (statusFilter !== 'all') {
         void fetchUsers()
@@ -248,7 +248,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
       if (detailUser?.id === updatedUser.id) {
         setDetailUser(updatedUser)
       }
-      showToast(response.message ?? t('admin.users.toastRoleSuccess'), 'success')
+      showToast(tApi(response.message, 'admin.users.toastRoleSuccess'), 'success')
       setRoleChangeTarget(null)
       if (roleFilter !== 'all') {
         void fetchUsers()
@@ -273,7 +273,7 @@ export function useAdminUsersViewModel({ enabled, showToast }: UseAdminUsersView
       if (detailUser?.id === updatedUser.id) {
         setDetailUser(updatedUser)
       }
-      showToast(response.message ?? t('admin.users.toastRevokeSuccess'), 'success')
+      showToast(tApi(response.message, 'admin.users.toastRevokeSuccess'), 'success')
       setRevokeSessionsTarget(null)
     } catch (error: unknown) {
       showToast(

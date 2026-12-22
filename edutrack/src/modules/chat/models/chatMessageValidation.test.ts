@@ -49,7 +49,7 @@ describe('chat message validation', () => {
     expect(isWithinChatRecallWindow(sentAt.toISOString(), sentAt.getTime() + 12 * 60 * 60 * 1_000 + 1)).toBe(false)
   })
 
-  it('validates single attachment extension, MIME type, and 25MB limit', () => {
+  it('validates single attachment extension, MIME type, and 50MB limit', () => {
     const makeFakeFile = (name: string, type: string, size: number) =>
       ({ name, type, size } as unknown as File)
 
@@ -87,8 +87,8 @@ describe('chat message validation', () => {
     expect(validateChatAttachmentsBatch(elevenFiles)).toContain('10')
 
     const two25MbFiles = [
-      makeFakeFile('a.pdf', 'application/pdf', CHAT_ATTACHMENT_MAX_BYTES),
-      makeFakeFile('b.pdf', 'application/pdf', CHAT_ATTACHMENT_MAX_BYTES),
+      makeFakeFile('a.pdf', 'application/pdf', 25 * 1024 * 1024),
+      makeFakeFile('b.pdf', 'application/pdf', 25 * 1024 * 1024),
     ]
     expect(validateChatAttachmentsBatch(two25MbFiles)).toBeNull()
 

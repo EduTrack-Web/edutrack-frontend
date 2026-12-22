@@ -17,7 +17,7 @@ export function useChangePasswordViewModel({
   onSuccess,
 }: UseChangePasswordViewModelOptions = {}) {
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -82,7 +82,7 @@ export function useChangePasswordViewModel({
         logoutOtherDevices,
       })
 
-      showToast(response.message ?? t('account.changePw.toastSuccess'), 'success')
+      showToast(tApi(response.message, 'account.changePw.toastSuccess'), 'success')
       resetForm()
       onSuccess?.()
     } catch (err) {

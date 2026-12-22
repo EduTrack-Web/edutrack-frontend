@@ -13,6 +13,7 @@ import { formatLunarDateLabel, getLunarDateTooltip } from '@/modules/calendar/mo
 import {
   formatHolidayLunarSubtitle,
   getHolidayNote,
+  localizeHolidayName,
   VIETNAM_HOLIDAY_BADGE_CLASSES,
   VIETNAM_HOLIDAY_DOT_CLASS,
 } from '@/modules/calendar/models/vietnameseHolidays'
@@ -143,7 +144,7 @@ export function CalendarListView({
                           <span className={`size-3 shrink-0 rounded-full ${VIETNAM_HOLIDAY_DOT_CLASS}`} />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="break-words text-sm font-semibold">{holiday.name}</span>
+                              <span className="break-words text-sm font-semibold">{localizeHolidayName(holiday, language)}</span>
                               <span className="inline-flex items-center gap-1 rounded-full border border-current/25 bg-white/70 px-2 py-0.5 text-[11px] font-semibold dark:bg-black/20">
                                 {t('calendar.holiday.calendarName')}
                               </span>

@@ -13,7 +13,7 @@ export function useLoginViewModel() {
   const location = useLocation()
   const { setAuthenticatedUser } = useAuth()
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [otp, setOtp] = useState('')
@@ -62,13 +62,13 @@ export function useLoginViewModel() {
       if (result.data.requiresVerification && result.data.otpId) {
         setOtpId(result.data.otpId)
         setOtpMode('registration')
-        showToast(result.message ?? t('auth.login.toast.requireVerification'), 'info')
+        showToast(tApi(result.message, 'auth.login.toast.requireVerification'), 'info')
         return
       }
       if (result.data.requiresTwoFactor && result.data.otpId) {
         setOtpId(result.data.otpId)
         setOtpMode('two-factor')
-        showToast(result.message ?? t('auth.login.toast.requireOtp'), 'info')
+        showToast(tApi(result.message, 'auth.login.toast.requireOtp'), 'info')
         return
       }
       if (result.data.user) {

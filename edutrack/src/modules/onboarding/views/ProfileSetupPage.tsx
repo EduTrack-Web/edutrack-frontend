@@ -12,7 +12,7 @@ const STEP_LABEL_KEYS = [
   'onboarding.stepLabel.4',
 ] as const
 
-const STATIC_QUICK_ORGS_BY_ROLE: Record<string, string[]> = {
+const STATIC_QUICK_ORGS_BY_ROLE_VI: Record<string, string[]> = {
   pupil: [
     'THPT Chuyên Lê Hồng Phong (TP.HCM)',
     'THPT Chuyên Lê Hồng Phong (Nam Định)',
@@ -41,8 +41,37 @@ const STATIC_QUICK_ORGS_BY_ROLE: Record<string, string[]> = {
   ],
 }
 
+const STATIC_QUICK_ORGS_BY_ROLE_EN: Record<string, string[]> = {
+  pupil: [
+    'Le Hong Phong High School for the Gifted (HCMC)',
+    'Le Hong Phong High School for the Gifted (Nam Dinh)',
+    'Le Hong Phong High School (Da Nang)',
+    'Gia Dinh High School (HCMC)',
+    'Hanoi - Amsterdam High School for the Gifted',
+  ],
+  student: [
+    'HCM University of Technology and Education (HCMUTE)',
+    'HCMUT - VNU-HCM',
+    'University of Economics Ho Chi Minh City (UEH)',
+    'Hanoi University of Science and Technology (HUST)',
+    'VNUHCM - University of Science',
+  ],
+  teacher: [
+    'HCM University of Technology and Education (HCMUTE)',
+    'HCMUT - VNU-HCM',
+    'Ho Chi Minh City University of Education (HCMUE)',
+    'Vietnam National University, Hanoi (VNU)',
+  ],
+  worker: [
+    'FPT Software',
+    'Viettel Group',
+    'VNG Corporation',
+    'VNPT',
+  ],
+}
+
 export function ProfileSetupPage() {
-  const { t } = useTranslation()
+  const { language, t } = useTranslation()
   const {
     step,
     userType,
@@ -51,13 +80,15 @@ export function ProfileSetupPage() {
     isCheckingUsername,
     usernameAvailable,
     organization,
+    returnToReview,
+    isAdvancingStep,
     isSubmitting,
     generalError,
     user,
     setUserType,
     setUsername,
     setOrganization,
-    setStep,
+    handleEditStep,
     handleCheckUsername,
     handleNext,
     handleBack,
@@ -73,6 +104,7 @@ export function ProfileSetupPage() {
   }))
   const defaultRole = roles[0]!
   const selectedRole = roles.find((r) => r.type === userType) ?? defaultRole
+  const quickOrgsMap = language === 'EN' ? STATIC_QUICK_ORGS_BY_ROLE_EN : STATIC_QUICK_ORGS_BY_ROLE_VI
   const quickOrgs =
     userType === 'other'
       ? [
@@ -80,7 +112,7 @@ export function ProfileSetupPage() {
           t('onboarding.step3.quickOrg.other2'),
           t('onboarding.step3.quickOrg.other3'),
         ]
-      : (STATIC_QUICK_ORGS_BY_ROLE[userType] ?? STATIC_QUICK_ORGS_BY_ROLE.student ?? [])
+      : (quickOrgsMap[userType] ?? quickOrgsMap.student ?? [])
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden px-4 py-4 transition-colors duration-300 sm:px-6 sm:py-6">
@@ -409,7 +441,7 @@ export function ProfileSetupPage() {
                   <button
                     className="shrink-0 text-xs font-semibold text-palette-700 hover:underline disabled:opacity-50 dark:text-palette-200"
                     disabled={isSubmitting}
-                    onClick={() => setStep(1)}
+                    onClick={() => handleEditStep(1)}
                     type="button"
                   >
                     {t('onboarding.step4.edit')}
@@ -433,7 +465,7 @@ export function ProfileSetupPage() {
                   <button
                     className="shrink-0 text-xs font-semibold text-palette-700 hover:underline disabled:opacity-50 dark:text-palette-200"
                     disabled={isSubmitting}
-                    onClick={() => setStep(2)}
+                    onClick={() => handleEditStep(2)}
                     type="button"
                   >
                     {t('onboarding.step4.edit')}
@@ -457,7 +489,7 @@ export function ProfileSetupPage() {
                   <button
                     className="shrink-0 text-xs font-semibold text-palette-700 hover:underline disabled:opacity-50 dark:text-palette-200"
                     disabled={isSubmitting}
-                    onClick={() => setStep(3)}
+                    onClick={() => handleEditStep(3)}
                     type="button"
                   >
                     {t('onboarding.step4.edit')}
@@ -477,7 +509,7 @@ export function ProfileSetupPage() {
 
           {/* Bottom Action Controls */}
           <div className="mt-6 flex flex-col-reverse items-center justify-between gap-3 border-t border-palette-200/70 pt-4 sm:flex-row dark:border-white/10">
-            {step > 1 ? (
+            {step > 1 || returnToReview ? (
               <button
                 className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
                 disabled={isSubmitting}
@@ -492,7 +524,7 @@ export function ProfileSetupPage() {
             )}
 
             <div className="flex w-full flex-col-reverse gap-2.5 sm:w-auto sm:flex-row sm:items-center">
-              {step < 4 && (
+              {step < 4 && !returnToReview && (
                 <button
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
                   disabled={isSubmitting}
@@ -505,7 +537,7 @@ export function ProfileSetupPage() {
 
               <button
                 className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
-                disabled={isSubmitting || (step === 2 && isCheckingUsername)}
+                disabled={isSubmitting || isAdvancingStep}
                 onClick={() => void handleNext()}
                 type="button"
               >

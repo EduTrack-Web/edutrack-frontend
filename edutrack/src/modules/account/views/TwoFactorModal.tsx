@@ -22,7 +22,7 @@ export function TwoFactorModal({
   onSuccess,
 }: TwoFactorModalProps) {
   const { showToast } = useToast()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
 
   const [otp, setOtp] = useState('')
   const [resendOtpId, setResendOtpId] = useState<string | null>(null)
@@ -90,7 +90,7 @@ export function TwoFactorModal({
         code: cleanOtp,
         otp: cleanOtp,
       })
-      showToast(response.message ?? t('account.twoFactor.enabledToast'), 'success')
+      showToast(tApi(response.message, 'account.twoFactor.enabledToast'), 'success')
       onSuccess()
       onClose()
     } catch (err) {

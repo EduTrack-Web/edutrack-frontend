@@ -81,7 +81,7 @@ export function useNoteEditorViewModel() {
   const [returnEventId, setReturnEventId] = useState<string | null>(null)
   const { user } = useAuth()
   const { language } = useLanguage()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const locale = interfaceLocale(language)
   const { showToast } = useToast()
 
@@ -603,13 +603,13 @@ export function useNoteEditorViewModel() {
     return () => window.removeEventListener('beforeunload', warnBeforeUnload)
   }, [noteId])
 
-  const requestAccess = async (requestedPermission?: NotePermission) => {
+  const requestAccess = async (requestedPermission?: NotePermission, message = '') => {
     if (!noteId || isRequestingAccess) return
     setIsRequestingAccess(true)
     try {
-      const result = await notesApi.createAccessRequest(noteId, requestedPermission)
+      const result = await notesApi.createAccessRequest(noteId, requestedPermission, message)
       setHasRequestedAccess(true)
-      showToast(result.message ?? t('notes.access.requestedToast'), 'success')
+      showToast(tApi(result.message, 'notes.access.requestedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.events.loadError'), 'error')
     } finally {
@@ -694,7 +694,7 @@ export function useNoteEditorViewModel() {
       const result = await notesApi.moveToTrash(noteId)
       noteOfflineDraftStorage.clear(noteId)
       setIsDeleteDialogOpen(false)
-      showToast(result.message ?? t('notes.vm.trashedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.trashedToast'), 'success')
       navigate('/notes', { replace: true })
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.trashError'), 'error')
@@ -764,7 +764,7 @@ export function useNoteEditorViewModel() {
       }
       setTagName('')
       setEditingTagId(null)
-      showToast(result.message ?? t(editingTagId ? 'notes.vm.tagUpdatedToast' : 'notes.vm.tagCreatedToast'), 'success')
+      showToast(tApi(result.message, editingTagId ? 'notes.vm.tagUpdatedToast' : 'notes.vm.tagCreatedToast'), 'success')
     } catch (error) {
       if (error instanceof ApiError && error.fieldErrors?.name) setTagFieldError(error.fieldErrors.name)
       else showToast(error instanceof ApiError ? error.message : t('notes.vm.tagCreateError'), 'error')
@@ -787,7 +787,7 @@ export function useNoteEditorViewModel() {
         setTagName('')
       }
       setTagPendingDelete(null)
-      showToast(result.message ?? t('notes.vm.tagDeletedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.tagDeletedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.tagDeleteError'), 'error')
     } finally {
@@ -802,7 +802,7 @@ export function useNoteEditorViewModel() {
       const result = await notesApi.setNoteTags(noteId, selectedTagIds)
       setNoteTags(result.data.tags)
       setIsTagDialogOpen(false)
-      showToast(result.message ?? t('notes.vm.tagsSavedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.tagsSavedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.tagsSaveError'), 'error')
     } finally {
@@ -815,7 +815,7 @@ export function useNoteEditorViewModel() {
     try {
       const result = await notesApi.removeNoteTag(noteId, tagId)
       setNoteTags((current) => current.filter((tag) => tag.id !== tagId))
-      showToast(result.message ?? t('notes.vm.tagRemovedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.tagRemovedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.tagRemoveError'), 'error')
     }
@@ -832,7 +832,7 @@ export function useNoteEditorViewModel() {
     }
     try {
       const result = await notesApi.duplicateNote(noteId, language === 'EN' ? 'en' : 'vi')
-      showToast(result.message ?? t('notes.vm.duplicatedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.duplicatedToast'), 'success')
       navigate(`/notes/${result.data.note.id}`)
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.duplicateError'), 'error')

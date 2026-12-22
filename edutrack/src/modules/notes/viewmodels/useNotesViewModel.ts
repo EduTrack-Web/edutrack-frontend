@@ -26,7 +26,7 @@ const getInitialColumnCount = (): number => {
 
 export function useNotesViewModel() {
   const navigate = useNavigate()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const locale = interfaceLocale(language)
   const { showToast } = useToast()
   const [notes, setNotes] = useState<NoteListItem[]>([])
@@ -62,7 +62,9 @@ export function useNotesViewModel() {
     try {
       const result = await notesApi.getNotes(searchQuery, filterTagIds)
       if (searchRequestIdRef.current !== requestId) return
-      setNotes(sortNotesNewestFirst(result.data.notes))
+      // Giữ nguyên thứ tự độ liên quan do Backend xếp hạng khi có từ khóa tìm kiếm
+      const hasSearchKeyword = searchQuery.trim().length > 0
+      setNotes(hasSearchKeyword ? result.data.notes : sortNotesNewestFirst(result.data.notes))
       if (result.data.invalidTagIds.length > 0) {
         setFilterTagIds((current) => current.filter((tagId) => !result.data.invalidTagIds.includes(tagId)))
         showToast(t('notes.vm.invalidFilterTags'), 'warning')
@@ -116,7 +118,7 @@ export function useNotesViewModel() {
         const sourceTags = current.find((note) => note.id === noteId)?.tags ?? []
         return sortNotesNewestFirst([{ ...result.data.note, tags: sourceTags }, ...current])
       })
-      showToast(result.message ?? t('notes.vm.duplicatedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.duplicatedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.duplicateError'), 'error')
     } finally {
@@ -132,7 +134,7 @@ export function useNotesViewModel() {
       const result = await notesApi.moveToTrash(noteId)
       setNotes((current) => current.filter((note) => note.id !== noteId))
       setNoteToTrash(null)
-      showToast(result.message ?? t('notes.vm.trashedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.trashedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.trashError'), 'error')
     } finally {
@@ -205,7 +207,7 @@ export function useNotesViewModel() {
       }
       setTagName('')
       setEditingTagId(null)
-      showToast(result.message ?? t(editingTagId ? 'notes.vm.tagUpdatedToast' : 'notes.vm.tagCreatedToast'), 'success')
+      showToast(tApi(result.message, editingTagId ? 'notes.vm.tagUpdatedToast' : 'notes.vm.tagCreatedToast'), 'success')
     } catch (error) {
       if (error instanceof ApiError && error.fieldErrors?.name) setTagFieldError(error.fieldErrors.name)
       else showToast(error instanceof ApiError ? error.message : t('notes.vm.tagCreateError'), 'error')
@@ -232,7 +234,7 @@ export function useNotesViewModel() {
         setTagName('')
       }
       setTagPendingDelete(null)
-      showToast(result.message ?? t('notes.vm.tagDeletedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.tagDeletedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.tagDeleteError'), 'error')
     } finally {
@@ -249,7 +251,7 @@ export function useNotesViewModel() {
         note.id === activeTagNoteId ? { ...note, tags: result.data.tags } : note
       )))
       setActiveTagNoteId(null)
-      showToast(result.message ?? t('notes.vm.tagsSavedToast'), 'success')
+      showToast(tApi(result.message, 'notes.vm.tagsSavedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.tagsSaveError'), 'error')
     } finally {
