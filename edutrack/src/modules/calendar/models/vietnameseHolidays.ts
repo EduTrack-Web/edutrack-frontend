@@ -230,7 +230,7 @@ export const getHolidayNote = (
   if (holiday.isDayOff) {
     return labels.typePublic ?? 'Ngày nghỉ lễ'
   }
-  return labels.typeObservance ?? 'Ngày lễ / Kỷ niệm'
+  return labels.typeObservance ?? 'Ngày lễ/ Kỷ niệm'
 }
 
 export const getVisibleHolidayDateRange = (
