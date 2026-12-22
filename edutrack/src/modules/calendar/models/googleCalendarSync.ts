@@ -175,6 +175,7 @@ export const getGoogleCalendarSyncStatusLabel = (
 export const formatConflictVersionRange = (
   version: Pick<GoogleSyncConflictVersion, 'startDate' | 'endDate' | 'isAllDay'>,
   language: InterfaceLanguage = 'VI',
+  timeZone?: string,
 ): string => {
   const start = new Date(version.startDate)
   const end = new Date(version.endDate)
@@ -183,23 +184,23 @@ export const formatConflictVersionRange = (
   }
 
   const locale = interfaceLocale(language)
+  const tzOption = timeZone ? { timeZone } : {}
   if (version.isAllDay) {
-    const startLabel = start.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-    const endLabel = end.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+    const startLabel = start.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', ...tzOption })
+    const endLabel = end.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', ...tzOption })
     return startLabel === endLabel
       ? translate(language, 'calendar.google.schedule.allDaySingle', { start: startLabel })
       : translate(language, 'calendar.google.schedule.allDayRange', { start: startLabel, end: endLabel })
   }
 
-  const sameDay = start.toDateString() === end.toDateString()
-  const datePart = start.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const startTime = start.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })
-  const endTime = end.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })
+  const datePart = start.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', ...tzOption })
+  const endDatePart = end.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', ...tzOption })
+  const startTime = start.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false, ...tzOption })
+  const endTime = end.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false, ...tzOption })
 
-  if (sameDay) {
+  if (datePart === endDatePart) {
     return `${datePart}, ${startTime} – ${endTime}`
   }
-  const endDatePart = end.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
   return `${datePart} ${startTime} – ${endDatePart} ${endTime}`
 }
 
