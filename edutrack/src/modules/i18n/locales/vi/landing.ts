@@ -22,7 +22,7 @@ export const landingVi = {
   'landing.previewCalItem2Meta': 'Nhấn để đánh dấu hoàn tất · Phân mức ưu tiên',
   'landing.previewCalSyncBadge': 'Đồng bộ Google Calendar 2 chiều',
   'landing.previewCalLunarBadge': 'Âm lịch & Ngày lễ VN',
-  'landing.previewCalIcsBadge': 'Nhập / xuất .ics',
+  'landing.previewCalIcsBadge': 'Nhập/xuất .ics',
 
   'landing.previewNoteTitle': 'Ghi chú bài giảng & tài liệu',
   'landing.previewNoteBody':
@@ -36,7 +36,7 @@ export const landingVi = {
   'landing.previewChatChannel1': 'Nhắn tin 1-1',
   'landing.previewChatChannel2': 'Nhóm học tập',
   'landing.previewChatMsgSample': 'Chia sẻ nhanh lịch học hoặc ghi chú vào thẳng cuộc trò chuyện nhóm.',
-  'landing.previewChatSharedCard': 'Thẻ sự kiện / ghi chú được chia sẻ',
+  'landing.previewChatSharedCard': 'Thẻ sự kiện/ghi chú được chia sẻ',
   'landing.previewChatAction1': 'Lưu vào Ghi chú',
   'landing.previewChatAction2': 'Tạo lịch từ tin nhắn',
   'landing.previewChatAction3': 'Bình chọn nhóm',

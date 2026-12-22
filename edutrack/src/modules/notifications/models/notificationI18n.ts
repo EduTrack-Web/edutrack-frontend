@@ -57,10 +57,14 @@ export const localizeNotification = (
       }
     case 'event_reminder':
       return {
-        title: t('notifications.item.reminderTitle', { event: subject }),
+        title: item.title.startsWith('Nhắc nhở hạn chót:')
+          ? `Deadline reminder: ${subject}`
+          : t('notifications.item.reminderTitle', { event: subject }),
         message: item.message.includes('sắp diễn ra')
           ? t('notifications.item.reminderFallback', { event: subject })
-          : item.message,
+          : item.message.includes('sắp đến hạn chót')
+            ? `Task "${subject}" deadline is coming up.`
+            : item.message,
       }
     case 'event_update':
       return {
@@ -85,9 +89,24 @@ export const localizeNotification = (
     case 'calendar_shared':
       return {
         title: t('notifications.item.calendarSharedTitle', { calendar: subject }),
-        message: item.message,
+        message: item.message
+          .replace(' đã chia sẻ lịch ', ' shared calendar ')
+          .replace(' với bạn.', ' with you.'),
       }
     default:
-      return { title: item.title, message: item.message }
+      return {
+        title: item.title
+          .replace(/^Nhắc đến bạn trong\s+/i, 'Mentioned you in ')
+          .replace(/^Yêu cầu quyền truy cập ghi chú:/i, 'Note access request:')
+          .replace(/^Phản hồi yêu cầu truy cập ghi chú:/i, 'Note access update:')
+          .replace(/^Chia sẻ ghi chú:/i, 'Shared note:')
+          .replace(/^Bình luận mới:/i, 'New comment:'),
+        message: item.message
+          .replace(' đã nhắc đến bạn trong ', ' mentioned you in ')
+          .replace(' đã chia sẻ ghi chú ', ' shared note ')
+          .replace(' với bạn.', ' with you.')
+          .replace(' đã yêu cầu quyền ', ' requested ')
+          .replace(' cho ghi chú ', ' access to note '),
+      }
   }
 }

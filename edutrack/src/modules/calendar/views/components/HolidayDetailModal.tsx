@@ -6,6 +6,7 @@ import {
   formatHolidayLunarSubtitle,
   formatHolidaySolarDate,
   getHolidayNote,
+  localizeHolidayName,
   VIETNAM_HOLIDAY_CALENDAR_COLOR,
 } from '../../models/vietnameseHolidays'
 
@@ -71,7 +72,7 @@ export function HolidayDetailModal({ holiday, showLunarCalendar, onClose }: Holi
               className="break-words text-xl font-semibold leading-snug text-slate-900 dark:text-white"
               id="holiday-detail-modal-title"
             >
-              {holiday.name}
+              {localizeHolidayName(holiday, language)}
             </h2>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
               {formatHolidaySolarDate(holiday.solarDate, language)}

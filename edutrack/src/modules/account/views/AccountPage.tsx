@@ -158,7 +158,7 @@ export function AccountPage() {
 
                 <input
                   ref={fileInputRef}
-                  accept="image/jpeg,image/png,image/webp"
+                  accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.avif,.tif,.tiff,.bmp,.psd,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,image/tiff,image/bmp,image/vnd.adobe.photoshop"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0]
@@ -206,11 +206,10 @@ export function AccountPage() {
                   <input
                     aria-describedby={fieldErrors.fullName ? 'fullName-error' : undefined}
                     aria-invalid={Boolean(fieldErrors.fullName)}
-                    className={`mt-1.5 block min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${
-                      fieldErrors.fullName
+                    className={`mt-1.5 block min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${fieldErrors.fullName
                         ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                         : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
-                    }`}
+                      }`}
                     disabled={isSaving}
                     id="fullName"
                     name="fullName"
@@ -259,15 +258,13 @@ export function AccountPage() {
                     <input
                       aria-describedby={fieldErrors.username ? 'username-error' : undefined}
                       aria-invalid={Boolean(fieldErrors.username)}
-                      className={`block min-h-10 w-full rounded-xl border py-2 pr-3.5 pl-8 font-mono text-sm font-semibold transition outline-none placeholder:text-slate-400 focus:ring-2 ${
-                        !canChangeUsername
+                      className={`block min-h-10 w-full rounded-xl border py-2 pr-3.5 pl-8 font-mono text-sm font-semibold transition outline-none placeholder:text-slate-400 focus:ring-2 ${!canChangeUsername
                           ? 'cursor-default bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400'
                           : 'bg-white/80 text-slate-800 dark:bg-white/5 dark:text-white'
-                      } ${
-                        fieldErrors.username
+                        } ${fieldErrors.username
                           ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                           : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
-                      }`}
+                        }`}
                       disabled={isSaving || !canChangeUsername}
                       id="username"
                       name="username"
@@ -296,11 +293,10 @@ export function AccountPage() {
                   <input
                     aria-describedby={fieldErrors.phone ? 'phone-error' : undefined}
                     aria-invalid={Boolean(fieldErrors.phone)}
-                    className={`mt-1.5 block min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${
-                      fieldErrors.phone
+                    className={`mt-1.5 block min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-white/5 dark:text-white ${fieldErrors.phone
                         ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                         : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
-                    }`}
+                      }`}
                     disabled={isSaving}
                     id="phone"
                     name="phone"
@@ -352,11 +348,10 @@ export function AccountPage() {
                   <input
                     aria-describedby={fieldErrors.dateOfBirth ? 'dateOfBirth-error' : undefined}
                     aria-invalid={Boolean(fieldErrors.dateOfBirth)}
-                    className={`mt-1.5 block min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none focus:ring-2 dark:bg-white/5 dark:text-white ${
-                      fieldErrors.dateOfBirth
+                    className={`mt-1.5 block min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none focus:ring-2 dark:bg-white/5 dark:text-white ${fieldErrors.dateOfBirth
                         ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
                         : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
-                    }`}
+                      }`}
                     disabled={isSaving}
                     id="dateOfBirth"
                     max={new Date().toISOString().slice(0, 10)}
@@ -461,11 +456,10 @@ export function AccountPage() {
                 </button>
 
                 <button
-                  className={`inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold transition sm:w-auto disabled:opacity-50 ${
-                    !hasChanges
+                  className={`inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold transition sm:w-auto disabled:opacity-50 ${!hasChanges
                       ? 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-slate-400'
                       : 'bg-palette-900 text-white shadow-sm hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100'
-                  }`}
+                    }`}
                   disabled={isSaving || isUploadingAvatar || !hasChanges}
                   type="submit"
                 >
@@ -637,7 +631,7 @@ export function AccountPage() {
           </div>
 
           <div className="mt-2 divide-y divide-palette-200/60 dark:divide-white/10">
-            {/* Mật khẩu tài khoản (UC-06) */}
+            {/* Mật khẩu tài khoản*/}
             <div className="flex items-center justify-between gap-3 py-3.5">
               <p className="text-sm font-bold text-palette-900 dark:text-white">
                 {t('account.security.passwordTitle')}
@@ -658,11 +652,10 @@ export function AccountPage() {
                   {t('account.security.twoFactorTitle')}
                 </p>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                    user.twoFactorEnabled
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${user.twoFactorEnabled
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
                       : 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
-                  }`}
+                    }`}
                 >
                   {t(user.twoFactorEnabled ? 'account.security.twoFactorOn' : 'account.security.twoFactorOff')}
                 </span>

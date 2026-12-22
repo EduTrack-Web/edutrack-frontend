@@ -75,19 +75,27 @@ describe('googleCalendarSync helpers', () => {
   })
 
   it('formats all-day and timed conflict ranges clearly', () => {
-    const allDaySingle = formatConflictVersionRange({
-      startDate: '2026-11-25T00:00:00+07:00',
-      endDate: '2026-11-25T23:59:59+07:00',
-      isAllDay: true,
-    })
+    const allDaySingle = formatConflictVersionRange(
+      {
+        startDate: '2026-11-25T00:00:00+07:00',
+        endDate: '2026-11-25T23:59:59+07:00',
+        isAllDay: true,
+      },
+      'VI',
+      'Asia/Ho_Chi_Minh',
+    )
     expect(allDaySingle).toContain('Cả ngày')
     expect(allDaySingle).toContain('25/11/2026')
 
-    const timedSameDay = formatConflictVersionRange({
-      startDate: '2026-11-25T09:00:00+07:00',
-      endDate: '2026-11-25T10:30:00+07:00',
-      isAllDay: false,
-    })
+    const timedSameDay = formatConflictVersionRange(
+      {
+        startDate: '2026-11-25T09:00:00+07:00',
+        endDate: '2026-11-25T10:30:00+07:00',
+        isAllDay: false,
+      },
+      'VI',
+      'Asia/Ho_Chi_Minh',
+    )
     expect(timedSameDay).toContain('25/11/2026')
     expect(timedSameDay).toContain('09:00 – 10:30')
   })

@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
@@ -16,6 +18,7 @@ const Avatar = ({ user }: { user: NoteShareUser }) => (
 
 export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
   const { language, t } = useTranslation()
+  const [approvalPermissions, setApprovalPermissions] = useState<Record<string, NotePermission>>({})
   const locale = interfaceLocale(language)
   if (!vm.noteId) return null
 
@@ -130,11 +133,27 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
                           {req.message && <p className="mt-0.5 break-words text-xs text-slate-600 dark:text-slate-300">{req.message}</p>}
                         </div>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        <GlassSelect
+                          ariaLabel={t('notes.access.grantPermissionAria')}
+                          className="min-w-28 text-xs"
+                          disabled={vm.respondingRequestId === req.id}
+                          onChange={(nextPerm) =>
+                            setApprovalPermissions((current) => ({ ...current, [req.id]: nextPerm }))
+                          }
+                          options={permissionOptions}
+                          value={approvalPermissions[req.id] ?? req.requestedPermission}
+                        />
                         <button
                           className="inline-flex min-h-9 items-center justify-center rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                           disabled={vm.respondingRequestId === req.id}
-                          onClick={() => void vm.respondAccessRequest(req.id, 'approved', req.requestedPermission)}
+                          onClick={() =>
+                            void vm.respondAccessRequest(
+                              req.id,
+                              'approved',
+                              approvalPermissions[req.id] ?? req.requestedPermission,
+                            )
+                          }
                           type="button"
                         >
                           {t('notes.access.approve')}

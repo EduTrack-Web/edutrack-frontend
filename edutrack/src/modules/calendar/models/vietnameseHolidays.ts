@@ -48,6 +48,103 @@ export const groupHolidaysByDate = (
   return result
 }
 
+const EN_HOLIDAY_NAMES_BY_KEY: Readonly<Record<string, string>> = {
+  // Group A: Public Holidays
+  new_year: "New Year's Day",
+  reunification: 'Reunification Day',
+  labor_day: "International Workers' Day",
+  national_day: 'National Day',
+  war_invalids_public: "War Invalids and Martyrs' Day",
+  culture_day: 'Vietnam Culture Day',
+  hung_kings: "Hung Kings' Commemoration Day",
+  tet_1: 'Lunar New Year (Day 1)',
+  tet_2: 'Lunar New Year (Day 2)',
+  tet_3: 'Lunar New Year (Day 3)',
+
+  // Group A: Observances
+  party_founding: 'Founding Day of the CPV',
+  valentine: "Valentine's Day",
+  doctors_day: "Vietnamese Doctors' Day",
+  womens_day: "International Women's Day",
+  youth_union: 'Ho Chi Minh Communist Youth Union Day',
+  childrens_day: "International Children's Day",
+  family_day: 'Vietnamese Family Day',
+  war_invalids: "War Invalids and Martyrs' Day",
+  august_revolution: 'August Revolution Day',
+  vn_womens_day: "Vietnamese Women's Day",
+  teachers_day: "Vietnamese Teachers' Day",
+  army_day: "Vietnam People's Army Founding Day",
+  christmas: 'Christmas Day',
+  lantern_festival: 'Lantern Festival (Full Moon of 1st Lunar Month)',
+  cold_food: 'Cold Food Festival (Tet Han Thuc)',
+  buddha_birthday: "Buddha's Birthday",
+  doan_ngo: 'Duanwu Festival (Tet Doan Ngo)',
+  vu_lan: 'Vu Lan Festival',
+  mid_autumn: 'Mid-Autumn Festival',
+  kitchen_gods: "Kitchen Gods' Day",
+
+  // Group B: Official Year-specific Days Off
+  tet_28: "Lunar New Year's Eve (28th Lunar Day)",
+  tet_29: "Lunar New Year's Eve (29th Lunar Day)",
+  tet_30: "Lunar New Year's Eve (30th Lunar Day)",
+  tet_eve: "Lunar New Year's Eve",
+  tet_4: 'Lunar New Year (Day 4)',
+  tet_5: 'Lunar New Year (Day 5)',
+  tet_comp_1: 'Lunar New Year (Compensatory Day Off)',
+  tet_comp_2: 'Lunar New Year (Compensatory Day Off)',
+  new_year_swap: "New Year's Day (Swapped Day Off)",
+  reunification_swap: 'Reunification & Labor Day (Swapped Day Off)',
+  labor_swap: 'Reunification & Labor Day (Swapped Day Off)',
+  hung_kings_comp: "Hung Kings' Commemoration Day (Compensatory Day Off)",
+  labor_comp: "International Workers' Day (Compensatory Day Off)",
+  national_day_swap: 'National Day (Swapped Day Off)',
+  national_day_adj: 'National Day (Adjacent Day Off)',
+}
+
+const extractHolidayKey = (id: string): string => {
+  const colonIdx = id.indexOf(':')
+  return colonIdx >= 0 ? id.slice(colonIdx + 1) : id
+}
+
+export const localizeHolidayName = (
+  holiday: Pick<VietnameseHolidayItem, 'id' | 'name'>,
+  language: InterfaceLanguage = 'VI',
+): string => {
+  if (language === 'VI') return holiday.name
+
+  const key = extractHolidayKey(holiday.id)
+  const mapped = EN_HOLIDAY_NAMES_BY_KEY[key]
+  if (mapped) return mapped
+
+  // Fallback theo mẫu tên cho các bản ghi mới (upstream_* hoặc *_comp/*_swap)
+  const mungMatch = /^Mùng\s+(\d+)\s+Tết Nguyên Đán$/i.exec(holiday.name.trim())
+  if (mungMatch) return `Lunar New Year (Day ${mungMatch[1]})`
+
+  return holiday.name
+    .replace('Tết Dương lịch', "New Year's Day")
+    .replace('Tết Nguyên Đán', 'Lunar New Year')
+    .replace('Giỗ Tổ Hùng Vương', "Hung Kings' Commemoration Day")
+    .replace('Ngày Chiến thắng', 'Reunification Day')
+    .replace('Ngày Quốc tế Lao động', "International Workers' Day")
+    .replace('Ngày Quốc khánh', 'National Day')
+    .replace('Ngày Văn hóa Việt Nam', 'Vietnam Culture Day')
+    .replace('Dịp 30/4 - 1/5', 'Reunification & Labor Day')
+    .replace('(Nghỉ bù)', '(Compensatory Day Off)')
+    .replace('(Ngày hoán đổi)', '(Swapped Day Off)')
+    .replace('(Nghỉ liền kề)', '(Adjacent Day Off)')
+}
+
+export const localizeHolidayLunarLabel = (
+  label: string | undefined,
+  language: InterfaceLanguage = 'VI',
+): string | undefined => {
+  if (!label || language === 'VI') return label
+  return label
+    .replace(/\s*nhuận/gi, ' leap')
+    .replace(/\s*Âm lịch/gi, ' (Lunar)')
+    .trim()
+}
+
 export const formatHolidayTooltip = (
   holiday: VietnameseHolidayItem,
   showLunarCalendar = true,
@@ -59,9 +156,11 @@ export const formatHolidayTooltip = (
       ? 'calendar.holiday.typePublic'
       : 'calendar.holiday.typeObservance',
   )
-  return showLunarCalendar && holiday.lunarDateLabel
-    ? `${categoryLabel}: ${holiday.name} (${holiday.lunarDateLabel})`
-    : `${categoryLabel}: ${holiday.name}`
+  const displayName = localizeHolidayName(holiday, language)
+  const displayLunar = localizeHolidayLunarLabel(holiday.lunarDateLabel, language)
+  return showLunarCalendar && displayLunar
+    ? `${categoryLabel}: ${displayName} (${displayLunar})`
+    : `${categoryLabel}: ${displayName}`
 }
 
 export const formatHolidaySolarDate = (
@@ -108,7 +207,7 @@ export const formatHolidayLunarSubtitle = (
   }
   if (holiday.lunarDateLabel?.trim()) {
     return translate(language, 'calendar.holiday.lunarFallback', {
-      label: holiday.lunarDateLabel.trim(),
+      label: localizeHolidayLunarLabel(holiday.lunarDateLabel.trim(), language) ?? holiday.lunarDateLabel.trim(),
     })
   }
   return null
@@ -126,12 +225,12 @@ export const getHolidayNote = (
 ): string => {
   if (holiday.notes?.trim()) return holiday.notes.trim()
   if (holiday.calendarType === 'compensatory') {
-    return labels.typeCompensatory ?? 'Ngày nghỉ bù / hoán đổi'
+    return labels.typeCompensatory ?? 'Ngày nghỉ bù/hoán đổi'
   }
   if (holiday.isDayOff) {
     return labels.typePublic ?? 'Ngày nghỉ lễ'
   }
-  return labels.typeObservance ?? 'Ngày lễ / Kỷ niệm'
+  return labels.typeObservance ?? 'Ngày lễ/Kỷ niệm'
 }
 
 export const getVisibleHolidayDateRange = (

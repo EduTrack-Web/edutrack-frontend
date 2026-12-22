@@ -13,7 +13,7 @@ interface OtpResendButtonProps {
 
 export function OtpResendButton({ otpId, purpose, onResent }: OtpResendButtonProps) {
   const { showToast } = useToast()
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const [seconds, setSeconds] = useState(10)
   const [loading, setLoading] = useState(false)
   useEffect(() => {
@@ -28,7 +28,7 @@ export function OtpResendButton({ otpId, purpose, onResent }: OtpResendButtonPro
       const result = await authApi.resendOtp(otpId, purpose)
       onResent(result.data.otpId)
       setSeconds(10)
-      showToast(result.message ?? t('auth.otp.resentToast'), 'info')
+      showToast(tApi(result.message, 'auth.otp.resentToast'), 'info')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('auth.otp.resendError'), 'error')
     } finally { setLoading(false) }

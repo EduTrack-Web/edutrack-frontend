@@ -124,6 +124,10 @@ export const notesEn = {
   'notes.access.requestedToast': 'Access request sent',
   'notes.access.requestedDone': 'Request sent',
   'notes.access.pendingRequestsTitle': 'Access requests',
+  'notes.access.permissionLabel': 'Requested permission',
+  'notes.access.messageLabel': 'Message to owner (optional)',
+  'notes.access.messagePlaceholder': 'Explain why you need access to this note (up to 300 characters)…',
+  'notes.access.grantPermissionAria': 'Choose permission to grant on approval',
   'notes.access.approve': 'Approve',
   'notes.access.reject': 'Reject',
 
@@ -160,6 +164,7 @@ export const notesEn = {
   'notes.list.clearSearchAria': 'Clear search query',
   'notes.list.searching': 'Searching…',
   'notes.list.loadingAria': 'Loading notes',
+  'notes.list.loadingLabel': 'Loading notes…',
   'notes.list.loadFailedTitle': 'Unable to load notes',
   'notes.list.emptyFiltered': 'No matching notes found',
   'notes.list.emptyAll': 'You have no notes yet',

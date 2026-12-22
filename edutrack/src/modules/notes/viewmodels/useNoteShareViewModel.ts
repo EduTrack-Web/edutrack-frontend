@@ -18,7 +18,7 @@ type PendingShareAction =
   | { type: 'remove'; user: NoteCollaborator }
 
 export function useNoteShareViewModel() {
-  const { t } = useTranslation()
+  const { t, tApi } = useTranslation()
   const { showToast } = useToast()
   const [noteId, setNoteId] = useState<string | null>(null)
   const [canManageAccess, setCanManageAccess] = useState(false)
@@ -114,11 +114,11 @@ export function useNoteShareViewModel() {
           const withoutTarget = current.filter((item) => item.id !== result.data.collaborator.id)
           return [...withoutTarget, result.data.collaborator].sort((left, right) => left.username.localeCompare(right.username))
         })
-        showToast(result.message ?? t('notes.share.updatedToast'), 'success')
+        showToast(tApi(result.message, 'notes.share.updatedToast'), 'success')
       } else {
         const result = await notesApi.removeCollaborator(noteId, pendingAction.user.id)
         setCollaborators((current) => current.filter((item) => item.id !== pendingAction.user.id))
-        showToast(result.message ?? t('notes.share.revokedToast'), 'success')
+        showToast(tApi(result.message, 'notes.share.revokedToast'), 'success')
       }
       setPendingAction(null)
       setQuery('')
@@ -144,7 +144,7 @@ export function useNoteShareViewModel() {
         const refreshed = await notesApi.getCollaborators(noteId)
         setCollaborators(refreshed.data.collaborators)
       }
-      showToast(result.message ?? t('notes.share.requestHandledToast'), 'success')
+      showToast(tApi(result.message, 'notes.share.requestHandledToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.share.requestHandleError'), 'error')
     } finally {

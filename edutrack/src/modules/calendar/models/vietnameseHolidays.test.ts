@@ -9,6 +9,8 @@ import {
   getHolidayNote,
   getVisibleHolidayDateRange,
   groupHolidaysByDate,
+  localizeHolidayLunarLabel,
+  localizeHolidayName,
 } from './vietnameseHolidays'
 
 const sampleHolidays: VietnameseHolidayItem[] = [
@@ -70,7 +72,7 @@ describe('vietnamese holidays view helpers', () => {
     expect(Object.keys(grouped)).toEqual(['2026-04-26'])
     expect(formatHolidayTooltip(sampleHolidays[0]!)).toBe('Ngày nghỉ lễ: Giỗ Tổ Hùng Vương (10/3 Âm lịch)')
     expect(formatHolidayTooltip(sampleHolidays[0]!, false)).toBe('Ngày nghỉ lễ: Giỗ Tổ Hùng Vương')
-    expect(formatHolidayTooltip(sampleHolidays[1]!)).toBe('Ngày lễ / Kỷ niệm: Ngày Nhà giáo Việt Nam')
+    expect(formatHolidayTooltip(sampleHolidays[1]!)).toBe('Ngày lễ/Kỷ niệm: Ngày Nhà giáo Việt Nam')
   })
 
   it('formats solar dates, lunar Can Chi subtitles, and concise holiday notes', () => {
@@ -91,13 +93,13 @@ describe('vietnamese holidays view helpers', () => {
       ),
     ).toBeNull()
     expect(getHolidayNote(sampleHolidays[0]!)).toBe('Ngày nghỉ lễ')
-    expect(getHolidayNote(sampleHolidays[1]!)).toBe('Ngày lễ / Kỷ niệm')
+    expect(getHolidayNote(sampleHolidays[1]!)).toBe('Ngày lễ/Kỷ niệm')
     expect(
       getHolidayNote({
         ...sampleHolidays[0]!,
         calendarType: 'compensatory',
       }),
-    ).toBe('Ngày nghỉ bù / hoán đổi')
+    ).toBe('Ngày nghỉ bù/hoán đổi')
     expect(
       getHolidayNote({
         ...sampleHolidays[0]!,
@@ -108,5 +110,23 @@ describe('vietnamese holidays view helpers', () => {
       from: '2026-01-01',
       to: '2026-12-31',
     })
+  })
+
+  it('localizes Vietnamese holiday names, lunar labels, and tooltips in English mode', () => {
+    expect(localizeHolidayName(sampleHolidays[0]!, 'EN')).toBe("Hung Kings' Commemoration Day")
+    expect(localizeHolidayName(sampleHolidays[1]!, 'EN')).toBe("Vietnamese Teachers' Day")
+    expect(
+      localizeHolidayName(
+        { id: '2026-02-17:tet_1', name: 'Mùng 1 Tết Nguyên Đán' },
+        'EN',
+      ),
+    ).toBe('Lunar New Year (Day 1)')
+    expect(localizeHolidayLunarLabel('10/3 Âm lịch', 'EN')).toBe('10/3 (Lunar)')
+    expect(formatHolidayTooltip(sampleHolidays[0]!, true, 'EN')).toBe(
+      "Public holiday: Hung Kings' Commemoration Day (10/3 (Lunar))",
+    )
+    expect(formatHolidayTooltip(sampleHolidays[1]!, true, 'EN')).toBe(
+      "Observance/Traditional holiday: Vietnamese Teachers' Day",
+    )
   })
 })

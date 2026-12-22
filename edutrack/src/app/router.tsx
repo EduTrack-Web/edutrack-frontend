@@ -37,6 +37,20 @@ export const router = createBrowserRouter([
           return { Component: () => <GuestOnly><ForgotPasswordPage /></GuestOnly> }
         },
       },
+      {
+        path: '/privacy-policy',
+        lazy: async () => {
+          const { PrivacyPolicyPage } = await import('@/modules/landing/views/PrivacyPolicyPage')
+          return { Component: PrivacyPolicyPage }
+        },
+      },
+      {
+        path: '/terms',
+        lazy: async () => {
+          const { TermsOfServicePage } = await import('@/modules/landing/views/TermsOfServicePage')
+          return { Component: TermsOfServicePage }
+        },
+      },
     ],
   },
   {

@@ -32,7 +32,7 @@ export function useCreateChatGroupViewModel(
 ) {
   const navigate = useNavigate()
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const [name, setName] = useState('')
   const [avatarFile, setAvatarFileState] = useState<File | null>(null)
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
@@ -97,7 +97,7 @@ export function useCreateChatGroupViewModel(
         showToast(t('chat.vm.avatarInvalidType'), 'warning')
         return
       }
-      if (file.size > 5 * 1024 * 1024) {
+      if (file.size > 10 * 1024 * 1024) {
         showToast(t('chat.vm.avatarTooLarge'), 'warning')
         return
       }
@@ -154,7 +154,7 @@ export function useCreateChatGroupViewModel(
         }
       }
       onCreated?.(finalGroup)
-      showToast(result.message ?? t('chat.vm.createGroupSuccess'), 'success')
+      showToast(tApi(result.message, 'chat.vm.createGroupSuccess'), 'success')
       navigate(`/chat/groups/${finalGroup.id}`, {
         state: { invite: result.data.invite },
       })

@@ -27,7 +27,7 @@ export function useChatSidebarSearchViewModel({
   onFriendRequestSent,
 }: UseChatSidebarSearchOptions) {
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const requestSequence = useRef(0)
   const [query, setQuery] = useState('')
   const [activeTab, setActiveTab] = useState<ChatSearchTab>('all')
@@ -104,7 +104,7 @@ export function useChatSidebarSearchViewModel({
       const result = await chatApi.sendFriendRequest(user.username)
       setAccountResults((current) => current.map((item) =>
         item.id === user.id ? { ...item, relation: 'outgoing' } : item))
-      showToast(result.message ?? t('chat.addFriend.requestSent'), 'success')
+      showToast(tApi(result.message, 'chat.addFriend.requestSent'), 'success')
       await onFriendRequestSent?.()
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.addFriend.requestSendError'), 'error')

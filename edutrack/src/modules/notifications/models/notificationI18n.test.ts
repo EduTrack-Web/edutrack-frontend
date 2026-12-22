@@ -42,4 +42,24 @@ describe('notificationI18n', () => {
       formatNotificationTimeAgo(fiveMinutesAgo, 'EN', (k, p) => translate('EN', k, p)),
     ).toBe('5m ago')
   })
+
+  it('localizes task deadline reminders, shared calendars, and mentions to English', () => {
+    const deadlineItem = makeNotif({
+      type: 'event_reminder',
+      title: 'Nhắc nhở hạn chót: Nộp báo cáo',
+      message: 'Nhiệm vụ "Nộp báo cáo" sắp đến hạn chót sau 30 phút.',
+    })
+    const enDeadline = localizeNotification(deadlineItem, 'EN', (k, p) => translate('EN', k, p))
+    expect(enDeadline.title).toBe('Deadline reminder: Nộp báo cáo')
+    expect(enDeadline.message).toBe('Task "Nộp báo cáo" deadline is coming up.')
+
+    const calShareItem = makeNotif({
+      type: 'calendar_shared',
+      title: 'Chia sẻ lịch: Lịch học',
+      message: 'Minh đã chia sẻ lịch "Lịch học" với bạn.',
+    })
+    const enShare = localizeNotification(calShareItem, 'EN', (k, p) => translate('EN', k, p))
+    expect(enShare.title).toBe('Calendar shared: Lịch học')
+    expect(enShare.message).toBe('Minh shared calendar "Lịch học" with you.')
+  })
 })

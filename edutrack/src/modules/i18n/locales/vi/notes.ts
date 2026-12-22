@@ -124,6 +124,10 @@ export const notesVi = {
   'notes.access.requestedToast': 'Đã gửi yêu cầu quyền truy cập',
   'notes.access.requestedDone': 'Đã gửi yêu cầu',
   'notes.access.pendingRequestsTitle': 'Yêu cầu quyền truy cập',
+  'notes.access.permissionLabel': 'Quyền muốn yêu cầu',
+  'notes.access.messageLabel': 'Lời nhắn cho chủ sở hữu (tùy chọn)',
+  'notes.access.messagePlaceholder': 'Nhập lý do bạn cần truy cập ghi chú này (tối đa 300 ký tự)…',
+  'notes.access.grantPermissionAria': 'Chọn quyền cấp khi duyệt yêu cầu',
   'notes.access.approve': 'Chấp nhận',
   'notes.access.reject': 'Từ chối',
 
@@ -160,6 +164,7 @@ export const notesVi = {
   'notes.list.clearSearchAria': 'Xóa từ khóa tìm kiếm',
   'notes.list.searching': 'Đang tìm…',
   'notes.list.loadingAria': 'Đang tải ghi chú',
+  'notes.list.loadingLabel': 'Đang tải ghi chú…',
   'notes.list.loadFailedTitle': 'Không thể tải danh sách ghi chú',
   'notes.list.emptyFiltered': 'Không tìm thấy ghi chú phù hợp',
   'notes.list.emptyAll': 'Bạn chưa có ghi chú nào',

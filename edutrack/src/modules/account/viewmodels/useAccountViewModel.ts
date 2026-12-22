@@ -10,12 +10,33 @@ import { validateProfileForm } from '@/modules/account/models/accountValidation'
 import { accountApi } from '@/modules/account/services/accountApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
-const MAX_AVATAR_SIZE = 5 * 1024 * 1024 // 5MB
+const MAX_AVATAR_SIZE = 10 * 1024 * 1024 // 10MB
+const ALLOWED_AVATAR_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+  'image/heic-sequence',
+  'image/heif-sequence',
+  'image/avif',
+  'image/tiff',
+  'image/bmp',
+  'image/x-ms-bmp',
+  'image/vnd.adobe.photoshop',
+  'application/x-photoshop',
+  'image/x-adobe-dng',
+  'image/x-canon-cr2',
+  'image/x-nikon-nef',
+  'image/x-sony-arw',
+])
+const ALLOWED_AVATAR_EXT_REGEX = /\.(jpe?g|png|webp|gif|heic|heif|avif|tiff?|bmp|psd|dng|cr2|cr3|nef|arw|raf|orf|rw2)$/i
 
 export function useAccountViewModel() {
   const { user, logout, setAuthenticatedUser } = useAuth()
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
 
@@ -259,7 +280,8 @@ export function useAccountViewModel() {
 
   // Chọn ảnh đại diện mới
   const handleAvatarSelect = (file: File) => {
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
+    const mime = file.type.toLowerCase()
+    if (!ALLOWED_AVATAR_MIMES.has(mime) && !ALLOWED_AVATAR_EXT_REGEX.test(file.name)) {
       showToast(t('account.toast.avatarInvalidType'), 'error')
       return
     }
@@ -334,7 +356,7 @@ export function useAccountViewModel() {
 
       const successText = avatarFile
         ? t('account.toast.avatarAndProfileUpdated')
-        : (updateResult.message ?? t('account.toast.profileUpdated'))
+        : tApi(updateResult.message, 'account.toast.profileUpdated')
 
       setAuthenticatedUser(updateResult.data.user)
       setIsEditing(false)
@@ -359,7 +381,7 @@ export function useAccountViewModel() {
     setIsRevokingSessions(true)
     try {
       const response = await accountApi.revokeOtherSessions()
-      showToast(response.message ?? t('account.toast.logoutOthersSuccess'), 'success')
+      showToast(tApi(response.message, 'account.toast.logoutOthersSuccess'), 'success')
       void fetchSessions()
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : t('account.toast.logoutOthersError'), 'error')
@@ -374,7 +396,7 @@ export function useAccountViewModel() {
     try {
       const response = await accountApi.revokeSession(sessionId)
       setSessions((prev) => prev.filter((item) => item.id !== sessionId))
-      showToast(response.message ?? t('account.toast.logoutSessionSuccess'), 'success')
+      showToast(tApi(response.message, 'account.toast.logoutSessionSuccess'), 'success')
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : t('account.toast.logoutSessionError'), 'error')
     } finally {
@@ -408,7 +430,7 @@ export function useAccountViewModel() {
       const response = await accountApi.send2faOtp()
       setActive2faOtpId(response.data.otpId)
       setIs2faModalOpen(true)
-      showToast(response.message ?? t('account.toast.otpSentEmail'), 'info')
+      showToast(tApi(response.message, 'account.toast.otpSentEmail'), 'info')
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : t('account.toast.otpSendError')
       showToast(msg, 'error')
@@ -437,7 +459,7 @@ export function useAccountViewModel() {
         const response = await accountApi.send2faOtp()
         setDisableOtpId(response.data.otpId)
         setIsDisable2faModalOpen(true)
-        showToast(response.message ?? t('account.toast.otpSentEmail'), 'info')
+        showToast(tApi(response.message, 'account.toast.otpSentEmail'), 'info')
       } catch (err) {
         const msg = err instanceof ApiError ? err.message : t('account.toast.otpSendErrorShort')
         showToast(msg, 'error')
@@ -480,7 +502,7 @@ export function useAccountViewModel() {
     try {
       const response = await accountApi.unlinkGoogle()
       setProfileDetails((prev) => (prev ? { ...prev, isGoogleLinked: false } : null))
-      showToast(response.message ?? t('account.toast.googleUnlinked'), 'success')
+      showToast(tApi(response.message, 'account.toast.googleUnlinked'), 'success')
       closeConfirmUnlinkGoogleModal()
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : t('account.toast.googleUnlinkError')
@@ -498,7 +520,7 @@ export function useAccountViewModel() {
         const response = await accountApi.sendDeleteAccountOtp()
         setDeleteAccountOtpId(response.data.otpId)
         setIsDeleteAccountOpen(true)
-        showToast(response.message ?? t('account.toast.deleteOtpSent'), 'info')
+        showToast(tApi(response.message, 'account.toast.deleteOtpSent'), 'info')
       } catch (err) {
         const msg = err instanceof ApiError ? err.message : t('account.toast.deleteOtpError')
         showToast(msg, 'error')
