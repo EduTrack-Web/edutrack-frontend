@@ -30,13 +30,13 @@ export const getGoogleConflictFieldLabel = (
 
 export const GOOGLE_CONFLICT_FIELD_LABELS: Readonly<Record<string, string>> = {
   title: 'Tiêu đề sự kiện',
-  description: 'Mô tả / ghi chú',
+  description: 'Mô tả/ghi chú',
   startDate: 'Thời gian bắt đầu',
   endDate: 'Thời gian kết thúc',
   isAllDay: 'Cả ngày',
   location: 'Địa điểm',
   onlineMeetingUrl: 'Liên kết họp trực tuyến',
-  availability: 'Trạng thái bận / rảnh',
+  availability: 'Trạng thái bận/rảnh',
   visibility: 'Quyền riêng tư',
   timeZone: 'Múi giờ',
   recurrence: 'Quy tắc lặp lại',

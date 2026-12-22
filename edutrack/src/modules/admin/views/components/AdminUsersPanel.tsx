@@ -389,7 +389,7 @@ export function AdminUsersPanel({
                           </span>
                         </td>
                         <td className="px-4 py-3.5 text-xs text-palette-950/75 dark:text-palette-100/80">
-                          <div>{item.authProvider === 'google' ? 'Google OAuth' : 'Email / Password'}</div>
+                          <div>{item.authProvider === 'google' ? 'Google OAuth' : 'Email/Password'}</div>
                           <div className="text-[11px] opacity-75">
                             {item.lastLoginAt
                               ? new Date(item.lastLoginAt).toLocaleDateString(locale)
