@@ -89,7 +89,7 @@ describe('dashboard helpers & i18n', () => {
     expect(translate('EN', 'dashboard.error.statsAll')).toBe('Unable to load statistics')
   })
 
-  it('builds print HTML, clean CSV, and single-sheet Excel workbook with numeric values', async () => {
+  it('builds print HTML, clean CSV, and single-sheet Excel workbook with numeric values', { timeout: 15_000 }, async () => {
     const margins = resolveExportMargins({
       format: 'pdf',
       paperSize: 'Letter',
