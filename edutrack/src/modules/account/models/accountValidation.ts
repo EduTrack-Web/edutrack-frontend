@@ -7,7 +7,7 @@ import {
 } from '@/shared/models/credentialValidation'
 
 export const VIETNAMESE_ACCENT_REGEX = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ]/
-export const VIETNAM_PHONE_REGEX = /^(0[3|5|7|8|9])[0-9]{8}$/
+export const VIETNAM_PHONE_REGEX = /^0[35789][0-9]{8}$/
 
 export type AccountFieldErrors = Readonly<Record<string, string>>
 
@@ -57,6 +57,8 @@ export interface ProfileFormData {
   dateOfBirth?: string
   organization?: string
   fieldOfStudy?: string
+  /** Tên đăng nhập đang lưu; giữ nguyên tên này (kể cả tên tự sinh dài theo BR-02) thì không kiểm tra lại. */
+  currentUsername?: string
 }
 
 /**
@@ -77,7 +79,8 @@ export function validateProfileForm(
   }
 
   // 2. Kiểm tra Tên đăng nhập
-  const usernameError = validateUsernameFormat(form.username, language)
+  const keepsCurrentUsername = Boolean(form.currentUsername) && form.username === form.currentUsername
+  const usernameError = keepsCurrentUsername ? null : validateUsernameFormat(form.username, language)
   if (usernameError) {
     errors.username = usernameError
   }

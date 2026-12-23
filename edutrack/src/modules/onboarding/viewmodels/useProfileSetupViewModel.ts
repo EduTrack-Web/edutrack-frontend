@@ -180,10 +180,10 @@ export function useProfileSetupViewModel() {
     if (step === 2) {
       setIsAdvancingStep(true)
       try {
-        const raw = username.trim()
-        const isOk = await handleCheckUsername(raw)
+        // US-07.AC3: kiểm tra đúng giá trị người dùng nhập; khoảng trắng đầu/cuối cũng bị từ chối.
+        const isOk = await handleCheckUsername(username)
         if (!isOk) return
-        const normalized = raw.toLowerCase()
+        const normalized = username.toLowerCase()
         latestUsernameRef.current = normalized
         setUsername(normalized)
         if (returnToReview) {
@@ -288,6 +288,16 @@ export function useProfileSetupViewModel() {
         await logout()
         showToast(t('onboarding.toast.sessionExpired'), 'warning')
         navigate('/login', { replace: true })
+        return
+      }
+      // US-07.AC3: lỗi tên đăng nhập từ máy chủ hiện ngay dưới ô nhập ở bước 2.
+      const usernameFieldError = err instanceof ApiError ? err.fieldErrors?.username : undefined
+      if (usernameFieldError) {
+        setUsernameAvailable(false)
+        setUsernameError(usernameFieldError)
+        setReturnToReview(true)
+        setStep(2)
+        showToast(usernameFieldError, 'error')
         return
       }
       const msg = err instanceof ApiError ? err.message : t('onboarding.toast.saveFailed')

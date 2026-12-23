@@ -41,6 +41,10 @@ export function createUsernameAvailabilityChecker() {
     } = params
 
     const normalized = candidate.trim().toLowerCase()
+    // Giữ nguyên tên hiện tại (kể cả tên tự sinh 31–35 ký tự theo BR-02) thì không áp quy tắc 3–30 của BR-03.
+    if (ownUsername && candidate === ownUsername) {
+      return { normalized, available: true, source: 'own' }
+    }
     const formatError = validateUsernameFormat(candidate, language)
     if (formatError) {
       return {

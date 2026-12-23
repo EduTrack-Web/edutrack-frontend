@@ -42,7 +42,7 @@ export const accountEn: Record<keyof typeof accountVi, string> = {
   'account.avatar.uploadAria': 'Upload new avatar',
   'account.avatar.change': 'Change photo',
   'account.avatar.tooltipLabel': 'Avatar format',
-  'account.avatar.tooltipText': 'Supports JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PSD, RAW (Max 10MB)',
+  'account.avatar.tooltipText': 'Supports JPG, PNG, WebP (Max 10MB)',
   'account.avatar.label': 'Avatar',
   'account.avatar.selected': 'Selected',
   'account.avatar.cancelSelection': '(Cancel)',
@@ -225,7 +225,7 @@ export const accountEn: Record<keyof typeof accountVi, string> = {
   'account.toast.googleUnavailable':
     'Unable to connect to Google right now. Please try again later.',
   'account.toast.avatarInvalidType':
-    'Unsupported image format. Please choose JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PSD, or RAW.',
+    'Unsupported image format. Please choose JPG, PNG, or WebP.',
   'account.toast.avatarTooLarge': 'Image size exceeds 10MB. Please choose a smaller image.',
   'account.toast.noChanges': 'You have not made any changes to your profile.',
   'account.toast.invalidFields': 'Please check the invalid form fields.',

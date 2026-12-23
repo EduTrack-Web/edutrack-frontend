@@ -11,27 +11,9 @@ import { accountApi } from '@/modules/account/services/accountApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const MAX_AVATAR_SIZE = 10 * 1024 * 1024 // 10MB
-const ALLOWED_AVATAR_MIMES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-  'image/heic',
-  'image/heif',
-  'image/heic-sequence',
-  'image/heif-sequence',
-  'image/avif',
-  'image/tiff',
-  'image/bmp',
-  'image/x-ms-bmp',
-  'image/vnd.adobe.photoshop',
-  'application/x-photoshop',
-  'image/x-adobe-dng',
-  'image/x-canon-cr2',
-  'image/x-nikon-nef',
-  'image/x-sony-arw',
-])
-const ALLOWED_AVATAR_EXT_REGEX = /\.(jpe?g|png|webp|gif|heic|heif|avif|tiff?|bmp|psd|dng|cr2|cr3|nef|arw|raf|orf|rw2)$/i
+// US-05.AC2/AC3: chỉ JPEG, PNG, WebP; cần đúng cả kiểu MIME và phần mở rộng.
+const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const ALLOWED_AVATAR_EXT_REGEX = /\.(jpe?g|png|webp)$/i
 
 export function useAccountViewModel() {
   const { user, logout, setAuthenticatedUser } = useAuth()
@@ -281,7 +263,7 @@ export function useAccountViewModel() {
   // Chọn ảnh đại diện mới
   const handleAvatarSelect = (file: File) => {
     const mime = file.type.toLowerCase()
-    if (!ALLOWED_AVATAR_MIMES.has(mime) && !ALLOWED_AVATAR_EXT_REGEX.test(file.name)) {
+    if (!ALLOWED_AVATAR_MIMES.has(mime) || !ALLOWED_AVATAR_EXT_REGEX.test(file.name)) {
       showToast(t('account.toast.avatarInvalidType'), 'error')
       return
     }
@@ -314,6 +296,7 @@ export function useAccountViewModel() {
         dateOfBirth,
         organization,
         fieldOfStudy,
+        currentUsername: profileDetails?.username ?? user?.username,
       },
       language,
     )

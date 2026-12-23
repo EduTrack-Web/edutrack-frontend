@@ -128,8 +128,8 @@ export function DeleteAccountModal({
     setIsSubmitting(true)
     try {
       const payload: DeleteAccountPayload = hasPassword
-        ? { password }
-        : { otp: cleanOtp, code: cleanOtp, otpId: otpId ?? '' }
+        ? { password, confirmText: confirmPhrase }
+        : { otp: cleanOtp, code: cleanOtp, otpId: otpId ?? '', confirmText: confirmPhrase }
       const response = await accountApi.deleteAccount(payload)
       onSuccess(response.message)
       onClose()

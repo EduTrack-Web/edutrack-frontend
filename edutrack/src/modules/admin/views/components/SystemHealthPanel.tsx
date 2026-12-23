@@ -103,6 +103,8 @@ const detailLabelKeyMap = {
   running: 'admin.health.detail.running',
   connectedSockets: 'admin.health.detail.connectedSockets',
   onlineUsers: 'admin.health.detail.onlineUsers',
+  probeLatencyMs: 'admin.health.detail.probeLatencyMs',
+  probeStatus: 'admin.health.detail.probeStatus',
 } as const
 
 const getServiceTitleKey = (

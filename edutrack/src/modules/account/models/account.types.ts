@@ -118,6 +118,7 @@ export interface DeleteAccountPayload {
   otpId?: string
   code?: string
   otp?: string
+  confirmText?: string
 }
 
 export interface SimpleApiResponse {
