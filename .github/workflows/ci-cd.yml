@@ -45,10 +45,20 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Run tests
+      - name: Run tests with coverage
         env:
           TZ: Asia/Ho_Chi_Minh
-        run: npm test
+        run: npm run test:coverage
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-reports
+          path: |
+            edutrack/reports/vitest
+            edutrack/reports/coverage
+          retention-days: 14
 
   deploy:
     name: Deploy to Render

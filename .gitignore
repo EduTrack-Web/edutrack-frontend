@@ -141,3 +141,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Báo cáo kiểm thử sinh ra khi chạy (Vitest, coverage)
+edutrack/reports/
