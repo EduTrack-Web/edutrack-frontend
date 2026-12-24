@@ -1321,7 +1321,7 @@ export function useEventModalViewModel({
         entryType === 'task'
           ? (taskCategory?.id || calendarId || null)
           : calendarId.startsWith(GOOGLE_TARGET_PREFIX) ? null : calendarId || null,
-      ...(!initialEvent && entryType === 'event' && calendarId.startsWith(GOOGLE_TARGET_PREFIX)
+      ...(entryType === 'event' && calendarId.startsWith(GOOGLE_TARGET_PREFIX)
         ? { googleCalendarConnectionId: calendarId.slice(GOOGLE_TARGET_PREFIX.length) }
         : {}),
       location: entryType === 'event' ? location : '',

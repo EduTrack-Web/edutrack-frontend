@@ -242,6 +242,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .google-auth-button:hover { background: #f8faff; box-shadow: 0 6px 18px rgb(60 64 67 / 0.16); }
 
 .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 0.75rem; border: 1px solid rgb(2 16 36 / 0.12); border-radius: 1rem; padding: 0.75rem 0.75rem 0.75rem 1rem; color: #111827; background: #fff; box-shadow: 0 16px 45px rgb(2 16 36 / 0.18); }
+/* Thanh Hoàn tác của lịch nằm cùng chỗ: đẩy thông báo lên trên nó. */
+body:has(.calendar-undo-bar) .toast-stack-bottom { bottom: 4.75rem; }
 .toast-icon { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 999px; }
 .toast-error .toast-icon { color: #b91c1c; background: #fee2e2; }
 .toast-warning .toast-icon { color: #a16207; background: #fef3c7; }

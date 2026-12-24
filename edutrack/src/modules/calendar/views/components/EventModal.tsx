@@ -71,7 +71,9 @@ export function EventModal(props: EventModalProps) {
   })
   const googleAccounts = useGoogleCalendarAccounts(isOpen)
   const eventGoogleAccount = findGoogleAccount(googleAccounts, initialEvent?.googleSource?.accountEmail)
-  const googleTargets = !initialEvent && vm.entryType === 'event' ? writableGoogleCalendars(googleAccounts) : []
+  // Sự kiện của Google giữ nguyên lịch; sự kiện EduTrack do mình tạo được chuyển sang lịch Google ghi được.
+  const canChooseGoogle = !initialEvent || (vm.isOwner && initialEvent.syncOrigin !== 'google' && !initialEvent.googleSource)
+  const googleTargets = canChooseGoogle && vm.entryType === 'event' ? writableGoogleCalendars(googleAccounts) : []
   const selectedGoogleTarget = googleTargets.find((target) => target.value === vm.calendarId)
   // Lịch Google đang chọn quyết định màu mặc định, giống lịch EduTrack.
   const activeColor = (!vm.color && selectedGoogleTarget?.calendar.backgroundColor) || vm.activeColor
@@ -939,8 +941,7 @@ export function EventModal(props: EventModalProps) {
                             </button>
                           )}
 
-                          {!initialEvent &&
-                            googleTargets.map(({ account, calendar, value }) => (
+                          {googleTargets.map(({ account, calendar, value }) => (
                               <button
                                 aria-selected={vm.calendarId === value}
                                 className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition ${vm.calendarId === value

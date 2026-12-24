@@ -934,7 +934,6 @@ export function CalendarSidebar({
                                           ? 'font-semibold text-rose-600 dark:text-rose-400'
                                           : 'text-blue-600 dark:text-blue-400'
                                           }`}
-                                        title={failedJob?.lastErrorMessage || cal.lastSyncError}
                                       >
                                         {getGoogleCalendarSyncStatusLabel(cal, language)}
                                       </span>
@@ -967,10 +966,8 @@ export function CalendarSidebar({
                               className="flex items-center justify-between gap-2 rounded-md bg-rose-50 px-2 py-1 text-[10px] text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
                               key={job.id}
                             >
-                              <span className="truncate" title={job.lastErrorMessage}>
-                                {t(CALENDAR_KEYS.SIDEBAR_PUSH_ERROR, {
-                                  message: job.lastErrorMessage || 'Error',
-                                })}
+                              <span className="truncate">
+                                {t(CALENDAR_KEYS.SIDEBAR_PUSH_ERROR)}
                               </span>
                               <button
                                 className="shrink-0 font-bold whitespace-nowrap underline"

@@ -48,7 +48,7 @@ export const notesEn = {
   'notes.events.confirmSaveAndCreateTitle': 'Save and create new note?',
   'notes.events.confirmSaveAndCreateDescription': 'The current event or task must be saved before creating and opening a new linked note.',
   'notes.events.saveAndCreateNote': 'Save & create note',
-  'notes.events.partialLinkError': 'Saved the event, but some linked note changes could not be synced.',
+  'notes.events.partialLinkError': 'Event saved, but some linked notes were not updated.',
   'notes.events.permissionUpdated': 'Updated note sharing permission for event',
   'notes.events.taskLabel': 'Task',
   'notes.events.eventLabel': 'Event',

@@ -994,7 +994,7 @@ export function CalendarPage() {
       {vm.undoAction && (
         <div
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 z-60 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xl dark:border-white/15 dark:bg-slate-800"
+          className="calendar-undo-bar fixed bottom-5 left-1/2 z-60 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xl dark:border-white/15 dark:bg-slate-800"
           role="status"
         >
           <span className="max-w-[240px] truncate">{vm.undoAction.label}</span>
