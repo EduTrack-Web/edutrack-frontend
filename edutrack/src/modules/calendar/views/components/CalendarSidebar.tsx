@@ -691,7 +691,7 @@ export function CalendarSidebar({
                               />
                             </div>
                             {integration.displayName && (
-                              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400" title={integration.googleEmail}>
+                              <p className="truncate text-[11px] font-semibold text-blue-700 dark:text-blue-300" title={integration.googleEmail}>
                                 {integration.googleEmail}
                               </p>
                             )}

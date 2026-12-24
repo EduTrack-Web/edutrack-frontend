@@ -1,4 +1,4 @@
-import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
+import { GoogleAccountIdentity } from '@/modules/calendar/views/components/GoogleAccountIdentity'
 import { useEffect, useState } from 'react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
@@ -128,12 +128,9 @@ function GoogleCalendarSelectDialogContent({
               >
                 {t('calendar.google.selectModalTitle')}
               </h2>
-              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                <GoogleAccountAvatar avatarUrl={integration.avatarUrl} />
-                {integration.displayName
-                  ? `${integration.displayName} (${integration.googleEmail})`
-                  : integration.googleEmail}
-              </p>
+              <div className="mt-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 dark:border-blue-800/60 dark:bg-blue-950/40">
+                <GoogleAccountIdentity account={integration} />
+              </div>
             </div>
           </div>
 
