@@ -5,7 +5,7 @@ import type { GoogleCalendarIntegrationStatus } from '../../models/calendar.type
 export function GoogleAccountIdentity({ account }: { account: GoogleCalendarIntegrationStatus }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <GoogleAccountAvatar avatarUrl={account.avatarUrl} className="size-9 ring-2 ring-blue-200 dark:ring-blue-800" />
+      <GoogleAccountAvatar avatarUrl={account.avatarUrl} className="size-9" />
       <div className="min-w-0">
         <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
           {account.displayName || account.googleEmail}

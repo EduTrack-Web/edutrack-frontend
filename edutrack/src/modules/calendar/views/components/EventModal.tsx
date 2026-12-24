@@ -73,6 +73,12 @@ export function EventModal(props: EventModalProps) {
   const eventGoogleAccount = findGoogleAccount(googleAccounts, initialEvent?.googleSource?.accountEmail)
   const googleTargets = !initialEvent && vm.entryType === 'event' ? writableGoogleCalendars(googleAccounts) : []
   const selectedGoogleTarget = googleTargets.find((target) => target.value === vm.calendarId)
+  // Lịch Google đang chọn quyết định màu mặc định, giống lịch EduTrack.
+  const activeColor = (!vm.color && selectedGoogleTarget?.calendar.backgroundColor) || vm.activeColor
+  // Khi danh sách có cả lịch Google, lịch của EduTrack mang biểu tượng EduTrack để phân biệt.
+  const eduTrackMark = googleTargets.length > 0
+    ? <img alt="EduTrack" className="size-4 shrink-0" src="/favicon.svg" />
+    : null
   const [showTooltip, setShowTooltip] = useState(false)
   const [pendingGoogleDeleteScope, setPendingGoogleDeleteScope] = useState<
     'local_only' | 'both' | null
@@ -228,7 +234,7 @@ export function EventModal(props: EventModalProps) {
           calendarLabel={calendarLabel}
           canRemove={Boolean(vm.isOwner)}
           canSeeGuestList={vm.canSeeGuestList}
-          color={vm.activeColor}
+          color={activeColor}
           event={initialEvent}
           guests={vm.guests}
           guestStatus={vm.guestStatus}
@@ -802,28 +808,24 @@ export function EventModal(props: EventModalProps) {
               <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
                 {googleSource && (
                   <div
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold dark:border-white/10"
-                    title={googleSource.calendarName ? `${googleSource.accountEmail} — ${formatGoogleCalendarDisplayName(googleSource.calendarName, language, googleSource.accountEmail)}` : googleSource.accountEmail}
+                    aria-disabled="true"
+                    className="flex min-w-0 flex-1 cursor-default items-center gap-2 rounded-xl border border-slate-200 bg-slate-100/80 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/5"
+                    title={googleSource.accountEmail}
                   >
                     <GoogleAccountAvatar avatarUrl={eventGoogleAccount?.avatarUrl} />
-                    <span className="truncate" title={googleSource.accountEmail}>
-                      {[
-                        googleSource.calendarName && formatGoogleCalendarDisplayName(googleSource.calendarName, language, googleSource.accountEmail),
-                        eventGoogleAccount?.displayName,
-                        googleSource.accountEmail,
-                      ].filter(Boolean).join(' · ')}
-                    </span>
                     <span
                       aria-hidden="true"
-                      className="size-3 shrink-0 rounded-full"
+                      className="h-4 w-1 shrink-0 rounded-full"
                       style={{ backgroundColor: googleSource.calendarColor || initialEvent?.color }}
                     />
+                    <span className="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-white">
+                      {[
+                        googleSource.calendarName && formatGoogleCalendarDisplayName(googleSource.calendarName, language, googleSource.accountEmail),
+                        eventGoogleAccount?.displayName || googleSource.accountEmail,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                    <Icon className="size-3.5 shrink-0 text-slate-400" name="lock" />
                   </div>
-                )}
-                {initialEvent?.syncOrigin === 'google' && !initialEvent.isGoogleReadOnly && eventGoogleAccount && (
-                  <p className="w-full text-[11px] text-amber-700 dark:text-amber-300">
-                    {t(eventGoogleAccount.syncToGoogleEnabled ? 'calendar.googleDirection.editBoth' : 'calendar.googleDirection.editLocal')}
-                  </p>
                 )}
                 {isTask && !googleSource && (
                   <div
@@ -873,6 +875,9 @@ export function EventModal(props: EventModalProps) {
                         type="button"
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
+                          {selectedGoogleTarget
+                            ? <GoogleAccountAvatar avatarUrl={selectedGoogleTarget.account.avatarUrl} />
+                            : eduTrackMark}
                           <span
                             className="h-4 w-1 shrink-0 rounded-full"
                             style={{ backgroundColor: selectedGoogleTarget?.calendar.backgroundColor || selectedCat?.color || '#2563EB' }}
@@ -987,6 +992,7 @@ export function EventModal(props: EventModalProps) {
                                 type="button"
                               >
                                 <span className="flex min-w-0 items-center gap-2.5">
+                                  {eduTrackMark}
                                   <span
                                     className="h-4 w-1 shrink-0 rounded-full"
                                     style={{ backgroundColor: cat.color || '#2563EB' }}
@@ -1031,7 +1037,7 @@ export function EventModal(props: EventModalProps) {
                   >
                     <span
                       className="size-4 rounded-full shadow-2xs"
-                      style={{ backgroundColor: vm.activeColor }}
+                      style={{ backgroundColor: activeColor }}
                     />
                     <Icon className="size-3 text-slate-400" name="chevronDown" />
                   </button>
@@ -1094,6 +1100,11 @@ export function EventModal(props: EventModalProps) {
                 )}
               </div>
             </div>
+            {initialEvent?.syncOrigin === 'google' && !initialEvent.isGoogleReadOnly && eventGoogleAccount && (
+              <p className="pl-11 text-[11px] text-amber-700 dark:text-amber-300">
+                {t(eventGoogleAccount.syncToGoogleEnabled ? 'calendar.googleDirection.editBoth' : 'calendar.googleDirection.editLocal')}
+              </p>
+            )}
             <div className="flex min-w-0 items-center gap-2 pl-0 sm:pl-11 text-xs">
               <span className="text-slate-500 shrink-0 font-medium dark:text-slate-400">
                 {t('calendar.event.timezoneLabel')}

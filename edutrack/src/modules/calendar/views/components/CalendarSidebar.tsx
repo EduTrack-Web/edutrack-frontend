@@ -1,3 +1,4 @@
+import { googleDirectionBadge } from '@/modules/calendar/models/googleAccounts'
 import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
 import { useState } from 'react'
 import { Settings } from 'lucide-react'
@@ -701,16 +702,15 @@ export function CalendarSidebar({
                                   {t('calendar.google.primaryShortBadge')}
                                 </span>
                               )}
-                              {!integration.syncToGoogleEnabled && !integration.syncFromGoogleEnabled && (
-                                <span className="rounded-sm bg-amber-100 px-1 py-0.2 font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
-                                  {t('calendar.googleDirection.offBadge')}
-                                </span>
-                              )}
-                              {integration.syncToGoogleEnabled && (
-                                <span className="rounded-sm bg-slate-100 px-1 py-0.2 font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">
-                                  ET➔GG
-                                </span>
-                              )}
+                              <span
+                                className={`rounded-sm px-1 py-0.2 font-semibold ${googleDirectionBadge(integration).label
+                                  ? 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300'
+                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                  }`}
+                                title={t(googleDirectionBadge(integration).hintKey)}
+                              >
+                                {googleDirectionBadge(integration).label ?? t('calendar.googleDirection.offBadge')}
+                              </span>
                               {integration.status === 'reconnect_required' && (
                                 <span className="font-semibold text-rose-600 dark:text-rose-400">
                                   {t(CALENDAR_KEYS.RECONNECT_BUTTON)}
