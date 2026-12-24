@@ -1,3 +1,4 @@
+import { requestGoogleCalendarOffer } from '@/modules/calendar/models/googleCalendarOffer'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -167,6 +168,7 @@ export function useAccountViewModel() {
     if (oauthSuccess) {
       if (oauthSuccess === 'GOOGLE_LINKED') {
         showToast(t('account.toast.googleLinked'), 'success')
+        requestGoogleCalendarOffer()
         window.setTimeout(() => {
           void fetchProfileDetails()
         }, 0)

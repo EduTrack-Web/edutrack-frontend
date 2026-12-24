@@ -1300,6 +1300,8 @@ export function useCalendarViewModel() {
         googleSyncSuccess,
         googleSyncError,
         integrationId,
+        fromLink: searchParams.get('fromLink'),
+        otherAccount: searchParams.get('otherAccount'),
       },
       language,
     )
@@ -1319,6 +1321,8 @@ export function useCalendarViewModel() {
       next.delete('googleSyncSuccess')
       next.delete('googleSyncError')
       next.delete('integrationId')
+      next.delete('fromLink')
+      next.delete('otherAccount')
       setSearchParams(next, { replace: true })
     }, 0)
 

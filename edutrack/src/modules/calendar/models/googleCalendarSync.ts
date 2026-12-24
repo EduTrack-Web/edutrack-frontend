@@ -47,6 +47,8 @@ export const resolveGoogleSyncRedirectFeedback = (
     googleSyncSuccess: string | null
     googleSyncError: string | null
     integrationId?: string | null
+    fromLink?: string | null
+    otherAccount?: string | null
   },
   language: InterfaceLanguage = 'VI',
 ): {
@@ -58,7 +60,10 @@ export const resolveGoogleSyncRedirectFeedback = (
   if (params.googleSyncSuccess === 'ACCOUNT_CONNECTED') {
     return {
       type: 'success',
-      message: translate(language, 'calendar.google.redirect.accountConnected'),
+      message: translate(
+        language,
+        params.otherAccount === '1' ? 'calendar.googleOffer.otherAccount' : 'calendar.google.redirect.accountConnected',
+      ),
       openConflicts: false,
       ...(params.integrationId ? { openCalendarSelectionIntegrationId: params.integrationId } : {}),
     }
@@ -78,6 +83,9 @@ export const resolveGoogleSyncRedirectFeedback = (
     }
   }
   if (params.googleSyncError) {
+    if (params.fromLink === '1') {
+      return { type: 'error', message: translate(language, 'calendar.googleOffer.notConnected'), openConflicts: false }
+    }
     if (params.googleSyncError === 'GOOGLE_CALENDAR_PERMISSION_DENIED') {
       return {
         type: 'error',

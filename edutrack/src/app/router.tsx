@@ -1,8 +1,12 @@
 import { createBrowserRouter } from 'react-router-dom'
 
 import { PublicLayout } from '@/shared/components/layout/PublicLayout'
+import { captureGoogleCalendarOfferFromUrl } from '@/modules/calendar/models/googleCalendarOffer'
 import { App } from '@/app/App'
 import { GuestOnly, RequireAdmin, RequireAuth } from '@/app/RouteGuards'
+
+// Đọc cờ trước khi router chuyển trang.
+captureGoogleCalendarOfferFromUrl()
 
 export const router = createBrowserRouter([
   {
