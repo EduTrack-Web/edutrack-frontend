@@ -45,6 +45,7 @@ import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { useChatAttachmentDraft } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingIndicator'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 interface GroupLocationState {
@@ -106,6 +107,7 @@ export function useChatGroupViewModel() {
   const [isSendingMessage, setIsSendingMessage] = useState(false)
   const [isCreatingInvite, setIsCreatingInvite] = useState(false)
   const [isMutatingGroup, setIsMutatingGroup] = useState(false)
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [realtimeStatus, setRealtimeStatus] = useState<ChatRealtimeStatus>('connecting')
   const {
@@ -370,7 +372,7 @@ export function useChatGroupViewModel() {
     const nextReply: StoredReplyPreview = {
       id: message.id,
       senderName: message.sender.fullName,
-      contentPreview: message.content,
+      contentPreview: formatChatPreview(message.content, message.attachment, t),
     }
     setReplyTarget(nextReply)
     persistDraftState(messageDraft, nextReply)
@@ -769,6 +771,7 @@ export function useChatGroupViewModel() {
       return
     }
     setIsMutatingGroup(true)
+    setIsUploadingAvatar(true)
     try {
       const res = await chatApi.uploadGroupAvatar(groupId, file)
       setGroup(res.data.group)
@@ -777,6 +780,7 @@ export function useChatGroupViewModel() {
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.avatarUpdateError'), 'error')
     } finally {
+      setIsUploadingAvatar(false)
       setIsMutatingGroup(false)
     }
   }
@@ -914,6 +918,7 @@ export function useChatGroupViewModel() {
     toggleReaction,
     updateGroup,
     uploadGroupAvatar,
+    isUploadingAvatar,
     cancelInvitation,
     approveJoinRequest,
     rejectJoinRequest,

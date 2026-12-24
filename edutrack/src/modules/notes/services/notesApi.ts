@@ -1,3 +1,4 @@
+import { shrinkImage } from '@/shared/media/shrinkImage'
 import { request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
 import type {
@@ -155,9 +156,9 @@ export const notesApi = {
         ...(permission ? { permission } : {}),
       }),
     }),
-  uploadImage: (file: File) => {
+  uploadImage: async (file: File) => {
     const body = new FormData()
-    body.append('image', file)
+    body.append('image', await shrinkImage(file, 2000))
     return request<ApiSuccess<{ image: NoteImageUploadResult }>>('/note-images', { method: 'POST', body })
   },
 }

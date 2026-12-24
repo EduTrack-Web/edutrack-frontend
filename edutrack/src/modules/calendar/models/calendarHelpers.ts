@@ -96,7 +96,6 @@ export function buildDuplicateEventDraft(
   const sourceStart = new Date(source.startDate)
   const sourceEnd = new Date(source.endDate)
   const isAllDay = Boolean(source.isAllDay)
-  // Bản sao giữ nguyên giờ, chuyển ngày về hôm nay; khoảng cách ngày (qua đêm, nhiều ngày, hạn nộp) giữ như bản gốc.
   const calendarDay = (d: Date): number => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000
   const sourceDay = calendarDay(sourceStart)
   const moveToToday = (d: Date): Date =>
@@ -146,12 +145,10 @@ export function buildDuplicateEventDraft(
       ? {
           frequency: source.recurrence.frequency,
           interval: source.recurrence.interval || 1,
-          // Lặp đúng một thứ trong tuần (thứ của bản gốc) thì chuyển sang thứ của hôm nay.
           daysOfWeek:
             source.recurrence.daysOfWeek?.length === 1 && source.recurrence.daysOfWeek[0] === sourceStart.getDay()
               ? [now.getDay()]
               : source.recurrence.daysOfWeek && [...source.recurrence.daysOfWeek],
-          // Ngày kết thúc lặp dời cùng số ngày, nếu không chuỗi sao chép có thể đã hết hạn ngay khi tạo.
           until: source.recurrence.until
             ? new Date(
                 new Date(source.recurrence.until).getTime() + (calendarDay(now) - sourceDay) * 86_400_000,

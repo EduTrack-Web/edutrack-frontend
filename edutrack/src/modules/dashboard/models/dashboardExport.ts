@@ -251,9 +251,6 @@ const resolveExportPeriodPart = ({
   return isEn ? `Report ${s} to ${e}` : `Báo cáo từ ${s} đến ${e}`
 }
 
-/**
- * Builds an OS-safe, human-readable export filename incorporating the active period and minute-level timestamp.
- */
 export const buildDashboardExportFilename = ({
   extension,
   preset,
@@ -304,9 +301,6 @@ export const translateExportStatus = (
 const translateEntryType = translateExportEntryType
 const translateStatus = translateExportStatus
 
-/**
- * Resolves a human-readable, localized display label for a schedule category item.
- */
 export const resolveExportCategoryName = (
   cat: { id?: string; name: string | null; isOther?: boolean },
   labels: {
@@ -319,8 +313,8 @@ export const resolveExportCategoryName = (
 ): string => {
   if (cat.isOther) return labels.otherCalendars
   if (cat.id === 'tasks') return labels.tasksCalendar ?? cat.name ?? labels.personalCalendar
+  if (cat.name === 'Nhiệm vụ & Deadline') return labels.tasksCalendar ?? cat.name
   if (cat.id === 'shared') return labels.sharedCalendar ?? cat.name ?? labels.personalCalendar
-  // Máy chủ gọi lịch chính của Gmail là "Lịch của tôi (địa chỉ)"; đổi nhãn theo ngôn ngữ giao diện.
   if (labels.myCalendar && cat.name) return cat.name.replace(/^Lịch của tôi(?= \()/, labels.myCalendar)
   return cat.name ?? labels.personalCalendar
 }
@@ -871,7 +865,6 @@ export const triggerPdfPrint = (htmlContent: string): void => {
     win.addEventListener('afterprint', cleanup, { once: true })
     win.focus()
     win.print()
-    // ponytail: fallback cleanup after 120s in case a headless/embedded browser never dispatches afterprint
     window.setTimeout(cleanup, 120_000)
   }, 150)
 }

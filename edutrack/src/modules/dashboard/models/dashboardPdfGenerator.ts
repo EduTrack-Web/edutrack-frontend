@@ -171,7 +171,6 @@ export const downloadDashboardPdf = async (
     }
   }
 
-  // Document Header (no generatedAt here; generatedAt belongs only to page footer)
   doc.setFont(fontName, 'bold')
   doc.setFontSize(14)
   doc.setTextColor(5, 38, 89)

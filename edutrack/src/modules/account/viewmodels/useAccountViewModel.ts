@@ -12,7 +12,6 @@ import { accountApi } from '@/modules/account/services/accountApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const MAX_AVATAR_SIZE = 10 * 1024 * 1024 // 10MB
-// US-05.AC2/AC3: chỉ JPEG, PNG, WebP; cần đúng cả kiểu MIME và phần mở rộng.
 const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const ALLOWED_AVATAR_EXT_REGEX = /\.(jpe?g|png|webp)$/i
 
@@ -87,7 +86,6 @@ export function useAccountViewModel() {
     }
   }, [user])
 
-  // Lấy thông tin chi tiết về profile (cooldown đổi username, hasPassword, isGoogleLinked)
   const fetchProfileDetails = useCallback(async () => {
     try {
       const response = await accountApi.getProfile()
@@ -160,7 +158,6 @@ export function useAccountViewModel() {
     }
   }, [user])
 
-  // Xử lý Google OAuth Redirect Callback params (?oauthSuccess=GOOGLE_LINKED hoặc ?oauthError=...)
   useEffect(() => {
     const oauthSuccess = searchParams.get('oauthSuccess')
     const oauthError = searchParams.get('oauthError')
@@ -196,7 +193,6 @@ export function useAccountViewModel() {
     }
   }, [searchParams, setSearchParams, showToast, fetchProfileDetails, t])
 
-  // Kiểm tra xem người dùng có thực hiện thay đổi nào so với dữ liệu gốc không
   const hasChanges = useMemo(() => {
     if (!user) return false
     const nameChanged = fullName.trim() !== user.fullName

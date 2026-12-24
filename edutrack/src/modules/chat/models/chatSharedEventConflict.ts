@@ -24,10 +24,6 @@ export const extractShareTokenFromEventPath = (eventPath: string | null | undefi
   return match?.[1] ? decodeURIComponent(match[1]) : null
 }
 
-/**
- * Two intervals [startA, endA] and [startB, endB] overlap iff startA < endB && startB < endA.
- * Touching boundaries (e.g. 09:00-10:00 and 10:00-11:00) do not conflict.
- */
 export const doTimeRangesOverlap = (
   startA: number,
   endA: number,

@@ -9,7 +9,6 @@ import {
 import { Icon } from '@/shared/components/Icon'
 import { useToast } from '@/shared/viewmodels/useToast'
 
-/** Hỏi "liên kết luôn Google Lịch?" sau khi liên kết hoặc đăng ký bằng Google. Từ chối không ảnh hưởng liên kết đăng nhập. */
 export function GoogleCalendarOfferDialog() {
   const { t } = useTranslation()
   const { showToast } = useToast()

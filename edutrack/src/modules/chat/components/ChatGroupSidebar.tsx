@@ -19,6 +19,7 @@ import {
 } from '@/modules/chat/viewmodels/useChatSidebarSearchViewModel'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { formatConversationListTime } from '@/modules/chat/models/conversationListTime'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 interface ChatGroupSidebarProps {
@@ -362,7 +363,7 @@ function DirectConversationCard({ conversation, active, isSelf = false }: { conv
   const { language, t } = useTranslation()
   const lastMessage = conversation.lastMessage
   const preview = lastMessage
-    ? `${lastMessage.isOwn ? (language === 'VI' ? 'Bạn: ' : 'You: ') : ''}${lastMessage.content}`
+    ? `${lastMessage.isOwn ? (language === 'VI' ? 'Bạn: ' : 'You: ') : ''}${formatChatPreview(lastMessage.content, lastMessage.attachment, t)}`
     : (isSelf ? t('chat.common.selfStorageSubtitle') : (language === 'VI' ? 'Chưa có tin nhắn' : 'No messages yet'))
   const hasUnread = !isSelf && !active && conversation.unreadCount > 0
   const displayName = isSelf ? t('chat.common.selfMessages') : conversation.participant.fullName

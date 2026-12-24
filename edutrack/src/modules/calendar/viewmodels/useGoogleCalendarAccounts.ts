@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { GoogleCalendarIntegrationStatus } from '@/modules/calendar/models/calendar.types'
 import { calendarApi } from '@/modules/calendar/services/calendarApi'
 
-/** Tài khoản Google đã liên kết, tải khi biểu mẫu/hộp thoại mở. Lỗi mạng thì coi như không có. */
 export function useGoogleCalendarAccounts(enabled: boolean): GoogleCalendarIntegrationStatus[] {
   const [accounts, setAccounts] = useState<GoogleCalendarIntegrationStatus[]>([])
   useEffect(() => {

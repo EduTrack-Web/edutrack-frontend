@@ -1,7 +1,6 @@
 import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
 import type { GoogleCalendarIntegrationStatus } from '../../models/calendar.types'
 
-/** Tài khoản Google đã liên kết: ảnh đại diện, tên tài khoản nổi bật và địa chỉ Gmail ở dòng dưới. */
 export function GoogleAccountIdentity({ account }: { account: GoogleCalendarIntegrationStatus }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">

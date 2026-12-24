@@ -15,6 +15,7 @@ import {
 } from '@/modules/chat/models/chat.types'
 import { formatMessageTime } from '@/modules/chat/models/chatMessageDisplay'
 import { isWithinChatRecallWindow } from '@/modules/chat/models/chatMessageValidation'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 
@@ -456,7 +457,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
                   {message.replyTo.sender?.fullName}
                 </span>
                 <span className={`block truncate text-xs ${isOwnMessage ? 'text-white/75' : 'text-slate-600 dark:text-slate-300'}`}>
-                  {message.replyTo.contentPreview}
+                  {formatChatPreview(message.replyTo.contentPreview ?? '', message.replyTo.attachment, t)}
                 </span>
               </button>
             )

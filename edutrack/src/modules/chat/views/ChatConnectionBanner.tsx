@@ -11,10 +11,8 @@ const subscribe = (onChange: () => void) => {
   }
 }
 
-/** Dòng báo mất kết nối ở đầu khung trò chuyện, tự ẩn khi kết nối lại. */
 export function ChatConnectionBanner({ isSocketDown }: { isSocketDown: boolean }) {
   const { t } = useTranslation()
-  // Trình duyệt báo mất mạng ngay, còn socket phải chờ hết hạn ping mới biết.
   const isOnline = useSyncExternalStore(subscribe, () => navigator.onLine, () => true)
   if (isOnline && !isSocketDown) return null
 

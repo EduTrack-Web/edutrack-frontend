@@ -11,9 +11,6 @@ const getAudioContext = (): AudioContext | null => {
   return sharedAudioContext
 }
 
-/**
- * Plays a gentle two-note chime via the Web Audio API without requiring external media assets.
- */
 export const playChatNotificationSound = (): void => {
   try {
     const ctx = getAudioContext()

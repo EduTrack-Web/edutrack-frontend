@@ -43,7 +43,6 @@ export function LandingWorkspacePreview() {
 
   return (
     <div className="relative mx-auto w-full max-w-xl">
-      {/* Subtle architectural dot-grid backdrop instead of blurry gradient blobs */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-3 -z-10 rounded-3xl bg-[radial-gradient(#7da0ca_1px,transparent_1px)] [background-size:18px_18px] opacity-35 dark:opacity-20"
@@ -341,7 +340,6 @@ export function LandingWorkspacePreview() {
                   {t('landing.previewDashChartHint')}
                 </p>
 
-                {/* Pure schematic bars illustrating activity rhythm without synthetic numbers */}
                 <div
                   aria-hidden="true"
                   className="mt-4 flex h-24 items-end justify-between gap-2 border-b border-slate-200 pb-1 dark:border-white/10"

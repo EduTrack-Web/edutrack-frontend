@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import type { ChatPinnedMessageItem } from '@/modules/chat/models/chat.types'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 interface ChatPinnedBannerProps {
@@ -57,7 +58,7 @@ export function ChatPinnedBanner({
 
   const clampedIndex = activeIndex % pinnedMessages.length
   const current = pinnedMessages[clampedIndex]!
-  const preview = current.content.trim()
+  const preview = formatChatPreview(current.content, current.attachment, t)
 
   return (
     <div ref={rootRef} className="relative z-20 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-[#192740] dark:bg-[#0b1424]">
@@ -169,7 +170,7 @@ export function ChatPinnedBanner({
                       )}
                     </div>
                     <p className="mt-0.5 line-clamp-2 text-xs text-slate-700 dark:text-white/80">
-                      {item.content.trim()}
+                      {formatChatPreview(item.content, item.attachment, t)}
                     </p>
                   </button>
 

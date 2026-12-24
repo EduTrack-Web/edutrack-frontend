@@ -5,7 +5,6 @@ import { HeaderControls } from '@/shared/components/layout/HeaderControls'
 import { Logo } from '@/shared/components/layout/Logo'
 import { Footer } from '@/shared/components/layout/Footer'
 
-/** Đường dẫn không tồn tại, dùng cho cả người đã và chưa đăng nhập. */
 export function NotFoundPage() {
   const { t } = useTranslation()
 

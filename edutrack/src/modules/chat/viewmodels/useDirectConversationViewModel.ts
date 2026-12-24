@@ -32,6 +32,7 @@ import { useToast } from '@/shared/viewmodels/useToast'
 import { useChatAttachmentDraft } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingIndicator'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const EMPTY_ARCHIVE: ChatArchiveResponse = { links: [] }
@@ -312,7 +313,7 @@ export function useDirectConversationViewModel() {
     const nextReply: StoredReplyPreview = {
       id: message.id,
       senderName: message.sender.fullName,
-      contentPreview: message.content,
+      contentPreview: formatChatPreview(message.content, message.attachment, t),
     }
     setReplyTarget(nextReply)
     persistDraftState(messageDraft, nextReply)

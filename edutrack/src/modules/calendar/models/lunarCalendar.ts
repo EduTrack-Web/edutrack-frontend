@@ -124,7 +124,6 @@ export const isFirstOrLastDayOfSolarMonth = (date: Date): boolean => {
   return day === 1 || day === lastDay
 }
 
-// Ngày mùng 1 Âm luôn kèm tháng; các ngày khác chỉ kèm tháng khi `showMonth` bật.
 export const formatLunarDateLabel = (lunarDate: VietnameseLunarDate, showMonth = false): string =>
   showMonth || lunarDate.lunarDay === 1
     ? `${lunarDate.lunarDay}/${lunarDate.lunarMonth}`

@@ -23,7 +23,6 @@ import { useToast } from '@/shared/viewmodels/useToast'
 export type { DisplayLinkedNote }
 
 export interface UseCalendarEventLinkedNotesOptions {
-  /** Sự kiện gốc khi đang sao chép: liên kết của nó được xếp sẵn vào bản nháp. */
   copyFromEventId?: string
   staged?: boolean
 }

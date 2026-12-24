@@ -100,6 +100,7 @@ export function ChatGroupPage() {
       onUpdateGroup={vm.updateGroup}
       onUpdateMemberRole={vm.updateMemberRole}
       onUploadAvatar={vm.uploadGroupAvatar}
+      isUploadingAvatar={vm.isUploadingAvatar}
       pinnedMessages={vm.pinnedMessages}
     />
   )

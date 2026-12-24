@@ -1,4 +1,3 @@
-import { GOOGLE_TARGET_PREFIX } from '@/modules/calendar/models/googleAccounts'
 import { useEffect, useRef, useState } from 'react'
 import type {
   CalendarCategory,
@@ -125,7 +124,6 @@ function formatInstantToWallTime(isoString: string, timeZone: string): { date: s
 function serializeEventTime(
   date: string, time: string, zone: string, original?: string | null, allDay = false,
 ): string {
-  // The form has minute precision. Keep seconds and the original DST offset on unrelated edits.
   const wall = original ? formatInstantToWallTime(original, zone) : null
   if (original && wall?.date === date && (allDay || wall.time === time.slice(0, 5))) return original
   return toCalendarInstant(`${date}T${time}`, zone)
@@ -1317,13 +1315,7 @@ export function useEventModalViewModel({
       endDate: endIso,
       deadline: deadlineIso,
       isAllDay,
-      calendarId:
-        entryType === 'task'
-          ? (taskCategory?.id || calendarId || null)
-          : calendarId.startsWith(GOOGLE_TARGET_PREFIX) ? null : calendarId || null,
-      ...(entryType === 'event' && calendarId.startsWith(GOOGLE_TARGET_PREFIX)
-        ? { googleCalendarConnectionId: calendarId.slice(GOOGLE_TARGET_PREFIX.length) }
-        : {}),
+      calendarId: entryType === 'task' ? (taskCategory?.id || calendarId || null) : calendarId || null,
       location: entryType === 'event' ? location : '',
       onlineMeetingUrl: entryType === 'event' ? onlineMeetingUrl : '',
       submissionUrl: entryType === 'task' ? submissionUrl : '',

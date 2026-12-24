@@ -183,25 +183,12 @@ interface PlacedSegment extends LayoutItem {
   col: number
 }
 
-/**
- * Khoảng thời gian hiển thị tối thiểu cho event không có duration.
- * Dùng để tránh các event zero-duration bị xếp chồng hoàn toàn.
- */
 const MIN_EVENT_DURATION = 15
 
 function getEffectiveEnd(seg: TimedEventSegment): number {
   return Math.max(seg.startMin + MIN_EVENT_DURATION, seg.endMin)
 }
 
-/**
- * Phân cột cho một nhóm sự kiện có giao nhau.
- *
- * Các event được sắp xếp theo:
- * 1. Thời gian bắt đầu tăng dần.
- * 2. Thời gian kết thúc giảm dần.
- *
- * Sử dụng cột trống đầu tiên để hạn chế số cột.
- */
 function assignColumns(
   cluster: LayoutItem[],
 ): {
@@ -265,10 +252,6 @@ function canExpandToColumn(
   )
 }
 
-/**
- * Bố trí một nhóm sự kiện giao nhau theo kiểu xếp tầng (cascading overlap) của Google Calendar:
- * sự kiện sau/ngắn hơn nằm lệch sang phải và đè nhẹ lên mép phải sự kiện trước với zIndex cao hơn.
- */
 function layoutOverlapCluster(
   cluster: LayoutItem[],
 ): PositionedTimedSegment[] {
@@ -345,8 +328,6 @@ export function layoutDayTimedSegments(
   let clusterEnd = -1
 
   for (const item of items) {
-    // Khi event tiếp theo không còn giao với cluster hiện tại,
-    // hoàn thành cluster và bắt đầu nhóm mới.
     if (
       currentCluster.length > 0 &&
       item.seg.startMin >= clusterEnd
@@ -378,10 +359,6 @@ export function layoutDayTimedSegments(
   })
 }
 
-/**
- * Đồng bộ độ rộng của các đoạn thuộc cùng một sự kiện nhiều ngày
- * để mọi ngày sự kiện đi qua đều có cùng tỷ lệ chiều rộng (lấy theo ngày hẹp nhất).
- */
 export function unifyMultiDaySegmentWidths(
   segmentsByDate: Record<string, PositionedTimedSegment[]>,
 ): Record<string, PositionedTimedSegment[]> {

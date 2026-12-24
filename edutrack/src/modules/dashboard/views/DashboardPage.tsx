@@ -614,7 +614,6 @@ export function DashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
-      {/* 1. BALANCED TWO-ROW HEADER: TITLE + PAIRED ACTIONS, THEN RESPONSIVE DATE FILTER */}
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
@@ -715,7 +714,6 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* 2. ROW 1: 4 HERO KPI CARDS (2x2 ON MOBILE) */}
       <section aria-label={t('dashboard.stats.ariaLabel')} className="space-y-3">
         {vm.stats.error && (
           <div className="content-card flex flex-wrap items-center justify-between gap-3 border-rose-200 bg-rose-50/70 p-4 dark:border-rose-900/40 dark:bg-rose-950/20">
@@ -785,7 +783,6 @@ export function DashboardPage() {
         )}
       </section>
 
-      {/* 3. ROW 2: ANALYTICS CHARTS (7 COLS + 5 COLS) */}
       <section
         aria-label={t('dashboard.charts.ariaLabel')}
         className="grid grid-cols-1 gap-4 lg:grid-cols-12"
@@ -928,7 +925,6 @@ export function DashboardPage() {
         </article>
       </section>
 
-      {/* 4. ROW 3: UPCOMING EVENTS + DEADLINES & OVERDUE */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <article className="content-card flex flex-col gap-3 p-4 sm:p-6 lg:col-span-7">
           <div className="flex items-center justify-between border-b border-palette-200/70 pb-3 dark:border-white/10">
@@ -1105,7 +1101,6 @@ export function DashboardPage() {
         </div>
       </section>
 
-      {/* 5. ROW 4: 3 EQUAL CARDS (CONNECTIONS & CHAT, RECENT NOTES, 28-DAY HEATMAP) */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {/* Card 1: Connections & Chat Summary */}
         <article className="content-card flex h-full flex-col gap-3 p-4 sm:p-6">

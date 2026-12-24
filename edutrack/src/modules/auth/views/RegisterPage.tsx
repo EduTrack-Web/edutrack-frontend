@@ -2,6 +2,7 @@
 
 import { Icon } from '@/shared/components/Icon'
 import { AUTH_SUBMIT_BUTTON_CLASS, AuthCard } from '@/modules/auth/components/AuthCard'
+import { ConsentNote } from '@/modules/auth/components/ConsentNote'
 import { FormField } from '@/modules/auth/components/FormField'
 import { GoogleAuthButton } from '@/modules/auth/components/GoogleAuthButton'
 import { OtpResendButton } from '@/modules/auth/components/OtpResendButton'
@@ -24,7 +25,7 @@ export function RegisterPage() {
           <Icon className="size-4.5 shrink-0" name="arrowRight" />
         </button>
       </form>
-      {!vm.otpId && <><div className="my-4 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400"><span className="h-px flex-1 bg-palette-200 dark:bg-white/10" />{t('auth.login.or')}<span className="h-px flex-1 bg-palette-200 dark:bg-white/10" /></div><GoogleAuthButton mode="register" /></>}
+      {!vm.otpId && <><div className="my-4 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400"><span className="h-px flex-1 bg-palette-200 dark:bg-white/10" />{t('auth.login.or')}<span className="h-px flex-1 bg-palette-200 dark:bg-white/10" /></div><GoogleAuthButton mode="register" /><ConsentNote action="register" /></>}
     </AuthCard>
   )
 }

@@ -412,6 +412,8 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
           lastMessage: {
             id: message.id,
             content: message.content,
+
+            attachment: message.attachment,
             sender: message.sender,
             isOwn: message.sender.id === currentUserId,
             createdAt: message.createdAt,
@@ -432,6 +434,8 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
           lastMessage: {
             id: message.id,
             content: message.content,
+
+            attachment: message.attachment,
             sender: message.sender,
             isOwn: message.sender.id === actorUserId,
             createdAt: message.createdAt,

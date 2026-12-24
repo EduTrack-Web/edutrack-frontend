@@ -14,11 +14,6 @@ export type UsernameAvailabilityFetcher = (
   normalizedUsername: string,
 ) => Promise<{ available: boolean; message?: string }>
 
-/**
- * Điều phối kiểm tra username cho bước 2 Onboarding:
- * - Chặn gọi API trùng lặp giữa `onBlur` và nút "Tiếp theo" (cache + in-flight deduplication).
- * - Không cache lỗi mạng/hệ thống tạm thời để người dùng thử lại được.
- */
 export function createUsernameAvailabilityChecker() {
   const cache = new Map<string, { available: boolean; error?: string }>()
   const inFlight = new Map<string, Promise<UsernameCheckOutcome>>()
@@ -41,7 +36,6 @@ export function createUsernameAvailabilityChecker() {
     } = params
 
     const normalized = candidate.trim().toLowerCase()
-    // Giữ nguyên tên hiện tại (kể cả tên tự sinh 31–35 ký tự theo BR-02) thì không áp quy tắc 3–30 của BR-03.
     if (ownUsername && candidate === ownUsername) {
       return { normalized, available: true, source: 'own' }
     }
@@ -117,10 +111,6 @@ export function createUsernameAvailabilityChecker() {
   return { check }
 }
 
-/**
- * Hợp nhất dữ liệu tối giản trả về từ `PATCH /users/me/profile-completion`
- * vào AuthUser hiện có trong phiên mà không cần backend trả các trường nhạy cảm.
- */
 export function mergeProfileSetupUser(currentUser: AuthUser, setupUser: ProfileSetupUser): AuthUser {
   return {
     ...currentUser,

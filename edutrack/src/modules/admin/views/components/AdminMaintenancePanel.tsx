@@ -118,7 +118,6 @@ export function AdminMaintenancePanel({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-          {/* 1. Tài khoản pending quá hạn */}
           <article className="flex flex-col justify-between gap-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-palette-950 dark:text-white">
@@ -165,7 +164,6 @@ export function AdminMaintenancePanel({
             </div>
           </article>
 
-          {/* 2. Phiên & OTP đã thu hồi / hết hạn */}
           <article className="flex flex-col justify-between gap-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-palette-950 dark:text-white">
@@ -202,7 +200,6 @@ export function AdminMaintenancePanel({
             </div>
           </article>
 
-          {/* 3. Ghi chú quá hạn thùng rác */}
           <article className="flex flex-col justify-between gap-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-palette-950 dark:text-white">
@@ -236,7 +233,6 @@ export function AdminMaintenancePanel({
             </div>
           </article>
 
-          {/* 4. Thông báo đã đọc cũ */}
           <article className="flex flex-col justify-between gap-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
             <div className="flex items-start justify-between gap-3">
               <h3 className="text-base font-bold text-palette-950 dark:text-white">

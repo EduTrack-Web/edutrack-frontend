@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
-/** `compact`: bản mỏng cho màn làm việc cao đúng bằng cửa sổ (Lịch, Trò chuyện). */
 export function Footer({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation()
 

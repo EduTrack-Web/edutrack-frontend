@@ -229,24 +229,31 @@ function GoogleCalendarSelectDialogContent({
           </div>
 
           {uncheckedPreviouslySelected.length > 0 && (
-            <div className="mt-4 space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-800/60 dark:bg-amber-950/30">
-              <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+            <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-white/10">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 {t('calendar.google.selectRemovedPrompt', { count: uncheckedPreviouslySelected.length })}
               </p>
               {uncheckedPreviouslySelected.map((cal) => {
                 const picked = removalActions[cal.id]
                 return (
                   <div
-                    className="rounded-lg border border-amber-200/80 bg-white p-2.5 dark:border-white/10 dark:bg-[#021024]"
+                    className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-slate-200/80 px-3 py-2 dark:border-white/10"
                     key={cal.id}
                   >
-                    <p className="break-words text-sm font-semibold text-slate-800 dark:text-white">
-                      {formatGoogleCalendarDisplayName(cal.summary, language, integration.googleEmail)}
-                    </p>
-                    <div className="mt-2 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-4">
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="size-3.5 shrink-0 rounded-full border border-black/10"
+                        style={{ backgroundColor: cal.backgroundColor }}
+                      />
+                      <span className="truncate text-sm font-semibold text-slate-800 dark:text-white">
+                        {formatGoogleCalendarDisplayName(cal.summary, language, integration.googleEmail)}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                         <input
                           checked={picked === 'keep'}
+                          className="size-4 accent-palette-900 dark:accent-palette-200"
                           name={`remove-action-${cal.id}`}
                           onChange={() => {
                             setValidationError(null)
@@ -256,9 +263,10 @@ function GoogleCalendarSelectDialogContent({
                         />
                         <span>{t('calendar.google.keepRemovedEvents')}</span>
                       </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
                         <input
                           checked={picked === 'delete'}
+                          className="size-4 accent-palette-900 dark:accent-palette-200"
                           name={`remove-action-${cal.id}`}
                           onChange={() => {
                             setValidationError(null)
@@ -268,7 +276,7 @@ function GoogleCalendarSelectDialogContent({
                         />
                         <span>{t('calendar.google.deleteRemovedEvents')}</span>
                       </label>
-                    </div>
+                    </span>
                   </div>
                 )
               })}

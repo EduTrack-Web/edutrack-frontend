@@ -834,7 +834,6 @@ export function useCalendarViewModel() {
 
     const visibleRange = { from: lunarRangeFrom, to: lunarRangeTo }
 
-    // Gộp các lần chuyển ngày/tháng/năm liên tiếp thành một lần tải để không vượt giới hạn request.
     const timer = window.setTimeout(() => {
       if (isRangeInsideSupportedLunarYears(visibleRange)) {
         isLunarOutOfRangeNoticeShownRef.current = false

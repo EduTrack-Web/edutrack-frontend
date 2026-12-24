@@ -84,6 +84,13 @@ const EN_HOLIDAY_NAMES_BY_KEY: Readonly<Record<string, string>> = {
   kitchen_gods: "Kitchen Gods' Day",
 
   // Group B: Official Year-specific Days Off
+  new_year_break_1: 'New Year Break',
+  new_year_break_2: 'New Year Break',
+  hung_kings_break_1: "Hung Kings' Commemoration Break",
+  hung_kings_break_2: "Hung Kings' Commemoration Break",
+  labor_break: 'Reunification & Labor Day Break',
+  national_day_break_1: 'National Day Break',
+  national_day_break_2: 'National Day Break',
   tet_28: "Lunar New Year's Eve (28th Lunar Day)",
   tet_29: "Lunar New Year's Eve (29th Lunar Day)",
   tet_30: "Lunar New Year's Eve (30th Lunar Day)",
@@ -116,7 +123,6 @@ export const localizeHolidayName = (
   const mapped = EN_HOLIDAY_NAMES_BY_KEY[key]
   if (mapped) return mapped
 
-  // Fallback theo mẫu tên cho các bản ghi mới (upstream_* hoặc *_comp/*_swap)
   const mungMatch = /^Mùng\s+(\d+)\s+Tết Nguyên Đán$/i.exec(holiday.name.trim())
   if (mungMatch) return `Lunar New Year (Day ${mungMatch[1]})`
 
@@ -132,6 +138,9 @@ export const localizeHolidayName = (
     .replace('(Nghỉ bù)', '(Compensatory Day Off)')
     .replace('(Ngày hoán đổi)', '(Swapped Day Off)')
     .replace('(Nghỉ liền kề)', '(Adjacent Day Off)')
+    .replace('30/4 - 1/5', 'Reunification & Labor Day')
+    .replace('Quốc khánh', 'National Day')
+    .replace(/^Nghỉ( lễ)?\s+(.+)$/, '$2 (Day Off)')
 }
 
 export const localizeHolidayLunarLabel = (
@@ -188,6 +197,20 @@ export const formatHolidaySolarDate = (
   return `${capitalizedWeekday}, ${day} tháng ${month}, ${year}`
 }
 
+const ELEMENT_BY_CAN: Readonly<Record<string, string>> = {
+  Giáp: 'Wood', Ất: 'Wood', Bính: 'Fire', Đinh: 'Fire', Mậu: 'Earth', Kỷ: 'Earth', Canh: 'Metal', Tân: 'Metal', Nhâm: 'Water', Quý: 'Water',
+}
+const ANIMAL_BY_CHI: Readonly<Record<string, string>> = {
+  Tý: 'Rat', Sửu: 'Ox', Dần: 'Tiger', Mão: 'Cat', Thìn: 'Dragon', Tỵ: 'Snake', Ngọ: 'Horse', Mùi: 'Goat', Thân: 'Monkey', Dậu: 'Rooster', Tuất: 'Dog', Hợi: 'Pig',
+}
+
+const localizeYearName = (yearCanChi: string, language: InterfaceLanguage): string => {
+  if (language === 'VI') return yearCanChi
+  const [can = '', chi = ''] = yearCanChi.normalize('NFC').split(' ')
+  const animal = ANIMAL_BY_CHI[chi]
+  return animal ? `Year of the ${[ELEMENT_BY_CAN[can], animal].filter(Boolean).join(' ')}` : yearCanChi
+}
+
 export const formatHolidayLunarSubtitle = (
   holiday: VietnameseHolidayItem,
   showLunarCalendar = true,
@@ -202,7 +225,7 @@ export const formatHolidayLunarSubtitle = (
       day: holiday.lunarDate.day,
       month: holiday.lunarDate.month,
       leap: leapText,
-      canChi: holiday.lunarDate.yearCanChi,
+      canChi: localizeYearName(holiday.lunarDate.yearCanChi, language),
     })
   }
   if (holiday.lunarDateLabel?.trim()) {

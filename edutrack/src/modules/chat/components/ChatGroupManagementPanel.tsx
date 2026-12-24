@@ -1,3 +1,4 @@
+import { UploadingOverlay } from '@/shared/components/UploadingOverlay'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -43,6 +44,7 @@ interface ChatGroupManagementPanelProps {
     joinQuestions?: string[]
   }) => Promise<void>
   onUploadAvatar?: (file: File) => Promise<void>
+  isUploadingAvatar?: boolean
   onOpenUserProfile?: (user: ChatUserSummary) => void
   onCancelInvitation?: (invitationId: string) => Promise<void>
   onApproveJoinRequest?: (requestId: string) => Promise<void>
@@ -69,6 +71,7 @@ export function ChatGroupManagementPanel({
   onCopyInvite,
   onUpdateGroup,
   onUploadAvatar,
+  isUploadingAvatar = false,
   onOpenUserProfile,
   onCancelInvitation,
   onApproveJoinRequest,
@@ -168,6 +171,7 @@ export function ChatGroupManagementPanel({
               <ChatActionIcon className="size-7" name="group" />
             </span>
           )}
+          {isUploadingAvatar && <UploadingOverlay label={t('account.form.uploadingAvatar')} />}
           {group.canManageSettings && onUploadAvatar && (
             <>
               <input

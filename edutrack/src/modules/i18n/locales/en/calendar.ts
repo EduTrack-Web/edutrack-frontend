@@ -662,7 +662,7 @@ export const calendarEn = {
   'calendar.google.conflictTimed': 'Timed',
   'calendar.google.conflictEmpty': '(Empty)',
   'calendar.holiday.tooltip': '{category}: {name}',
-  'calendar.holiday.lunarSubtitle': 'Lunar calendar: Day {day}, Month {month}{leap}, {canChi} year',
+  'calendar.holiday.lunarSubtitle': 'Lunar calendar: Day {day}, Month {month}{leap}, {canChi}',
   'calendar.holiday.lunarFallback': 'Lunar date: {label}',
   'calendar.api.exportCategoryError': 'Could not export calendar file',
   'calendar.api.exportPublicError': 'Could not export .ics file',

@@ -11,10 +11,6 @@ import {
 
 const sharedPreviewCache = new Map<string, SharedEventPreview | 'unavailable'>()
 
-/**
- * Batch-fetches shared event previews and the current user's calendar events for
- * the covered date window once per conversation update, returning per-token conflict hints.
- */
 export function useSharedEventConflictHints(
   messages: ReadonlyArray<{ content: string }>,
 ): Readonly<Record<string, SharedEventConflictHint>> {
@@ -77,8 +73,6 @@ export function useSharedEventConflictHints(
 
       if (hasActiveSharedEvent && ownEventsRef.current === null) {
         try {
-          // Query without from/to so backend does not exclude events that started
-          // earlier (e.g. 11:00-14:00 overlapping 13:00-14:00) or recurring base events.
           const eventsResponse = await calendarApi.getEvents({ entryType: 'event' })
           if (cancelled) return
           ownEventsRef.current = eventsResponse.data?.events ?? []

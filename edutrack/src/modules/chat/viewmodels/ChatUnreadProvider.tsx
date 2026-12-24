@@ -16,7 +16,7 @@ import type {
   ChatConversationUpdatedEvent,
   ChatGroupMembershipRemovedEvent,
   ChatGroupSummary,
-  ChatUserSummary,
+  ChatAttachmentPreview, ChatUserSummary,
   DirectConversationSummary,
 } from '@/modules/chat/models/chat.types'
 import { chatApi } from '@/modules/chat/services/chatApi'
@@ -24,6 +24,7 @@ import { playChatNotificationSound } from '@/modules/chat/services/chatNotificat
 import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 import { ChatUnreadContext } from '@/modules/chat/viewmodels/chatUnreadContext'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 
@@ -34,6 +35,7 @@ interface IncomingMessageBannerItem {
   conversationName?: string
   sender: ChatUserSummary
   content: string
+  attachment?: ChatAttachmentPreview
 }
 
 const BANNER_AUTO_DISMISS_MS = 6000
@@ -54,7 +56,6 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
   const navigate = useNavigate()
   const { soundEnabled, messageBannerEnabled } = useChatPrivacyState()
   const activeKeyRef = useRef<string | null>(null)
-  // Đang ở mục Trò chuyện thì danh sách đã báo chưa đọc, không cần thẻ nổi.
   const isInChat = location.pathname === '/chat' || location.pathname.startsWith('/chat/')
   const isInChatRef = useRef(isInChat)
   const soundEnabledRef = useRef(soundEnabled)
@@ -147,8 +148,8 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
           ...(event.conversationName ? { conversationName: event.conversationName } : {}),
           sender: event.lastMessage.sender,
           content: event.lastMessage.content,
+          attachment: event.lastMessage.attachment,
         }
-        // Mỗi cuộc trò chuyện chỉ giữ một thẻ với tin mới nhất; thẻ mới nhất nằm dưới cùng.
         setBanners((current) => [
           ...current.filter((entry) => entry.conversationType !== item.conversationType || entry.conversationId !== item.conversationId),
           item,
@@ -221,7 +222,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
             const avatarUrl = formatAvatarUrl(banner.sender.avatarUrl)
             const groupName = banner.conversationType === 'group' ? banner.conversationName : undefined
             const title = groupName || banner.sender.fullName
-            const content = banner.content || t('chat.vm.sentAttachment')
+            const content = formatChatPreview(banner.content, banner.attachment, t) || t('chat.vm.sentAttachment')
             const previewText = groupName ? `${banner.sender.fullName}: ${content}` : content
             const targetPath = banner.conversationType === 'group'
               ? `/chat/groups/${banner.conversationId}`

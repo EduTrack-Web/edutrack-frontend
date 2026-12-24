@@ -230,7 +230,6 @@ describe('dashboard helpers & i18n', () => {
     expect(html).toContain('viewBox="0 0 120 120"')
     expect(html).toContain('Lịch chia sẻ')
     expect(html).toContain('print-color-adjust: exact')
-    // Ensure timestamp appears only once (inside @bottom-left page footer), never duplicated in doc-header/doc-footer
     expect(html.match(/Xuất bản lúc:/g)?.length).toBe(1)
     expect(html).not.toContain('<footer class="doc-footer">')
     expect(html).toContain('<td>Sự kiện</td>')

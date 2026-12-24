@@ -108,6 +108,7 @@ export function DirectChatPage() {
           key={conversation.id}
           conversationId={conversation.id}
           canSend={vm.canSend}
+          recipientDeleted={Boolean(conversation.participant.isDeleted)}
           currentUserId={vm.currentUserId}
           draft={vm.messageDraft}
           error={vm.messageError}
@@ -204,6 +205,7 @@ interface DirectMessagesPanelProps {
   draft: string
   error: string | null
   canSend: boolean
+  recipientDeleted: boolean
   replyTarget: StoredReplyPreview | null
   reactingMessageIds: ReadonlySet<string>
   pinningMessageIds: ReadonlySet<string>
@@ -237,6 +239,7 @@ function DirectMessagesPanel({
   error,
   attachment,
   canSend,
+  recipientDeleted,
   replyTarget,
   reactingMessageIds,
   pinningMessageIds,
@@ -439,6 +442,9 @@ function DirectMessagesPanel({
         />
       )}
 
+      {recipientDeleted ? (
+        <p className="border-t border-slate-200 bg-white px-3 py-3 text-center text-xs font-semibold text-slate-500 dark:border-white/10 dark:bg-[#070e1b] dark:text-white/55">{t('chat.directPage.deletedNotice')}</p>
+      ) : (
       <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
         <ChatComposerGuide userId={currentUserId} />
         <ChatAttachmentPreview
@@ -517,6 +523,7 @@ function DirectMessagesPanel({
           </p>
         )}
       </form>
+      )}
     </div>
   )
 }
@@ -549,9 +556,9 @@ function ConversationInformation({
           <h2 className="mt-3 break-words text-lg font-black text-[#052659] dark:text-white">
             {isSelfConversation ? t('chat.common.selfMessages') : conversation.participant.fullName}
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-white/55">@{conversation.participant.username}</p>
+          {!conversation.participant.isDeleted && <p className="mt-0.5 text-xs text-slate-500 dark:text-white/55">@{conversation.participant.username}</p>}
         </button>
-        {!isSelfConversation && (
+        {!isSelfConversation && !conversation.participant.isDeleted && (
           <ChatPresenceLabel className="mt-0.5 block text-xs font-semibold text-palette-900 dark:text-palette-200" user={conversation.participant} />
         )}
       </div>
