@@ -39,7 +39,7 @@ export const calendarEn = {
   'calendar.google.resolveConflicts': 'Resolve conflicts',
   'calendar.google.disconnect': 'Disconnect',
   'calendar.google.settingsTitle': 'Google Calendar Sync Settings',
-  'calendar.google.settingsDesc': 'Choose your primary sync Gmail (ranked first), which Gmail accounts receive EduTrack events (into their primary calendar), and per-account sync directions.',
+  'calendar.google.settingsDesc': 'Only events that come from Google Calendar are synced; events created in EduTrack are not sent to Google. Choose your primary sync Gmail (ranked first), which accounts receive your EduTrack edits, and per-account sync directions.',
   'calendar.google.pushDirectionLabel': 'EduTrack ➔ Google',
   'calendar.google.pushDirectionDesc': 'Push EduTrack events to this Gmail account’s primary calendar',
   'calendar.google.pullDirectionLabel': 'Google ➔ EduTrack',

@@ -37,7 +37,7 @@ export const calendarVi = {
   'calendar.google.resolveConflicts': 'Xử lý xung đột',
   'calendar.google.disconnect': 'Ngắt kết nối',
   'calendar.google.settingsTitle': 'Cấu hình đồng bộ Google Calendar',
-  'calendar.google.settingsDesc': 'Chọn Gmail đồng bộ chính (ưu tiên xếp đầu), các Gmail nhận sự kiện từ EduTrack (đẩy vào lịch primary) và chiều đồng bộ riêng cho từng tài khoản.',
+  'calendar.google.settingsDesc': 'Chỉ sự kiện lấy từ Google Lịch được đồng bộ; sự kiện tạo trên EduTrack không được đẩy lên Google. Chọn Gmail đồng bộ chính (ưu tiên xếp đầu), Gmail được cập nhật ngược khi bạn sửa trên EduTrack và chiều đồng bộ cho từng tài khoản.',
   'calendar.google.pushDirectionLabel': 'EduTrack ➔ Google',
   'calendar.google.pushDirectionDesc': 'Đẩy sự kiện EduTrack lên lịch primary của Gmail này',
   'calendar.google.pullDirectionLabel': 'Google ➔ EduTrack',
