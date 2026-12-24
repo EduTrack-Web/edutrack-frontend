@@ -440,7 +440,7 @@ export function CalendarPage() {
 
         <main className="flex min-w-0 flex-1 flex-col rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-xs sm:p-3.5 lg:min-h-0 lg:overflow-hidden lg:p-4 dark:border-white/10 dark:bg-white/5">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 sm:pb-3 dark:border-white/10">
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 2xl:gap-2.5">
+            <div className="flex min-w-max flex-1 items-center gap-1.5 2xl:gap-2.5">
               <button
                 className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold whitespace-nowrap text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 2xl:px-3.5 2xl:py-1.5 dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
                 onClick={() => {

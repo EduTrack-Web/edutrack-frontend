@@ -178,7 +178,7 @@ function PollCard({
               />
               <span className="relative flex items-center justify-between gap-2">
                 <span className="truncate">{isSelected ? `✓ ${opt.text}` : opt.text}</span>
-                <span className="shrink-0 text-[11px] font-bold opacity-85">{votes}</span>
+                <span className="shrink-0 text-[11px] font-bold opacity-85">{votes} · {percent}%</span>
               </span>
             </button>
           )
