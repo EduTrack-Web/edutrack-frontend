@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { AddFriendDialog } from '@/modules/chat/components/AddFriendDialog'
@@ -67,13 +66,8 @@ export function ChatGroupSidebar({
 }: ChatGroupSidebarProps) {
   const { t } = useTranslation()
   const location = useLocation()
-  const sidebarRef = useRef<HTMLElement>(null)
-  const moreButtonRef = useRef<HTMLButtonElement>(null)
-  const moreMenuRef = useRef<HTMLDivElement>(null)
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false)
   const [isAddFriendOpen, setIsAddFriendOpen] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
-  const [moreMenuPosition, setMoreMenuPosition] = useState({ left: 8, top: 8, width: 240 })
   const [conversationFilter, setConversationFilter] = useState<ConversationFilter>('all')
   const search = useChatSidebarSearchViewModel({
     groups,
@@ -89,72 +83,14 @@ export function ChatGroupSidebar({
         ? 'settings'
         : 'conversations'
 
-  useEffect(() => {
-    if (!isMoreMenuOpen) return undefined
-    const closeOnOutside = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (!moreButtonRef.current?.contains(target) && !moreMenuRef.current?.contains(target)) setIsMoreMenuOpen(false)
-    }
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsMoreMenuOpen(false)
-    }
-    const closeOnViewportChange = () => setIsMoreMenuOpen(false)
-    document.addEventListener('pointerdown', closeOnOutside)
-    document.addEventListener('keydown', closeOnEscape)
-    window.addEventListener('resize', closeOnViewportChange)
-    window.addEventListener('scroll', closeOnViewportChange, true)
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutside)
-      document.removeEventListener('keydown', closeOnEscape)
-      window.removeEventListener('resize', closeOnViewportChange)
-      window.removeEventListener('scroll', closeOnViewportChange, true)
-    }
-  }, [isMoreMenuOpen])
-
-  const toggleMoreMenu = () => {
-    if (isMoreMenuOpen) {
-      setIsMoreMenuOpen(false)
-      return
-    }
-
-    const buttonRect = moreButtonRef.current?.getBoundingClientRect()
-    const sidebarRect = sidebarRef.current?.getBoundingClientRect()
-    if (buttonRect && sidebarRect) {
-      const margin = 8
-      const gap = 8
-      const estimatedHeight = 148
-      const width = Math.min(240, window.innerWidth - margin * 2)
-      const left = Math.min(
-        Math.max(margin, sidebarRect.right - width - margin),
-        window.innerWidth - width - margin,
-      )
-      const preferredTop = buttonRect.bottom + gap
-      const top = preferredTop + estimatedHeight <= window.innerHeight - margin
-        ? preferredTop
-        : Math.max(margin, buttonRect.top - estimatedHeight - gap)
-      setMoreMenuPosition({ left, top, width })
-    }
-    setIsMoreMenuOpen(true)
-  }
-
   return (
-    <aside className="flex h-full min-h-0 flex-col border-b border-slate-200 bg-white lg:border-r lg:border-b-0 dark:border-white/10 dark:bg-[#070e1b]" aria-label={t('chat.sidebar.ariaLabel')} ref={sidebarRef}>
+    <aside className="flex h-full min-h-0 flex-col border-b border-slate-200 bg-white lg:border-r lg:border-b-0 dark:border-white/10 dark:bg-[#070e1b]" aria-label={t('chat.sidebar.ariaLabel')}>
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-3.5">
         <div className="min-w-0">
           <h1 className="truncate text-lg font-black text-[#052659] dark:text-white">{t('chat.sidebar.title')}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <div>
-            <button aria-expanded={isMoreMenuOpen} aria-haspopup="menu" aria-label={t('chat.sidebar.moreAria')} className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-white/85 dark:hover:bg-white/10" onClick={toggleMoreMenu} ref={moreButtonRef} title={t('chat.sidebar.moreTitle')} type="button"><ChatActionIcon name="more" /></button>
-            {isMoreMenuOpen && createPortal(
-              <div className="fixed z-[90] rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-[#213352] dark:bg-[#111d33]" ref={moreMenuRef} role="menu" style={moreMenuPosition}>
-                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-palette-900 transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings#activity"><ChatActionIcon className="size-4" name="activity" />{t('chat.settings.activityTitle')}</Link>
-                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-palette-900 transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings#blocked"><ChatActionIcon className="size-4" name="block" />{t('chat.sidebar.blockedList')}</Link>
-                <Link className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-palette-900 transition hover:bg-palette-50 dark:text-white dark:hover:bg-white/10" onClick={() => setIsMoreMenuOpen(false)} role="menuitem" to="/chat/settings"><ChatActionIcon className="size-4" name="settings" />{t('chat.sidebar.chatSettings')}</Link>
-              </div>,
-              document.body,
-            )}
-          </div>
+          <Link aria-current={activeSection === 'settings' ? 'page' : undefined} aria-label={t('chat.sidebar.chatSettings')} className={`grid size-9 place-items-center rounded-xl transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:hover:bg-white/10 dark:hover:text-white ${activeSection === 'settings' ? 'bg-palette-50 text-palette-900 dark:bg-white/10 dark:text-white' : 'text-slate-700 dark:text-white/85'}`} title={t('chat.sidebar.chatSettings')} to="/chat/settings"><ChatActionIcon className="size-5" name="settings" /></Link>
           <button aria-label={t('chat.sidebar.addFriendAria')} className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white" onClick={() => setIsAddFriendOpen(true)} title={t('chat.sidebar.addFriendTitle')} type="button"><ChatActionIcon className="size-5" name="userPlus" /></button>
           {onCreateGroup && <button aria-label={t('chat.sidebar.createGroupAria')} className="grid size-9 place-items-center rounded-xl text-slate-700 transition hover:bg-palette-50 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-white/85 dark:hover:bg-white/10 dark:hover:text-white" onClick={onCreateGroup} title={t('chat.sidebar.createGroupTitle')} type="button"><ChatActionIcon className="size-5" name="groupPlus" /></button>}
         </div>
