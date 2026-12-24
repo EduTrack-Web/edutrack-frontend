@@ -63,7 +63,7 @@ export const notesEn = {
   'notes.editor.statusSaving': 'Saving…',
   'notes.editor.statusSaved': 'Saved',
   'notes.editor.statusOffline': 'Not synced',
-  'notes.editor.statusError': 'Save failed – retrying',
+  'notes.editor.statusError': 'Save failed – draft kept on this device',
   'notes.editor.roleView': 'View only',
   'notes.editor.roleComment': 'Comment',
   'notes.editor.roleEdit': 'Edit',
@@ -112,6 +112,7 @@ export const notesEn = {
   'notes.toolbar.orderedList': 'Numbered list',
   'notes.toolbar.taskList': 'Checklist',
   'notes.toolbar.insertImage': 'Insert image',
+  'notes.toolbar.pastedImageSkipped': 'The pasted image was not saved. Use the Insert image button to upload it.',
   'notes.toolbar.incompatibleContent': 'Note content is not compatible with the editor.',
 
   'notes.access.deniedTitle': 'You do not have access to this note',
