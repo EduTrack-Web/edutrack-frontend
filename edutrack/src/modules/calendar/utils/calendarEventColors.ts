@@ -30,7 +30,6 @@ export function getCalendarEventCardColors(eventColor?: string) {
     return { backgroundColor, color: '#fff' }
   }
 
-  // Prefer white text on medium colors when a small display-only shade provides sufficient contrast.
   const shadedRed = getShadedChannel(red)
   const shadedGreen = getShadedChannel(green)
   const shadedBlue = getShadedChannel(blue)

@@ -6,7 +6,6 @@ interface CalendarDateLabelProps {
   solarDay: number
   lunarDate?: VietnameseLunarDate
   showLunarCalendar: boolean
-  /** Hiển thị thêm "/tháng Âm" sau ngày Âm (ngày đầu tuần, đầu/cuối tháng Dương, chế độ Ngày). */
   showLunarMonth?: boolean
   isToday?: boolean
   isMuted?: boolean
@@ -60,7 +59,6 @@ export function CalendarDateLabel({
       })
     : ''
 
-  // Ở mobile (< sm), Tháng & Tuần xếp dọc để không tràn ô; từ sm trở lên xếp ngang gọn.
   const layoutClass = isAlwaysStacked
     ? 'flex-col gap-0.5'
     : 'flex-col gap-0 sm:flex-row sm:gap-1'

@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { calendarDisplayName } from '@/modules/calendar/models/calendarName'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import type { CalendarEvent, VietnameseHolidayItem } from '@/modules/calendar/models/calendar.types'
@@ -346,7 +347,7 @@ export function CalendarDayView({
                   <div className="flex items-center gap-1.5 shrink-0">
                     {widthPct >= 50 && event.calendar ? (
                       <span className="rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-current/30 ring-inset">
-                        {event.calendar.name}
+                        {calendarDisplayName(event.calendar.name, t)}
                       </span>
                     ) : widthPct >= 50 && isTask ? (
                       <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-current/30 ring-inset">

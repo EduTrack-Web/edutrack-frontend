@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
 import { useToast } from '@/shared/viewmodels/useToast'
-import type { DeleteAccountPayload } from '@/modules/account/models/account.types'
+import type { AccountDeletionPreview, DeleteAccountPayload } from '@/modules/account/models/account.types'
 import { accountApi } from '@/modules/account/services/accountApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
@@ -28,6 +28,16 @@ export function DeleteAccountModal({
 }: DeleteAccountModalProps) {
   const { showToast } = useToast()
   const { t } = useTranslation()
+
+  const [preview, setPreview] = useState<AccountDeletionPreview | null>(null)
+  useEffect(() => {
+    if (!isOpen) return undefined
+    let active = true
+    accountApi.getDeletionPreview()
+      .then((response) => { if (active) setPreview(response.data) })
+      .catch(() => undefined)
+    return () => { active = false }
+  }, [isOpen])
 
   // Xác thực mật khẩu
   const [password, setPassword] = useState('')
@@ -87,6 +97,18 @@ export function DeleteAccountModal({
     }
   }
 
+  const handovers = preview ? [
+    ...preview.notes.transfer.map((item) => t('account.delete.preview.noteTransfer', item)),
+    ...(preview.notes.remove ? [t('account.delete.preview.noteRemove', { count: preview.notes.remove })] : []),
+    ...preview.calendars.transfer.map((item) => t('account.delete.preview.calendarTransfer', item)),
+    ...(preview.calendars.remove ? [t('account.delete.preview.calendarRemove', { count: preview.calendars.remove })] : []),
+    ...(preview.events.cancel.length ? [t('account.delete.preview.eventCancel', { names: preview.events.cancel.join(', ') })] : []),
+    ...preview.groups.transfer.map((item) => t('account.delete.preview.groupTransfer', item)),
+    ...(preview.groups.dissolve.length ? [t('account.delete.preview.groupDissolve', { names: preview.groups.dissolve.join(', ') })] : []),
+    ...(preview.googleAccounts ? [t('account.delete.preview.google', { count: preview.googleAccounts })] : []),
+    t('account.delete.preview.messages'),
+  ] : null
+
   const normalizedInput = confirmPhrase.trim().toLowerCase()
   const validTargets = [
     username.trim().toLowerCase(),
@@ -128,8 +150,8 @@ export function DeleteAccountModal({
     setIsSubmitting(true)
     try {
       const payload: DeleteAccountPayload = hasPassword
-        ? { password }
-        : { otp: cleanOtp, code: cleanOtp, otpId: otpId ?? '' }
+        ? { password, confirmText: confirmPhrase }
+        : { otp: cleanOtp, code: cleanOtp, otpId: otpId ?? '', confirmText: confirmPhrase }
       const response = await accountApi.deleteAccount(payload)
       onSuccess(response.message)
       onClose()
@@ -193,11 +215,9 @@ export function DeleteAccountModal({
         {/* Nội dung cảnh báo dữ liệu bị xóa */}
         <div className="mt-4 rounded-2xl border border-rose-500/20 bg-rose-50/70 p-4 text-xs font-medium leading-relaxed text-rose-950 dark:border-rose-400/20 dark:bg-rose-950/40 dark:text-rose-200">
           <p className="font-bold">{t('account.delete.warningHeading')}</p>
-          <ul className="mt-2 list-inside list-disc space-y-1 text-[11px] text-rose-900/90 dark:text-rose-300/90">
-            <li>{t('account.delete.warning1')}</li>
-            <li>{t('account.delete.warning2')}</li>
-            <li>{t('account.delete.warning3')}</li>
-            <li>{t('account.delete.warning4')}</li>
+          <ul className="mt-2 max-h-40 list-inside list-disc space-y-1 overflow-y-auto text-[11px] text-rose-900/90 dark:text-rose-300/90">
+            {(handovers ?? [t('account.delete.warning1'), t('account.delete.warning2'), t('account.delete.warning3'), t('account.delete.warning4')])
+              .map((line) => <li key={line}>{line}</li>)}
           </ul>
         </div>
 

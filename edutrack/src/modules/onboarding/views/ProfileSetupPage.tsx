@@ -4,6 +4,7 @@ import {
   USER_ROLE_DEFINITIONS,
   useProfileSetupViewModel,
 } from '@/modules/onboarding/viewmodels/useProfileSetupViewModel'
+import { Footer } from '@/shared/components/layout/Footer'
 
 const STEP_LABEL_KEYS = [
   'onboarding.stepLabel.1',
@@ -561,6 +562,7 @@ export function ProfileSetupPage() {
             </div>
           </div>
         </div>
+        <Footer />
       </div>
     </div>
   )

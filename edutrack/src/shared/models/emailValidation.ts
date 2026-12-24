@@ -9,10 +9,6 @@ export const isValidEmailFormat = (value: string): boolean => {
   return trimmed.length > 0 && trimmed.length <= EMAIL_MAX_LENGTH && EMAIL_PATTERN.test(trimmed)
 }
 
-/**
- * Validate email format while the user is typing.
- * Only reports an error once '@' is typed or max length is exceeded.
- */
 export const validateEmailWhileTyping = (
   value: string,
   invalidMessage?: string,

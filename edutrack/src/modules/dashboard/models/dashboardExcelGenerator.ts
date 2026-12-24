@@ -49,9 +49,6 @@ const sanitizeSheetName = (raw: string): string => {
   return (cleaned || 'EduTrack').slice(0, 31)
 }
 
-/**
- * Builds a styled, single-worksheet Excel workbook matching the active dashboard filters and locale.
- */
 export const buildDashboardWorkbook = async (
   payload: DashboardExportPayload,
 ): Promise<ExcelJS.Workbook> => {
@@ -74,8 +71,6 @@ export const buildDashboardWorkbook = async (
     views: [{ showGridLines: true }],
   })
 
-  // Track single-cell widths per column index (1-based) so auto-fit never truncates data
-  // while ignoring merged full-width banners/metadata rows.
   const colMaxLengths = [16, 16, 16, 16]
   const recordColWidth = (colIdx: number, val: string | number | null | undefined) => {
     const len = val == null ? 0 : String(val).length
@@ -85,7 +80,6 @@ export const buildDashboardWorkbook = async (
 
   let rowIdx = 1
 
-  // 1. Report Title Banner (A1:D1)
   sheet.mergeCells(rowIdx, 1, rowIdx, 4)
   const titleCell = sheet.getCell(rowIdx, 1)
   titleCell.value = labels.reportTitle
@@ -95,7 +89,6 @@ export const buildDashboardWorkbook = async (
   sheet.getRow(rowIdx).height = 28
   rowIdx += 1
 
-  // 2. Metadata Rows
   const metadataRows: Array<[string, string]> = [
     [labels.exportedBy, `${payload.userName} (@${payload.username})`],
     [labels.period, payload.periodLabel],
@@ -205,7 +198,6 @@ export const buildDashboardWorkbook = async (
     rowIdx += 1
   }
 
-  // 3. Overview Metrics
   addSectionTitle(labels.sheetSummaryTitle)
   const metricRows: Array<[string, number]> = [
     [labels.upcomingEvents, payload.stats?.upcomingEvents.value ?? 0],
@@ -218,7 +210,6 @@ export const buildDashboardWorkbook = async (
   metricRows.forEach((pair, idx) => addTableRow(pair, idx))
   rowIdx += 1
 
-  // 4. Daily Activity Breakdown
   addSectionTitle(labels.sheetActivityTitle)
   addTableHeader([
     labels.weekdayCol,
@@ -253,7 +244,6 @@ export const buildDashboardWorkbook = async (
   }
   rowIdx += 1
 
-  // 5. Category Breakdown
   addSectionTitle(labels.sheetCategoryTitle)
   addTableHeader([labels.categoryCol, labels.hoursCol, labels.percentCol])
   const categories = payload.analytics?.categoryBreakdown ?? []
@@ -276,7 +266,6 @@ export const buildDashboardWorkbook = async (
   }
   rowIdx += 1
 
-  // 6. Event / Deadline / Overdue Sections
   const appendEventSection = (
     title: string,
     items: typeof payload.upcomingEvents,
@@ -307,7 +296,6 @@ export const buildDashboardWorkbook = async (
   appendEventSection(labels.deadlines, payload.deadlines, true)
   appendEventSection(labels.overdueTasks, payload.overdueTasks, true, true)
 
-  // 7. Recent Notes
   addSectionTitle(labels.recentNotes)
   addTableHeader([labels.titleCol, labels.timeCol])
   if (payload.recentNotes.length === 0) {
@@ -319,7 +307,6 @@ export const buildDashboardWorkbook = async (
   }
   rowIdx += 1
 
-  // 8. Connections & Messaging
   addSectionTitle(labels.connections)
   const connRows: Array<[string, number]> = [
     [labels.friends, payload.connections.friendsCount],
@@ -338,9 +325,6 @@ export const buildDashboardWorkbook = async (
   return workbook
 }
 
-/**
- * Generates and downloads a formatted Excel (.xlsx) workbook in the browser.
- */
 export const downloadDashboardExcel = async (
   payload: DashboardExportPayload,
   filename: string,

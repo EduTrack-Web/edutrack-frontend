@@ -47,6 +47,8 @@ export const resolveGoogleSyncRedirectFeedback = (
     googleSyncSuccess: string | null
     googleSyncError: string | null
     integrationId?: string | null
+    fromLink?: string | null
+    otherAccount?: string | null
   },
   language: InterfaceLanguage = 'VI',
 ): {
@@ -58,7 +60,10 @@ export const resolveGoogleSyncRedirectFeedback = (
   if (params.googleSyncSuccess === 'ACCOUNT_CONNECTED') {
     return {
       type: 'success',
-      message: translate(language, 'calendar.google.redirect.accountConnected'),
+      message: translate(
+        language,
+        params.otherAccount === '1' ? 'calendar.googleOffer.otherAccount' : 'calendar.google.redirect.accountConnected',
+      ),
       openConflicts: false,
       ...(params.integrationId ? { openCalendarSelectionIntegrationId: params.integrationId } : {}),
     }
@@ -78,6 +83,9 @@ export const resolveGoogleSyncRedirectFeedback = (
     }
   }
   if (params.googleSyncError) {
+    if (params.fromLink === '1') {
+      return { type: 'error', message: translate(language, 'calendar.googleOffer.notConnected'), openConflicts: false }
+    }
     if (params.googleSyncError === 'GOOGLE_CALENDAR_PERMISSION_DENIED') {
       return {
         type: 'error',
@@ -294,16 +302,14 @@ export const formatReadOnlyEventSchedule = (
 const GOOGLE_TECHNICAL_CALENDAR_ID_IN_PARENS_REGEX = /\s*\([^)]*@[\w.-]*calendar\.google\.com\)/gi
 const GOOGLE_TECHNICAL_CALENDAR_ID_REGEX = /^[^\s@]+@[\w.-]*calendar\.google\.com$/i
 
-/**
- * Strip technical `@group.calendar.google.com` IDs from Google Calendar display labels
- * while keeping the underlying calendar ID intact for sync operations.
- */
 export const formatGoogleCalendarDisplayName = (
   summary: string | null | undefined,
   language: InterfaceLanguage = 'VI',
+  accountEmail?: string,
 ): string => {
   const raw = (summary ?? '').trim()
   if (!raw) return ''
+  if (accountEmail && raw.toLowerCase() === accountEmail.toLowerCase()) return language === 'EN' ? 'My calendar' : 'Lịch của tôi'
   const cleaned = raw.replace(GOOGLE_TECHNICAL_CALENDAR_ID_IN_PARENS_REGEX, '').trim()
   if (!cleaned || GOOGLE_TECHNICAL_CALENDAR_ID_REGEX.test(cleaned)) {
     return language === 'EN' ? 'Google sub-calendar' : 'Lịch phụ Google'

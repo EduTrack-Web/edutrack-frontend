@@ -239,10 +239,6 @@ export const getDefaultDashboardFilters = (now = new Date()): PersistedDashboard
   }
 }
 
-/**
- * Loads and validates persisted dashboard filters from sessionStorage.
- * Corrupt or invalid payloads safely fall back to defaults.
- */
 export const loadDashboardFilters = (
   storageKey: string,
   now = new Date(),

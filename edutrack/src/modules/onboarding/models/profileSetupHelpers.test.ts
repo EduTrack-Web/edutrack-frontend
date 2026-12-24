@@ -127,6 +127,19 @@ describe('createUsernameAvailabilityChecker', () => {
     expect(outcome.source).toBe('own')
     expect(fetcher).not.toHaveBeenCalled()
   })
+
+  it('keeps an unchanged 31–35 char auto-generated username but rejects it when typed as a new name or with spaces (DEV-01, DEV-02)', async () => {
+    const own = `${'a'.repeat(30)}-1234`
+    const fetcher = vi.fn(async () => ({ available: true }))
+    const base = { ownUsername: own, language: 'VI' as const, fetcher, defaultTakenMessage: 'Taken', extractErrorMessage: () => 'Failed' }
+    const kept = await createUsernameAvailabilityChecker().check({ ...base, candidate: own })
+    expect([kept.available, kept.source]).toEqual([true, 'own'])
+    const typedNew = await createUsernameAvailabilityChecker().check({ ...base, candidate: `${'b'.repeat(30)}-1234` })
+    expect([typedNew.available, typedNew.source]).toEqual([false, 'validation'])
+    const padded = await createUsernameAvailabilityChecker().check({ ...base, candidate: ` ${own} ` })
+    expect([padded.available, padded.source]).toEqual([false, 'validation'])
+    expect(fetcher).not.toHaveBeenCalled()
+  })
 })
 
 describe('mergeProfileSetupUser', () => {

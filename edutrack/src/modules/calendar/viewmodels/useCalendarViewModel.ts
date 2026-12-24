@@ -1,3 +1,4 @@
+import { findGoogleAccount, pullDisabledNoticeKey } from '@/modules/calendar/models/googleAccounts'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type {
@@ -715,6 +716,12 @@ export function useCalendarViewModel() {
     const prevEvents = [...events]
     const targetEvent = events.find((e) => e.id === baseId)
     if (!targetEvent) return
+    if (
+      targetEvent.syncOrigin === 'google' &&
+      findGoogleAccount(googleIntegrations, targetEvent.googleSource?.accountEmail)?.syncToGoogleEnabled === false
+    ) {
+      showToast(t('calendar.googleDirection.editLocal'), 'warning')
+    }
 
     const prevStartDate = targetEvent.startDate
     const prevEndDate = targetEvent.endDate
@@ -827,7 +834,6 @@ export function useCalendarViewModel() {
 
     const visibleRange = { from: lunarRangeFrom, to: lunarRangeTo }
 
-    // Gộp các lần chuyển ngày/tháng/năm liên tiếp thành một lần tải để không vượt giới hạn request.
     const timer = window.setTimeout(() => {
       if (isRangeInsideSupportedLunarYears(visibleRange)) {
         isLunarOutOfRangeNoticeShownRef.current = false
@@ -969,6 +975,8 @@ export function useCalendarViewModel() {
             showToast(t('calendar.vm.googleSyncedWithConflicts'), 'warning')
             setIsConflictModalOpen(true)
           }
+        } else if (!options?.silent && target && pullDisabledNoticeKey(target)) {
+          showToast(t(pullDisabledNoticeKey(target)!, { account: target.displayName || target.googleEmail }), 'warning')
         } else if (!options?.silent) {
           const hasRunningInitialSync = Boolean(
             target?.calendars.some(
@@ -1042,6 +1050,11 @@ export function useCalendarViewModel() {
         return
       }
 
+      for (const account of connected) {
+        const notice = pullDisabledNoticeKey(account)
+        if (notice) showToast(t(notice, { account: account.displayName || account.googleEmail }), 'warning')
+      }
+
       const latestIntegrations = results
         .filter(
           (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof calendarApi.syncGoogleIntegration>>> =>
@@ -1107,6 +1120,12 @@ export function useCalendarViewModel() {
     }
   }
 
+  const warnWhenBothDirectionsOff = (account: GoogleCalendarIntegrationStatus | undefined) => {
+    if (account && !account.syncToGoogleEnabled && !account.syncFromGoogleEnabled) {
+      showToast(t('calendar.googleDirection.bothOff', { account: account.displayName || account.googleEmail }), 'warning')
+    }
+  }
+
   const handleToggleSyncToGoogle = async (
     integrationId: string,
     enabled: boolean,
@@ -1119,6 +1138,7 @@ export function useCalendarViewModel() {
         syncToGoogleEnabled: enabled,
       })
       applyGoogleIntegrationsPayload(res.data)
+      warnWhenBothDirectionsOff(res.data?.integrations.find((item) => item.id === integrationId))
     } catch (err: unknown) {
       showToast(
         err instanceof ApiError ? err.message : t('calendar.vm.googlePushToggleError'),
@@ -1141,6 +1161,7 @@ export function useCalendarViewModel() {
         syncFromGoogleEnabled: enabled,
       })
       applyGoogleIntegrationsPayload(res.data)
+      warnWhenBothDirectionsOff(res.data?.integrations.find((item) => item.id === integrationId))
     } catch (err: unknown) {
       showToast(
         err instanceof ApiError ? err.message : t('calendar.vm.googlePullToggleError'),
@@ -1300,6 +1321,8 @@ export function useCalendarViewModel() {
         googleSyncSuccess,
         googleSyncError,
         integrationId,
+        fromLink: searchParams.get('fromLink'),
+        otherAccount: searchParams.get('otherAccount'),
       },
       language,
     )
@@ -1319,6 +1342,8 @@ export function useCalendarViewModel() {
       next.delete('googleSyncSuccess')
       next.delete('googleSyncError')
       next.delete('integrationId')
+      next.delete('fromLink')
+      next.delete('otherAccount')
       setSearchParams(next, { replace: true })
     }, 0)
 

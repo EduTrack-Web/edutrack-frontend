@@ -96,32 +96,22 @@ export function buildDuplicateEventDraft(
   const sourceStart = new Date(source.startDate)
   const sourceEnd = new Date(source.endDate)
   const isAllDay = Boolean(source.isAllDay)
-  const isPast = sourceStart.getTime() < now.getTime()
+  const calendarDay = (d: Date): number => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000
+  const sourceDay = calendarDay(sourceStart)
+  const moveToToday = (d: Date): Date =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + calendarDay(d) - sourceDay, d.getHours(), d.getMinutes(), 0, 0)
 
   let nextStart: Date
   let nextEnd: Date
 
   if (isAllDay) {
-    const startDay = new Date(sourceStart.getFullYear(), sourceStart.getMonth(), sourceStart.getDate())
-    const endDay = new Date(sourceEnd.getFullYear(), sourceEnd.getMonth(), sourceEnd.getDate())
-    const durationDays = Math.max(0, Math.round((endDay.getTime() - startDay.getTime()) / 86_400_000))
-    if (isPast) {
-      nextStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
-      nextEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + durationDays, 23, 59, 59, 999)
-    } else {
-      nextStart = startDay
-      nextEnd = endDay
-    }
+    const durationDays = Math.max(0, calendarDay(sourceEnd) - sourceDay)
+    nextStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
+    nextEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + durationDays, 23, 59, 59, 999)
   } else {
-    const rawDurationMs = sourceEnd.getTime() - sourceStart.getTime()
-    const durationMs = rawDurationMs > 0 ? rawDurationMs : 60 * 60_000
-    if (isPast) {
-      nextStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0)
-      nextEnd = new Date(nextStart.getTime() + durationMs)
-    } else {
-      nextStart = sourceStart
-      nextEnd = sourceEnd
-    }
+    nextStart = moveToToday(sourceStart)
+    nextEnd = moveToToday(sourceEnd)
+    if (nextEnd.getTime() <= nextStart.getTime()) nextEnd = new Date(nextStart.getTime() + 60 * 60_000)
   }
 
   let hasDeadline = false
@@ -129,16 +119,7 @@ export function buildDuplicateEventDraft(
   let deadlineTime = isAllDay ? '23:59' : toHm(nextEnd)
   if (source.deadline) {
     hasDeadline = true
-    const sourceDeadline = new Date(source.deadline)
-    let nextDeadline = sourceDeadline
-    if (isPast || sourceDeadline.getTime() < now.getTime()) {
-      if (isAllDay) {
-        nextDeadline = new Date(nextEnd.getFullYear(), nextEnd.getMonth(), nextEnd.getDate(), 23, 59, 0, 0)
-      } else {
-        const deltaMs = nextStart.getTime() - sourceStart.getTime()
-        nextDeadline = new Date(sourceDeadline.getTime() + deltaMs)
-      }
-    }
+    const nextDeadline = moveToToday(new Date(source.deadline))
     deadlineDate = toYmd(nextDeadline)
     deadlineTime = toHm(nextDeadline)
   }
@@ -164,8 +145,15 @@ export function buildDuplicateEventDraft(
       ? {
           frequency: source.recurrence.frequency,
           interval: source.recurrence.interval || 1,
-          daysOfWeek: source.recurrence.daysOfWeek ? [...source.recurrence.daysOfWeek] : undefined,
-          until: source.recurrence.until ?? null,
+          daysOfWeek:
+            source.recurrence.daysOfWeek?.length === 1 && source.recurrence.daysOfWeek[0] === sourceStart.getDay()
+              ? [now.getDay()]
+              : source.recurrence.daysOfWeek && [...source.recurrence.daysOfWeek],
+          until: source.recurrence.until
+            ? new Date(
+                new Date(source.recurrence.until).getTime() + (calendarDay(now) - sourceDay) * 86_400_000,
+              ).toISOString()
+            : null,
           count: source.recurrence.count ?? null,
         }
       : { frequency: 'none', interval: 1 }

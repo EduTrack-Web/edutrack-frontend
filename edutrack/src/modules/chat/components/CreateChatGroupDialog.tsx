@@ -130,7 +130,7 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
 
         <div className="flex shrink-0 flex-row items-center justify-end gap-2.5 border-t border-slate-200 bg-white px-5 py-3.5 dark:border-[#192740] dark:bg-[#0b1424]">
           <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" disabled={vm.isSubmitting} onClick={onClose} type="button">{t('chat.common.cancel')}</button>
-          <button className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" disabled={vm.isSubmitting} form="create-chat-group-form" type="submit"><ChatActionIcon className="size-4" name="plus" />{vm.isSubmitting ? t('chat.createGroup.creating') : t('chat.createGroup.submit')}</button>
+          <button className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" disabled={vm.isSubmitting} form="create-chat-group-form" type="submit"><ChatActionIcon className="size-4" name="plus" />{vm.isSubmitting ? t(vm.avatarPreviewUrl ? 'account.form.uploadingAvatar' : 'chat.createGroup.creating') : t('chat.createGroup.submit')}</button>
         </div>
       </section>
     </div>

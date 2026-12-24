@@ -23,12 +23,10 @@ export function RequireAuth({ children }: PropsWithChildren) {
   if (isLoading) return <LoadingScreen />
   if (!user) return <Navigate replace state={{ from: location }} to="/login" />
 
-  // Nếu người dùng chưa hoàn tất khảo sát hồ sơ, điều hướng đến wizard /onboarding
   if (!user.profileCompleted && location.pathname !== '/onboarding') {
     return <Navigate replace to="/onboarding" />
   }
 
-  // Nếu đã hoàn tất mà vẫn vào /onboarding, chuyển hướng đến /dashboard
   if (user.profileCompleted && location.pathname === '/onboarding') {
     return <Navigate replace to="/dashboard" />
   }

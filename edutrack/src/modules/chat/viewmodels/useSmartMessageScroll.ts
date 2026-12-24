@@ -38,7 +38,6 @@ export function useSmartMessageScroll(
     }
   }, [])
 
-  // Immediately snap to the newest message before paint when opening or switching a conversation
   useLayoutEffect(() => {
     if (previousConversationKeyRef.current !== conversationKey) {
       previousConversationKeyRef.current = conversationKey

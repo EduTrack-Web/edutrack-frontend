@@ -62,7 +62,6 @@ export function useNotesViewModel() {
     try {
       const result = await notesApi.getNotes(searchQuery, filterTagIds)
       if (searchRequestIdRef.current !== requestId) return
-      // Giữ nguyên thứ tự độ liên quan do Backend xếp hạng khi có từ khóa tìm kiếm
       const hasSearchKeyword = searchQuery.trim().length > 0
       setNotes(hasSearchKeyword ? result.data.notes : sortNotesNewestFirst(result.data.notes))
       if (result.data.invalidTagIds.length > 0) {

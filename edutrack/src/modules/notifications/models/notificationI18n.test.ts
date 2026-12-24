@@ -34,6 +34,9 @@ describe('notificationI18n', () => {
   })
 
   it('formats relative notification timestamps per language', () => {
+    expect(
+      formatNotificationTimeAgo(new Date(Date.now() - 10_000).toISOString(), 'EN', (k, p) => translate('EN', k, p)),
+    ).toBe('Just now')
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString()
     expect(
       formatNotificationTimeAgo(fiveMinutesAgo, 'VI', (k, p) => translate('VI', k, p)),
@@ -41,9 +44,18 @@ describe('notificationI18n', () => {
     expect(
       formatNotificationTimeAgo(fiveMinutesAgo, 'EN', (k, p) => translate('EN', k, p)),
     ).toBe('5m ago')
+    expect(
+      formatNotificationTimeAgo(new Date(Date.now() - 3 * 3600_000).toISOString(), 'EN', (k, p) => translate('EN', k, p)),
+    ).toBe('3h ago')
+    expect(
+      formatNotificationTimeAgo(new Date(Date.now() - 2 * 86_400_000).toISOString(), 'EN', (k, p) => translate('EN', k, p)),
+    ).toBe('2d ago')
+    expect(
+      formatNotificationTimeAgo('2026-01-15T08:00:00.000Z', 'EN', (k, p) => translate('EN', k, p)),
+    ).toBeTruthy()
   })
 
-  it('localizes task deadline reminders, shared calendars, and mentions to English', () => {
+  it('localizes task deadline reminders, responses, updates, join requests, shared calendars, and mentions to English', () => {
     const deadlineItem = makeNotif({
       type: 'event_reminder',
       title: 'Nhắc nhở hạn chót: Nộp báo cáo',
@@ -53,6 +65,38 @@ describe('notificationI18n', () => {
     expect(enDeadline.title).toBe('Deadline reminder: Nộp báo cáo')
     expect(enDeadline.message).toBe('Task "Nộp báo cáo" deadline is coming up.')
 
+    const eventResponse = localizeNotification(
+      makeNotif({
+        type: 'event_response',
+        title: 'Phản hồi lời mời: Họp tuần',
+        message: 'Lan đã chấp nhận lời mời tham gia sự kiện Họp tuần.',
+      }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(eventResponse.message).toContain('accepted the invitation')
+
+    const eventUpdate = localizeNotification(
+      makeNotif({ type: 'event_update', title: 'Cập nhật sự kiện: Họp tuần', message: 'Thay đổi giờ' }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(eventUpdate.title).toContain('Họp tuần')
+
+    const joinReq = localizeNotification(
+      makeNotif({ type: 'event_join_request', title: 'Yêu cầu tham gia: CLB', message: 'An đã yêu cầu tham gia sự kiện CLB' }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(joinReq.message).toContain('requested to join')
+
+    const joinRes = localizeNotification(
+      makeNotif({ type: 'event_join_response', title: 'Phản hồi tham gia: CLB', message: 'Yêu cầu đã được chấp nhận' }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(joinRes.message).toContain('was approved')
+
     const calShareItem = makeNotif({
       type: 'calendar_shared',
       title: 'Chia sẻ lịch: Lịch học',
@@ -61,5 +105,12 @@ describe('notificationI18n', () => {
     const enShare = localizeNotification(calShareItem, 'EN', (k, p) => translate('EN', k, p))
     expect(enShare.title).toBe('Calendar shared: Lịch học')
     expect(enShare.message).toBe('Minh shared calendar "Lịch học" with you.')
+
+    const mentionItem = localizeNotification(
+      makeNotif({ type: 'chat_mention' as NotificationItem['type'], title: 'Nhắc đến bạn trong Nhóm 1', message: '@an xem giúp' }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(mentionItem.title).toBe('Mentioned you in Nhóm 1')
   })
 })

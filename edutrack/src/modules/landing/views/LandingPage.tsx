@@ -173,9 +173,13 @@ export function LandingPage() {
           </nav>
         </div>
 
-        <p className="mt-5 text-xs text-slate-500 dark:text-slate-400">
-          {t('landing.footerCopyright')}
-        </p>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+          <p>{t('landing.footerCopyright')}</p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link className="transition hover:text-palette-900 hover:underline dark:hover:text-white" to="/privacy-policy">{t('common.footer.privacy')}</Link>
+            <Link className="transition hover:text-palette-900 hover:underline dark:hover:text-white" to="/terms">{t('common.footer.terms')}</Link>
+          </p>
+        </div>
       </footer>
     </div>
   )

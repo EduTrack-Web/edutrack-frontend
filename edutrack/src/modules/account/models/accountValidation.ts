@@ -7,14 +7,10 @@ import {
 } from '@/shared/models/credentialValidation'
 
 export const VIETNAMESE_ACCENT_REGEX = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđĐ]/
-export const VIETNAM_PHONE_REGEX = /^(0[3|5|7|8|9])[0-9]{8}$/
+export const VIETNAM_PHONE_REGEX = /^0[35789][0-9]{8}$/
 
 export type AccountFieldErrors = Readonly<Record<string, string>>
 
-/**
- * Kiểm tra định dạng tên đăng nhập (Username).
- * Báo lỗi cụ thể, chuẩn mực cho từng trường hợp vi phạm.
- */
 export function validateUsernameFormat(
   username: string,
   language: InterfaceLanguage = 'VI',
@@ -57,6 +53,7 @@ export interface ProfileFormData {
   dateOfBirth?: string
   organization?: string
   fieldOfStudy?: string
+  currentUsername?: string
 }
 
 /**
@@ -68,7 +65,6 @@ export function validateProfileForm(
 ): AccountFieldErrors {
   const errors: Record<string, string> = {}
 
-  // 1. Kiểm tra Họ và tên
   const trimmedName = form.fullName.trim()
   if (!trimmedName) {
     errors.fullName = translate(language, 'account.validation.requiredFullName')
@@ -76,13 +72,12 @@ export function validateProfileForm(
     errors.fullName = translate(language, 'account.validation.fullNameLength')
   }
 
-  // 2. Kiểm tra Tên đăng nhập
-  const usernameError = validateUsernameFormat(form.username, language)
+  const keepsCurrentUsername = Boolean(form.currentUsername) && form.username === form.currentUsername
+  const usernameError = keepsCurrentUsername ? null : validateUsernameFormat(form.username, language)
   if (usernameError) {
     errors.username = usernameError
   }
 
-  // 3. Kiểm tra Số điện thoại (nếu có nhập)
   if (form.phone) {
     const trimmedPhone = form.phone.trim()
     if (trimmedPhone && !VIETNAM_PHONE_REGEX.test(trimmedPhone)) {
@@ -90,7 +85,6 @@ export function validateProfileForm(
     }
   }
 
-  // 4. Kiểm tra Trường học / Đơn vị (nếu có nhập)
   if (form.organization) {
     const trimmedOrg = form.organization.trim()
     if (trimmedOrg.length > 100) {
@@ -98,7 +92,6 @@ export function validateProfileForm(
     }
   }
 
-  // 5. Kiểm tra Lĩnh vực / Chuyên ngành (nếu có nhập)
   if (form.fieldOfStudy) {
     const trimmedField = form.fieldOfStudy.trim()
     if (trimmedField.length > 100) {
@@ -106,7 +99,6 @@ export function validateProfileForm(
     }
   }
 
-  // 6. Kiểm tra Ngày sinh (nếu có nhập)
   if (form.dateOfBirth) {
     const trimmedDob = form.dateOfBirth.trim()
     if (trimmedDob) {
@@ -147,14 +139,12 @@ export function validateChangePasswordForm(
 ): AccountFieldErrors {
   const errors: Record<string, string> = {}
 
-  // 1. Kiểm tra mật khẩu hiện tại (nếu tài khoản đã có mật khẩu)
   if (hasPassword) {
     if (!form.currentPassword) {
       errors.currentPassword = translate(language, 'account.validation.requiredCurrentPassword')
     }
   }
 
-  // 2. Kiểm tra mật khẩu mới
   if (!form.newPassword) {
     errors.newPassword = translate(language, 'account.validation.requiredNewPassword')
   } else if (!isValidPasswordFormat(form.newPassword)) {
@@ -163,7 +153,6 @@ export function validateChangePasswordForm(
     errors.newPassword = translate(language, 'account.validation.newPasswordSameAsCurrent')
   }
 
-  // 3. Kiểm tra xác nhận mật khẩu
   if (!form.confirmPassword) {
     errors.confirmPassword = translate(language, 'account.validation.requiredConfirmNewPassword')
   } else if (form.confirmPassword !== form.newPassword) {

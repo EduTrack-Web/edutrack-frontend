@@ -73,7 +73,7 @@ export function LocalizedDateInput({
         withPicker.showPicker()
         return
       } catch {
-        // Fallback below when showPicker is blocked by browser gesture rules
+        // bỏ qua
       }
     }
     input.focus()

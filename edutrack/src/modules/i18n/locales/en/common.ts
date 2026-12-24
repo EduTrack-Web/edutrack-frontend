@@ -17,6 +17,8 @@ export const commonEn = {
   'common.sidebar.comingSoonBadge': 'Soon',
   'common.sidebar.comingSoonTitle': '{label} — coming soon',
   'common.sidebar.unreadAria': '{count} unread conversations',
+  'common.footer.privacy': 'Privacy Policy',
+  'common.footer.terms': 'Terms of Service',
   'common.public.createAccount': 'Create account',
   'common.public.registerShort': 'Sign up',
   'common.public.login': 'Sign in',
@@ -39,4 +41,7 @@ export const commonEn = {
   'common.validation.emailDefaultLabel': 'Email',
   'common.api.csrfInitFailed': 'Unable to initialize security session.',
   'common.api.unknownError': 'Unable to process request right now.',
+  'common.notFound.title': 'Page not found',
+  'common.notFound.description': 'This address does not exist or has been moved.',
+  'common.notFound.back': 'Back to home',
 } as const

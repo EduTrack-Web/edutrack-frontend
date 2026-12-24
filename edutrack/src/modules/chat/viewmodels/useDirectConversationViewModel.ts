@@ -32,6 +32,7 @@ import { useToast } from '@/shared/viewmodels/useToast'
 import { useChatAttachmentDraft } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingIndicator'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const EMPTY_ARCHIVE: ChatArchiveResponse = { links: [] }
@@ -66,6 +67,7 @@ export function useDirectConversationViewModel() {
   const { showToast } = useToast()
   const attachment = useChatAttachmentDraft()
   const [conversation, setConversation] = useState<DirectConversationSummary | null>(null)
+  const [isSocketDown, setIsSocketDown] = useState(false)
   const [messages, setMessages] = useState<DirectChatMessage[]>([])
   const [pinnedMessages, setPinnedMessages] = useState<ChatPinnedMessageItem[]>([])
   const [archive, setArchive] = useState<ChatArchiveResponse>(EMPTY_ARCHIVE)
@@ -164,8 +166,10 @@ export function useDirectConversationViewModel() {
     const unbindTyping = bindTypingSocket(socket)
     let hasConnectedBefore = false
 
+    const markDisconnected = () => setIsSocketDown(true)
     const joinConversation = () => {
       socket.emit('chat:join-direct-conversation', { conversationId: conversation.id }, (result) => {
+        setIsSocketDown(!result.success)
         if (result.success) {
           if (hasConnectedBefore) void catchUpMessages()
           hasConnectedBefore = true
@@ -248,6 +252,8 @@ export function useDirectConversationViewModel() {
     }
 
     socket.on('connect', joinConversation)
+    socket.on('disconnect', markDisconnected)
+    socket.on('connect_error', markDisconnected)
     socket.on('chat:direct-message-created', receiveMessage)
     socket.on('chat:message-updated', receiveMessageUpdated)
     socket.on('chat:direct-message-reaction-updated', receiveReactionUpdate)
@@ -258,6 +264,8 @@ export function useDirectConversationViewModel() {
       unbindTyping()
       socket.emit('chat:leave-direct-conversation', { conversationId: conversation.id })
       socket.off('connect', joinConversation)
+      socket.off('disconnect', markDisconnected)
+      socket.off('connect_error', markDisconnected)
       socket.off('chat:direct-message-created', receiveMessage)
       socket.off('chat:message-updated', receiveMessageUpdated)
       socket.off('chat:direct-message-reaction-updated', receiveReactionUpdate)
@@ -305,7 +313,7 @@ export function useDirectConversationViewModel() {
     const nextReply: StoredReplyPreview = {
       id: message.id,
       senderName: message.sender.fullName,
-      contentPreview: message.content,
+      contentPreview: formatChatPreview(message.content, message.attachment, t),
     }
     setReplyTarget(nextReply)
     persistDraftState(messageDraft, nextReply)
@@ -595,6 +603,7 @@ export function useDirectConversationViewModel() {
   )
 
   return {
+    isSocketDown,
     conversation,
     messages,
     pinnedMessages,

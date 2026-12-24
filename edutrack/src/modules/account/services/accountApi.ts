@@ -1,8 +1,10 @@
+import { shrinkImage } from '@/shared/media/shrinkImage'
 import { API_BASE_URL, request } from '@/shared/api/httpClient'
 import type {
   ChangePasswordApiResponse,
   ChangePasswordPayload,
   CheckUsernameApiResponse,
+  AccountDeletionPreview,
   DeleteAccountPayload,
   Disable2faPayload,
   Enable2faPayload,
@@ -32,7 +34,7 @@ export const accountApi = {
 
   uploadAvatar: async (file: File): Promise<UploadAvatarApiResponse> => {
     const formData = new FormData()
-    formData.append('avatar', file)
+    formData.append('avatar', await shrinkImage(file))
 
     return request('/users/me/avatar', {
       method: 'PUT',
@@ -114,6 +116,10 @@ export const accountApi = {
     return request('/users/me/deletion-verifications', {
       method: 'POST',
     })
+  },
+
+  getDeletionPreview: async (): Promise<{ data: AccountDeletionPreview }> => {
+    return request('/users/me/deletion-preview')
   },
 
   deleteAccount: async (payload: DeleteAccountPayload): Promise<SimpleApiResponse> => {

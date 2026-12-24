@@ -124,7 +124,6 @@ function formatInstantToWallTime(isoString: string, timeZone: string): { date: s
 function serializeEventTime(
   date: string, time: string, zone: string, original?: string | null, allDay = false,
 ): string {
-  // The form has minute precision. Keep seconds and the original DST offset on unrelated edits.
   const wall = original ? formatInstantToWallTime(original, zone) : null
   if (original && wall?.date === date && (allDay || wall.time === time.slice(0, 5))) return original
   return toCalendarInstant(`${date}T${time}`, zone)

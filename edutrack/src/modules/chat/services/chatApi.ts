@@ -1,3 +1,4 @@
+import { shrinkImage } from '@/shared/media/shrinkImage'
 import { API_BASE_URL, request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
 import type {
@@ -152,9 +153,9 @@ export const chatApi = {
       method: 'PATCH',
       body: JSON.stringify(input),
     }),
-  uploadGroupAvatar: (groupId: string, file: File) => {
+  uploadGroupAvatar: async (groupId: string, file: File) => {
     const formData = new FormData()
-    formData.append('avatar', file)
+    formData.append('avatar', await shrinkImage(file))
     return request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}/avatar`, {
       method: 'PUT',
       body: formData,
