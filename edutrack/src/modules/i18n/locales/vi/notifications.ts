@@ -46,6 +46,8 @@ export const notificationsVi = {
   'notifications.item.invitationTitle': 'Lời mời tham gia sự kiện: {event}',
   'notifications.item.responseTitle': 'Phản hồi lời mời: {event}',
   'notifications.item.reminderTitle': 'Nhắc nhở: {event}',
+  'notifications.item.cancelTitle': 'Sự kiện đã bị hủy: {event}',
+  'notifications.item.cancelFallback': 'Sự kiện "{event}" đã bị hủy.',
   'notifications.item.updateTitle': 'Cập nhật sự kiện: {event}',
   'notifications.item.joinRequestTitle': 'Yêu cầu tham gia sự kiện: {event}',
   'notifications.item.joinResponseTitle': 'Phản hồi yêu cầu tham gia: {event}',
