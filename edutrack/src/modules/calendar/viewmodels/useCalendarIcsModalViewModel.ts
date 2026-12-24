@@ -60,6 +60,11 @@ export function useCalendarIcsModalViewModel({
     if (!file) return
     try {
       setStatusMessage(null)
+      if (file.size > 1_048_576) {
+        setPendingFile(null)
+        setStatusMessage({ text: t('calendar.ics.tooLargeError'), type: 'error' })
+        return
+      }
       const text = await file.text()
       const { eventCount, recurringCount } = parseIcsSummary(text)
       if (eventCount === 0) {

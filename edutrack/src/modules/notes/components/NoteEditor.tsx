@@ -1,13 +1,10 @@
-import { Image } from '@tiptap/extension-image'
-import { TaskItem, TaskList } from '@tiptap/extension-list'
-import { Color, TextStyle } from '@tiptap/extension-text-style'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { EditorToolbarIcon } from '@/modules/notes/components/EditorToolbarIcon'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
+import { createNoteExtensions } from '@/modules/notes/components/noteExtensions'
 import {
   RemoteCursorsExtension,
   remoteCursorsPluginKey,
@@ -19,6 +16,7 @@ import type {
   NoteRemoteCursor,
 } from '@/modules/notes/models/notes.types'
 import { GlassSelect } from '@/shared/components/GlassSelect'
+import { useToast } from '@/shared/viewmodels/useToast'
 
 interface NoteEditorProps {
   initialContent: NoteContentNode
@@ -60,15 +58,6 @@ const resolveSelectionPosition = (container: HTMLElement): { top: number; left: 
   return { top: Math.max(6, top), left }
 }
 
-const NoteImage = Image.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      publicId: { default: null, rendered: false },
-    }
-  },
-})
-
 type TextStyleValue = 'paragraph' | 'h1' | 'h2' | 'h3'
 
 const toolbarButtonClass = (active: boolean): string =>
@@ -89,6 +78,7 @@ export function NoteEditor({
   onCommentSelection,
 }: NoteEditorProps) {
   const { t } = useTranslation()
+  const { showToast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const editorContainerRef = useRef<HTMLDivElement>(null)
   const lastAppliedSyncRef = useRef(0)
@@ -141,19 +131,7 @@ export function NoteEditor({
 
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        blockquote: false,
-        codeBlock: false,
-        heading: { levels: [1, 2, 3] },
-        horizontalRule: false,
-        link: false,
-        strike: false,
-      }),
-      TextStyle,
-      Color,
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      NoteImage.configure({ allowBase64: false, inline: false }),
+      ...createNoteExtensions(() => showToast(t('notes.toolbar.pastedImageSkipped'), 'warning')),
       RemoteCursorsExtension,
     ],
     content: initialContent,

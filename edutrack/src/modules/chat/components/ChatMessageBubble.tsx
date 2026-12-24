@@ -429,7 +429,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
 
         {isOwnMessage && actionControls}
 
-        <div className={`${isEditing ? 'w-full max-w-[92%] sm:max-w-[78%] md:min-w-[28rem]' : 'max-w-[76%] sm:max-w-[72%]'} rounded-2xl px-3.5 py-2.5 ${isOwnMessage ? 'rounded-br-md bg-palette-900 text-white shadow-sm dark:border dark:border-palette-200/20 dark:bg-gradient-to-br dark:from-[#0e2a57] dark:to-[#091c3d]' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-[#eef6ff]'}`}>
+        <div className={`${isEditing ? 'w-full max-w-[92%] sm:max-w-[78%] md:min-w-[28rem]' : 'min-w-0 max-w-[76%] sm:max-w-[72%]'} rounded-2xl px-3.5 py-2.5 ${isOwnMessage ? 'rounded-br-md bg-palette-900 text-white shadow-sm dark:border dark:border-palette-200/20 dark:bg-gradient-to-br dark:from-[#0e2a57] dark:to-[#091c3d]' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-[#eef6ff]'}`}>
           {!isOwnMessage && showSenderName && (
             <p className="mb-1 text-xs font-extrabold text-palette-900 dark:text-palette-200">{message.sender.fullName}</p>
           )}

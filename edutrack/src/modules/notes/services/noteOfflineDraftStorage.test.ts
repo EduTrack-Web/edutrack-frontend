@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import type { NoteDraft } from '@/modules/notes/models/noteAutosave'
 import { noteOfflineDraftStorage } from '@/modules/notes/services/noteOfflineDraftStorage'
 
 const createMemoryStorage = (): Storage => {
@@ -44,5 +45,18 @@ describe('noteOfflineDraftStorage', () => {
     window.localStorage.setItem('edutrack:note-offline-draft:note-2', JSON.stringify({ title: 123 }))
     expect(noteOfflineDraftStorage.read('note-2')).toBeNull()
     expect(window.localStorage.getItem('edutrack:note-offline-draft:note-2')).toBeNull()
+  })
+
+  it('drops marks the editor no longer supports but keeps the text of an old draft', () => {
+    const draft = (marks: Array<{ type: string; attrs?: Record<string, unknown> }>) => ({
+      title: 'Nháp cũ',
+      background: 'blue' as const,
+      content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'notes.ts', marks }] }] },
+    }) as NoteDraft
+    const color = { type: 'textStyle', attrs: { color: '#ff0000' } }
+    noteOfflineDraftStorage.write('note-old', draft([{ type: 'code' }, { type: 'bold' }, color]))
+    expect(noteOfflineDraftStorage.read('note-old')).toEqual(draft([{ type: 'bold' }, color]))
+    noteOfflineDraftStorage.write('note-old', draft([{ type: 'textStyle', attrs: { color: 'rgb(1, 2, 3)' } }]))
+    expect(noteOfflineDraftStorage.read('note-old')).toEqual(draft([]))
   })
 })

@@ -387,6 +387,10 @@ export function useNoteEditorViewModel() {
           if (isPermanentSaveError(error)) {
             retryPausedRef.current = true
           }
+          // Giữ bản nháp trên máy để tải lại trang không mất nội dung.
+          if (hasPendingChanges && autosaveRef.current.currentDraft) {
+            noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+          }
           setSaveStatus(hasPendingChanges ? 'error' : 'saved')
           if (hasPendingChanges && lastErrorSnapshotRef.current !== attempt.snapshot) {
             showToast(error instanceof ApiError ? error.message : t('notes.vm.saveRetryError'), 'error')
