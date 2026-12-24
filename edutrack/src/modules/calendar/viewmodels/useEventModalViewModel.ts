@@ -1,3 +1,4 @@
+import { GOOGLE_TARGET_PREFIX } from '@/modules/calendar/models/googleAccounts'
 import { useEffect, useRef, useState } from 'react'
 import type {
   CalendarCategory,
@@ -1316,7 +1317,13 @@ export function useEventModalViewModel({
       endDate: endIso,
       deadline: deadlineIso,
       isAllDay,
-      calendarId: entryType === 'task' ? (taskCategory?.id || calendarId || null) : calendarId || null,
+      calendarId:
+        entryType === 'task'
+          ? (taskCategory?.id || calendarId || null)
+          : calendarId.startsWith(GOOGLE_TARGET_PREFIX) ? null : calendarId || null,
+      ...(!initialEvent && entryType === 'event' && calendarId.startsWith(GOOGLE_TARGET_PREFIX)
+        ? { googleCalendarConnectionId: calendarId.slice(GOOGLE_TARGET_PREFIX.length) }
+        : {}),
       location: entryType === 'event' ? location : '',
       onlineMeetingUrl: entryType === 'event' ? onlineMeetingUrl : '',
       submissionUrl: entryType === 'task' ? submissionUrl : '',

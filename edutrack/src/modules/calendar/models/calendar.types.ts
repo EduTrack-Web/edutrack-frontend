@@ -227,6 +227,7 @@ export interface CalendarEvent {
 }
 
 export interface CreateEventInput {
+  googleCalendarConnectionId?: string
   calendarId?: string | null
   entryType: EntryType
   title: string

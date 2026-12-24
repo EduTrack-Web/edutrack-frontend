@@ -1,3 +1,4 @@
+import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
 import { useEffect, useState } from 'react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
@@ -127,7 +128,8 @@ function GoogleCalendarSelectDialogContent({
               >
                 {t('calendar.google.selectModalTitle')}
               </h2>
-              <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                <GoogleAccountAvatar avatarUrl={integration.avatarUrl} />
                 {integration.displayName
                   ? `${integration.displayName} (${integration.googleEmail})`
                   : integration.googleEmail}
@@ -211,7 +213,7 @@ function GoogleCalendarSelectDialogContent({
                       />
                       <span className="flex min-w-0 flex-1 items-center gap-1.5">
                         <span className="truncate text-sm font-semibold text-slate-800 dark:text-white">
-                          {formatGoogleCalendarDisplayName(cal.summary, language)}
+                          {formatGoogleCalendarDisplayName(cal.summary, language, integration.googleEmail)}
                         </span>
                         {cal.isPrimary && (
                           <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
@@ -243,7 +245,7 @@ function GoogleCalendarSelectDialogContent({
                     key={cal.id}
                   >
                     <p className="break-words text-sm font-semibold text-slate-800 dark:text-white">
-                      {formatGoogleCalendarDisplayName(cal.summary, language)}
+                      {formatGoogleCalendarDisplayName(cal.summary, language, integration.googleEmail)}
                     </p>
                     <div className="mt-2 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-4">
                       <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-200">

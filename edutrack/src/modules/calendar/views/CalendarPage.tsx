@@ -1,3 +1,4 @@
+import { findGoogleAccount } from '@/modules/calendar/models/googleAccounts'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { RefreshCw, Settings } from 'lucide-react'
@@ -584,7 +585,7 @@ export function CalendarPage() {
                   connectedIntegrations.length > 1
                     ? t(CALENDAR_KEYS.SYNC_ALL_TITLE, { count: connectedIntegrations.length })
                     : primaryOrFirst
-                      ? t(CALENDAR_KEYS.SYNC_ONE_TITLE, { email: primaryOrFirst.googleEmail })
+                      ? t(CALENDAR_KEYS.SYNC_ONE_TITLE, { email: primaryOrFirst.displayName || primaryOrFirst.googleEmail })
                       : t('calendar.google.syncNow')
 
                 return (
@@ -815,6 +816,7 @@ export function CalendarPage() {
         if (isGoogleLinked && !pendingListGoogleDeleteScope) {
           return (
             <ConfirmDeleteGoogleEventModal
+              writeBack={findGoogleAccount(vm.googleIntegrations, eventToDelete.googleSource?.accountEmail)?.syncToGoogleEnabled ?? true}
               isDeleting={isDeletingEvent}
               isOpen={true}
               isReadOnly={Boolean(eventToDelete.isGoogleReadOnly)}
@@ -1037,7 +1039,11 @@ export function CalendarPage() {
 
         {Boolean(vm.unlinkingIntegration) && (
           <ConfirmUnlinkGoogleCalendarModal
-            googleEmail={vm.unlinkingIntegration?.googleEmail ?? ''}
+            googleEmail={
+              vm.unlinkingIntegration?.displayName
+                ? `${vm.unlinkingIntegration.displayName} · ${vm.unlinkingIntegration.googleEmail}`
+                : (vm.unlinkingIntegration?.googleEmail ?? '')
+            }
             isOpen={Boolean(vm.unlinkingIntegration)}
             isUnlinking={vm.isUnlinkingGoogle}
             onClose={() => vm.setUnlinkingIntegration(null)}

@@ -309,6 +309,7 @@ function CategoryDonut({
   sharedLabel,
   otherLabel,
 }: CategoryDonutProps) {
+  const { t } = useTranslation()
   const radius = 56
   const circumference = 2 * Math.PI * radius
   const sumHours = categories.reduce((sum, cat) => sum + Math.max(0, cat.hours), 0)
@@ -379,6 +380,7 @@ function CategoryDonut({
                   tasksCalendar: tasksLabel,
                   sharedCalendar: sharedLabel,
                   otherCalendars: otherLabel,
+                  myCalendar: t('calendar.googleDirection.myCalendar'),
                 })}
               </span>
             </div>

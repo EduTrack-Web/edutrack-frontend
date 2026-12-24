@@ -1,3 +1,4 @@
+import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
 import { useState } from 'react'
 import { Settings } from 'lucide-react'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
@@ -662,14 +663,14 @@ export function CalendarSidebar({
                     >
                       <div className="group flex min-w-0 flex-wrap items-center justify-between gap-1.5">
                         <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <img alt="" className="size-3.5 shrink-0" src="/google-g-logo.png" />
+                          <GoogleAccountAvatar avatarUrl={integration.avatarUrl} className="size-6" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1">
                               <span
                                 className="truncate text-xs font-bold text-slate-800 dark:text-white"
                                 title={integration.googleEmail}
                               >
-                                {integration.googleEmail}
+                                {integration.displayName || integration.googleEmail}
                               </span>
                               <span
                                 className={`size-2 shrink-0 rounded-full ${integration.status === 'reconnect_required'
@@ -689,10 +690,20 @@ export function CalendarSidebar({
                                 }
                               />
                             </div>
+                            {integration.displayName && (
+                              <p className="truncate text-[10px] text-slate-500 dark:text-slate-400" title={integration.googleEmail}>
+                                {integration.googleEmail}
+                              </p>
+                            )}
                             <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
                               {integration.isPrimarySyncAccount && (
                                 <span className="rounded-sm bg-blue-50 px-1 py-0.2 font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                                   {t('calendar.google.primaryShortBadge')}
+                                </span>
+                              )}
+                              {!integration.syncToGoogleEnabled && !integration.syncFromGoogleEnabled && (
+                                <span className="rounded-sm bg-amber-100 px-1 py-0.2 font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+                                  {t('calendar.googleDirection.offBadge')}
                                 </span>
                               )}
                               {integration.syncToGoogleEnabled && (
@@ -901,9 +912,9 @@ export function CalendarSidebar({
                                       ? 'text-slate-700 dark:text-slate-200'
                                       : 'text-slate-400 dark:text-slate-500'
                                       }`}
-                                    title={formatGoogleCalendarDisplayName(cal.summary, language)}
+                                    title={formatGoogleCalendarDisplayName(cal.summary, language, integration.googleEmail)}
                                   >
-                                    {formatGoogleCalendarDisplayName(cal.summary, language)}
+                                    {formatGoogleCalendarDisplayName(cal.summary, language, integration.googleEmail)}
                                   </span>
 
                                   {isReadOnly && (

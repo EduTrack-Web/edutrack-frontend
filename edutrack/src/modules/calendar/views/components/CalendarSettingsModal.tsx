@@ -1,3 +1,4 @@
+import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
 import { useEffect, useState } from 'react'
 import type {
   CalendarPreferences,
@@ -381,12 +382,12 @@ function CalendarSettingsDialogContent({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <img alt="" className="size-4 shrink-0" src="/google-g-logo.png" />
+                          <GoogleAccountAvatar avatarUrl={integration.avatarUrl} className="size-6" />
                           <span
                             className="truncate text-sm font-semibold text-slate-900 dark:text-white"
                             title={integration.googleEmail}
                           >
-                            {integration.googleEmail}
+                            {integration.displayName ? `${integration.displayName} · ${integration.googleEmail}` : integration.googleEmail}
                           </span>
                           {integration.isPrimarySyncAccount && (
                             <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">

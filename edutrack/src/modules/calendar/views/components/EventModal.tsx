@@ -1,3 +1,6 @@
+import { findGoogleAccount, writableGoogleCalendars } from '@/modules/calendar/models/googleAccounts'
+import { useGoogleCalendarAccounts } from '@/modules/calendar/viewmodels/useGoogleCalendarAccounts'
+import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
 import { useEffect, useRef, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
@@ -47,7 +50,12 @@ export function EventModal(props: EventModalProps) {
   const { t, language } = useTranslation()
   const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
   const baseEventId = resolveEventBaseId(initialEvent)
-  const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, { staged: true })
+  const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, {
+    staged: true,
+    // Bản sao giữ các liên kết ghi chú của bản gốc (người dùng vẫn gỡ được trước khi lưu).
+    copyFromEventId:
+      isOpen && !initialEvent && duplicateSourceEvent ? duplicateSourceEvent.id.split('__occ_')[0] : undefined,
+  })
   const onClose = () => {
     setFormTouch({ eventId: '', touched: false })
     linkedNotesVm.resetDraft()
@@ -61,6 +69,10 @@ export function EventModal(props: EventModalProps) {
     onCommitLinkedNotes: linkedNotesVm.commitChanges,
     onClose,
   })
+  const googleAccounts = useGoogleCalendarAccounts(isOpen)
+  const eventGoogleAccount = findGoogleAccount(googleAccounts, initialEvent?.googleSource?.accountEmail)
+  const googleTargets = !initialEvent && vm.entryType === 'event' ? writableGoogleCalendars(googleAccounts) : []
+  const selectedGoogleTarget = googleTargets.find((target) => target.value === vm.calendarId)
   const [showTooltip, setShowTooltip] = useState(false)
   const [pendingGoogleDeleteScope, setPendingGoogleDeleteScope] = useState<
     'local_only' | 'both' | null
@@ -120,6 +132,7 @@ export function EventModal(props: EventModalProps) {
 
       {vm.showDeleteConfirm && vm.isGoogleLinked && !pendingGoogleDeleteScope && (
         <ConfirmDeleteGoogleEventModal
+          writeBack={eventGoogleAccount?.syncToGoogleEnabled ?? true}
           isDeleting={vm.isDeleting}
           isOpen={true}
           isReadOnly={vm.isGoogleReadOnly}
@@ -195,7 +208,7 @@ export function EventModal(props: EventModalProps) {
 
   if (isReadOnlyDetail && initialEvent) {
     const calendarLabel =
-      (googleSource?.calendarName ? formatGoogleCalendarDisplayName(googleSource.calendarName, language) : '') ||
+      (googleSource?.calendarName ? formatGoogleCalendarDisplayName(googleSource.calendarName, language, googleSource.accountEmail) : '') ||
       googleSource?.accountEmail ||
       props.categories.find((c) => c.id === vm.calendarId)?.name ||
       initialEvent.calendar?.name ||
@@ -790,16 +803,27 @@ export function EventModal(props: EventModalProps) {
                 {googleSource && (
                   <div
                     className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold dark:border-white/10"
-                    title={googleSource.calendarName ? `${googleSource.accountEmail} — ${formatGoogleCalendarDisplayName(googleSource.calendarName, language)}` : googleSource.accountEmail}
+                    title={googleSource.calendarName ? `${googleSource.accountEmail} — ${formatGoogleCalendarDisplayName(googleSource.calendarName, language, googleSource.accountEmail)}` : googleSource.accountEmail}
                   >
-                    <img alt="" className="size-4 shrink-0" src="/google-g-logo.png" />
-                    <span className="truncate" title={googleSource.accountEmail}>{googleSource.accountEmail}</span>
+                    <GoogleAccountAvatar avatarUrl={eventGoogleAccount?.avatarUrl} />
+                    <span className="truncate" title={googleSource.accountEmail}>
+                      {[
+                        googleSource.calendarName && formatGoogleCalendarDisplayName(googleSource.calendarName, language, googleSource.accountEmail),
+                        eventGoogleAccount?.displayName,
+                        googleSource.accountEmail,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
                     <span
                       aria-hidden="true"
                       className="size-3 shrink-0 rounded-full"
                       style={{ backgroundColor: googleSource.calendarColor || initialEvent?.color }}
                     />
                   </div>
+                )}
+                {initialEvent?.syncOrigin === 'google' && !initialEvent.isGoogleReadOnly && eventGoogleAccount && (
+                  <p className="w-full text-[11px] text-amber-700 dark:text-amber-300">
+                    {t(eventGoogleAccount.syncToGoogleEnabled ? 'calendar.googleDirection.editBoth' : 'calendar.googleDirection.editLocal')}
+                  </p>
                 )}
                 {isTask && !googleSource && (
                   <div
@@ -851,10 +875,12 @@ export function EventModal(props: EventModalProps) {
                         <span className="flex min-w-0 items-center gap-2.5">
                           <span
                             className="h-4 w-1 shrink-0 rounded-full"
-                            style={{ backgroundColor: selectedCat?.color || '#2563EB' }}
+                            style={{ backgroundColor: selectedGoogleTarget?.calendar.backgroundColor || selectedCat?.color || '#2563EB' }}
                           />
                           <span className="truncate font-semibold text-slate-800 dark:text-white">
-                            {selectedCat?.name || t('calendar.event.selectCalendarPlaceholder')}
+                            {selectedGoogleTarget
+                              ? `${formatGoogleCalendarDisplayName(selectedGoogleTarget.calendar.summary, language, selectedGoogleTarget.account.googleEmail)} · ${selectedGoogleTarget.account.displayName || selectedGoogleTarget.account.googleEmail}`
+                              : selectedCat?.name || t('calendar.event.selectCalendarPlaceholder')}
                           </span>
                           {tzShort && (
                             <span className="hidden sm:inline-block shrink-0 rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
@@ -907,6 +933,38 @@ export function EventModal(props: EventModalProps) {
                               )}
                             </button>
                           )}
+
+                          {!initialEvent &&
+                            googleTargets.map(({ account, calendar, value }) => (
+                              <button
+                                aria-selected={vm.calendarId === value}
+                                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition ${vm.calendarId === value
+                                  ? 'bg-blue-50/80 text-blue-700 dark:bg-blue-950/40 dark:text-blue-200'
+                                  : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-white/10'
+                                  }`}
+                                key={value}
+                                onClick={() => {
+                                  vm.handleCalendarSelect(value)
+                                  setIsCalendarDropdownOpen(false)
+                                }}
+                                role="option"
+                                type="button"
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <GoogleAccountAvatar avatarUrl={account.avatarUrl} />
+                                  <span
+                                    className="h-4 w-1 shrink-0 rounded-full"
+                                    style={{ backgroundColor: calendar.backgroundColor || '#2563EB' }}
+                                  />
+                                  <span className="truncate font-semibold">
+                                    {formatGoogleCalendarDisplayName(calendar.summary, language, account.googleEmail)}
+                                  </span>
+                                  <span className="shrink-0 text-[10px] text-slate-400">
+                                    {account.displayName || account.googleEmail}
+                                  </span>
+                                </span>
+                              </button>
+                            ))}
 
                           {vm.editableCategories.map((cat) => {
                             const isSelected = vm.calendarId === cat.id

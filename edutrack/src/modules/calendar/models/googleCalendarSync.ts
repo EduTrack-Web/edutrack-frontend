@@ -309,9 +309,12 @@ const GOOGLE_TECHNICAL_CALENDAR_ID_REGEX = /^[^\s@]+@[\w.-]*calendar\.google\.co
 export const formatGoogleCalendarDisplayName = (
   summary: string | null | undefined,
   language: InterfaceLanguage = 'VI',
+  accountEmail?: string,
 ): string => {
   const raw = (summary ?? '').trim()
   if (!raw) return ''
+  // Lịch chính chưa đổi tên mang tên là địa chỉ Gmail; Google Lịch gọi nó là lịch của chính người dùng.
+  if (accountEmail && raw.toLowerCase() === accountEmail.toLowerCase()) return language === 'EN' ? 'My calendar' : 'Lịch của tôi'
   const cleaned = raw.replace(GOOGLE_TECHNICAL_CALENDAR_ID_IN_PARENS_REGEX, '').trim()
   if (!cleaned || GOOGLE_TECHNICAL_CALENDAR_ID_REGEX.test(cleaned)) {
     return language === 'EN' ? 'Google sub-calendar' : 'Lịch phụ Google'

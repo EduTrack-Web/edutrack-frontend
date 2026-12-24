@@ -6,6 +6,8 @@ interface ConfirmDeleteGoogleEventModalProps {
   isOpen: boolean
   title: string
   isReadOnly: boolean
+  /** Tài khoản của sự kiện đang bật EduTrack ➔ Google hay không. */
+  writeBack: boolean
   isDeleting: boolean
   onClose: () => void
   onConfirm: (scope: 'local_only' | 'both') => void
@@ -15,6 +17,7 @@ export function ConfirmDeleteGoogleEventModal({
   isOpen,
   title,
   isReadOnly,
+  writeBack,
   isDeleting,
   onClose,
   onConfirm,
@@ -60,7 +63,9 @@ export function ConfirmDeleteGoogleEventModal({
                 {t('calendar.google.deleteLinkedPrefix')}{' '}
                 <strong className="break-words text-slate-700 dark:text-slate-200">“{title}”</strong>{' '}
                 {t('calendar.google.deleteLinkedSuffix')}{' '}
-                {isReadOnly ? t('calendar.google.deleteReadOnlyHint') : t('calendar.google.deleteBothHint')}
+                {isReadOnly
+                  ? t('calendar.google.deleteReadOnlyHint')
+                  : t(writeBack ? 'calendar.google.deleteBothHint' : 'calendar.googleDirection.deleteLocalHint')}
               </p>
             </div>
           </div>
@@ -88,7 +93,7 @@ export function ConfirmDeleteGoogleEventModal({
           <button
             className="inline-flex min-h-10 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
             disabled={isDeleting}
-            onClick={() => onConfirm(isReadOnly ? 'local_only' : 'both')}
+            onClick={() => onConfirm(isReadOnly || !writeBack ? 'local_only' : 'both')}
             type="button"
           >
             {t('calendar.google.deleteConfirm')}

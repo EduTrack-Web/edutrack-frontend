@@ -314,11 +314,14 @@ export const resolveExportCategoryName = (
     tasksCalendar?: string
     sharedCalendar?: string
     otherCalendars: string
+    myCalendar?: string
   },
 ): string => {
   if (cat.isOther) return labels.otherCalendars
   if (cat.id === 'tasks') return labels.tasksCalendar ?? cat.name ?? labels.personalCalendar
   if (cat.id === 'shared') return labels.sharedCalendar ?? cat.name ?? labels.personalCalendar
+  // Máy chủ gọi lịch chính của Gmail là "Lịch của tôi (địa chỉ)"; đổi nhãn theo ngôn ngữ giao diện.
+  if (labels.myCalendar && cat.name) return cat.name.replace(/^Lịch của tôi(?= \()/, labels.myCalendar)
   return cat.name ?? labels.personalCalendar
 }
 

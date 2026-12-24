@@ -23,6 +23,8 @@ import { useToast } from '@/shared/viewmodels/useToast'
 export type { DisplayLinkedNote }
 
 export interface UseCalendarEventLinkedNotesOptions {
+  /** Sự kiện gốc khi đang sao chép: liên kết của nó được xếp sẵn vào bản nháp. */
+  copyFromEventId?: string
   staged?: boolean
 }
 
@@ -31,6 +33,7 @@ export function useCalendarEventLinkedNotes(
   options: UseCalendarEventLinkedNotesOptions = {},
 ) {
   const staged = Boolean(options.staged)
+  const { copyFromEventId } = options
   const { t } = useTranslation()
   const { showToast } = useToast()
 
@@ -77,6 +80,23 @@ export function useCalendarEventLinkedNotes(
   }, [eventId])
 
   useEffect(() => load(), [load])
+
+  useEffect(() => {
+    if (!staged || !copyFromEventId) return
+    let active = true
+    void Promise.resolve(notesApi.getLinkedNotes(copyFromEventId))
+      .then((response) => {
+        if (!active || !response) return
+        // Chỉ ghi chú người dùng được sửa mới liên kết tiếp được.
+        const notes = response.data.notes.filter((note) => note.canEdit)
+        setDraft((prev) => ({ ...prev, stagedAdds: notes }))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+      setDraft(EMPTY_LINKED_NOTES_DRAFT)
+    }
+  }, [copyFromEventId, staged])
 
   const savedNotes = useMemo(
     () => (eventId ? (result?.eventId === eventId ? result.notes : []) : []),
