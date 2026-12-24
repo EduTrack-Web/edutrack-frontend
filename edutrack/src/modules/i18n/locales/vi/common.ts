@@ -17,6 +17,8 @@ export const commonVi = {
   'common.sidebar.comingSoonBadge': 'Sau',
   'common.sidebar.comingSoonTitle': '{label} — sắp phát triển',
   'common.sidebar.unreadAria': '{count} cuộc hội thoại chưa đọc',
+  'common.footer.privacy': 'Chính sách quyền riêng tư',
+  'common.footer.terms': 'Điều khoản dịch vụ',
   'common.public.createAccount': 'Tạo tài khoản',
   'common.public.registerShort': 'Đăng ký',
   'common.public.login': 'Đăng nhập',
@@ -39,4 +41,7 @@ export const commonVi = {
   'common.validation.emailDefaultLabel': 'Email',
   'common.api.csrfInitFailed': 'Không thể khởi tạo phiên bảo mật.',
   'common.api.unknownError': 'Không thể xử lý yêu cầu lúc này.',
+  'common.notFound.title': 'Không tìm thấy trang',
+  'common.notFound.description': 'Đường dẫn này không tồn tại hoặc đã được chuyển đi.',
+  'common.notFound.back': 'Về trang chính',
 } as const

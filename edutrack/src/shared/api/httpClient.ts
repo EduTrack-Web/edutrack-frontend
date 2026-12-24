@@ -1,3 +1,4 @@
+import { API_ERROR_MESSAGES_EN } from '@/shared/api/apiErrorMessages'
 import { readInterfaceLanguage } from '@/modules/i18n/services/languageStorage'
 import { translate } from '@/modules/i18n/services/translator'
 
@@ -46,6 +47,14 @@ interface ErrorResponse {
 interface CsrfResponse {
   success: true
   data: { csrfToken: string }
+}
+
+const localizedApiError = (status: number, body: { code: string; message: string; fieldErrors?: Record<string, string> }) => {
+  if (readInterfaceLanguage() !== 'EN') return new ApiError(status, body.code, body.message, body.fieldErrors)
+  const message = API_ERROR_MESSAGES_EN[body.code] ?? translate('EN', 'common.api.unknownError')
+  const fieldErrors = body.fieldErrors
+    && Object.fromEntries(Object.keys(body.fieldErrors).map((field) => [field, message]))
+  return new ApiError(status, body.code, message, fieldErrors)
 }
 
 const isErrorResponse = (value: unknown): value is ErrorResponse => {
@@ -112,7 +121,6 @@ const performSilentRefresh = async (): Promise<boolean> => {
       })
 
       if (!response.ok) {
-        // Nếu bị chặn 403 do CSRF cookie lệch, thử force refresh CSRF rồi gọi lại
         if (response.status === 403) {
           const freshToken = await ensureCsrfToken(true)
           const retryRes = await fetch(`${API_BASE_URL}/auth/sessions/current`, {
@@ -166,7 +174,6 @@ export const request = async <T>(
     },
   })
 
-  // 1. Khắc phục tự động nếu CSRF token bị lệch hoặc hết hạn (403)
   if (response.status === 403 && needsCsrf && !isRetry) {
     const errorBody: unknown = await readBody(response.clone())
     if (
@@ -178,7 +185,6 @@ export const request = async <T>(
     }
   }
 
-  // 2. Silent Auto-Refresh khi Access Token hết hạn (401)
   if (response.status === 401 && !isAuthExempt(path) && !isRetry) {
     const refreshed = await performSilentRefresh()
     if (refreshed) {
@@ -193,7 +199,7 @@ export const request = async <T>(
   const body: unknown = await readBody(response)
   if (!response.ok) {
     if (isErrorResponse(body)) {
-      throw new ApiError(response.status, body.code, body.message, body.fieldErrors)
+      throw localizedApiError(response.status, body)
     }
 
     throw new ApiError(

@@ -40,7 +40,7 @@ export const accountVi = {
   'account.avatar.uploadAria': 'Tải lên ảnh đại diện mới',
   'account.avatar.change': 'Đổi ảnh',
   'account.avatar.tooltipLabel': 'Định dạng ảnh đại diện',
-  'account.avatar.tooltipText': 'Hỗ trợ JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PSD, RAW (Tối đa 10MB)',
+  'account.avatar.tooltipText': 'Hỗ trợ JPG, PNG, WebP (Tối đa 10MB)',
   'account.avatar.label': 'Ảnh đại diện',
   'account.avatar.selected': 'Đã chọn',
   'account.avatar.cancelSelection': '(Hủy)',
@@ -184,6 +184,15 @@ export const accountVi = {
   'account.delete.closeAria': 'Đóng cửa sổ xóa tài khoản',
   'account.delete.title': 'Xác nhận xóa tài khoản vĩnh viễn',
   'account.delete.subtitle': 'Vùng nguy hiểm — Thao tác này không thể hoàn tác',
+  'account.delete.preview.noteTransfer': 'Ghi chú "{name}" chuyển cho {to}',
+  'account.delete.preview.noteRemove': 'Xóa {count} ghi chú',
+  'account.delete.preview.calendarTransfer': 'Lịch "{name}" chuyển cho {to}',
+  'account.delete.preview.calendarRemove': 'Xóa {count} lịch cùng sự kiện trong đó',
+  'account.delete.preview.eventCancel': 'Hủy và báo khách mời: {names}',
+  'account.delete.preview.groupTransfer': 'Nhóm "{name}": {to} làm trưởng nhóm',
+  'account.delete.preview.groupDissolve': 'Giải tán nhóm: {names}',
+  'account.delete.preview.google': 'Ngắt {count} tài khoản Google, dữ liệu trên Google giữ nguyên',
+  'account.delete.preview.messages': 'Tin nhắn đã gửi vẫn giữ, hiện "Tài khoản đã xóa"',
   'account.delete.warningHeading': 'Khi bạn tiến hành xóa tài khoản:',
   'account.delete.warning1':
     'Toàn bộ thông tin cá nhân, hồ sơ và ảnh đại diện sẽ bị xóa sạch khỏi hệ thống.',
@@ -223,7 +232,7 @@ export const accountVi = {
   'account.toast.googleUnavailable':
     'Không thể kết nối với Google lúc này. Vui lòng thử lại sau.',
   'account.toast.avatarInvalidType':
-    'Định dạng ảnh không được hỗ trợ. Vui lòng chọn JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PSD hoặc ảnh RAW.',
+    'Định dạng ảnh không được hỗ trợ. Vui lòng chọn JPG, PNG hoặc WebP.',
   'account.toast.avatarTooLarge': 'Dung lượng ảnh vượt quá 10MB. Vui lòng chọn ảnh nhỏ hơn.',
   'account.toast.noChanges': 'Bạn chưa thực hiện thay đổi nào trên hồ sơ.',
   'account.toast.invalidFields': 'Vui lòng kiểm tra lại các trường thông tin chưa hợp lệ.',

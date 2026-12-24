@@ -1,3 +1,4 @@
+import { GoogleAccountIdentity } from '@/modules/calendar/views/components/GoogleAccountIdentity'
 import { useEffect, useState } from 'react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
@@ -106,44 +107,41 @@ function GoogleCalendarSelectDialogContent({
         className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#021024]"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5 dark:border-white/10">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            {onBack && (
-              <button
-                aria-label={t('calendar.google.backToSettingsAria')}
-                className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 sm:size-10 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-                disabled={isSaving}
-                onClick={onBack}
-                title={t('calendar.google.backToSettingsAria')}
-                type="button"
-              >
-                <Icon className="size-4.5" name="arrowLeft" />
-              </button>
-            )}
-            <div className="min-w-0 flex-1">
+        <div className="shrink-0 border-b border-slate-100 px-4 py-3 sm:px-5 dark:border-white/10">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {onBack && (
+                <button
+                  aria-label={t('calendar.google.backToSettingsAria')}
+                  className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 sm:size-10 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+                  disabled={isSaving}
+                  onClick={onBack}
+                  title={t('calendar.google.backToSettingsAria')}
+                  type="button"
+                >
+                  <Icon className="size-4.5" name="arrowLeft" />
+                </button>
+              )}
               <h2
-                className="text-base font-bold text-slate-900 sm:text-lg dark:text-white"
+                className="min-w-0 text-base font-bold text-slate-900 sm:text-lg dark:text-white"
                 id="google-calendar-select-title"
               >
                 {t('calendar.google.selectModalTitle')}
               </h2>
-              <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                {integration.displayName
-                  ? `${integration.displayName} (${integration.googleEmail})`
-                  : integration.googleEmail}
-              </p>
             </div>
+            <button
+              aria-label={t('calendar.google.selectModalCloseAria')}
+              className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:size-10 dark:hover:bg-white/10"
+              disabled={isSaving}
+              onClick={onClose}
+              type="button"
+            >
+              <Icon className="size-4.5" name="close" />
+            </button>
           </div>
-
-          <button
-            aria-label={t('calendar.google.selectModalCloseAria')}
-            className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:size-10 dark:hover:bg-white/10"
-            disabled={isSaving}
-            onClick={onClose}
-            type="button"
-          >
-            <Icon className="size-4.5" name="close" />
-          </button>
+          <div className="mt-2">
+            <GoogleAccountIdentity account={integration} />
+          </div>
         </div>
 
         <div className="gcal-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-3.5 sm:px-5">
@@ -211,7 +209,7 @@ function GoogleCalendarSelectDialogContent({
                       />
                       <span className="flex min-w-0 flex-1 items-center gap-1.5">
                         <span className="truncate text-sm font-semibold text-slate-800 dark:text-white">
-                          {formatGoogleCalendarDisplayName(cal.summary, language)}
+                          {formatGoogleCalendarDisplayName(cal.summary, language, integration.googleEmail)}
                         </span>
                         {cal.isPrimary && (
                           <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
@@ -231,24 +229,31 @@ function GoogleCalendarSelectDialogContent({
           </div>
 
           {uncheckedPreviouslySelected.length > 0 && (
-            <div className="mt-4 space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-800/60 dark:bg-amber-950/30">
-              <p className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+            <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 dark:border-white/10">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
                 {t('calendar.google.selectRemovedPrompt', { count: uncheckedPreviouslySelected.length })}
               </p>
               {uncheckedPreviouslySelected.map((cal) => {
                 const picked = removalActions[cal.id]
                 return (
                   <div
-                    className="rounded-lg border border-amber-200/80 bg-white p-2.5 dark:border-white/10 dark:bg-[#021024]"
+                    className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-slate-200/80 px-3 py-2 dark:border-white/10"
                     key={cal.id}
                   >
-                    <p className="break-words text-sm font-semibold text-slate-800 dark:text-white">
-                      {formatGoogleCalendarDisplayName(cal.summary, language)}
-                    </p>
-                    <div className="mt-2 flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:gap-4">
-                      <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-700 dark:text-slate-200">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="size-3.5 shrink-0 rounded-full border border-black/10"
+                        style={{ backgroundColor: cal.backgroundColor }}
+                      />
+                      <span className="truncate text-sm font-semibold text-slate-800 dark:text-white">
+                        {formatGoogleCalendarDisplayName(cal.summary, language, integration.googleEmail)}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                         <input
                           checked={picked === 'keep'}
+                          className="size-4 accent-palette-900 dark:accent-palette-200"
                           name={`remove-action-${cal.id}`}
                           onChange={() => {
                             setValidationError(null)
@@ -258,9 +263,10 @@ function GoogleCalendarSelectDialogContent({
                         />
                         <span>{t('calendar.google.keepRemovedEvents')}</span>
                       </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                      <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
                         <input
                           checked={picked === 'delete'}
+                          className="size-4 accent-palette-900 dark:accent-palette-200"
                           name={`remove-action-${cal.id}`}
                           onChange={() => {
                             setValidationError(null)
@@ -270,7 +276,7 @@ function GoogleCalendarSelectDialogContent({
                         />
                         <span>{t('calendar.google.deleteRemovedEvents')}</span>
                       </label>
-                    </div>
+                    </span>
                   </div>
                 )
               })}

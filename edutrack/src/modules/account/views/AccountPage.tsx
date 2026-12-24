@@ -1,3 +1,4 @@
+import { UploadingOverlay } from '@/shared/components/UploadingOverlay'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -122,7 +123,6 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
-      {/* 2. THẺ PROFILE / FORM CHỈNH SỬA */}
       {isEditing ? (
         <form className="space-y-4 sm:space-y-6" noValidate onSubmit={handleSubmit}>
           <section className="content-card p-4 sm:p-6">
@@ -154,11 +154,12 @@ export function AccountPage() {
                     <Icon className="size-5 text-palette-200" name="camera" />
                     <span className="px-1 text-center text-[11px] font-bold">{t('account.avatar.change')}</span>
                   </button>
+                  {isUploadingAvatar && <UploadingOverlay label={t('account.form.uploadingAvatar')} />}
                 </div>
 
                 <input
                   ref={fileInputRef}
-                  accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.avif,.tif,.tiff,.bmp,.psd,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2,image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,image/avif,image/tiff,image/bmp,image/vnd.adobe.photoshop"
+                  accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0]
@@ -480,7 +481,6 @@ export function AccountPage() {
           </section>
         </form>
       ) : (
-        /* 2. THẺ TỔNG QUAN PROFILE (VIEW MODE) */
         <section className="content-card p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
@@ -531,7 +531,6 @@ export function AccountPage() {
         </section>
       )}
 
-      {/* 3. LƯỚI 2 CỘT CHI TIẾT THÔNG TIN VÀ BẢO MẬT */}
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
         {/* Cột 1: Thông tin liên lạc & Định danh */}
         <section className="content-card p-4 sm:p-6">
@@ -745,7 +744,6 @@ export function AccountPage() {
         </section>
       </div>
 
-      {/* 4. KHÔNG GIAN HỌC TẬP */}
       <section className="space-y-3">
         <h3 className="text-base font-extrabold text-palette-900 dark:text-white">
           {t('account.workspace.title')}
@@ -814,7 +812,6 @@ export function AccountPage() {
         </div>
       </section>
 
-      {/* 5. VÙNG NGUY HIỂM (XÓA TÀI KHOẢN) */}
       <section className="content-card border border-rose-200/80 p-4 sm:p-6 dark:border-rose-500/25">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">

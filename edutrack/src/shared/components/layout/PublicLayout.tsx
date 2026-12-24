@@ -4,11 +4,14 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import { HeaderControls } from '@/shared/components/layout/HeaderControls'
 import { Logo } from '@/shared/components/layout/Logo'
+import { Footer } from '@/shared/components/layout/Footer'
 
 export function PublicLayout() {
   const { pathname } = useLocation()
   const { t } = useTranslation()
   const onLogin = pathname === '/login'
+  // Các trang này tự có footer riêng ở cuối nội dung.
+  const hasOwnFooter = pathname === '/' || pathname === '/privacy-policy' || pathname === '/terms'
 
   return (
     <div className="min-h-screen">
@@ -29,7 +32,8 @@ export function PublicLayout() {
           )}
         </div>
       </header>
-      <main className="min-h-screen pt-24"><Outlet /></main>
+      <main className={`pt-24 ${hasOwnFooter ? 'min-h-screen' : ''}`}><Outlet /></main>
+      {!hasOwnFooter && <Footer />}
     </div>
   )
 }

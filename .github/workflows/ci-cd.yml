@@ -45,14 +45,76 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Run tests
+      - name: Run tests with coverage
         env:
           TZ: Asia/Ho_Chi_Minh
-        run: npm test
+        run: npm run test:coverage
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-reports
+          path: |
+            edutrack/reports/vitest
+            edutrack/reports/coverage
+          retention-days: 14
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan history for secrets (gitleaks)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Chặn ở mức Critical; cảnh báo mức thấp hơn được theo dõi riêng.
+      - name: Audit dependencies
+        working-directory: edutrack
+        run: npm audit --audit-level=critical
+
+  package:
+    name: Docker Image
+    needs: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/edutrack-web/edutrack-frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build image tagged with version and commit
+        run: |
+          VERSION="$(node -p "require('./edutrack/package.json').version")"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          docker build --build-arg VITE_API_BASE_URL="${{ vars.VITE_API_BASE_URL }}" -t "$IMAGE:$VERSION" -t "$IMAGE:sha-${GITHUB_SHA::7}" .
+
+      - name: Push image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:sha-${GITHUB_SHA::7}"
 
   deploy:
     name: Deploy to Render
-    needs: ci
+    needs: [ci, security, package]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -67,4 +129,6 @@ jobs:
       - name: Trigger Render Deploy Hook
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          EXPECTED_COMMIT_SHA: ${{ github.sha }}
         run: bash scripts/trigger-render-deploy.sh

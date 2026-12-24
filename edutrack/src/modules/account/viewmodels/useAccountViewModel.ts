@@ -1,3 +1,4 @@
+import { requestGoogleCalendarOffer } from '@/modules/calendar/models/googleCalendarOffer'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -11,27 +12,8 @@ import { accountApi } from '@/modules/account/services/accountApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const MAX_AVATAR_SIZE = 10 * 1024 * 1024 // 10MB
-const ALLOWED_AVATAR_MIMES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/gif',
-  'image/heic',
-  'image/heif',
-  'image/heic-sequence',
-  'image/heif-sequence',
-  'image/avif',
-  'image/tiff',
-  'image/bmp',
-  'image/x-ms-bmp',
-  'image/vnd.adobe.photoshop',
-  'application/x-photoshop',
-  'image/x-adobe-dng',
-  'image/x-canon-cr2',
-  'image/x-nikon-nef',
-  'image/x-sony-arw',
-])
-const ALLOWED_AVATAR_EXT_REGEX = /\.(jpe?g|png|webp|gif|heic|heif|avif|tiff?|bmp|psd|dng|cr2|cr3|nef|arw|raf|orf|rw2)$/i
+const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const ALLOWED_AVATAR_EXT_REGEX = /\.(jpe?g|png|webp)$/i
 
 export function useAccountViewModel() {
   const { user, logout, setAuthenticatedUser } = useAuth()
@@ -104,7 +86,6 @@ export function useAccountViewModel() {
     }
   }, [user])
 
-  // Lấy thông tin chi tiết về profile (cooldown đổi username, hasPassword, isGoogleLinked)
   const fetchProfileDetails = useCallback(async () => {
     try {
       const response = await accountApi.getProfile()
@@ -177,7 +158,6 @@ export function useAccountViewModel() {
     }
   }, [user])
 
-  // Xử lý Google OAuth Redirect Callback params (?oauthSuccess=GOOGLE_LINKED hoặc ?oauthError=...)
   useEffect(() => {
     const oauthSuccess = searchParams.get('oauthSuccess')
     const oauthError = searchParams.get('oauthError')
@@ -185,6 +165,7 @@ export function useAccountViewModel() {
     if (oauthSuccess) {
       if (oauthSuccess === 'GOOGLE_LINKED') {
         showToast(t('account.toast.googleLinked'), 'success')
+        requestGoogleCalendarOffer()
         window.setTimeout(() => {
           void fetchProfileDetails()
         }, 0)
@@ -212,7 +193,6 @@ export function useAccountViewModel() {
     }
   }, [searchParams, setSearchParams, showToast, fetchProfileDetails, t])
 
-  // Kiểm tra xem người dùng có thực hiện thay đổi nào so với dữ liệu gốc không
   const hasChanges = useMemo(() => {
     if (!user) return false
     const nameChanged = fullName.trim() !== user.fullName
@@ -281,7 +261,7 @@ export function useAccountViewModel() {
   // Chọn ảnh đại diện mới
   const handleAvatarSelect = (file: File) => {
     const mime = file.type.toLowerCase()
-    if (!ALLOWED_AVATAR_MIMES.has(mime) && !ALLOWED_AVATAR_EXT_REGEX.test(file.name)) {
+    if (!ALLOWED_AVATAR_MIMES.has(mime) || !ALLOWED_AVATAR_EXT_REGEX.test(file.name)) {
       showToast(t('account.toast.avatarInvalidType'), 'error')
       return
     }
@@ -314,6 +294,7 @@ export function useAccountViewModel() {
         dateOfBirth,
         organization,
         fieldOfStudy,
+        currentUsername: profileDetails?.username ?? user?.username,
       },
       language,
     )

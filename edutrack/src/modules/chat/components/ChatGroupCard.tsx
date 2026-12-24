@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { formatConversationListTime } from '@/modules/chat/models/conversationListTime'
 import type { ChatGroupSummary } from '@/modules/chat/models/chat.types'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 
@@ -14,7 +15,7 @@ export function ChatGroupCard({ group, active = false }: { group: ChatGroupSumma
     ? (language === 'VI' ? 'Bạn' : 'You')
     : lastMessage?.sender.fullName
   const preview = lastMessage
-    ? `${senderName}: ${lastMessage.content}`
+    ? `${senderName}: ${formatChatPreview(lastMessage.content, lastMessage.attachment, t)}`
     : `${group.memberCount} ${language === 'VI' ? 'thành viên' : 'members'}`
   const hasUnread = !active && group.unreadCount > 0
 

@@ -31,7 +31,6 @@ export function DisableTwoFactorModal({
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
-  // State xác thực qua OTP (dành cho tài khoản Google chưa tạo mật khẩu)
   const [otp, setOtp] = useState('')
   const [resendOtpId, setResendOtpId] = useState<string | null>(null)
   const otpId = resendOtpId ?? initialOtpId ?? null

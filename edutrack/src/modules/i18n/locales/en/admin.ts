@@ -270,6 +270,8 @@ export const adminEn = {
   'admin.health.detail.readyState': 'Status',
   'admin.health.detail.connected': 'Connected',
   'admin.health.detail.databaseName': 'Database name',
+  'admin.health.detail.probeLatencyMs': 'Probe response time (ms)',
+  'admin.health.detail.probeStatus': 'Probe response code',
   'admin.health.detail.provider': 'Provider',
   'admin.health.detail.configured': 'Configured',
   'admin.health.detail.sender': 'Sender email',

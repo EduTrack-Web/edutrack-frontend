@@ -67,6 +67,12 @@ export const localizeNotification = (
             : item.message,
       }
     case 'event_update':
+      if (item.title.startsWith('Sự kiện đã bị hủy:')) {
+        return {
+          title: t('notifications.item.cancelTitle', { event: subject }),
+          message: t('notifications.item.cancelFallback', { event: subject }),
+        }
+      }
       return {
         title: t('notifications.item.updateTitle', { event: subject }),
         message: t('notifications.item.updateFallback', { event: subject }),

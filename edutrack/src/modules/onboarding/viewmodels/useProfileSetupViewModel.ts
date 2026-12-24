@@ -111,7 +111,6 @@ export function useProfileSetupViewModel() {
     }
   }
 
-  // Kiểm tra tính hợp lệ và khả dụng của username (tự động cache & khử gọi trùng lặp)
   const handleCheckUsername = async (candidate: string): Promise<boolean> => {
     const clean = candidate.trim().toLowerCase()
     latestUsernameRef.current = clean
@@ -133,7 +132,6 @@ export function useProfileSetupViewModel() {
           err instanceof ApiError ? err.message : t('onboarding.error.usernameCheckFailed'),
       })
 
-      // Bỏ qua kết quả cũ nếu người dùng đã nhập giá trị khác trong lúc chờ
       if (latestUsernameRef.current !== outcome.normalized) {
         return false
       }
@@ -153,7 +151,6 @@ export function useProfileSetupViewModel() {
     }
   }
 
-  // Chuyển từ Bước 4 về đúng bước cần sửa và quay thẳng lại Bước 4 sau khi xong
   const handleEditStep = (targetStep: 1 | 2 | 3) => {
     setGeneralError(null)
     editSnapshotRef.current = { userType, username, organization }
@@ -180,10 +177,9 @@ export function useProfileSetupViewModel() {
     if (step === 2) {
       setIsAdvancingStep(true)
       try {
-        const raw = username.trim()
-        const isOk = await handleCheckUsername(raw)
+        const isOk = await handleCheckUsername(username)
         if (!isOk) return
-        const normalized = raw.toLowerCase()
+        const normalized = username.toLowerCase()
         latestUsernameRef.current = normalized
         setUsername(normalized)
         if (returnToReview) {
@@ -211,7 +207,6 @@ export function useProfileSetupViewModel() {
     }
   }
 
-  // Quay lại bước trước (nếu đang sửa từ Bước 4 thì khôi phục giá trị cũ và về thẳng Bước 4)
   const handleBack = () => {
     setGeneralError(null)
     if (returnToReview) {
@@ -290,6 +285,15 @@ export function useProfileSetupViewModel() {
         navigate('/login', { replace: true })
         return
       }
+      const usernameFieldError = err instanceof ApiError ? err.fieldErrors?.username : undefined
+      if (usernameFieldError) {
+        setUsernameAvailable(false)
+        setUsernameError(usernameFieldError)
+        setReturnToReview(true)
+        setStep(2)
+        showToast(usernameFieldError, 'error')
+        return
+      }
       const msg = err instanceof ApiError ? err.message : t('onboarding.toast.saveFailed')
       setGeneralError(msg)
       showToast(msg, 'error')
@@ -323,7 +327,6 @@ export function useProfileSetupViewModel() {
     }
   }
 
-  // Hủy tiến trình thiết lập và đăng xuất quay về trang đăng nhập
   const handleCancelAndLogout = async () => {
     try {
       await logout()

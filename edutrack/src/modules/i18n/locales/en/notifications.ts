@@ -48,6 +48,8 @@ export const notificationsEn: Record<keyof typeof notificationsVi, string> = {
   'notifications.item.invitationTitle': 'Event invitation: {event}',
   'notifications.item.responseTitle': 'Invitation response: {event}',
   'notifications.item.reminderTitle': 'Reminder: {event}',
+  'notifications.item.cancelTitle': 'Event cancelled: {event}',
+  'notifications.item.cancelFallback': 'The event "{event}" has been cancelled.',
   'notifications.item.updateTitle': 'Event updated: {event}',
   'notifications.item.joinRequestTitle': 'Join request: {event}',
   'notifications.item.joinResponseTitle': 'Join request update: {event}',

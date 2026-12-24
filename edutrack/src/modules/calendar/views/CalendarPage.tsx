@@ -1,3 +1,4 @@
+import { findGoogleAccount } from '@/modules/calendar/models/googleAccounts'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { RefreshCw, Settings } from 'lucide-react'
@@ -584,7 +585,7 @@ export function CalendarPage() {
                   connectedIntegrations.length > 1
                     ? t(CALENDAR_KEYS.SYNC_ALL_TITLE, { count: connectedIntegrations.length })
                     : primaryOrFirst
-                      ? t(CALENDAR_KEYS.SYNC_ONE_TITLE, { email: primaryOrFirst.googleEmail })
+                      ? t(CALENDAR_KEYS.SYNC_ONE_TITLE, { email: primaryOrFirst.displayName || primaryOrFirst.googleEmail })
                       : t('calendar.google.syncNow')
 
                 return (
@@ -815,6 +816,7 @@ export function CalendarPage() {
         if (isGoogleLinked && !pendingListGoogleDeleteScope) {
           return (
             <ConfirmDeleteGoogleEventModal
+              writeBack={findGoogleAccount(vm.googleIntegrations, eventToDelete.googleSource?.accountEmail)?.syncToGoogleEnabled ?? true}
               isDeleting={isDeletingEvent}
               isOpen={true}
               isReadOnly={Boolean(eventToDelete.isGoogleReadOnly)}
@@ -992,7 +994,7 @@ export function CalendarPage() {
       {vm.undoAction && (
         <div
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 z-60 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xl dark:border-white/15 dark:bg-slate-800"
+          className="calendar-undo-bar fixed bottom-5 left-1/2 z-60 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-slate-700/80 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xl dark:border-white/15 dark:bg-slate-800"
           role="status"
         >
           <span className="max-w-[240px] truncate">{vm.undoAction.label}</span>
@@ -1037,7 +1039,11 @@ export function CalendarPage() {
 
         {Boolean(vm.unlinkingIntegration) && (
           <ConfirmUnlinkGoogleCalendarModal
-            googleEmail={vm.unlinkingIntegration?.googleEmail ?? ''}
+            googleEmail={
+              vm.unlinkingIntegration?.displayName
+                ? `${vm.unlinkingIntegration.displayName} · ${vm.unlinkingIntegration.googleEmail}`
+                : (vm.unlinkingIntegration?.googleEmail ?? '')
+            }
             isOpen={Boolean(vm.unlinkingIntegration)}
             isUnlinking={vm.isUnlinkingGoogle}
             onClose={() => vm.setUnlinkingIntegration(null)}

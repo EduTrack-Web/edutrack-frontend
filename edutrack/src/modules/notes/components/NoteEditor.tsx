@@ -308,7 +308,9 @@ export function NoteEditor({
           <button aria-label={t('notes.toolbar.orderedList')} aria-pressed={toolbarState?.orderedList ?? false} className={toolbarButtonClass(toolbarState?.orderedList ?? false)} onClick={() => editor.chain().focus().toggleOrderedList().run()} title={t('notes.toolbar.orderedList')} type="button"><EditorToolbarIcon name="orderedList" /></button>
           <button aria-label={t('notes.toolbar.taskList')} aria-pressed={toolbarState?.taskList ?? false} className={toolbarButtonClass(toolbarState?.taskList ?? false)} onClick={() => editor.chain().focus().toggleTaskList().run()} title={t('notes.toolbar.taskList')} type="button"><EditorToolbarIcon name="taskList" /></button>
           <button aria-label={t('notes.toolbar.insertImage')} className={toolbarButtonClass(false)} disabled={isUploadingImage} onClick={() => fileInputRef.current?.click()} title={t('notes.toolbar.insertImage')} type="button">
-            {isUploadingImage ? '…' : <EditorToolbarIcon name="image" />}
+            {isUploadingImage
+              ? <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              : <EditorToolbarIcon name="image" />}
           </button>
           <input
             accept={NOTE_IMAGE_FILE_ACCEPT}

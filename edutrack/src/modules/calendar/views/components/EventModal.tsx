@@ -1,3 +1,8 @@
+import { calendarDisplayName } from '@/modules/calendar/models/calendarName'
+import { resolveGooglePeople } from '@/modules/calendar/models/googlePeople'
+import { findGoogleAccount } from '@/modules/calendar/models/googleAccounts'
+import { useGoogleCalendarAccounts } from '@/modules/calendar/viewmodels/useGoogleCalendarAccounts'
+import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
 import { useEffect, useRef, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
@@ -47,7 +52,11 @@ export function EventModal(props: EventModalProps) {
   const { t, language } = useTranslation()
   const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
   const baseEventId = resolveEventBaseId(initialEvent)
-  const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, { staged: true })
+  const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, {
+    staged: true,
+    copyFromEventId:
+      isOpen && !initialEvent && duplicateSourceEvent ? duplicateSourceEvent.id.split('__occ_')[0] : undefined,
+  })
   const onClose = () => {
     setFormTouch({ eventId: '', touched: false })
     linkedNotesVm.resetDraft()
@@ -61,6 +70,8 @@ export function EventModal(props: EventModalProps) {
     onCommitLinkedNotes: linkedNotesVm.commitChanges,
     onClose,
   })
+  const googleAccounts = useGoogleCalendarAccounts(isOpen)
+  const eventGoogleAccount = findGoogleAccount(googleAccounts, initialEvent?.googleSource?.accountEmail)
   const [showTooltip, setShowTooltip] = useState(false)
   const [pendingGoogleDeleteScope, setPendingGoogleDeleteScope] = useState<
     'local_only' | 'both' | null
@@ -109,9 +120,10 @@ export function EventModal(props: EventModalProps) {
       props.initialDate.getTime() <= new Date(initialEvent.startDate).getTime())
   const isReadOnlyDetail = Boolean(isEditing && initialEvent && !vm.canModify && !vm.canInviteOthers)
   const googleSource = initialEvent?.googleSource
-  const googlePeople = googleSource ? [
-    { label: t('calendar.google.organizer'), person: googleSource.organizer },
-    { label: t('calendar.google.creator'), person: googleSource.creator },
+  const people = googleSource ? resolveGooglePeople(googleSource) : null
+  const googlePeople = people ? [
+    { label: t('calendar.google.organizer'), person: people.organizer },
+    { label: t('calendar.google.creator'), person: people.creator },
   ] : []
 
   const sharedActionModals = (
@@ -120,6 +132,7 @@ export function EventModal(props: EventModalProps) {
 
       {vm.showDeleteConfirm && vm.isGoogleLinked && !pendingGoogleDeleteScope && (
         <ConfirmDeleteGoogleEventModal
+          writeBack={eventGoogleAccount?.syncToGoogleEnabled ?? true}
           isDeleting={vm.isDeleting}
           isOpen={true}
           isReadOnly={vm.isGoogleReadOnly}
@@ -195,10 +208,9 @@ export function EventModal(props: EventModalProps) {
 
   if (isReadOnlyDetail && initialEvent) {
     const calendarLabel =
-      (googleSource?.calendarName ? formatGoogleCalendarDisplayName(googleSource.calendarName, language) : '') ||
+      (googleSource?.calendarName ? formatGoogleCalendarDisplayName(googleSource.calendarName, language, googleSource.accountEmail) : '') ||
       googleSource?.accountEmail ||
-      props.categories.find((c) => c.id === vm.calendarId)?.name ||
-      initialEvent.calendar?.name ||
+      calendarDisplayName(props.categories.find((c) => c.id === vm.calendarId)?.name ?? initialEvent.calendar?.name ?? '', t) ||
       t('calendar.event.personalCalendar')
     const resolvedTimeZone = vm.timeZone || initialEvent.timeZone || 'Asia/Ho_Chi_Minh'
     const hasChildDialogOpen = Boolean(
@@ -789,16 +801,23 @@ export function EventModal(props: EventModalProps) {
               <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
                 {googleSource && (
                   <div
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold dark:border-white/10"
-                    title={googleSource.calendarName ? `${googleSource.accountEmail} — ${formatGoogleCalendarDisplayName(googleSource.calendarName, language)}` : googleSource.accountEmail}
+                    aria-disabled="true"
+                    className="flex min-w-0 flex-1 cursor-default items-center gap-2 rounded-xl border border-slate-200 bg-slate-100/80 px-3 py-2 text-xs dark:border-white/10 dark:bg-white/5"
+                    title={googleSource.accountEmail}
                   >
-                    <img alt="" className="size-4 shrink-0" src="/google-g-logo.png" />
-                    <span className="truncate" title={googleSource.accountEmail}>{googleSource.accountEmail}</span>
+                    <GoogleAccountAvatar avatarUrl={eventGoogleAccount?.avatarUrl} />
                     <span
                       aria-hidden="true"
-                      className="size-3 shrink-0 rounded-full"
+                      className="h-4 w-1 shrink-0 rounded-full"
                       style={{ backgroundColor: googleSource.calendarColor || initialEvent?.color }}
                     />
+                    <span className="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-white">
+                      {[
+                        googleSource.calendarName && formatGoogleCalendarDisplayName(googleSource.calendarName, language, googleSource.accountEmail),
+                        eventGoogleAccount?.displayName || googleSource.accountEmail,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                    <Icon className="size-3.5 shrink-0 text-slate-400" name="lock" />
                   </div>
                 )}
                 {isTask && !googleSource && (
@@ -854,7 +873,7 @@ export function EventModal(props: EventModalProps) {
                             style={{ backgroundColor: selectedCat?.color || '#2563EB' }}
                           />
                           <span className="truncate font-semibold text-slate-800 dark:text-white">
-                            {selectedCat?.name || t('calendar.event.selectCalendarPlaceholder')}
+                            {selectedCat ? calendarDisplayName(selectedCat.name, t) : t('calendar.event.selectCalendarPlaceholder')}
                           </span>
                           {tzShort && (
                             <span className="hidden sm:inline-block shrink-0 rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300">
@@ -899,7 +918,7 @@ export function EventModal(props: EventModalProps) {
                                   style={{ backgroundColor: initialEvent.calendar.color || '#2563EB' }}
                                 />
                                 <span className="truncate font-semibold">
-                                  {initialEvent.calendar.name} {t('calendar.event.creatorCalendarSuffix')}
+                                  {calendarDisplayName(initialEvent.calendar.name, t)} {t('calendar.event.creatorCalendarSuffix')}
                                 </span>
                               </span>
                               {vm.calendarId === initialEvent.calendar.id && (
@@ -933,7 +952,7 @@ export function EventModal(props: EventModalProps) {
                                     className="h-4 w-1 shrink-0 rounded-full"
                                     style={{ backgroundColor: cat.color || '#2563EB' }}
                                   />
-                                  <span className="truncate font-semibold">{cat.name}</span>
+                                  <span className="truncate font-semibold">{calendarDisplayName(cat.name, t)}</span>
                                   {catTz && (
                                     <span className="shrink-0 text-[10px] text-slate-400">
                                       {catTz}
@@ -1036,6 +1055,11 @@ export function EventModal(props: EventModalProps) {
                 )}
               </div>
             </div>
+            {initialEvent?.syncOrigin === 'google' && !initialEvent.isGoogleReadOnly && eventGoogleAccount && (
+              <p className="pl-11 text-[11px] text-slate-500 dark:text-slate-400">
+                {t(eventGoogleAccount.syncToGoogleEnabled ? 'calendar.googleDirection.editBoth' : 'calendar.googleDirection.editLocal')}
+              </p>
+            )}
             <div className="flex min-w-0 items-center gap-2 pl-0 sm:pl-11 text-xs">
               <span className="text-slate-500 shrink-0 font-medium dark:text-slate-400">
                 {t('calendar.event.timezoneLabel')}

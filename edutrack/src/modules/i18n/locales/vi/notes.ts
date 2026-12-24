@@ -48,7 +48,7 @@ export const notesVi = {
   'notes.events.confirmSaveAndCreateTitle': 'Lưu để tạo ghi chú mới?',
   'notes.events.confirmSaveAndCreateDescription': 'Cần lưu thông tin sự kiện/nhiệm vụ hiện tại trước khi tạo và mở trình soạn thảo ghi chú liên kết.',
   'notes.events.saveAndCreateNote': 'Lưu & tạo ghi chú',
-  'notes.events.partialLinkError': 'Đã lưu sự kiện nhưng một số thay đổi ghi chú liên kết chưa đồng bộ được.',
+  'notes.events.partialLinkError': 'Đã lưu sự kiện, nhưng một số ghi chú liên kết chưa cập nhật được.',
   'notes.events.permissionUpdated': 'Đã cập nhật quyền chia sẻ ghi chú trong sự kiện',
   'notes.events.taskLabel': 'Nhiệm vụ',
   'notes.events.eventLabel': 'Sự kiện',

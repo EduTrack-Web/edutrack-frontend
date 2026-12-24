@@ -202,7 +202,10 @@ export const calendarApi = {
 
   getGoogleSyncStreamUrl: () => `${API_BASE_URL}/calendar/google/stream`,
 
-  createGoogleAuthorization: (options?: { mode?: 'add' | 'reconnect'; integrationId?: string }) =>
+  getGoogleLinkOffer: () =>
+    request<ApiSuccess<{ available: boolean }>>('/calendar/google/link-offer'),
+
+  createGoogleAuthorization: (options?: { mode?: 'add' | 'reconnect'; integrationId?: string; fromAccountLink?: boolean }) =>
     request<ApiSuccess<{ authorizationUrl: string }>>('/calendar/google/authorizations', {
       method: 'POST',
       body: JSON.stringify(options ?? { mode: 'add' }),

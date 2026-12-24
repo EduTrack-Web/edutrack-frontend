@@ -4,4 +4,5 @@ export interface ToastMessage {
   id: number
   level: ToastLevel
   message: string
+  placement?: 'top' | 'bottom'
 }

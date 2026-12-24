@@ -42,7 +42,7 @@ export const accountEn: Record<keyof typeof accountVi, string> = {
   'account.avatar.uploadAria': 'Upload new avatar',
   'account.avatar.change': 'Change photo',
   'account.avatar.tooltipLabel': 'Avatar format',
-  'account.avatar.tooltipText': 'Supports JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PSD, RAW (Max 10MB)',
+  'account.avatar.tooltipText': 'Supports JPG, PNG, WebP (Max 10MB)',
   'account.avatar.label': 'Avatar',
   'account.avatar.selected': 'Selected',
   'account.avatar.cancelSelection': '(Cancel)',
@@ -186,6 +186,15 @@ export const accountEn: Record<keyof typeof accountVi, string> = {
   'account.delete.closeAria': 'Close delete account dialog',
   'account.delete.title': 'Confirm Permanent Account Deletion',
   'account.delete.subtitle': 'Danger Zone — This action cannot be undone',
+  'account.delete.preview.noteTransfer': 'Note "{name}" goes to {to}',
+  'account.delete.preview.noteRemove': '{count} notes are deleted',
+  'account.delete.preview.calendarTransfer': 'Calendar "{name}" goes to {to}',
+  'account.delete.preview.calendarRemove': '{count} calendars and their events are deleted',
+  'account.delete.preview.eventCancel': 'Cancelled, guests notified: {names}',
+  'account.delete.preview.groupTransfer': 'Group "{name}": {to} becomes the owner',
+  'account.delete.preview.groupDissolve': 'Groups disbanded: {names}',
+  'account.delete.preview.google': '{count} Google accounts unlinked; data on Google is kept',
+  'account.delete.preview.messages': 'Sent messages remain, shown as "Deleted account"',
   'account.delete.warningHeading': 'When you proceed with deleting your account:',
   'account.delete.warning1':
     'All personal information, profile details, and your avatar will be permanently removed.',
@@ -225,7 +234,7 @@ export const accountEn: Record<keyof typeof accountVi, string> = {
   'account.toast.googleUnavailable':
     'Unable to connect to Google right now. Please try again later.',
   'account.toast.avatarInvalidType':
-    'Unsupported image format. Please choose JPG, PNG, WebP, GIF, HEIC, AVIF, TIFF, BMP, PSD, or RAW.',
+    'Unsupported image format. Please choose JPG, PNG, or WebP.',
   'account.toast.avatarTooLarge': 'Image size exceeds 10MB. Please choose a smaller image.',
   'account.toast.noChanges': 'You have not made any changes to your profile.',
   'account.toast.invalidFields': 'Please check the invalid form fields.',

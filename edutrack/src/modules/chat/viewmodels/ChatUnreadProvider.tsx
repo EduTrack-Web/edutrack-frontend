@@ -16,7 +16,7 @@ import type {
   ChatConversationUpdatedEvent,
   ChatGroupMembershipRemovedEvent,
   ChatGroupSummary,
-  ChatUserSummary,
+  ChatAttachmentPreview, ChatUserSummary,
   DirectConversationSummary,
 } from '@/modules/chat/models/chat.types'
 import { chatApi } from '@/modules/chat/services/chatApi'
@@ -24,6 +24,7 @@ import { playChatNotificationSound } from '@/modules/chat/services/chatNotificat
 import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 import { ChatUnreadContext } from '@/modules/chat/viewmodels/chatUnreadContext'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 
@@ -34,9 +35,10 @@ interface IncomingMessageBannerItem {
   conversationName?: string
   sender: ChatUserSummary
   content: string
+  attachment?: ChatAttachmentPreview
 }
 
-const BANNER_AUTO_DISMISS_MS = 4500
+const BANNER_AUTO_DISMISS_MS = 6000
 
 const activeKeyFromPathname = (pathname: string): string | null => {
   const groupMatch = pathname.match(/^\/chat\/groups\/([^/?#]+)/)
@@ -54,6 +56,8 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
   const navigate = useNavigate()
   const { soundEnabled, messageBannerEnabled } = useChatPrivacyState()
   const activeKeyRef = useRef<string | null>(null)
+  const isInChat = location.pathname === '/chat' || location.pathname.startsWith('/chat/')
+  const isInChatRef = useRef(isInChat)
   const soundEnabledRef = useRef(soundEnabled)
   const bannerEnabledRef = useRef(messageBannerEnabled)
   const [unreadCountsByKey, setUnreadCountsByKey] = useState<ReadonlyMap<string, number>>(
@@ -63,7 +67,8 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     activeKeyRef.current = activeKeyFromPathname(location.pathname)
-  }, [location.pathname])
+    isInChatRef.current = isInChat
+  }, [isInChat, location.pathname])
 
   useEffect(() => {
     soundEnabledRef.current = soundEnabled
@@ -134,7 +139,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
         playChatNotificationSound()
       }
 
-      if (bannerEnabledRef.current) {
+      if (bannerEnabledRef.current && !isInChatRef.current) {
         const bannerId = `${event.lastMessage.id}-${Date.now()}`
         const item: IncomingMessageBannerItem = {
           id: bannerId,
@@ -143,8 +148,12 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
           ...(event.conversationName ? { conversationName: event.conversationName } : {}),
           sender: event.lastMessage.sender,
           content: event.lastMessage.content,
+          attachment: event.lastMessage.attachment,
         }
-        setBanners((current) => [item, ...current].slice(0, 3))
+        setBanners((current) => [
+          ...current.filter((entry) => entry.conversationType !== item.conversationType || entry.conversationId !== item.conversationId),
+          item,
+        ].slice(-3))
         window.setTimeout(() => {
           setBanners((current) => current.filter((entry) => entry.id !== bannerId))
         }, BANNER_AUTO_DISMISS_MS)
@@ -204,30 +213,39 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
   return (
     <ChatUnreadContext.Provider value={contextValue}>
       {children}
-      {banners.length > 0 && createPortal(
+      {!isInChat && banners.length > 0 && createPortal(
         <div
           aria-live="polite"
-          className="pointer-events-none fixed top-16 right-3 z-[120] flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2 sm:right-4"
+          className="pointer-events-none fixed right-3 bottom-3 z-[120] flex w-[min(21rem,calc(100vw-1.5rem))] flex-col gap-2 sm:right-5 sm:bottom-5"
         >
           {banners.map((banner) => {
             const avatarUrl = formatAvatarUrl(banner.sender.avatarUrl)
-            const title = banner.conversationType === 'group' && banner.conversationName
-              ? banner.conversationName
-              : banner.sender.fullName
-            const previewText = banner.conversationType === 'group' && banner.conversationName
-              ? `${banner.sender.fullName}: ${banner.content}`
-              : banner.content
+            const groupName = banner.conversationType === 'group' ? banner.conversationName : undefined
+            const title = groupName || banner.sender.fullName
+            const content = formatChatPreview(banner.content, banner.attachment, t) || t('chat.vm.sentAttachment')
+            const previewText = groupName ? `${banner.sender.fullName}: ${content}` : content
             const targetPath = banner.conversationType === 'group'
               ? `/chat/groups/${banner.conversationId}`
               : `/chat/conversations/${banner.conversationId}`
 
             return (
               <div
-                className="pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-2xl backdrop-blur-md transition hover:border-palette-500 dark:border-[#213352] dark:bg-[#0b1424]/95 dark:hover:border-palette-500"
+                className="pointer-events-auto overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl transition hover:border-palette-500 dark:border-[#213352] dark:bg-[#0b1424] dark:hover:border-palette-500"
                 key={banner.id}
               >
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 py-1 pr-1.5 pl-3 dark:border-white/10">
+                  <span className="truncate text-[11px] font-bold text-slate-500 dark:text-white/60">{t('chat.vm.newMessage')}</span>
+                  <button
+                    aria-label={t('chat.vm.closeNotificationAria')}
+                    className="grid size-6 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
+                    onClick={() => dismissBanner(banner.id)}
+                    type="button"
+                  >
+                    <X aria-hidden="true" className="size-3.5" />
+                  </button>
+                </div>
                 <button
-                  className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
+                  className="flex w-full min-w-0 items-center gap-3 px-3 py-2.5 text-left"
                   onClick={() => {
                     dismissBanner(banner.id)
                     navigate(targetPath)
@@ -235,31 +253,16 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
                   type="button"
                 >
                   {avatarUrl ? (
-                    <img alt="" className="size-10 shrink-0 rounded-full object-cover" src={avatarUrl} />
+                    <img alt="" className="size-11 shrink-0 rounded-full object-cover" src={avatarUrl} />
                   ) : (
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-palette-100 text-xs font-black text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
-                      {banner.sender.fullName.charAt(0).toUpperCase()}
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-palette-100 text-sm font-black text-palette-900 dark:bg-palette-900/70 dark:text-palette-200">
+                      {title.charAt(0).toUpperCase()}
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                      <span className="size-2 shrink-0 rounded-full bg-palette-900 dark:bg-palette-200" />
-                      <span className="truncate text-xs font-extrabold text-[#052659] dark:text-white">
-                        {title}
-                      </span>
-                    </span>
-                    <span className="mt-0.5 line-clamp-2 block text-xs leading-4.5 text-slate-600 dark:text-white/75">
-                      {previewText}
-                    </span>
+                    <span className="block truncate text-sm font-extrabold text-[#052659] dark:text-white">{title}</span>
+                    <span className="mt-0.5 block truncate text-xs leading-5 text-slate-600 dark:text-white/75">{previewText}</span>
                   </span>
-                </button>
-                <button
-                  aria-label={t('chat.vm.closeNotificationAria')}
-                  className="grid size-6 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:text-white/50 dark:hover:bg-white/10 dark:hover:text-white"
-                  onClick={() => dismissBanner(banner.id)}
-                  type="button"
-                >
-                  <X aria-hidden="true" className="size-3.5" />
                 </button>
               </div>
             )

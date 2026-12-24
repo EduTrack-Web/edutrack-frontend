@@ -9,11 +9,6 @@ const HIDE_DELAY_MS = 850
 const MIN_THUMB_SIZE_PX = 28
 const TRACK_INSET_PX = 6
 
-/**
- * Floating zero-gutter scrollbar overlay.
- * Renders thin translucent scroll indicators above scrolled areas only while scrolling,
- * without reserving native scrollbar gutters so left/right padding stay identical.
- */
 export function OverlayScrollbarIndicator() {
   const verticalThumbRef = useRef<HTMLDivElement | null>(null)
   const horizontalThumbRef = useRef<HTMLDivElement | null>(null)

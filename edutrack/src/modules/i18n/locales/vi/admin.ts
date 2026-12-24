@@ -268,6 +268,8 @@ export const adminVi = {
   'admin.health.detail.readyState': 'Trạng thái',
   'admin.health.detail.connected': 'Đã kết nối',
   'admin.health.detail.databaseName': 'Kho dữ liệu',
+  'admin.health.detail.probeLatencyMs': 'Thời gian phản hồi kiểm tra (ms)',
+  'admin.health.detail.probeStatus': 'Mã phản hồi kiểm tra',
   'admin.health.detail.provider': 'Dịch vụ',
   'admin.health.detail.configured': 'Đã thiết lập',
   'admin.health.detail.sender': 'Email gửi',

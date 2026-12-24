@@ -1,5 +1,13 @@
 import type { AuthUser, UserGender, UserType } from '@/modules/auth/models/AuthUser'
 
+export interface AccountDeletionPreview {
+  notes: { transfer: Array<{ name: string; to: string }>; remove: number }
+  calendars: { transfer: Array<{ name: string; to: string }>; remove: number }
+  events: { cancel: string[] }
+  groups: { transfer: Array<{ name: string; to: string }>; dissolve: string[] }
+  googleAccounts: number
+}
+
 export interface UpdateProfilePayload {
   fullName?: string
   username?: string
@@ -118,6 +126,7 @@ export interface DeleteAccountPayload {
   otpId?: string
   code?: string
   otp?: string
+  confirmText?: string
 }
 
 export interface SimpleApiResponse {
