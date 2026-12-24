@@ -1,0 +1,8 @@
+# Bộ quy tắc mặc định của gitleaks; chỉ bỏ qua các dòng đã kiểm tra là không phải bí mật.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Khóa dịch giao diện"
+regexTarget = "line"
+regexes = ['''descriptionKey: 'landing\.[A-Za-z0-9]+',''']

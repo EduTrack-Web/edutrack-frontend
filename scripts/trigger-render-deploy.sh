@@ -17,3 +17,22 @@ if [ "$curl_exit" -ne 0 ]; then
 fi
 
 echo "Render deploy triggered."
+
+# Đặt biến SITE_URL để chờ đến khi website phục vụ đúng commit vừa đẩy.
+if [ -z "${SITE_URL:-}" ] || [ -z "${EXPECTED_COMMIT_SHA:-}" ]; then
+  echo "Skipping post-deploy verification (SITE_URL or EXPECTED_COMMIT_SHA not set)."
+  exit 0
+fi
+
+for attempt in $(seq 1 40); do
+  body=$(curl -fs --max-time 10 "${SITE_URL%/}/version.json" || true)
+  if echo "$body" | grep -q "\"${EXPECTED_COMMIT_SHA}\""; then
+    echo "Verified live commit ${EXPECTED_COMMIT_SHA} on attempt ${attempt}/40."
+    exit 0
+  fi
+  echo "Attempt ${attempt}/40: waiting for commit ${EXPECTED_COMMIT_SHA} to go live..."
+  sleep 15
+done
+
+echo "Timed out waiting for the website to report commit ${EXPECTED_COMMIT_SHA}." >&2
+exit 1
