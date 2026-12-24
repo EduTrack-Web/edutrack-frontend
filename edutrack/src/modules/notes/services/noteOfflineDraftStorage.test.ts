@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import type { NoteDraft } from '@/modules/notes/models/noteAutosave'
 import { noteOfflineDraftStorage } from '@/modules/notes/services/noteOfflineDraftStorage'
 
 const createMemoryStorage = (): Storage => {
@@ -51,7 +52,7 @@ describe('noteOfflineDraftStorage', () => {
       title: 'Nháp cũ',
       background: 'blue' as const,
       content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'notes.ts', marks }] }] },
-    })
+    }) as NoteDraft
     const color = { type: 'textStyle', attrs: { color: '#ff0000' } }
     noteOfflineDraftStorage.write('note-old', draft([{ type: 'code' }, { type: 'bold' }, color]))
     expect(noteOfflineDraftStorage.read('note-old')).toEqual(draft([{ type: 'bold' }, color]))
