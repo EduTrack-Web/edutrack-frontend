@@ -27,7 +27,7 @@ export function AuthCard({ title, description, footer, children }: AuthCardProps
   const { t } = useTranslation()
 
   return (
-    <section className="mx-auto flex min-h-[calc(100vh-6rem)] w-full max-w-7xl items-center justify-center px-4 py-6 sm:px-6">
+    <section className="mx-auto flex min-h-[calc(100vh-9rem)] w-full max-w-7xl items-center justify-center px-4 py-6 sm:px-6">
       <div className="auth-card grid w-full max-w-5xl overflow-hidden rounded-[28px] lg:grid-cols-[0.92fr_1.08fr]">
         {/* Left EDU Showcase Column */}
         <div className="auth-visual relative hidden min-h-[34rem] flex-col justify-between overflow-hidden p-7 text-white lg:flex xl:p-8">

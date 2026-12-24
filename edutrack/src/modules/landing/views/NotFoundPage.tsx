@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { HeaderControls } from '@/shared/components/layout/HeaderControls'
 import { Logo } from '@/shared/components/layout/Logo'
+import { Footer } from '@/shared/components/layout/Footer'
 
 /** Đường dẫn không tồn tại, dùng cho cả người đã và chưa đăng nhập. */
 export function NotFoundPage() {
@@ -20,6 +21,7 @@ export function NotFoundPage() {
         <p className="max-w-sm text-sm text-slate-600 dark:text-slate-300">{t('common.notFound.description')}</p>
         <Link className="primary-button mt-2 h-11 px-5" to="/">{t('common.notFound.back')}</Link>
       </section>
+      <Footer />
     </main>
   )
 }

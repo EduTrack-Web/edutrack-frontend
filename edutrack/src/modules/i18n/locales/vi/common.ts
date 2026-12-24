@@ -17,6 +17,8 @@ export const commonVi = {
   'common.sidebar.comingSoonBadge': 'Sau',
   'common.sidebar.comingSoonTitle': '{label} — sắp phát triển',
   'common.sidebar.unreadAria': '{count} cuộc hội thoại chưa đọc',
+  'common.footer.privacy': 'Chính sách quyền riêng tư',
+  'common.footer.terms': 'Điều khoản dịch vụ',
   'common.public.createAccount': 'Tạo tài khoản',
   'common.public.registerShort': 'Đăng ký',
   'common.public.login': 'Đăng nhập',

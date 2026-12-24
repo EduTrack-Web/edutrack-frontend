@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { Footer } from '@/shared/components/layout/Footer'
 import { Icon } from '@/shared/components/Icon'
 import { toLocalDateKey } from '../models/lunarCalendar'
 import {
@@ -265,6 +266,7 @@ export function PublicCalendarPage() {
           </div>
         </div>
       )}
+      <Footer />
     </div>
   )
 }

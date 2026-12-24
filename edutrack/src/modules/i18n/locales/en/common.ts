@@ -17,6 +17,8 @@ export const commonEn = {
   'common.sidebar.comingSoonBadge': 'Soon',
   'common.sidebar.comingSoonTitle': '{label} — coming soon',
   'common.sidebar.unreadAria': '{count} unread conversations',
+  'common.footer.privacy': 'Privacy Policy',
+  'common.footer.terms': 'Terms of Service',
   'common.public.createAccount': 'Create account',
   'common.public.registerShort': 'Sign up',
   'common.public.login': 'Sign in',
