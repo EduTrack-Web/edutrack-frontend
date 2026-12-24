@@ -471,4 +471,5 @@ export const chatVi = {
   'chat.vm.reportMinLength': 'Vui lòng nhập mô tả ngắn gọn (ít nhất 5 ký tự) cho lý do khác.',
   'chat.vm.reportSuccess': 'Đã gửi báo cáo vi phạm tới quản trị viên.',
   'chat.vm.reportError': 'Không thể gửi báo cáo lúc này.',
+  'chat.connection.lost': 'Mất kết nối, đang thử lại…',
 } as const

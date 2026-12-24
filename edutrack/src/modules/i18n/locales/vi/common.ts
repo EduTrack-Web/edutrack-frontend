@@ -39,4 +39,7 @@ export const commonVi = {
   'common.validation.emailDefaultLabel': 'Email',
   'common.api.csrfInitFailed': 'Không thể khởi tạo phiên bảo mật.',
   'common.api.unknownError': 'Không thể xử lý yêu cầu lúc này.',
+  'common.notFound.title': 'Không tìm thấy trang',
+  'common.notFound.description': 'Đường dẫn này không tồn tại hoặc đã được chuyển đi.',
+  'common.notFound.back': 'Về trang chính',
 } as const

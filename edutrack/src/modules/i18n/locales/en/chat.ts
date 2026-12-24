@@ -473,4 +473,5 @@ export const chatEn: Record<keyof typeof chatVi, string> = {
   'chat.vm.reportMinLength': 'Please enter a brief description (at least 5 characters) for Other.',
   'chat.vm.reportSuccess': 'Violation report sent to administrators.',
   'chat.vm.reportError': 'Unable to submit report right now.',
+  'chat.connection.lost': 'Connection lost, retrying…',
 } as const

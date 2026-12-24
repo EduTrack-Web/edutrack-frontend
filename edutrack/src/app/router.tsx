@@ -201,4 +201,12 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  {
+    hydrateFallbackElement: null,
+    path: '*',
+    lazy: async () => {
+      const { NotFoundPage } = await import('@/modules/landing/views/NotFoundPage')
+      return { Component: NotFoundPage }
+    },
+  },
 ])

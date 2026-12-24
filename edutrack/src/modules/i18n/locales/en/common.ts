@@ -39,4 +39,7 @@ export const commonEn = {
   'common.validation.emailDefaultLabel': 'Email',
   'common.api.csrfInitFailed': 'Unable to initialize security session.',
   'common.api.unknownError': 'Unable to process request right now.',
+  'common.notFound.title': 'Page not found',
+  'common.notFound.description': 'This address does not exist or has been moved.',
+  'common.notFound.back': 'Back to home',
 } as const

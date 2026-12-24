@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { ChatConnectionBanner } from '@/modules/chat/views/ChatConnectionBanner'
 import { createPortal } from 'react-dom'
 
 import { formatAvatarUrl } from '@/shared/api/httpClient'
@@ -117,6 +118,7 @@ export function ChatGroupPage() {
           </div>
           <button aria-expanded={isInformationOpen} aria-label={t('chat.groupPage.openInfoAria')} className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 xl:hidden dark:text-palette-200 dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
         </header>
+        <ChatConnectionBanner isSocketDown={vm.realtimeStatus === 'disconnected'} />
 
         <ChatPinnedBanner
           canManagePins={group.canManagePins}
