@@ -317,7 +317,6 @@ export const buildDashboardWorkbook = async (
   ]
   connRows.forEach((pair, idx) => addTableRow(pair, idx))
 
-  // Apply auto-fitted column widths across A..D
   colMaxLengths.forEach((len, idx) => {
     sheet.getColumn(idx + 1).width = Math.min(52, Math.max(16, len + 5))
   })

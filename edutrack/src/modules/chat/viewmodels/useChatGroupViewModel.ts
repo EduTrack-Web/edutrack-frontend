@@ -200,7 +200,6 @@ export function useChatGroupViewModel() {
       socket.emit('chat:join-group', { groupId: group.id }, (result) => {
         if (result.success) {
           setRealtimeStatus('connected')
-          // Tin đến giữa lúc tải trang và lúc vào phòng không được đẩy tới, phải tải bù.
           if (hasConnectedBefore || !highlightedMessageId) void catchUpMessages()
           hasConnectedBefore = true
           return

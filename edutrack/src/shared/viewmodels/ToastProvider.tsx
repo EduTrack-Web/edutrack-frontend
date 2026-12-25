@@ -15,7 +15,6 @@ export function ToastProvider({ children }: PropsWithChildren) {
   const remove = useCallback((id: number) => setToasts((current) => current.filter((toast) => toast.id !== id)), [])
   const showToast = useCallback((message: string, level: ToastLevel = 'info') => {
     const id = ++nextId.current
-    // Riêng trang Lịch hiện thông báo ở giữa phía dưới.
     const placement = window.location.pathname.startsWith('/calendar') ? 'bottom' as const : 'top' as const
     setToasts((current) => [...current, { id, message, level, placement }].slice(-4))
     window.setTimeout(() => remove(id), 5000)

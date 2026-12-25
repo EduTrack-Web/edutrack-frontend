@@ -67,17 +67,14 @@ export function AccountPage() {
     formData,
     avatarPreview,
     fieldErrors,
-    // Sessions
     sessions,
     isLoadingSessions,
     isRevokingSessions,
     handleRevokeOtherSessions,
     fetchSessions,
-    // Modals
     isChangePasswordOpen,
     openChangePasswordModal,
     closeChangePasswordModal,
-    // 2FA
     is2faModalOpen,
     isStarting2fa,
     active2faOtpId,
@@ -90,21 +87,18 @@ export function AccountPage() {
     openDisable2faModal,
     closeDisable2faModal,
     handleDisable2faSuccess,
-    // Google Linking
     isConfirmUnlinkGoogleOpen,
     isUnlinkingGoogle,
     openConfirmUnlinkGoogleModal,
     closeConfirmUnlinkGoogleModal,
     handleStartGoogleLink,
     handleConfirmUnlinkGoogle,
-    // Delete Account
     isDeleteAccountOpen,
     isStartingDeleteAccount,
     deleteAccountOtpId,
     openDeleteAccountModal,
     closeDeleteAccountModal,
     handleDeleteAccountSuccess,
-    // Form actions
     handleStartEdit,
     handleCancelEdit,
     handleResetAvatar,
@@ -127,7 +121,6 @@ export function AccountPage() {
         <form className="space-y-4 sm:space-y-6" noValidate onSubmit={handleSubmit}>
           <section className="content-card p-4 sm:p-6">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-7">
-              {/* Vùng chọn Avatar */}
               <div className="flex shrink-0 flex-col items-center lg:w-36 lg:items-start">
                 <div className="group relative size-24 overflow-hidden rounded-2xl border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-28">
                   {currentAvatarSrc ? (
@@ -143,7 +136,6 @@ export function AccountPage() {
                     </div>
                   )}
 
-                  {/* Nút bấm phủ lớp mờ để đổi ảnh */}
                   <button
                     aria-label={t('account.avatar.uploadAria')}
                     className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-palette-900/65 text-white opacity-90 transition backdrop-blur-xs hover:bg-palette-900/80 sm:opacity-0 sm:group-hover:opacity-100"
@@ -194,9 +186,7 @@ export function AccountPage() {
                 )}
               </div>
 
-              {/* Các trường nhập liệu form - lưới 2 cột gọn gàng */}
               <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2">
-                {/* Họ và tên */}
                 <div>
                   <label
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -227,7 +217,6 @@ export function AccountPage() {
                   )}
                 </div>
 
-                {/* Tên đăng nhập */}
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
@@ -283,7 +272,6 @@ export function AccountPage() {
                   )}
                 </div>
 
-                {/* Số điện thoại */}
                 <div>
                   <label
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -314,7 +302,6 @@ export function AccountPage() {
                   )}
                 </div>
 
-                {/* Giới tính */}
                 <div>
                   <label
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -338,7 +325,6 @@ export function AccountPage() {
                   />
                 </div>
 
-                {/* Ngày sinh */}
                 <div>
                   <label
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -370,7 +356,6 @@ export function AccountPage() {
                   )}
                 </div>
 
-                {/* Vai trò sử dụng */}
                 <div>
                   <label
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -395,7 +380,6 @@ export function AccountPage() {
                   />
                 </div>
 
-                {/* Trường học / Đơn vị công tác */}
                 <div>
                   <label
                     className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -416,7 +400,6 @@ export function AccountPage() {
                   />
                 </div>
 
-                {/* Email (Read-only) */}
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <label
@@ -440,7 +423,6 @@ export function AccountPage() {
               </div>
             </div>
 
-            {/* Các nút hành động Lưu / Hủy */}
             <div className="mt-6 flex flex-col-reverse items-center justify-between gap-3 border-t border-palette-200/70 pt-4 sm:flex-row dark:border-white/10">
               <span className="text-xs text-slate-500 dark:text-slate-400">
                 {t(hasChanges ? 'account.form.hasChanges' : 'account.form.noChanges')}
@@ -484,7 +466,6 @@ export function AccountPage() {
         <section className="content-card p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-              {/* Avatar */}
               <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-24">
                 {user.avatarUrl ? (
                   <img
@@ -500,7 +481,6 @@ export function AccountPage() {
                 )}
               </div>
 
-              {/* Thông tin cơ bản */}
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="truncate text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
@@ -518,7 +498,6 @@ export function AccountPage() {
               </div>
             </div>
 
-            {/* Nút hành động: Chỉnh sửa hồ sơ ở góc trên phải */}
             <button
               className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
               onClick={handleStartEdit}
@@ -532,7 +511,6 @@ export function AccountPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-        {/* Cột 1: Thông tin liên lạc & Định danh */}
         <section className="content-card p-4 sm:p-6">
           <div className="flex items-center gap-3 border-b border-palette-200/70 pb-3.5 dark:border-white/10">
             <span className="grid size-9 place-items-center rounded-xl bg-palette-100 text-palette-900 dark:bg-white/10 dark:text-palette-200">
@@ -618,7 +596,6 @@ export function AccountPage() {
           </dl>
         </section>
 
-        {/* Cột 2: An toàn & Bảo mật phiên làm việc */}
         <section className="content-card p-4 sm:p-6">
           <div className="flex items-center gap-3 border-b border-palette-200/70 pb-3.5 dark:border-white/10">
             <span className="grid size-9 place-items-center rounded-xl bg-palette-100 text-palette-900 dark:bg-white/10 dark:text-palette-200">
@@ -630,7 +607,6 @@ export function AccountPage() {
           </div>
 
           <div className="mt-2 divide-y divide-palette-200/60 dark:divide-white/10">
-            {/* Mật khẩu tài khoản*/}
             <div className="flex items-center justify-between gap-3 py-3.5">
               <p className="text-sm font-bold text-palette-900 dark:text-white">
                 {t('account.security.passwordTitle')}
@@ -644,7 +620,6 @@ export function AccountPage() {
               </button>
             </div>
 
-            {/* Xác thực 2 bước qua Email (2FA) */}
             <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
@@ -690,7 +665,6 @@ export function AccountPage() {
               </div>
             </div>
 
-            {/* Liên kết tài khoản Google */}
             <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
@@ -731,7 +705,6 @@ export function AccountPage() {
               </div>
             </div>
 
-            {/* Quản lý phiên làm việc & Thiết bị đăng nhập */}
             <div className="pt-3.5">
               <AccountSessionsSection
                 isLoading={isLoadingSessions}
@@ -841,7 +814,6 @@ export function AccountPage() {
         </div>
       </section>
 
-      {/* Modal Đổi mật khẩu (UC-06) */}
       <ChangePasswordModal
         hasPassword={profileDetails?.hasPassword}
         isOpen={isChangePasswordOpen}
@@ -852,7 +824,6 @@ export function AccountPage() {
         }}
       />
 
-      {/* Modal Bật 2FA */}
       {is2faModalOpen && (
         <TwoFactorModal
           initialOtpId={active2faOtpId}
@@ -863,7 +834,6 @@ export function AccountPage() {
         />
       )}
 
-      {/* Modal Tắt 2FA */}
       {isDisable2faModalOpen && (
         <DisableTwoFactorModal
           hasPassword={profileDetails?.hasPassword}
@@ -875,7 +845,6 @@ export function AccountPage() {
         />
       )}
 
-      {/* Modal Xác nhận hủy liên kết Google */}
       {isConfirmUnlinkGoogleOpen && (
         <ConfirmUnlinkGoogleModal
           hasPassword={profileDetails?.hasPassword}
@@ -887,7 +856,6 @@ export function AccountPage() {
         />
       )}
 
-      {/* Modal Xóa tài khoản vĩnh viễn (Danger Zone) */}
       {isDeleteAccountOpen && (
         <DeleteAccountModal
           hasPassword={profileDetails?.hasPassword}

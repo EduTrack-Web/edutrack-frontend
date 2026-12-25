@@ -98,7 +98,6 @@ export function AdminStatsPanel({
 
   return (
     <section aria-label={t('admin.stats.sectionAria')} className="space-y-4 sm:space-y-6">
-      {/* Bộ lọc thời gian & Xuất báo cáo */}
       <div className="space-y-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 print:hidden dark:border-white/10 dark:bg-white/[0.04]">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2">
@@ -237,7 +236,6 @@ export function AdminStatsPanel({
       ) : (
         stats && (
           <>
-            {/* KPI Cards */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
               <article className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
                 <p className="text-xs font-semibold text-palette-950/70 dark:text-palette-100/75">
@@ -298,7 +296,6 @@ export function AdminStatsPanel({
               </article>
             </div>
 
-            {/* Biểu đồ xu hướng */}
             <div className="space-y-4 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-white/[0.04]">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>

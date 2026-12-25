@@ -49,7 +49,6 @@ export const groupHolidaysByDate = (
 }
 
 const EN_HOLIDAY_NAMES_BY_KEY: Readonly<Record<string, string>> = {
-  // Group A: Public Holidays
   new_year: "New Year's Day",
   reunification: 'Reunification Day',
   labor_day: "International Workers' Day",
@@ -61,7 +60,6 @@ const EN_HOLIDAY_NAMES_BY_KEY: Readonly<Record<string, string>> = {
   tet_2: 'Lunar New Year (Day 2)',
   tet_3: 'Lunar New Year (Day 3)',
 
-  // Group A: Observances
   party_founding: 'Founding Day of the CPV',
   valentine: "Valentine's Day",
   doctors_day: "Vietnamese Doctors' Day",
@@ -83,7 +81,6 @@ const EN_HOLIDAY_NAMES_BY_KEY: Readonly<Record<string, string>> = {
   mid_autumn: 'Mid-Autumn Festival',
   kitchen_gods: "Kitchen Gods' Day",
 
-  // Group B: Official Year-specific Days Off
   new_year_break_1: 'New Year Break',
   new_year_break_2: 'New Year Break',
   hung_kings_break_1: "Hung Kings' Commemoration Break",

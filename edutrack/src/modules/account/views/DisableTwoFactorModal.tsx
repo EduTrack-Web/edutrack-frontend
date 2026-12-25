@@ -27,7 +27,6 @@ export function DisableTwoFactorModal({
   const { showToast } = useToast()
   const { t, tApi } = useTranslation()
 
-  // State xác thực qua mật khẩu
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
@@ -40,7 +39,6 @@ export function DisableTwoFactorModal({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Đếm ngược 10 giây cho nút gửi lại OTP
   useEffect(() => {
     if (hasPassword || resendCooldown <= 0) return
     const timer = window.setInterval(() => {
@@ -49,7 +47,6 @@ export function DisableTwoFactorModal({
     return () => window.clearInterval(timer)
   }, [hasPassword, resendCooldown])
 
-  // Đóng modal bằng phím Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen && !isSubmitting) {
@@ -62,7 +59,6 @@ export function DisableTwoFactorModal({
 
   if (!isOpen) return null
 
-  // Gửi lại mã OTP
   const handleResendOtp = async () => {
     if (resendCooldown > 0 || isSendingOtp) return
     setIsSendingOtp(true)
@@ -81,7 +77,6 @@ export function DisableTwoFactorModal({
     }
   }
 
-  // Submit tắt 2FA
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -126,7 +121,6 @@ export function DisableTwoFactorModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
     >
-      {/* Nền làm mờ */}
       <div
         aria-hidden="true"
         className="fixed inset-0 bg-palette-900/60 backdrop-blur-sm transition-opacity"
@@ -135,9 +129,7 @@ export function DisableTwoFactorModal({
         }}
       />
 
-      {/* Thẻ Modal */}
       <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
-        {/* Nút đóng */}
         <button
           aria-label={t('account.disable2fa.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-palette-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
@@ -148,7 +140,6 @@ export function DisableTwoFactorModal({
           <Icon className="size-5" name="close" />
         </button>
 
-        {/* Tiêu đề & Icon cảnh báo */}
         <div className="flex items-center gap-3.5">
           <span className="grid size-12 place-items-center rounded-2xl bg-amber-500/15 text-amber-600 dark:bg-amber-400/20 dark:text-amber-300">
             <Icon className="size-6" name="warning" />
@@ -166,7 +157,6 @@ export function DisableTwoFactorModal({
           </div>
         </div>
 
-        {/* Cảnh báo rủi ro */}
         <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-50/70 p-3.5 text-xs text-amber-900 dark:border-amber-400/20 dark:bg-amber-950/40 dark:text-amber-200">
           <p className="font-semibold leading-relaxed">
             {t('account.disable2fa.warning')}
@@ -175,7 +165,6 @@ export function DisableTwoFactorModal({
 
         <form className="mt-5 space-y-4" noValidate onSubmit={handleSubmit}>
           {hasPassword ? (
-            /* Trường hợp 1: Nhập mật khẩu hiện tại */
             <div>
               <label
                 className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -217,7 +206,6 @@ export function DisableTwoFactorModal({
               </div>
             </div>
           ) : (
-            /* Trường hợp 2: Xác nhận qua OTP (khi chưa có mật khẩu) */
             <div>
               <div className="flex items-center justify-between">
                 <label
@@ -270,7 +258,6 @@ export function DisableTwoFactorModal({
             </div>
           )}
 
-          {/* Thông báo lỗi nếu có */}
           {error && (
             <div
               className="flex items-center gap-2 rounded-xl bg-rose-50 p-2.5 text-xs font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 animate-in fade-in duration-150"
@@ -281,7 +268,6 @@ export function DisableTwoFactorModal({
             </div>
           )}
 
-          {/* Các nút hành động */}
           <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
             <button
               className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"

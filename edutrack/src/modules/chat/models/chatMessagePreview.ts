@@ -4,7 +4,6 @@ import type { TranslationKey } from '@/modules/i18n/services/translator'
 
 const POLL_PREFIX = '[Bình chọn] '
 
-// Đổi nội dung tin nhắn thành dòng xem trước có biểu tượng.
 export const formatChatPreview = (
   content: string,
   attachment: ChatAttachmentPreview | undefined,
