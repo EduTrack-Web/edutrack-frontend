@@ -76,7 +76,7 @@ export const dashboardVi = {
   'dashboard.weekday.sun': 'CN',
   'dashboard.section.upcomingEvents': 'Sự kiện sắp tới',
   'dashboard.section.openCalendar': 'Mở lịch →',
-  'dashboard.section.emptyEvents': 'Không có sự kiện nào trong khoảng thời gian này.',
+  'dashboard.section.emptyEvents': 'Không còn sự kiện nào sắp tới trong khoảng thời gian này.',
   'dashboard.badge.holiday': 'Ngày lễ',
   'dashboard.badge.task': 'Nhiệm vụ',
   'dashboard.badge.guest': 'Khách',

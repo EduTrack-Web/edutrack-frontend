@@ -18,7 +18,7 @@ import {
   triggerPdfPrint,
   type DashboardExportConfig,
 } from '@/modules/dashboard/models/dashboardExport'
-import { formatExplicitPeriodRange } from '@/modules/dashboard/models/dashboardHelpers'
+import { formatExplicitPeriodRange, pickUpcomingEvents } from '@/modules/dashboard/models/dashboardHelpers'
 import { downloadDashboardPdf } from '@/modules/dashboard/models/dashboardPdfGenerator'
 import '@/modules/dashboard/styles/dashboard.css'
 import { useDashboardViewModel } from '@/modules/dashboard/viewmodels/useDashboardViewModel'
@@ -404,6 +404,7 @@ export function DashboardPage() {
 
   const dateLocale = language === 'EN' ? 'en-US' : 'vi-VN'
   const retryLabel = t('dashboard.action.retry')
+  const upcomingEvents = pickUpcomingEvents(vm.upcomingEvents.data, 6)
 
   const analytics = vm.analytics.data
   const totalEventHours = analytics?.totalHours ?? 0
@@ -952,11 +953,11 @@ export function DashboardPage() {
             </div>
           ) : vm.upcomingEvents.loading ? (
             <p className="text-xs text-slate-500">{t('dashboard.loading')}</p>
-          ) : vm.upcomingEvents.data.length === 0 ? (
+          ) : upcomingEvents.length === 0 ? (
             <p className="text-xs text-slate-500">{t('dashboard.section.emptyEvents')}</p>
           ) : (
             <div className="space-y-2">
-              {vm.upcomingEvents.data.slice(0, 6).map((ev) => (
+              {upcomingEvents.map((ev) => (
                 <Link
                   key={ev.id}
                   to={
