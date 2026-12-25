@@ -117,9 +117,7 @@ export function ProfileSetupPage() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden px-4 py-4 transition-colors duration-300 sm:px-6 sm:py-6">
-      {/* Main container */}
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 sm:gap-6">
-        {/* Header bar: Logo + Actions */}
         <header className="glass-header flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="logo-mark grid size-10 shrink-0 place-items-center rounded-[15px] bg-palette-900 text-base font-black text-palette-100 dark:bg-palette-200 dark:text-palette-950">
@@ -158,9 +156,7 @@ export function ProfileSetupPage() {
           </div>
         </header>
 
-        {/* Wizard Card */}
         <div className="content-card relative overflow-hidden p-4 sm:p-6">
-          {/* Progress bar */}
           <div className="mb-6">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-palette-700 dark:text-palette-200">
@@ -171,7 +167,6 @@ export function ProfileSetupPage() {
               </span>
             </div>
 
-            {/* Stepper bar */}
             <div className="mt-2.5 grid grid-cols-4 gap-2">
               {[1, 2, 3, 4].map((s) => (
                 <div
@@ -187,7 +182,6 @@ export function ProfileSetupPage() {
             </div>
           </div>
 
-          {/* STEP 1: Vai trò sử dụng */}
           {step === 1 && (
             <div className="space-y-5 animate-in fade-in duration-200">
               <div>
@@ -240,7 +234,6 @@ export function ProfileSetupPage() {
             </div>
           )}
 
-          {/* STEP 2: Username */}
           {step === 2 && (
             <div className="space-y-5 animate-in fade-in duration-200">
               <div>
@@ -298,7 +291,6 @@ export function ProfileSetupPage() {
                     value={username}
                   />
 
-                  {/* Trạng thái kiểm tra */}
                   <div className="absolute inset-y-0 right-3 flex items-center gap-1.5">
                     {isCheckingUsername && (
                       <span className="size-4 animate-spin rounded-full border-2 border-palette-700 border-t-transparent dark:border-palette-200" />
@@ -329,7 +321,6 @@ export function ProfileSetupPage() {
             </div>
           )}
 
-          {/* STEP 3: Trường học / Đơn vị công tác */}
           {step === 3 && (
             <div className="space-y-5 animate-in fade-in duration-200">
               <div>
@@ -382,7 +373,6 @@ export function ProfileSetupPage() {
                 />
               </div>
 
-              {/* Gợi ý nhanh */}
               <div>
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   {t('onboarding.step3.quickSuggestions')}
@@ -409,7 +399,6 @@ export function ProfileSetupPage() {
             </div>
           )}
 
-          {/* STEP 4: Xác nhận thông tin và hoàn tất */}
           {step === 4 && (
             <div className="space-y-5 animate-in fade-in duration-200">
               <div>
@@ -425,7 +414,6 @@ export function ProfileSetupPage() {
                 </p>
               </div>
 
-              {/* Bảng tổng kết thông tin */}
               <div className="divide-y divide-palette-200/60 rounded-2xl border border-palette-200/80 bg-white/75 dark:divide-white/10 dark:border-white/10 dark:bg-white/5">
                 <div className="flex items-center justify-between gap-3 p-4">
                   <div className="flex items-center gap-3">
@@ -500,7 +488,6 @@ export function ProfileSetupPage() {
             </div>
           )}
 
-          {/* Lỗi chung nếu có */}
           {generalError && (
             <div className="mt-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300 animate-in fade-in duration-150">
               <Icon className="size-4 shrink-0" name="error" />
@@ -508,7 +495,6 @@ export function ProfileSetupPage() {
             </div>
           )}
 
-          {/* Bottom Action Controls */}
           <div className="mt-6 flex flex-col-reverse items-center justify-between gap-3 border-t border-palette-200/70 pt-4 sm:flex-row dark:border-white/10">
             {step > 1 || returnToReview ? (
               <button

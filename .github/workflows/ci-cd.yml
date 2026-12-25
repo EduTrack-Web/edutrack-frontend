@@ -78,7 +78,6 @@ jobs:
         with:
           node-version: '22'
 
-      # Chặn ở mức Critical; cảnh báo mức thấp hơn được theo dõi riêng.
       - name: Audit dependencies
         working-directory: edutrack
         run: npm audit --audit-level=critical

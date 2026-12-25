@@ -14,7 +14,6 @@ export function LandingPage() {
 
   return (
     <div className="overflow-x-hidden px-4 pb-8 sm:px-6">
-      {/* Hero */}
       <section className="mx-auto grid max-w-7xl items-center gap-8 pt-4 pb-12 sm:pt-8 sm:pb-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
         <div className="min-w-0">
           <span className="inline-flex items-center rounded-full border border-palette-700/25 bg-white px-3.5 py-1.5 text-[11px] font-extrabold tracking-widest text-palette-900 uppercase shadow-2xs dark:border-palette-200/20 dark:bg-white/8 dark:text-palette-200">
@@ -37,7 +36,6 @@ export function LandingPage() {
         <LandingWorkspacePreview />
       </section>
 
-      {/* 4 Core Modules */}
       <section className="mx-auto max-w-7xl scroll-mt-24 py-10 sm:py-14" id="features">
         <div className="max-w-2xl">
           <p className="text-xs font-extrabold tracking-[0.18em] text-palette-700 uppercase dark:text-palette-200">
@@ -73,7 +71,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Connected Flow */}
       <section className="mx-auto max-w-7xl scroll-mt-24 py-10 sm:py-14" id="workflow">
         <div className="max-w-2xl">
           <p className="text-xs font-extrabold tracking-[0.18em] text-palette-700 uppercase dark:text-palette-200">
@@ -112,7 +109,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Bottom CTA */}
       <section className="mx-auto max-w-7xl py-6 sm:py-8">
         <div className="rounded-3xl bg-palette-900 px-6 py-8 text-white shadow-lg sm:px-10 sm:py-10 dark:border dark:border-palette-200/12 dark:bg-gradient-to-br dark:from-[#0d1a30] dark:to-[#070f1d]">
           <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
@@ -135,7 +131,6 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="mx-auto mt-6 max-w-7xl border-t border-slate-200/80 pt-6 dark:border-white/10">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-md space-y-2">

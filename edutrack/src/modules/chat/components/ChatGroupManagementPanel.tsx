@@ -161,7 +161,6 @@ export function ChatGroupManagementPanel({
 
   return (
     <div className="space-y-4">
-      {/* Messenger-inspired centered header */}
       <div className="pt-1 text-center">
         <div className="relative mx-auto size-16">
           {groupAvatarUrl ? (
@@ -211,7 +210,6 @@ export function ChatGroupManagementPanel({
               </p>
             )}
 
-            {/* Quick action circular icons (Messenger style) */}
             {(group.canManageMembers || group.canManageSettings || group.canManageInvites) && (
               <div className="mt-3.5 flex items-start justify-center gap-5">
                 {group.canManageMembers && (
@@ -279,7 +277,6 @@ export function ChatGroupManagementPanel({
         )}
       </div>
 
-      {/* Collapsible Messenger-style accordion rows */}
       <div className="divide-y divide-slate-200/75 border-t border-slate-200/75 dark:divide-[#192740] dark:border-[#192740]">
         <section className="py-1">
           <button

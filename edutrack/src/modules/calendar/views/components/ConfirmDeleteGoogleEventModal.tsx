@@ -6,7 +6,6 @@ interface ConfirmDeleteGoogleEventModalProps {
   isOpen: boolean
   title: string
   isReadOnly: boolean
-  /** Tài khoản của sự kiện đang bật EduTrack ➔ Google hay không. */
   writeBack: boolean
   isDeleting: boolean
   onClose: () => void

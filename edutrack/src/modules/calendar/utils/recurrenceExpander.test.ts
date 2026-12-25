@@ -60,7 +60,7 @@ describe('recurrenceExpander utilities', () => {
 
     const custom = expandRecurringEvent(
       makeFeEvent({
-        startDate: '2026-12-21T08:00:00.000Z', // Monday
+        startDate: '2026-12-21T08:00:00.000Z',
         endDate: '2026-12-21T09:00:00.000Z',
         recurrence: { frequency: 'custom', interval: 1, daysOfWeek: [1, 3, 5], until: '2026-12-28T23:59:59.000Z' },
       }),

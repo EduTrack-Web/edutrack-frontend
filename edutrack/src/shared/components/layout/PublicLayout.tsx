@@ -10,7 +10,6 @@ export function PublicLayout() {
   const { pathname } = useLocation()
   const { t } = useTranslation()
   const onLogin = pathname === '/login'
-  // Các trang này tự có footer riêng ở cuối nội dung.
   const hasOwnFooter = pathname === '/' || pathname === '/privacy-policy' || pathname === '/terms'
 
   return (

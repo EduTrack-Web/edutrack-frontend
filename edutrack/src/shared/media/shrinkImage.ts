@@ -1,4 +1,3 @@
-// Thu nhỏ ảnh trước khi tải lên để gửi nhanh hơn.
 export const shrinkImage = async (file: File, maxEdge = 1024): Promise<File> => {
   if (file.type === 'image/gif' || typeof createImageBitmap !== 'function') return file
   try {

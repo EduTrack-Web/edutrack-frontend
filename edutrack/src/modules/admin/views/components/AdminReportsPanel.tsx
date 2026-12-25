@@ -244,7 +244,6 @@ export function AdminReportsPanel({
           </div>
         ) : (
           <>
-            {/* Mobile Cards */}
             <div className="divide-y divide-palette-950/10 dark:divide-white/10 md:hidden">
               {reports.map((report) => {
                 const meta = statusMeta[report.status]
@@ -302,7 +301,6 @@ export function AdminReportsPanel({
               })}
             </div>
 
-            {/* Desktop Table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="border-b border-palette-950/10 bg-palette-950/5 text-xs uppercase tracking-wider text-palette-950/70 dark:border-white/10 dark:bg-white/5 dark:text-palette-100/75">

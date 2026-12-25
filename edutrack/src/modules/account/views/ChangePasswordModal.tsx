@@ -35,7 +35,6 @@ export function ChangePasswordModal({
     },
   })
 
-  // Đóng bằng phím Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen && !isSubmitting) {
@@ -61,11 +60,9 @@ export function ChangePasswordModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-palette-950/60 backdrop-blur-xs animate-in fade-in duration-200"
       role="dialog"
     >
-      {/* Backdrop click to close */}
       <div className="fixed inset-0" onClick={isSubmitting ? undefined : handleCancel} />
 
       <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6">
-        {/* Header Modal */}
         <div className="flex items-center justify-between border-b border-palette-200/70 pb-4 dark:border-white/10">
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
@@ -95,9 +92,7 @@ export function ChangePasswordModal({
           </button>
         </div>
 
-        {/* Form Đổi mật khẩu */}
         <form noValidate className="mt-5 space-y-4" onSubmit={handleSubmit}>
-          {/* Mật khẩu hiện tại */}
           {hasPassword && (
             <div>
               <label
@@ -146,7 +141,6 @@ export function ChangePasswordModal({
             </div>
           )}
 
-          {/* Mật khẩu mới */}
           <div>
             <label
               className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -196,7 +190,6 @@ export function ChangePasswordModal({
             </p>
           </div>
 
-          {/* Xác nhận mật khẩu mới */}
           <div>
             <label
               className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -243,7 +236,6 @@ export function ChangePasswordModal({
             )}
           </div>
 
-          {/* Tùy chọn Đăng xuất các thiết bị khác */}
           <div className="pt-2">
             <label className="flex items-start gap-3 cursor-pointer select-none">
               <input
@@ -264,7 +256,6 @@ export function ChangePasswordModal({
             </label>
           </div>
 
-          {/* Các nút hành động */}
           <div className="flex flex-col-reverse gap-2.5 pt-4 sm:flex-row sm:justify-end">
             <button
               className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"

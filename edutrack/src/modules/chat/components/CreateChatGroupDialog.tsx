@@ -27,7 +27,6 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
   return (
     <div className="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-slate-900/50 p-2 backdrop-blur-2xs sm:p-4" onMouseDown={() => { if (!vm.isSubmitting) onClose() }} role="presentation">
       <section aria-labelledby="create-chat-group-title" aria-modal="true" className="my-auto flex h-[min(42rem,calc(100dvh-1.5rem))] max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl min-h-0 flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-0 shadow-2xl dark:border-[#213352] dark:bg-[#0b1424]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
-        {/* Header cố định */}
         <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-5 py-4 dark:border-[#192740]">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-palette-100 text-palette-900 dark:bg-[#15243d] dark:text-palette-200"><ChatActionIcon className="size-4.5" name="group" /></span>
           <div className="min-w-0 flex-1">
@@ -36,7 +35,6 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
           <button aria-label={t('chat.common.close')} className="grid size-9 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-palette-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white" disabled={vm.isSubmitting} onClick={onClose} type="button"><X aria-hidden="true" className="size-4.5" /></button>
         </div>
 
-        {/* Nội dung cuộn */}
         <form className="flex min-h-0 flex-1 flex-col overflow-hidden" id="create-chat-group-form" noValidate onSubmit={(event) => void vm.submit(event)}>
           <div className="shrink-0 px-4 pt-3 sm:px-5">
             <div className="flex items-start gap-3">
@@ -109,7 +107,6 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
                     {vm.selectedUsers.length > 0 && <button className="rounded-lg px-2 py-1 text-[11px] font-bold text-palette-900 transition hover:bg-palette-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-palette-200 dark:hover:bg-white/10" onClick={vm.clearSelectedUsers} type="button">{t('chat.createGroup.clearAll')}</button>}
                   </span>
                 </div>
-                {/* Mobile: lưới avatar; Desktop: danh sách đầy đủ */}
                 <div className="mt-1 md:hidden">
                   {vm.selectedUsers.length === 0
                     ? <p className="px-2 py-3 text-center text-xs leading-5 text-slate-500 dark:text-slate-300">{t('chat.createGroup.emptyShort')}</p>

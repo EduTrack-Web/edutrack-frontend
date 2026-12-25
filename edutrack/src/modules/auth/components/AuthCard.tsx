@@ -29,14 +29,11 @@ export function AuthCard({ title, description, footer, children }: AuthCardProps
   return (
     <section className="mx-auto flex min-h-[calc(100vh-9rem)] w-full max-w-7xl items-center justify-center px-4 py-6 sm:px-6">
       <div className="auth-card grid w-full max-w-5xl overflow-hidden rounded-[28px] lg:grid-cols-[0.92fr_1.08fr]">
-        {/* Left EDU Showcase Column */}
         <div className="auth-visual relative hidden min-h-[34rem] flex-col justify-between overflow-hidden p-7 text-white lg:flex xl:p-8">
           <div className="relative z-10 flex items-center justify-between">
             <Logo inverse />
           </div>
 
-          {/* Matching deep-blue EDU line-art accents */}
-          {/* Top-right: Graduation cap */}
           <svg
             aria-hidden="true"
             className="pointer-events-none absolute top-4 right-5 size-28 -rotate-12 text-[#2d66ba]/45 dark:text-[#2a5496]/35"
@@ -53,7 +50,6 @@ export function AuthCard({ title, description, footer, children }: AuthCardProps
             <circle cx="98" cy="78" r="3" />
           </svg>
 
-          {/* Mid-right: Pencil & ruler study motif */}
           <svg
             aria-hidden="true"
             className="pointer-events-none absolute top-1/2 right-4 size-24 -translate-y-1/2 rotate-12 text-[#2b62b3]/38 dark:text-[#2a5496]/30"
@@ -70,7 +66,6 @@ export function AuthCard({ title, description, footer, children }: AuthCardProps
             <path d="m88 44 10 5" />
           </svg>
 
-          {/* Bottom-center: Bookmark / diploma scroll detail */}
           <svg
             aria-hidden="true"
             className="pointer-events-none absolute bottom-5 left-28 size-20 -rotate-6 text-[#2a60b0]/38 dark:text-[#2a5496]/30"
@@ -86,7 +81,6 @@ export function AuthCard({ title, description, footer, children }: AuthCardProps
             <path d="M48 63v30l12-8 12 8V63" />
           </svg>
 
-          {/* Bottom-right: Open book */}
           <svg
             aria-hidden="true"
             className="pointer-events-none absolute -right-5 -bottom-5 size-52 text-[#2d66ba]/45 dark:text-[#2a5496]/35"
@@ -141,7 +135,6 @@ export function AuthCard({ title, description, footer, children }: AuthCardProps
           </div>
         </div>
 
-        {/* Right Form Column */}
         <div className="flex flex-col justify-center bg-white p-5 sm:p-8 lg:border-l lg:border-slate-200/75 lg:p-10 dark:bg-[#081120] dark:lg:border-white/10">
           <div className="mb-6 lg:hidden">
             <Logo />

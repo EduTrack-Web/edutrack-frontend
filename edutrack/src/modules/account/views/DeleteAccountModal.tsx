@@ -39,24 +39,20 @@ export function DeleteAccountModal({
     return () => { active = false }
   }, [isOpen])
 
-  // Xác thực mật khẩu
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
-  // Xác thực OTP (khi tài khoản Google chưa có mật khẩu)
   const [otp, setOtp] = useState('')
   const [resendOtpId, setResendOtpId] = useState<string | null>(null)
   const otpId = resendOtpId ?? initialOtpId ?? null
   const [isSendingOtp, setIsSendingOtp] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(10)
 
-  // Xác nhận bằng chuỗi ký tự chống click nhầm
   const [confirmPhrase, setConfirmPhrase] = useState('')
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Đếm ngược gửi lại OTP
   useEffect(() => {
     if (hasPassword || resendCooldown <= 0) return
     const timer = window.setInterval(() => {
@@ -65,7 +61,6 @@ export function DeleteAccountModal({
     return () => window.clearInterval(timer)
   }, [hasPassword, resendCooldown])
 
-  // Phím Escape để đóng
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen && !isSubmitting) {
@@ -78,7 +73,6 @@ export function DeleteAccountModal({
 
   if (!isOpen) return null
 
-  // Gửi lại mã OTP
   const handleResendOtp = async () => {
     if (resendCooldown > 0 || isSendingOtp) return
     setIsSendingOtp(true)
@@ -123,7 +117,6 @@ export function DeleteAccountModal({
   const isAuthReady = hasPassword ? password.length > 0 : (otpId && otp.trim().length === 6)
   const canSubmit = isConfirmed && isAuthReady && !isSubmitting
 
-  // Submit xóa tài khoản
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -172,7 +165,6 @@ export function DeleteAccountModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
     >
-      {/* Backdrop */}
       <div
         aria-hidden="true"
         className="fixed inset-0 bg-palette-900/60 backdrop-blur-sm transition-opacity"
@@ -181,9 +173,7 @@ export function DeleteAccountModal({
         }}
       />
 
-      {/* Modal card */}
       <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-rose-300/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-rose-900/60 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
-        {/* Nút đóng */}
         <button
           aria-label={t('account.delete.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-rose-50 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
@@ -194,7 +184,6 @@ export function DeleteAccountModal({
           <Icon className="size-5" name="close" />
         </button>
 
-        {/* Tiêu đề & Icon cảnh báo nguy hiểm */}
         <div className="flex items-center gap-3.5">
           <span className="grid size-12 place-items-center rounded-2xl bg-rose-500/15 text-rose-600 dark:bg-rose-400/20 dark:text-rose-300">
             <Icon className="size-6" name="warning" />
@@ -212,7 +201,6 @@ export function DeleteAccountModal({
           </div>
         </div>
 
-        {/* Nội dung cảnh báo dữ liệu bị xóa */}
         <div className="mt-4 rounded-2xl border border-rose-500/20 bg-rose-50/70 p-4 text-xs font-medium leading-relaxed text-rose-950 dark:border-rose-400/20 dark:bg-rose-950/40 dark:text-rose-200">
           <p className="font-bold">{t('account.delete.warningHeading')}</p>
           <ul className="mt-2 max-h-40 list-inside list-disc space-y-1 overflow-y-auto text-[11px] text-rose-900/90 dark:text-rose-300/90">
@@ -222,7 +210,6 @@ export function DeleteAccountModal({
         </div>
 
         <form className="mt-5 space-y-4" noValidate onSubmit={handleSubmit}>
-          {/* Bước 1: Xác thực danh tính bằng Mật khẩu hoặc OTP */}
           {hasPassword ? (
             <div>
               <label
@@ -317,7 +304,6 @@ export function DeleteAccountModal({
             </div>
           )}
 
-          {/* Bước 2: Nhập cụm từ xác nhận chống click nhầm */}
           <div>
             <label
               className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300"
@@ -352,7 +338,6 @@ export function DeleteAccountModal({
             </p>
           </div>
 
-          {/* Hiển thị lỗi nếu có */}
           {error && (
             <div
               className="flex items-center gap-2 rounded-xl bg-rose-50 p-2.5 text-xs font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 animate-in fade-in duration-150"
@@ -363,7 +348,6 @@ export function DeleteAccountModal({
             </div>
           )}
 
-          {/* Các nút hành động */}
           <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
             <button
               className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"

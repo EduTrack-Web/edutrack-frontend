@@ -108,7 +108,6 @@ describe('Frontend typed REST API clients', () => {
     await adminApi.getMaintenanceItems('pending_users', 7, 30)
     await adminApi.runMaintenanceCleanup({ target: 'pending_users', pendingDays: 7, notificationDays: 30 })
 
-    // calendarApi endpoints & ICS export
     const fakeLink = { href: '', download: '', click: vi.fn(), remove: vi.fn() }
     vi.stubGlobal('document', {
       cookie: '',
@@ -161,7 +160,6 @@ describe('Frontend typed REST API clients', () => {
     await calendarApi.exportPublicCalendarIcs('pub-1')
     await calendarApi.subscribePublicCalendar('pub-1')
 
-    // chatApi & extended notesApi endpoints
     await chatApi.searchMessages('báo cáo')
     await chatApi.getDirectConversations()
     await chatApi.openSelfDirectConversation()

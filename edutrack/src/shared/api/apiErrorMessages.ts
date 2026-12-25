@@ -1,4 +1,3 @@
-// Thông báo lỗi tiếng Anh theo mã lỗi của máy chủ.
 export const API_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   ACCOUNT_INACTIVE: 'This account is not active.',
   ACCOUNT_LOCKED: 'This account is locked.',

@@ -1,6 +1,5 @@
 import type { GoogleCalendarIntegrationStatus } from '@/modules/calendar/models/calendar.types'
 
-/** Một nhãn gọn cho 4 cách chọn chiều đồng bộ. */
 export const googleDirectionBadge = (
   account: Pick<GoogleCalendarIntegrationStatus, 'syncFromGoogleEnabled' | 'syncToGoogleEnabled'>,
 ) => {

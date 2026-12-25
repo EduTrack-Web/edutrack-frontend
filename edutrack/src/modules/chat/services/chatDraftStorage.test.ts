@@ -29,7 +29,6 @@ describe('chatDraftStorage', () => {
       replyTo: { id: 'm-1', senderName: 'An', contentPreview: 'Chào' },
     })
 
-    // Empty draft removes key; corrupted JSON returns null.
     saveChatDraft('group', 'g-1', { content: '' })
     expect(loadChatDraft('group', 'g-1')).toBeNull()
 

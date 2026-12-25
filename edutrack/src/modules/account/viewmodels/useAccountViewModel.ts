@@ -11,7 +11,7 @@ import { validateProfileForm } from '@/modules/account/models/accountValidation'
 import { accountApi } from '@/modules/account/services/accountApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
-const MAX_AVATAR_SIZE = 10 * 1024 * 1024 // 10MB
+const MAX_AVATAR_SIZE = 10 * 1024 * 1024
 const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const ALLOWED_AVATAR_EXT_REGEX = /\.(jpe?g|png|webp)$/i
 
@@ -28,16 +28,13 @@ export function useAccountViewModel() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
-  // Quản lý Modal đổi mật khẩu & đăng xuất
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
   const [isConfirmLogoutOpen, setIsConfirmLogoutOpen] = useState(false)
 
-  // Quản lý Modal xóa tài khoản (Danger Zone)
   const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false)
   const [isStartingDeleteAccount, setIsStartingDeleteAccount] = useState(false)
   const [deleteAccountOtpId, setDeleteAccountOtpId] = useState<string | null>(null)
 
-  // Quản lý Modal 2FA
   const [is2faModalOpen, setIs2faModalOpen] = useState(false)
   const [isStarting2fa, setIsStarting2fa] = useState(false)
   const [active2faOtpId, setActive2faOtpId] = useState<string | null>(null)
@@ -46,17 +43,14 @@ export function useAccountViewModel() {
   const [isStartingDisable2fa, setIsStartingDisable2fa] = useState(false)
   const [disableOtpId, setDisableOtpId] = useState<string | null>(null)
 
-  // Quản lý Modal hủy liên kết Google
   const [isConfirmUnlinkGoogleOpen, setIsConfirmUnlinkGoogleOpen] = useState(false)
   const [isUnlinkingGoogle, setIsUnlinkingGoogle] = useState(false)
 
-  // Quản lý danh sách phiên làm việc
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [isLoadingSessions, setIsLoadingSessions] = useState(false)
   const [isRevokingSessions, setIsRevokingSessions] = useState(false)
   const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null)
 
-  // Form state
   const [fullName, setFullName] = useState(user?.fullName ?? '')
   const [username, setUsername] = useState(user?.username ?? '')
   const [phone, setPhone] = useState(user?.phone ?? '')
@@ -69,7 +63,6 @@ export function useAccountViewModel() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
-  // Khôi phục form từ thông tin user
   const syncFormFromUser = useCallback(() => {
     if (user) {
       setFullName(user.fullName)
@@ -103,7 +96,6 @@ export function useAccountViewModel() {
     }
   }, [user])
 
-  // Tải danh sách phiên làm việc
   const fetchSessions = useCallback(async () => {
     setIsLoadingSessions(true)
     try {
@@ -116,7 +108,6 @@ export function useAccountViewModel() {
     }
   }, [])
 
-  // Tải dữ liệu ban đầu khi mount
   useEffect(() => {
     let active = true
 
@@ -217,25 +208,21 @@ export function useAccountViewModel() {
     )
   }, [user, fullName, username, phone, userType, gender, dateOfBirth, organization, fieldOfStudy, avatarFile])
 
-  // Bắt đầu chỉnh sửa
   const handleStartEdit = () => {
     syncFormFromUser()
     setIsEditing(true)
   }
 
-  // Hủy chỉnh sửa
   const handleCancelEdit = () => {
     syncFormFromUser()
     setIsEditing(false)
   }
 
-  // Xóa ảnh đại diện preview đã chọn để quay lại ảnh cũ
   const handleResetAvatar = () => {
     setAvatarFile(null)
     setAvatarPreview(null)
   }
 
-  // Xóa lỗi của từng trường khi người dùng gõ
   const handleFieldChange = (
     field: 'fullName' | 'username' | 'phone' | 'userType' | 'gender' | 'dateOfBirth' | 'organization' | 'fieldOfStudy',
     value: string,
@@ -258,7 +245,6 @@ export function useAccountViewModel() {
     }
   }
 
-  // Chọn ảnh đại diện mới
   const handleAvatarSelect = (file: File) => {
     const mime = file.type.toLowerCase()
     if (!ALLOWED_AVATAR_MIMES.has(mime) || !ALLOWED_AVATAR_EXT_REGEX.test(file.name)) {
@@ -276,7 +262,6 @@ export function useAccountViewModel() {
     setAvatarPreview(previewUrl)
   }
 
-  // Submit cập nhật thông tin cá nhân
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
@@ -357,7 +342,6 @@ export function useAccountViewModel() {
     }
   }
 
-  // Đăng xuất các thiết bị khác
   const handleRevokeOtherSessions = async () => {
     setIsRevokingSessions(true)
     try {
@@ -371,7 +355,6 @@ export function useAccountViewModel() {
     }
   }
 
-  // Đăng xuất một phiên cụ thể
   const handleRevokeSession = async (sessionId: string) => {
     setRevokingSessionId(sessionId)
     try {
@@ -385,11 +368,9 @@ export function useAccountViewModel() {
     }
   }
 
-  // Modal đổi mật khẩu
   const openChangePasswordModal = () => setIsChangePasswordOpen(true)
   const closeChangePasswordModal = () => setIsChangePasswordOpen(false)
 
-  // Modal xác nhận đăng xuất
   const openLogoutModal = () => setIsConfirmLogoutOpen(true)
   const closeLogoutModal = () => setIsConfirmLogoutOpen(false)
 
@@ -404,7 +385,6 @@ export function useAccountViewModel() {
     }
   }
 
-  // Luồng Kích hoạt 2FA: Gửi OTP trước rồi mở modal
   const open2faModal = async () => {
     setIsStarting2fa(true)
     try {
@@ -432,7 +412,6 @@ export function useAccountViewModel() {
     setProfileDetails((prev) => (prev ? { ...prev, twoFactorEnabled: true } : null))
   }
 
-  // Luồng Tắt 2FA: Nếu không có mật khẩu thì gửi OTP trước
   const openDisable2faModal = async () => {
     if (profileDetails && !profileDetails.hasPassword) {
       setIsStartingDisable2fa(true)
@@ -464,7 +443,6 @@ export function useAccountViewModel() {
     setProfileDetails((prev) => (prev ? { ...prev, twoFactorEnabled: false } : null))
   }
 
-  // Google Account Linking / Unlinking
   const handleStartGoogleLink = () => {
     window.location.href = accountApi.getGoogleLinkUrl()
   }
@@ -493,7 +471,6 @@ export function useAccountViewModel() {
     }
   }
 
-  // Quản lý Xóa tài khoản vĩnh viễn (Danger Zone)
   const openDeleteAccountModal = async () => {
     if (profileDetails && !profileDetails.hasPassword) {
       setIsStartingDeleteAccount(true)
@@ -548,7 +525,6 @@ export function useAccountViewModel() {
     },
     avatarPreview,
     fieldErrors,
-    // Sessions
     sessions,
     isLoadingSessions,
     isRevokingSessions,
@@ -556,7 +532,6 @@ export function useAccountViewModel() {
     handleRevokeOtherSessions,
     handleRevokeSession,
     fetchSessions,
-    // Modals
     isChangePasswordOpen,
     openChangePasswordModal,
     closeChangePasswordModal,
@@ -564,7 +539,6 @@ export function useAccountViewModel() {
     openLogoutModal,
     closeLogoutModal,
     handleConfirmLogout,
-    // 2FA
     is2faModalOpen,
     isStarting2fa,
     active2faOtpId,
@@ -577,21 +551,18 @@ export function useAccountViewModel() {
     openDisable2faModal,
     closeDisable2faModal,
     handleDisable2faSuccess,
-    // Google Linking
     isConfirmUnlinkGoogleOpen,
     isUnlinkingGoogle,
     openConfirmUnlinkGoogleModal,
     closeConfirmUnlinkGoogleModal,
     handleStartGoogleLink,
     handleConfirmUnlinkGoogle,
-    // Delete Account (Danger Zone)
     isDeleteAccountOpen,
     isStartingDeleteAccount,
     deleteAccountOtpId,
     openDeleteAccountModal,
     closeDeleteAccountModal,
     handleDeleteAccountSuccess,
-    // Form actions
     handleStartEdit,
     handleCancelEdit,
     handleResetAvatar,
