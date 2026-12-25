@@ -78,7 +78,7 @@ export const dashboardEn: Record<keyof typeof dashboardVi, string> = {
   'dashboard.weekday.sun': 'Sun',
   'dashboard.section.upcomingEvents': 'Upcoming events',
   'dashboard.section.openCalendar': 'Open calendar →',
-  'dashboard.section.emptyEvents': 'No events in this time range.',
+  'dashboard.section.emptyEvents': 'No upcoming events in this time range.',
   'dashboard.badge.holiday': 'Holiday',
   'dashboard.badge.task': 'Task',
   'dashboard.badge.guest': 'Guest',

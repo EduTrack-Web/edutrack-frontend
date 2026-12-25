@@ -171,7 +171,8 @@ export function useDirectConversationViewModel() {
       socket.emit('chat:join-direct-conversation', { conversationId: conversation.id }, (result) => {
         setIsSocketDown(!result.success)
         if (result.success) {
-          if (hasConnectedBefore) void catchUpMessages()
+          // Tin đến giữa lúc tải trang và lúc vào phòng không được đẩy tới, phải tải bù.
+          if (hasConnectedBefore || !highlightedMessageId) void catchUpMessages()
           hasConnectedBefore = true
         }
       })
@@ -273,7 +274,7 @@ export function useDirectConversationViewModel() {
       socket.off('chat:conversation-read', receiveRead)
       socket.disconnect()
     }
-  }, [bindTypingSocket, catchUpMessages, conversation?.id, loadArchive, markRead, recordDirectMessage, showToast, t, user?.id])
+  }, [bindTypingSocket, catchUpMessages, conversation?.id, highlightedMessageId, loadArchive, markRead, recordDirectMessage, showToast, t, user?.id])
 
   const loadOlderMessages = async () => {
     if (!conversationId || !nextMessageCursor || isLoadingOlderMessages) return

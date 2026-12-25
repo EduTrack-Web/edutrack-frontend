@@ -1,5 +1,6 @@
 import type {
   DashboardDateRangeQuery,
+  DashboardEventItemDto,
   DashboardNoteItemDto,
   DashboardStatsDto,
 } from '@/modules/dashboard/models/dashboard.types'
@@ -43,6 +44,12 @@ export const isEmptyPeriodStats = (
       stats.upcomingEvents.value === 0 &&
       stats.deadlines.value === 0,
   )
+
+export const pickUpcomingEvents = (
+  events: readonly DashboardEventItemDto[],
+  limit: number,
+  now = Date.now(),
+): DashboardEventItemDto[] => events.filter((event) => Date.parse(event.endAt) >= now).slice(0, limit)
 
 export const applyRealtimeNoteChange = (
   prev: readonly DashboardNoteItemDto[],

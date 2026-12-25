@@ -19,6 +19,7 @@ import {
   isEmptyPeriodStats,
   isValidCustomDateRange,
   loadDashboardFilters,
+  pickUpcomingEvents,
   saveDashboardFilters,
 } from '@/modules/dashboard/models/dashboardHelpers'
 import type { DashboardStatsDto } from '@/modules/dashboard/models/dashboard.types'
@@ -30,6 +31,21 @@ describe('dashboard helpers & i18n', () => {
     expect(isValidCustomDateRange('2026-12-12', '2026-12-10')).toBe(false)
     expect(isValidCustomDateRange('2026-12-10', '2026-12-10')).toBe(true)
     expect(isValidCustomDateRange('2026-12-01', '2026-12-10')).toBe(true)
+  })
+
+  it('lists only events that have not ended as upcoming', () => {
+    const event = (id: string, startAt: string, endAt: string) =>
+      ({ id, title: id, startAt, endAt, allDay: false, entryType: 'event' }) as const
+    const events = [
+      event('ended', '2026-12-01T08:00:00.000Z', '2026-12-01T09:00:00.000Z'),
+      event('ongoing', '2026-12-25T08:00:00.000Z', '2026-12-25T10:00:00.000Z'),
+      event('holiday', '2026-12-25T00:00:00.000+07:00', '2026-12-25T23:59:59.999+07:00'),
+      event('next', '2026-12-26T08:00:00.000Z', '2026-12-26T09:00:00.000Z'),
+    ]
+    const now = Date.parse('2026-12-25T09:00:00.000Z')
+
+    expect(pickUpcomingEvents(events, 6, now).map((item) => item.id)).toEqual(['ongoing', 'holiday', 'next'])
+    expect(pickUpcomingEvents(events, 2, now).map((item) => item.id)).toEqual(['ongoing', 'holiday'])
   })
 
   it('detects empty period based on range-filtered metrics', () => {
