@@ -63,7 +63,7 @@ export const notesVi = {
   'notes.editor.statusSaving': 'Đang lưu…',
   'notes.editor.statusSaved': 'Đã lưu',
   'notes.editor.statusOffline': 'Chưa đồng bộ',
-  'notes.editor.statusError': 'Lưu thất bại – sẽ thử lại',
+  'notes.editor.statusError': 'Lưu thất bại – đã giữ bản nháp trên máy',
   'notes.editor.roleView': 'Chỉ xem',
   'notes.editor.roleComment': 'Nhận xét',
   'notes.editor.roleEdit': 'Chỉnh sửa',
@@ -112,6 +112,7 @@ export const notesVi = {
   'notes.toolbar.orderedList': 'Danh sách đánh số',
   'notes.toolbar.taskList': 'Danh sách việc cần làm',
   'notes.toolbar.insertImage': 'Chèn hình ảnh',
+  'notes.toolbar.pastedImageSkipped': 'Ảnh dán từ nơi khác chưa được lưu. Hãy dùng nút Chèn ảnh để tải ảnh lên.',
   'notes.toolbar.incompatibleContent': 'Nội dung ghi chú không tương thích với editor.',
 
   'notes.access.deniedTitle': 'Bạn chưa có quyền truy cập ghi chú này',

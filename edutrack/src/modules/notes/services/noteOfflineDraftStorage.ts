@@ -27,6 +27,16 @@ const isValidStoredDraft = (value: unknown): value is StoredOfflineNoteDraft => 
   )
 }
 
+// Bản nháp cũ có thể chứa mark không còn trong schema, editor sẽ bỏ trắng cả nội dung nếu gặp.
+const dropUnsupportedMarks = (node: NoteContentNode): NoteContentNode => ({
+  ...node,
+  ...(node.marks ? { marks: node.marks.filter((mark) => (
+    ['bold', 'italic', 'underline'].includes(mark.type) ||
+    (mark.type === 'textStyle' && /^#[0-9a-f]{6}$/i.test(String(mark.attrs?.color)))
+  )) } : {}),
+  ...(node.content ? { content: node.content.map(dropUnsupportedMarks) } : {}),
+})
+
 export const noteOfflineDraftStorage = {
   read(noteId: string): NoteDraft | null {
     if (!noteId || typeof window === 'undefined') return null
@@ -40,7 +50,7 @@ export const noteOfflineDraftStorage = {
       }
       return {
         title: parsed.title,
-        content: parsed.content,
+        content: dropUnsupportedMarks(parsed.content),
         background: parsed.background,
       }
     } catch {
