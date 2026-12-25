@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Triggers a Render deploy through the service's deploy hook.
-# Usage: RENDER_DEPLOY_HOOK_URL=<hook url> bash scripts/trigger-render-deploy.sh
 # The hook URL is a secret: never echo it. Never retries the POST blindly to avoid duplicate deploys.
 set -euo pipefail
 
@@ -18,7 +16,6 @@ fi
 
 echo "Render deploy triggered."
 
-# Đặt biến SITE_URL để chờ đến khi website phục vụ đúng commit vừa đẩy.
 if [ -z "${SITE_URL:-}" ] || [ -z "${EXPECTED_COMMIT_SHA:-}" ]; then
   echo "Skipping post-deploy verification (SITE_URL or EXPECTED_COMMIT_SHA not set)."
   exit 0

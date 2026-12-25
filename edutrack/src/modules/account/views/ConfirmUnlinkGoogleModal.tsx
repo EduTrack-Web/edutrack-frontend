@@ -41,7 +41,6 @@ export function ConfirmUnlinkGoogleModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
     >
-      {/* Backdrop */}
       <div
         aria-hidden="true"
         className="fixed inset-0 bg-palette-900/60 backdrop-blur-sm transition-opacity"
@@ -50,7 +49,6 @@ export function ConfirmUnlinkGoogleModal({
         }}
       />
 
-      {/* Modal card */}
       <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
         <button
           aria-label={t('account.unlinkGoogle.closeAria')}
@@ -63,7 +61,6 @@ export function ConfirmUnlinkGoogleModal({
         </button>
 
         {!hasPassword ? (
-          /* Trường hợp chưa có mật khẩu: Không cho phép hủy liên kết */
           <div className="space-y-4">
             <div className="flex items-center gap-3.5">
               <span className="grid size-12 place-items-center rounded-2xl bg-rose-500/15 text-rose-600 dark:bg-rose-400/20 dark:text-rose-300">
@@ -114,7 +111,6 @@ export function ConfirmUnlinkGoogleModal({
             </div>
           </div>
         ) : (
-          /* Trường hợp đã có mật khẩu: Hỏi xác nhận hủy liên kết */
           <div className="space-y-4">
             <div className="flex items-center gap-3.5">
               <span className="grid size-12 place-items-center rounded-2xl bg-rose-500/15 text-rose-600 dark:bg-rose-400/20 dark:text-rose-300">

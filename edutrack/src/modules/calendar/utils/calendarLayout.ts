@@ -301,9 +301,6 @@ function layoutOverlapCluster(
   })
 }
 
-/**
- * Bố trí tất cả event trong một ngày.
- */
 export function layoutDayTimedSegments(
   segments: TimedEventSegment[],
 ): PositionedTimedSegment[] {

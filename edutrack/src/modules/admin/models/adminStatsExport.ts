@@ -253,7 +253,6 @@ export const downloadAdminStatsExcel = async (
   workbook.creator = 'EduTrack Admin'
   workbook.created = new Date()
 
-  // Sheet 1: Summary KPI
   const summarySheet = workbook.addWorksheet(sanitizeSheetName(labels.sheetSummaryName))
   summarySheet.columns = [
     { width: 22 },
@@ -306,7 +305,6 @@ export const downloadAdminStatsExcel = async (
     })
   })
 
-  // Sheet 2: Timeseries
   const tsSheet = workbook.addWorksheet(sanitizeSheetName(labels.sheetTimeseriesName))
   tsSheet.columns = [
     { width: 16 },

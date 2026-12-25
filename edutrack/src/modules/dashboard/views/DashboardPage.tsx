@@ -1103,7 +1103,6 @@ export function DashboardPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {/* Card 1: Connections & Chat Summary */}
         <article className="content-card flex h-full flex-col gap-3 p-4 sm:p-6">
           <div className="flex items-center justify-between gap-2 border-b border-palette-200/70 pb-3 dark:border-white/10">
             <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
@@ -1236,7 +1235,6 @@ export function DashboardPage() {
           )}
         </article>
 
-        {/* Card 2: Recent Notes */}
         <article className="content-card flex h-full flex-col gap-3 p-4 sm:p-6">
           <div className="flex items-center justify-between gap-2 border-b border-palette-200/70 pb-3 dark:border-white/10">
             <h2 className="text-base font-extrabold text-palette-900 dark:text-white">
@@ -1309,7 +1307,6 @@ export function DashboardPage() {
           )}
         </article>
 
-        {/* Card 3: Activity Log (Month / Year Calendar) */}
         <article className="content-card flex h-full flex-col gap-3 p-4 sm:p-6 md:col-span-2 lg:col-span-1">
           <div className="flex flex-col gap-2.5 border-b border-palette-200/70 pb-3 dark:border-white/10">
             <div>

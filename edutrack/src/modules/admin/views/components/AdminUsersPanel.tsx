@@ -125,7 +125,6 @@ export function AdminUsersPanel({
 
   return (
     <section aria-label={t('admin.users.sectionAria')} className="space-y-4 sm:space-y-6">
-      {/* Thống kê nhanh */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {[
           { label: t('admin.users.summary.total'), value: summary.total, accent: 'text-palette-950 dark:text-white' },
@@ -142,7 +141,6 @@ export function AdminUsersPanel({
         ))}
       </div>
 
-      {/* Bộ lọc & tìm kiếm */}
       <div className="rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs dark:border-white/10 dark:bg-white/[0.04]">
         <form
           className="flex flex-col gap-3 lg:flex-row lg:items-center"
@@ -240,7 +238,6 @@ export function AdminUsersPanel({
         <AdminErrorBanner message={error} onRetry={onRefresh} retryLabel={t('admin.common.retry')} />
       )}
 
-      {/* Danh sách người dùng */}
       <div className={`overflow-hidden rounded-2xl border border-palette-200/80 bg-white/85 shadow-2xs transition-opacity dark:border-white/10 dark:bg-white/[0.04] ${isLoading && users.length > 0 ? 'opacity-65' : ''}`}>
         {isLoading && users.length === 0 ? (
           <div className="p-6 text-center text-sm text-palette-950/70 dark:text-palette-100/75">
@@ -261,7 +258,6 @@ export function AdminUsersPanel({
           </div>
         ) : (
           <>
-            {/* Mobile Cards (< md) */}
             <div className="divide-y divide-palette-950/10 dark:divide-white/10 md:hidden">
               {users.map((item) => {
                 const statusMeta = statusBadgeMap[item.status]
@@ -335,7 +331,6 @@ export function AdminUsersPanel({
               })}
             </div>
 
-            {/* Desktop Table (>= md) */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[780px] text-left text-sm">
                 <thead className="border-b border-palette-950/10 bg-palette-950/5 text-xs uppercase tracking-wider text-palette-950/70 dark:border-white/10 dark:bg-white/5 dark:text-palette-100/75">

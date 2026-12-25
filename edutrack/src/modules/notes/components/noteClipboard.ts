@@ -1,5 +1,4 @@
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
-// Màu mặc định của Word và trình duyệt, không phải màu người dùng chọn.
 const DEFAULT_COLORS = new Set(['', 'windowtext', 'currentcolor', 'inherit', 'initial', 'unset', 'canvastext'])
 
 let colorContext: CanvasRenderingContext2D | null = null
@@ -10,7 +9,6 @@ export const toHexColor = (value: string): string | null => {
   if (HEX_COLOR.test(color)) return color
   colorContext ??= document.createElement('canvas').getContext('2d')
   if (!colorContext || !CSS.supports('color', color)) return null
-  // Canvas đổi mọi màu đặc về #rrggbb; màu trong suốt giữ dạng rgba và bị bỏ.
   colorContext.fillStyle = color
   const resolved = String(colorContext.fillStyle)
   return HEX_COLOR.test(resolved) ? resolved : null
@@ -37,12 +35,10 @@ const preToParagraphs = (pre: HTMLElement): HTMLParagraphElement[] =>
     return paragraph
   })
 
-// Editor không có bảng và khối mã: mỗi hàng, mỗi dòng mã thành một đoạn văn.
 export const normalizePastedHtml = (html: string): string => {
   if (!/<(table|pre)\b/i.test(html)) return html
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   parsed.querySelectorAll('pre').forEach((pre) => pre.replaceWith(...preToParagraphs(pre)))
-  // Bảng lồng nhau: xử lý từ trong ra ngoài.
   Array.from(parsed.querySelectorAll('table')).reverse().forEach((table) => {
     table.replaceWith(...Array.from(table.rows).map(rowToParagraph))
   })

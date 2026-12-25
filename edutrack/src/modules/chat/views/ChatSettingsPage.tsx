@@ -88,7 +88,6 @@ export function ChatSettingsPage() {
 
       <div className="auto-hide-scrollbar min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-2.5 sm:p-5">
         <div className="w-full min-w-0 space-y-5">
-          {/* Nhóm 1: Hoạt động & Trạng thái */}
           <section className="space-y-2" id="activity">
             <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-white/70">
               {t('chat.settingsPage.activityGroupTitle')}
@@ -113,7 +112,6 @@ export function ChatSettingsPage() {
             </div>
           </section>
 
-          {/* Nhóm 2: Thông báo & Âm thanh */}
           <section className="space-y-2" id="notifications">
             <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-white/70">
               {t('chat.settingsPage.soundGroupTitle')}
@@ -147,7 +145,6 @@ export function ChatSettingsPage() {
             </div>
           </section>
 
-          {/* Nhóm 3: Hiển thị thông tin cá nhân */}
           <section className="space-y-2" id="profile-privacy">
             <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-white/70">
               {t('chat.settingsPage.privacyGroupTitle')}
@@ -184,7 +181,6 @@ export function ChatSettingsPage() {
             </div>
           </section>
 
-          {/* Nhóm 3: Danh sách chặn */}
           <section className="space-y-2" id="blocked">
             <div className="flex items-center justify-between px-1">
               <h2 className="text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-white/70">

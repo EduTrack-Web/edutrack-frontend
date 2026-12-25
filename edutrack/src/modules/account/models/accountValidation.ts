@@ -56,9 +56,6 @@ export interface ProfileFormData {
   currentUsername?: string
 }
 
-/**
- * Kiểm tra toàn bộ form hồ sơ cá nhân.
- */
 export function validateProfileForm(
   form: ProfileFormData,
   language: InterfaceLanguage = 'VI',
@@ -129,9 +126,6 @@ export interface ChangePasswordFormData {
   confirmPassword: string
 }
 
-/**
- * Kiểm tra toàn bộ form đổi mật khẩu.
- */
 export function validateChangePasswordForm(
   form: ChangePasswordFormData,
   hasPassword = true,

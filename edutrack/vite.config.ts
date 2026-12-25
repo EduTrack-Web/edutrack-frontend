@@ -4,7 +4,6 @@ import babel from '@rolldown/plugin-babel'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 
-/** Ghi commit đang phục vụ vào /version.json để kiểm tra sau khi triển khai hoặc rollback. */
 const versionFile = (): Plugin => ({
   name: 'edutrack-version-file',
   apply: 'build',

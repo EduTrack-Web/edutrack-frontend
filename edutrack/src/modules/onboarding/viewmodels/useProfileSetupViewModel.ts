@@ -96,7 +96,6 @@ export function useProfileSetupViewModel() {
     latestUsernameRef.current = username.trim().toLowerCase()
   }, [username])
 
-  // Đồng bộ ban đầu nếu user load trễ hơn render lần đầu
   const [prevUser, setPrevUser] = useState(user)
   if (user && user !== prevUser) {
     setPrevUser(user)
@@ -158,7 +157,6 @@ export function useProfileSetupViewModel() {
     setStep(targetStep)
   }
 
-  // Chuyển sang bước tiếp theo
   const handleNext = async () => {
     if (isAdvancingStep || isSubmitting) return
     setGeneralError(null)
@@ -231,7 +229,6 @@ export function useProfileSetupViewModel() {
     }
   }
 
-  // Bỏ qua một bước cụ thể
   const handleSkip = () => {
     setGeneralError(null)
     if (step === 1) {
@@ -261,7 +258,6 @@ export function useProfileSetupViewModel() {
     setAuthenticatedUser(meRes.data.user)
   }
 
-  // Hoàn tất lưu toàn bộ thông tin
   const handleComplete = async () => {
     if (isSubmitting) return
     setIsSubmitting(true)
@@ -302,7 +298,6 @@ export function useProfileSetupViewModel() {
     }
   }
 
-  // Bỏ qua toàn bộ và vào thẳng Dashboard
   const handleSkipAll = async () => {
     if (isSubmitting) return
     setIsSubmitting(true)
@@ -349,7 +344,6 @@ export function useProfileSetupViewModel() {
     isSubmitting,
     generalError,
     user,
-    // Actions
     setUserType,
     setUsername: (val: string) => {
       latestUsernameRef.current = val.trim().toLowerCase()

@@ -200,7 +200,6 @@ export const downloadDashboardPdf = async (
   doc.line(margins.left, cursorY, pageW - margins.right, cursorY)
   cursorY += 4.5
 
-  // 4 KPI Boxes
   const kpiItems = [
     { label: labels.upcomingEvents, value: String(payload.stats?.upcomingEvents.value ?? 0) },
     { label: labels.deadlines, value: String(payload.stats?.deadlines.value ?? 0) },
@@ -238,7 +237,6 @@ export const downloadDashboardPdf = async (
   })
   cursorY += kpiRows * (kpiBoxH + kpiGap) + 2
 
-  // Charts Section
   const barSvg = buildActivityBarChartSvgString(payload)
   const donutSvg = buildCategoryDonutRingSvgString(payload)
   const [barPng, donutPng] = await Promise.all([
@@ -269,7 +267,6 @@ export const downloadDashboardPdf = async (
   const donutX = isCompactPaper ? margins.left : margins.left + barW + 3
   const donutY = isCompactPaper ? cursorY + cardH + 3 : cursorY
 
-  // Left: Bar Chart
   drawChartFrame(margins.left, cursorY, barW, cardH, labels.chartActivityTitle)
   if (barPng) {
     const imgW = barW - 6
@@ -294,7 +291,6 @@ export const downloadDashboardPdf = async (
     })
   }
 
-  // Right: Category Donut Chart + Clean Native Vector Legend
   drawChartFrame(donutX, donutY, donutW, cardH, labels.chartCategoryTitle)
   const categories = payload.analytics?.categoryBreakdown ?? []
   if (donutPng && categories.length > 0) {
@@ -337,7 +333,6 @@ export const downloadDashboardPdf = async (
 
   cursorY = (isCompactPaper ? donutY + cardH : cursorY + cardH) + 5
 
-  // Section + Table helper
   const drawTableSection = (
     heading: string,
     head: RowInput[],
@@ -442,7 +437,6 @@ export const downloadDashboardPdf = async (
     ],
   )
 
-  // Add single running header & footer per page if enabled
   if (config.includeHeaderFooter) {
     const totalPages = doc.getNumberOfPages()
     const headerY = Math.max(5, margins.top * 0.65)

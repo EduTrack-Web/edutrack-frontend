@@ -27,7 +27,6 @@ const isValidStoredDraft = (value: unknown): value is StoredOfflineNoteDraft => 
   )
 }
 
-// Bản nháp cũ có thể chứa mark không còn trong schema, editor sẽ bỏ trắng cả nội dung nếu gặp.
 const dropUnsupportedMarks = (node: NoteContentNode): NoteContentNode => ({
   ...node,
   ...(node.marks ? { marks: node.marks.filter((mark) => (

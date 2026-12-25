@@ -132,7 +132,6 @@ function AdminReportDetailModalBody({
         ) : (
           report && (
             <div className="mt-4 space-y-5">
-              {/* Thông tin người bị báo cáo */}
               <div className="grid grid-cols-1 gap-3 rounded-2xl bg-palette-950/5 p-4 text-xs dark:bg-white/5 sm:grid-cols-3">
                 <div>
                   <p className="text-palette-950/65 dark:text-palette-100/65">
@@ -168,7 +167,6 @@ function AdminReportDetailModalBody({
                 </div>
               </div>
 
-              {/* Bản gốc nội dung bị báo cáo */}
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-palette-950/65 dark:text-palette-100/65">
                   {t('admin.reports.modal.recordedContent')}
@@ -178,7 +176,6 @@ function AdminReportDetailModalBody({
                 </blockquote>
               </div>
 
-              {/* Ngữ cảnh hội thoại */}
               {report.contextMessages.length > 0 && (
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-palette-950/65 dark:text-palette-100/65">
@@ -218,7 +215,6 @@ function AdminReportDetailModalBody({
                 </div>
               )}
 
-              {/* Danh sách người báo cáo */}
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-palette-950/65 dark:text-palette-100/65">
                   {t('admin.reports.modal.reportersDetail', { count: report.reporters.length })}
@@ -247,7 +243,6 @@ function AdminReportDetailModalBody({
                 </ul>
               </div>
 
-              {/* Form xử lý hoặc kết quả đã xử lý */}
               {report.status !== 'pending' ? (
                 <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-900 dark:text-emerald-200">
                   <p className="font-bold">

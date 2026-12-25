@@ -49,7 +49,6 @@ export function LandingWorkspacePreview() {
       />
 
       <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_20px_50px_rgb(5_38_89_/_0.1)] dark:border-white/12 dark:bg-gradient-to-b dark:from-[#0b1526] dark:to-[#070f1c] dark:shadow-[0_24px_60px_rgb(0_0_0_/_0.36)]">
-        {/* Clean window header */}
         <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/90 px-4 py-3 dark:border-white/10 dark:bg-[#070e1a] sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-palette-900 text-[11px] font-black text-palette-100 dark:bg-palette-200 dark:text-palette-950">
@@ -66,7 +65,6 @@ export function LandingWorkspacePreview() {
           </div>
         </div>
 
-        {/* 4-module interactive switcher */}
         <div
           aria-label={t('landing.previewTabsAria')}
           className="grid grid-cols-2 gap-1.5 border-b border-slate-200/80 bg-slate-50/60 p-2 sm:grid-cols-4 dark:border-white/10 dark:bg-[#050b15]"
@@ -93,7 +91,6 @@ export function LandingWorkspacePreview() {
           })}
         </div>
 
-        {/* Stable-height tab panel */}
         <div className="min-h-[19.5rem] p-4 sm:min-h-[20rem] sm:p-5" role="tabpanel">
           {activeTab === 'calendar' && (
             <div className="space-y-3.5">

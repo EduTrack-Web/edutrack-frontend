@@ -42,7 +42,6 @@ export const accountApi = {
     })
   },
 
-  // Onboarding Profile Setup
   checkUsername: async (username: string): Promise<CheckUsernameApiResponse> => {
     return request(`/users/username-availability?username=${encodeURIComponent(username)}`, {
       method: 'GET',
@@ -79,7 +78,6 @@ export const accountApi = {
     })
   },
 
-  // Xác thực 2 bước (2FA)
   send2faOtp: async (): Promise<Send2faOtpApiResponse> => {
     return request('/users/me/two-factor-challenges', {
       method: 'POST',
@@ -100,7 +98,6 @@ export const accountApi = {
     })
   },
 
-  // Liên kết tài khoản Google
   getGoogleLinkUrl: (): string => {
     return `${API_BASE_URL}/auth/google/authorizations?action=link`
   },
@@ -111,7 +108,6 @@ export const accountApi = {
     })
   },
 
-  // Xóa tài khoản vĩnh viễn (Danger Zone)
   sendDeleteAccountOtp: async (): Promise<Send2faOtpApiResponse> => {
     return request('/users/me/deletion-verifications', {
       method: 'POST',

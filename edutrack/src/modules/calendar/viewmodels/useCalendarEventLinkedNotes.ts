@@ -86,7 +86,6 @@ export function useCalendarEventLinkedNotes(
     void Promise.resolve(notesApi.getLinkedNotes(copyFromEventId))
       .then((response) => {
         if (!active || !response) return
-        // Chỉ ghi chú người dùng được sửa mới liên kết tiếp được.
         const notes = response.data.notes.filter((note) => note.canEdit)
         setDraft((prev) => ({ ...prev, stagedAdds: notes }))
       })

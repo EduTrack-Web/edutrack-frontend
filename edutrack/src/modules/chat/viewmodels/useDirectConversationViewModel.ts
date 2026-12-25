@@ -171,7 +171,6 @@ export function useDirectConversationViewModel() {
       socket.emit('chat:join-direct-conversation', { conversationId: conversation.id }, (result) => {
         setIsSocketDown(!result.success)
         if (result.success) {
-          // Tin đến giữa lúc tải trang và lúc vào phòng không được đẩy tới, phải tải bù.
           if (hasConnectedBefore || !highlightedMessageId) void catchUpMessages()
           hasConnectedBefore = true
         }

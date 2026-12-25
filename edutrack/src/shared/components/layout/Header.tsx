@@ -166,7 +166,6 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                           onClick={() => {
                             if (!item.isRead) void markAsRead(item.id)
                             setNotifOpen(false)
-                            // Sự kiện chưa nhận hoặc đã từ chối không nằm trên lịch, phải mở thẳng chi tiết.
                             if (item.type === 'event_invitation' && item.eventId) {
                               navigate(`/calendar?linkedEventId=${encodeURIComponent(item.eventId)}`)
                             } else if (item.link) {

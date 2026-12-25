@@ -32,7 +32,6 @@ export function TwoFactorModal({
   const [resendCooldown, setResendCooldown] = useState(10)
   const [error, setError] = useState<string | null>(null)
 
-  // Đếm ngược 10 giây cho nút gửi lại
   useEffect(() => {
     if (resendCooldown <= 0) return
     const timer = window.setInterval(() => {
@@ -41,7 +40,6 @@ export function TwoFactorModal({
     return () => window.clearInterval(timer)
   }, [resendCooldown])
 
-  // Đóng modal bằng Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen && !isSubmitting) {
@@ -54,7 +52,6 @@ export function TwoFactorModal({
 
   if (!isOpen) return null
 
-  // Gửi lại mã OTP chủ động khi người dùng bấm
   const handleResend = async () => {
     if (resendCooldown > 0 || isSendingOtp) return
     setIsSendingOtp(true)
@@ -73,7 +70,6 @@ export function TwoFactorModal({
     }
   }
 
-  // Xác nhận kích hoạt 2FA
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const cleanOtp = otp.trim()
@@ -110,7 +106,6 @@ export function TwoFactorModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
     >
-      {/* Nền làm mờ */}
       <div
         aria-hidden="true"
         className="fixed inset-0 bg-palette-900/60 backdrop-blur-sm transition-opacity"
@@ -119,9 +114,7 @@ export function TwoFactorModal({
         }}
       />
 
-      {/* Thẻ Modal */}
       <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
-        {/* Nút đóng */}
         <button
           aria-label={t('account.twoFactor.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-palette-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
@@ -132,7 +125,6 @@ export function TwoFactorModal({
           <Icon className="size-5" name="close" />
         </button>
 
-        {/* Tiêu đề & Icon */}
         <div className="flex items-center gap-3.5">
           <span className="grid size-12 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
             <Icon className="size-6" name="lock" />
@@ -150,7 +142,6 @@ export function TwoFactorModal({
           </div>
         </div>
 
-        {/* Thông tin mô tả */}
         <div className="mt-4 rounded-2xl border border-palette-200/60 bg-palette-50/70 p-3.5 text-xs text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
           <p className="leading-relaxed">
             {t('account.twoFactor.sentPrefix')}
@@ -159,7 +150,6 @@ export function TwoFactorModal({
           </p>
         </div>
 
-        {/* Form nhập OTP */}
         <form className="mt-5 space-y-4" noValidate onSubmit={handleSubmit}>
           <div>
             <div className="flex items-center justify-between">
@@ -210,7 +200,6 @@ export function TwoFactorModal({
             />
           </div>
 
-          {/* Lỗi */}
           {error && (
             <div
               className="flex items-center gap-2 rounded-xl bg-rose-50 p-2.5 text-xs font-bold text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 animate-in fade-in duration-150"
@@ -221,7 +210,6 @@ export function TwoFactorModal({
             </div>
           )}
 
-          {/* Nút hành động */}
           <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
             <button
               className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"

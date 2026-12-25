@@ -65,7 +65,6 @@ interface NoteClipboardOptions {
   onImageSkipped: () => void
 }
 
-// Ảnh dán mất publicId: khôi phục nếu là ảnh của ghi chú này, còn lại thì bỏ.
 const NoteClipboard = Extension.create<NoteClipboardOptions, { images: Map<string, ProseMirrorNode['attrs']> }>({
   name: 'noteClipboard',
 
