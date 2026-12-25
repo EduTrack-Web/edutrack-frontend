@@ -200,7 +200,8 @@ export function useChatGroupViewModel() {
       socket.emit('chat:join-group', { groupId: group.id }, (result) => {
         if (result.success) {
           setRealtimeStatus('connected')
-          if (hasConnectedBefore) void catchUpMessages()
+          // Tin đến giữa lúc tải trang và lúc vào phòng không được đẩy tới, phải tải bù.
+          if (hasConnectedBefore || !highlightedMessageId) void catchUpMessages()
           hasConnectedBefore = true
           return
         }
@@ -309,7 +310,7 @@ export function useChatGroupViewModel() {
       socket.off('connect_error', markDisconnected)
       socket.disconnect()
     }
-  }, [bindTypingSocket, catchUpMessages, group?.id, loadArchive, markRead, navigate, recordGroupMessage, removeGroup, showToast, t, user?.id])
+  }, [bindTypingSocket, catchUpMessages, group?.id, highlightedMessageId, loadArchive, markRead, navigate, recordGroupMessage, removeGroup, showToast, t, user?.id])
 
   const loadOlderMessages = async () => {
     if (!groupId || !nextMessageCursor || isLoadingOlderMessages) return
