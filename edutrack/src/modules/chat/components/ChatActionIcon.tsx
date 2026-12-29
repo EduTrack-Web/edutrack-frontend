@@ -12,7 +12,9 @@ import {
   Copy,
   Ellipsis,
   Flag,
+  FileText,
   FolderOpen,
+  Image,
   Info,
   Link,
   LogOut,
@@ -72,6 +74,8 @@ type ChatActionIconName =
   | 'chevronDown'
   | 'chevronRight'
   | 'info'
+  | 'image'
+  | 'file'
   | 'link'
   | 'message'
   | 'more'
@@ -117,6 +121,8 @@ const icons: Record<Exclude<ChatActionIconName, 'groupPlus'>, LucideIcon> = {
   chevronDown: ChevronDown,
   chevronRight: ChevronRight,
   info: Info,
+  image: Image,
+  file: FileText,
   link: Link,
   message: MessageCircle,
   more: Ellipsis,

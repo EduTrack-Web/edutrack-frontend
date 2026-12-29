@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
-import { ChatMessageContent } from '@/modules/chat/components/ChatMessageContent'
+import { ChatMessageCards, ChatMessageText } from '@/modules/chat/components/ChatMessageContent'
 import type { SharedEventConflictHint } from '@/modules/chat/models/chatSharedEventConflict'
 import {
   CHAT_MESSAGE_REACTION_EMOJIS,
+  type ChatGroupInvitationCard,
   type ChatMessageAttachment,
   type ChatMessagePoll,
   type ChatMessageReactionEmoji,
@@ -13,14 +14,18 @@ import {
   type ChatMessageReplyPreview,
   type ChatUserSummary,
 } from '@/modules/chat/models/chat.types'
+import { resolveChatMessageBody } from '@/modules/chat/models/chatMessageBody'
 import { formatMessageTime } from '@/modules/chat/models/chatMessageDisplay'
 import { isWithinChatRecallWindow } from '@/modules/chat/models/chatMessageValidation'
+import type { OutgoingState } from '@/modules/chat/models/chatOutbox'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 
 export interface RenderableChatMessage {
   id: string
+  clientMessageId?: string
+  outgoing?: OutgoingState
   content: string
   attachment?: ChatMessageAttachment
   poll?: ChatMessagePoll
@@ -31,6 +36,7 @@ export interface RenderableChatMessage {
   replyTo?: ChatMessageReplyPreview
   mentions?: ChatUserSummary[]
   reactions?: ChatMessageReactionItem[]
+  groupInvitation?: ChatGroupInvitationCard
   sender: ChatUserSummary
   createdAt: string
 }
@@ -49,6 +55,7 @@ interface ChatMessageBubbleProps<TMessage extends RenderableChatMessage> {
   isPinBusy?: boolean
   isReactionPickerOpen: boolean
   canManagePins?: boolean
+  isReadOnly?: boolean
   showAvatar: boolean
   showSenderName?: boolean
   showTime: boolean
@@ -68,6 +75,7 @@ interface ChatMessageBubbleProps<TMessage extends RenderableChatMessage> {
   onDeleteForMe?: (messageId: string) => Promise<void>
   onVotePoll?: (messageId: string, optionIds: string[]) => Promise<void>
   onClosePoll?: (messageId: string) => Promise<void>
+  onRespondInvitation?: (invitation: ChatGroupInvitationCard, accept: boolean) => Promise<void>
   onReport: (message: TMessage) => void
   extraActions?: (message: TMessage, closeMenu: () => void) => ReactNode
 }
@@ -99,6 +107,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
   isPinBusy = false,
   isReactionPickerOpen,
   canManagePins = false,
+  isReadOnly = false,
   showAvatar,
   showSenderName = false,
   showTime,
@@ -118,6 +127,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
   onDeleteForMe,
   onVotePoll,
   onClosePoll,
+  onRespondInvitation,
   onReport,
   extraActions,
 }: ChatMessageBubbleProps<TMessage>) {
@@ -133,19 +143,25 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
   const reactionButtonRef = useRef<HTMLButtonElement>(null)
   const avatarUrl = formatAvatarUrl(message.sender.avatarUrl)
   const isRemoved = Boolean(message.isDeletedByAdmin || message.isRecalled)
+  const isPending = Boolean(message.outgoing)
+  const body = resolveChatMessageBody(message, sharedEventConflictHints)
+  const hasTextBubble = isRemoved || isEditing || Boolean(body.text)
+  const hasCards = !isRemoved
+    && Boolean(message.attachment || message.poll || message.groupInvitation || body.eventPath || body.notePath)
   const canRecallForEveryone = Boolean(
     isOwnMessage && onRecall && !isRemoved && isWithinChatRecallWindow(message.createdAt),
   )
   const canEditMessage = Boolean(
-    !isRemoved && isOwnMessage && onEdit && !message.poll && Boolean(message.content.trim()),
+    !isRemoved && isOwnMessage && onEdit && !isReadOnly && !message.poll && !message.groupInvitation && Boolean(message.content.trim()),
   )
-  const canPinMessage = Boolean(!isRemoved && canManagePins && onTogglePin)
+  const canPinMessage = Boolean(!isRemoved && !isReadOnly && canManagePins && onTogglePin)
   const canReportMessage = Boolean(!isRemoved && !isOwnMessage)
+  const hasExtraActions = Boolean(!isRemoved && !message.groupInvitation && extraActions)
   const showDeleteOptions = Boolean(!message.isDeletedByAdmin && (canRecallForEveryone || onDeleteForMe))
   const hasAnyMoreMenuItem = Boolean(
     canPinMessage
     || canEditMessage
-    || (!isRemoved && extraActions)
+    || hasExtraActions
     || canReportMessage
     || showDeleteOptions,
   )
@@ -234,7 +250,53 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
     }
   }
 
-  const actionControls = !isEditing && (!isRemoved || hasAnyMoreMenuItem) ? (
+  const isOnDark = isOwnMessage && hasTextBubble
+  const senderName = !isOwnMessage && showSenderName
+    ? <p className="mb-1 text-xs font-extrabold text-palette-900 dark:text-palette-200">{message.sender.fullName}</p>
+    : null
+
+  const replyQuote = message.replyTo && !isRemoved ? (
+    message.replyTo.isUnavailable ? (
+      <div className={`mb-1.5 rounded-xl border-l-2 px-2.5 py-1.5 text-xs italic ${
+        isOnDark
+          ? 'border-white/40 bg-white/10 text-white/75'
+          : 'border-slate-300 bg-slate-100/80 text-slate-500 dark:border-white/25 dark:bg-white/5 dark:text-slate-400'
+      }`}>
+        {replyUnavailableLabel}
+      </div>
+    ) : (
+      <button
+        className={`mb-1.5 block w-full max-w-full rounded-xl border-l-2 px-2.5 py-1.5 text-left transition ${
+          isOnDark
+            ? 'border-white/60 bg-white/12 text-white hover:bg-white/18'
+            : 'border-palette-900 bg-palette-50 text-palette-900 hover:bg-palette-100/80 dark:border-palette-500 dark:bg-[#0b1424] dark:text-white/90 dark:hover:bg-[#172642]'
+        }`}
+        onClick={() => onJumpToReply(message.replyTo!.id)}
+        type="button"
+      >
+        <span className={`block truncate text-[11px] font-extrabold ${isOnDark ? 'text-white/90' : 'text-palette-900 dark:text-palette-200'}`}>
+          {message.replyTo.sender?.fullName}
+        </span>
+        <span className={`block truncate text-xs ${isOnDark ? 'text-white/75' : 'text-slate-600 dark:text-slate-300'}`}>
+          {formatChatPreview(message.replyTo.contentPreview ?? '', message.replyTo.attachment, t)}
+        </span>
+      </button>
+    )
+  ) : null
+
+  const renderMeta = (onDark: boolean) => (showTime || message.isEdited || message.isPinned) && (
+    <div className={`${onDark ? 'text-white/75' : 'text-slate-500 dark:text-slate-300'} mt-0.5 flex items-center justify-end gap-1.5 text-[10px]`}>
+      {message.isPinned && !isRemoved && (
+        <span>📌 {t('chat.pin.pinnedBadge')}</span>
+      )}
+      {message.isEdited && !isRemoved && (
+        <span className="italic">{t('chat.message.editedBadge')}</span>
+      )}
+      {showTime && <time dateTime={message.createdAt}>{formatMessageTime(message.createdAt, language)}</time>}
+    </div>
+  )
+
+  const actionControls = !isPending && !isEditing && ((!isRemoved && !isReadOnly) || hasAnyMoreMenuItem) ? (
     <div
       className={`relative flex shrink-0 items-center gap-0.5 transition ${
         isReactionPickerOpen || isMoreMenuOpen
@@ -243,7 +305,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
       }`}
       data-reaction-picker-root="true"
     >
-      {!isRemoved && (
+      {!isRemoved && !isReadOnly && (
         <>
           <button
             aria-expanded={isReactionPickerOpen}
@@ -359,7 +421,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
             </button>
           )}
 
-          {!isRemoved && extraActions?.(message, () => setIsMoreMenuOpen(false))}
+          {hasExtraActions && extraActions?.(message, () => setIsMoreMenuOpen(false))}
 
           {canReportMessage && (
             <button
@@ -376,7 +438,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
             </button>
           )}
 
-          {showDeleteOptions && (canPinMessage || canEditMessage || canReportMessage || (!isRemoved && Boolean(extraActions))) && (
+          {showDeleteOptions && (canPinMessage || canEditMessage || canReportMessage || hasExtraActions) && (
             <div className="my-1 border-t border-slate-200/80 dark:border-[#192740]" role="separator" />
           )}
 
@@ -429,106 +491,76 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
 
         {isOwnMessage && actionControls}
 
-        <div className={`${isEditing ? 'w-full max-w-[92%] sm:max-w-[78%] md:min-w-[28rem]' : 'min-w-0 max-w-[76%] sm:max-w-[72%]'} rounded-2xl px-3.5 py-2.5 ${isOwnMessage ? 'rounded-br-md bg-palette-900 text-white shadow-sm dark:border dark:border-palette-200/20 dark:bg-gradient-to-br dark:from-[#0e2a57] dark:to-[#091c3d]' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-[#eef6ff]'}`}>
-          {!isOwnMessage && showSenderName && (
-            <p className="mb-1 text-xs font-extrabold text-palette-900 dark:text-palette-200">{message.sender.fullName}</p>
-          )}
-
-          {message.replyTo && !isRemoved && (
-            message.replyTo.isUnavailable ? (
-              <div className={`mb-1.5 rounded-xl border-l-2 px-2.5 py-1.5 text-xs italic ${
-                isOwnMessage
-                  ? 'border-white/40 bg-white/10 text-white/75'
-                  : 'border-slate-300 bg-slate-100/80 text-slate-500 dark:border-white/25 dark:bg-white/5 dark:text-slate-400'
-              }`}>
-                {replyUnavailableLabel}
-              </div>
-            ) : (
-              <button
-                className={`mb-1.5 block w-full rounded-xl border-l-2 px-2.5 py-1.5 text-left transition ${
-                  isOwnMessage
-                    ? 'border-white/60 bg-white/12 text-white hover:bg-white/18'
-                    : 'border-palette-900 bg-palette-50 text-palette-900 hover:bg-palette-100/80 dark:border-palette-500 dark:bg-[#0b1424] dark:text-white/90 dark:hover:bg-[#172642]'
-                }`}
-                onClick={() => onJumpToReply(message.replyTo!.id)}
-                type="button"
-              >
-                <span className={`block truncate text-[11px] font-extrabold ${isOwnMessage ? 'text-white/90' : 'text-palette-900 dark:text-palette-200'}`}>
-                  {message.replyTo.sender?.fullName}
-                </span>
-                <span className={`block truncate text-xs ${isOwnMessage ? 'text-white/75' : 'text-slate-600 dark:text-slate-300'}`}>
-                  {formatChatPreview(message.replyTo.contentPreview ?? '', message.replyTo.attachment, t)}
-                </span>
-              </button>
-            )
-          )}
-
-          {isRemoved ? (
-            <p className="text-xs italic opacity-75">{message.content}</p>
-          ) : isEditing ? (
-            <div className="space-y-2.5">
-              <textarea
-                aria-label={t('chat.message.editAction')}
-                className="gcal-scrollbar min-h-28 max-h-64 w-full resize-none overflow-y-auto rounded-xl border border-white/40 bg-black/15 px-3 py-2.5 text-sm leading-6 text-white outline-none placeholder:text-white/60 focus:border-white"
-                onChange={(event) => setEditDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault()
-                    void submitEdit()
-                  }
-                  if (event.key === 'Escape') {
-                    event.preventDefault()
-                    setIsEditing(false)
-                  }
-                }}
-                rows={4}
-                value={editDraft}
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  className="rounded-xl bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/25"
-                  onClick={() => setIsEditing(false)}
-                  type="button"
-                >
-                  {t('chat.message.cancelEdit')}
-                </button>
-                <button
-                  className="rounded-xl bg-white px-4 py-1.5 text-xs font-extrabold text-palette-900 transition hover:bg-palette-50 disabled:opacity-45"
-                  disabled={!editDraft.trim() || isMutating}
-                  onClick={() => void submitEdit()}
-                  type="button"
-                >
-                  {t('chat.message.saveEdit')}
-                </button>
-              </div>
+        <div className={`${isEditing ? 'w-full max-w-[92%] sm:max-w-[78%] md:min-w-[28rem]' : 'min-w-0 max-w-[76%] sm:max-w-[72%]'} flex flex-col gap-1.5 ${isOwnMessage ? 'items-end' : 'items-start'} ${message.outgoing?.status === 'sending' ? 'opacity-70' : ''}`}>
+          {!hasTextBubble && senderName}
+          {!hasTextBubble && replyQuote}
+          {hasTextBubble && (
+            <div className={`${isEditing ? 'w-full' : 'max-w-full min-w-0'} rounded-2xl px-3.5 py-2.5 ${isOwnMessage ? 'rounded-br-md bg-palette-900 text-white shadow-sm dark:border dark:border-palette-200/20 dark:bg-gradient-to-br dark:from-[#0e2a57] dark:to-[#091c3d]' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-900 shadow-sm dark:border-[#213352] dark:bg-[#111d33] dark:text-[#eef6ff]'}`}>
+              {senderName}
+              {replyQuote}
+              {isRemoved ? (
+                <p className="text-xs italic opacity-75">{message.content}</p>
+              ) : isEditing ? (
+                <div className="space-y-2.5">
+                  <textarea
+                    aria-label={t('chat.message.editAction')}
+                    className="gcal-scrollbar min-h-28 max-h-64 w-full resize-none overflow-y-auto rounded-xl border border-white/40 bg-black/15 px-3 py-2.5 text-sm leading-6 text-white outline-none placeholder:text-white/60 focus:border-white"
+                    onChange={(event) => setEditDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        event.preventDefault()
+                        void submitEdit()
+                      }
+                      if (event.key === 'Escape') {
+                        event.preventDefault()
+                        setIsEditing(false)
+                      }
+                    }}
+                    rows={4}
+                    value={editDraft}
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      className="rounded-xl bg-white/15 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-white/25"
+                      onClick={() => setIsEditing(false)}
+                      type="button"
+                    >
+                      {t('chat.message.cancelEdit')}
+                    </button>
+                    <button
+                      className="rounded-xl bg-white px-4 py-1.5 text-xs font-extrabold text-palette-900 transition hover:bg-palette-50 disabled:opacity-45"
+                      disabled={!editDraft.trim() || isMutating}
+                      onClick={() => void submitEdit()}
+                      type="button"
+                    >
+                      {t('chat.message.saveEdit')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <ChatMessageText isOwnMessage={isOwnMessage} mentions={message.mentions} text={body.text} />
+              )}
+              {!hasCards && renderMeta(isOwnMessage)}
             </div>
-          ) : (
-            <ChatMessageContent
+          )}
+          {hasCards && (
+            <ChatMessageCards
               attachment={message.attachment}
+              body={body}
               canClosePoll={isOwnMessage || canManagePins}
-              content={message.content}
+              clientMessageId={message.clientMessageId}
               currentUserId={currentUserId}
+              groupInvitation={message.groupInvitation}
               isOwnMessage={isOwnMessage}
-              mentions={message.mentions}
+              isPending={isPending}
               messageId={message.id}
               onClosePoll={onClosePoll}
+              onRespondInvitation={onRespondInvitation}
               onVotePoll={onVotePoll}
               poll={message.poll}
-              sharedEventConflictHints={sharedEventConflictHints}
             />
           )}
-
-          {(showTime || message.isEdited || message.isPinned) && (
-            <div className={`mt-0.5 flex items-center justify-end gap-1.5 text-[10px] ${isOwnMessage ? 'text-white/75' : 'text-slate-500 dark:text-slate-300'}`}>
-              {message.isPinned && !isRemoved && (
-                <span>📌 {t('chat.pin.pinnedBadge')}</span>
-              )}
-              {message.isEdited && !isRemoved && (
-                <span className="italic">{t('chat.message.editedBadge')}</span>
-              )}
-              {showTime && <time dateTime={message.createdAt}>{formatMessageTime(message.createdAt, language)}</time>}
-            </div>
-          )}
+          {hasCards && renderMeta(false)}
         </div>
 
         {!isOwnMessage && actionControls}
@@ -547,7 +579,7 @@ export function ChatMessageBubble<TMessage extends RenderableChatMessage>({
                     ? 'border-palette-900 bg-palette-50 text-palette-900 dark:border-palette-500 dark:bg-palette-900/70 dark:text-white'
                     : 'border-slate-200 bg-white/95 text-slate-700 hover:bg-white dark:border-[#213352] dark:bg-[#111d33] dark:text-white/80 dark:hover:bg-[#172642]'
                 }`}
-                disabled={isReactionBusy}
+                disabled={isReactionBusy || isReadOnly}
                 key={reaction.emoji}
                 onClick={() => onSelectReaction(reaction.emoji)}
                 type="button"

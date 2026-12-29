@@ -18,4 +18,10 @@ describe('formatChatPreview', () => {
     expect(formatChatPreview('https://edutrack.app', undefined, t)).toBe('🔗 https://edutrack.app')
     expect(formatChatPreview('Chào bạn', undefined, t)).toBe('Chào bạn')
   })
+
+  it('hiện tên nhóm cho lời mời vào nhóm theo ngôn ngữ đang dùng', () => {
+    const content = 'Mời bạn tham gia nhóm “Đồ án”.'
+    expect(formatChatPreview(content, undefined, (key, params) => translate('VI', key, params), 'Đồ án')).toBe('👥 Mời vào nhóm: Đồ án')
+    expect(formatChatPreview(content, undefined, (key, params) => translate('EN', key, params), 'Đồ án')).toBe('👥 Group invitation: Đồ án')
+  })
 })

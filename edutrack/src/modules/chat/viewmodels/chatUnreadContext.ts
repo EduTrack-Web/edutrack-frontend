@@ -7,6 +7,8 @@ import type {
 
 export interface ChatUnreadContextValue {
   unreadConversationCount: number
+  unseenRequestCount: number
+  markRequestsSeen: () => Promise<void>
   syncUnreadFromLists: (
     groups: readonly ChatGroupSummary[],
     directConversations: readonly DirectConversationSummary[],
@@ -15,6 +17,8 @@ export interface ChatUnreadContextValue {
 
 export const ChatUnreadContext = createContext<ChatUnreadContextValue>({
   unreadConversationCount: 0,
+  unseenRequestCount: 0,
+  markRequestsSeen: async () => undefined,
   syncUnreadFromLists: () => undefined,
 })
 

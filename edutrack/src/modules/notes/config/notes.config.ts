@@ -64,7 +64,7 @@ export const validateNoteImageFile = (
   return undefined
 }
 
-export const NOTE_BACKGROUND_VALUES = ['default', 'blue', 'mint', 'yellow', 'rose', 'lavender'] as const
+export const NOTE_BACKGROUND_VALUES = ['default', 'white', 'navy', 'blue', 'mint', 'yellow', 'rose', 'lavender'] as const
 export type NoteBackground = (typeof NOTE_BACKGROUND_VALUES)[number]
 
 export const NOTE_BACKGROUND_OPTIONS: readonly {
@@ -72,6 +72,8 @@ export const NOTE_BACKGROUND_OPTIONS: readonly {
   label: string
   labelKey:
     | 'notes.background.default'
+    | 'notes.background.white'
+    | 'notes.background.navy'
     | 'notes.background.blue'
     | 'notes.background.mint'
     | 'notes.background.yellow'
@@ -81,7 +83,9 @@ export const NOTE_BACKGROUND_OPTIONS: readonly {
   cardClass: string
   swatchClass: string
 }[] = [
-  { value: 'default', label: 'Mặc định', labelKey: 'notes.background.default', editorClass: 'bg-white/90 dark:bg-[#0b1424]/95', cardClass: 'bg-white/85 dark:bg-[#0b1424]/90', swatchClass: 'bg-white dark:bg-[#0b1424]' },
+  { value: 'default', label: 'Theo giao diện', labelKey: 'notes.background.default', editorClass: 'bg-white/90 dark:bg-[#0b1424]/95', cardClass: 'bg-white/85 dark:bg-[#0b1424]/90', swatchClass: 'bg-[linear-gradient(135deg,#ffffff_50%,#0b1424_50%)]' },
+  { value: 'white', label: 'Trắng', labelKey: 'notes.background.white', editorClass: 'note-light bg-white', cardClass: 'note-light bg-white', swatchClass: 'bg-white' },
+  { value: 'navy', label: 'Xanh navy', labelKey: 'notes.background.navy', editorClass: 'dark note-dark bg-[#0b1424]', cardClass: 'dark note-dark bg-[#0b1424]', swatchClass: 'bg-[#0b1424]' },
   { value: 'blue', label: 'Xanh lam', labelKey: 'notes.background.blue', editorClass: 'bg-[#e4f3ff] dark:bg-[#0d1e38]', cardClass: 'bg-[#e4f3ff] dark:bg-[#0d1e38]', swatchClass: 'bg-[#c1e8ff]' },
   { value: 'mint', label: 'Xanh bạc hà', labelKey: 'notes.background.mint', editorClass: 'bg-[#e2f4ef] dark:bg-[#0c2329]', cardClass: 'bg-[#e2f4ef] dark:bg-[#0c2329]', swatchClass: 'bg-[#b8e2d8]' },
   { value: 'yellow', label: 'Vàng nhạt', labelKey: 'notes.background.yellow', editorClass: 'bg-[#fff4c7] dark:bg-[#231d10]', cardClass: 'bg-[#fff4c7] dark:bg-[#231d10]', swatchClass: 'bg-[#ffe58a]' },

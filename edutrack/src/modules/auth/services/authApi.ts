@@ -1,4 +1,4 @@
-import { API_BASE_URL, request } from '@/shared/api/httpClient'
+import { API_BASE_URL, request, waitForRenewal } from '@/shared/api/httpClient'
 import type { ApiSuccess, AuthUser } from '@/modules/auth/models/AuthUser'
 
 export interface LoginResult {
@@ -34,7 +34,10 @@ export const authApi = {
 
   refresh: () => request<ApiSuccess<{ user: AuthUser }>>('/auth/sessions/current', { method: 'PATCH' }),
 
-  logout: () => request<ApiSuccess<never>>('/auth/sessions/current', { method: 'DELETE' }),
+  logout: async () => {
+    await waitForRenewal()
+    return request<ApiSuccess<never>>('/auth/sessions/current', { method: 'DELETE' })
+  },
 
   googleLoginUrl: `${API_BASE_URL}/auth/google/authorizations`,
 }

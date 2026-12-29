@@ -26,6 +26,8 @@ import { EventTimeRecurrenceSection } from './EventTimeRecurrenceSection'
 import { EventCustomRecurrenceModal } from './EventCustomRecurrenceModal'
 import { CalendarEventLinkedNotes } from './CalendarEventLinkedNotes'
 import { useCalendarEventLinkedNotes } from '../../viewmodels/useCalendarEventLinkedNotes'
+import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
+import { TimeInput } from '@/shared/components/TimeInput'
 
 interface EventModalProps {
   isOpen: boolean
@@ -545,22 +547,20 @@ export function EventModal(props: EventModalProps) {
 
                   {vm.hasDeadline ? (
                     <div className="flex items-center gap-2 text-xs">
-                      <input
+                      <LocalizedDateInput
                         aria-label={t('calendar.event.deadlineDateAria')}
-                        className="flex-1 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
+                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white"
                         disabled={!vm.canModify}
-                        onChange={(e) => vm.setDeadlineDate(e.target.value)}
-                        type="date"
+                        onChange={vm.setDeadlineDate}
                         value={vm.deadlineDate}
                       />
 
                       {!vm.isAllDay && (
-                        <input
+                        <TimeInput
                           aria-label={t('calendar.event.deadlineTimeAria')}
-                          className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-white px-1.5 py-1.5 font-bold text-slate-800 outline-hidden focus:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
+                          className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-bold text-slate-800 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white"
                           disabled={!vm.canModify}
-                          onChange={(e) => vm.setDeadlineTime(e.target.value)}
-                          type="time"
+                          onChange={vm.setDeadlineTime}
                           value={vm.deadlineTime}
                         />
                       )}

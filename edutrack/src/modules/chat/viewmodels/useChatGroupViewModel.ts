@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/shared/api/httpClient'
+import { useImageCrop } from '@/shared/viewmodels/useImageCrop'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type {
-  ChatArchiveResponse,
   ChatGroupDetail,
-  ChatGroupHistoryVisibility,
   ChatGroupInviteResult,
   ChatGroupMembershipRemovedEvent,
+  ChatGroupUpdatedEvent,
+  ChatGroupUpdateInput,
   ChatGroupRole,
   ChatMessage,
   ChatMessagePinUpdatedEvent,
@@ -28,11 +29,13 @@ import {
   resolveMentionUserIds,
   type MentionTrigger,
 } from '@/modules/chat/models/chatGroupInteraction'
+import { affectsArchive } from '@/modules/chat/models/chatAttachmentDisplay'
 import {
   canSubmitChatMessage,
   countChatMessageCharacters,
   splitChatMessageIntoChunks,
 } from '@/modules/chat/models/chatMessageValidation'
+import { createClientMessageId } from '@/modules/chat/models/chatClientMessageId'
 import { chatApi } from '@/modules/chat/services/chatApi'
 import {
   clearChatDraft,
@@ -42,6 +45,8 @@ import {
 } from '@/modules/chat/services/chatDraftStorage'
 import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { useChatArchive } from '@/modules/chat/viewmodels/useChatArchive'
+import { useChatOutbox } from '@/modules/chat/viewmodels/useChatOutbox'
 import { useChatAttachmentDraft } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingIndicator'
@@ -53,8 +58,6 @@ interface GroupLocationState {
 }
 
 export type ChatRealtimeStatus = 'connecting' | 'connected' | 'disconnected'
-
-const EMPTY_ARCHIVE: ChatArchiveResponse = { links: [] }
 
 const mergeMessages = (
   currentMessages: readonly ChatMessage[],
@@ -68,13 +71,6 @@ const mergeMessages = (
   })
 }
 
-const createClientMessageId = (): string => {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `${Date.now()}_${Math.random().toString(36).slice(2, 14)}`
-}
-
 export function useChatGroupViewModel() {
   const { groupId = '' } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -86,13 +82,13 @@ export function useChatGroupViewModel() {
   const { friends, recordGroupMessage, clearConversationUnread, removeGroup, syncGroupSummary, silentReload } = useChatLayout().vm
   const { showToast } = useToast()
   const attachment = useChatAttachmentDraft()
+  const { cropImage, cropDialog } = useImageCrop()
   const initialInvite = (location.state as GroupLocationState | null)?.invite
   const [group, setGroup] = useState<ChatGroupDetail | null>(null)
   const [invite, setInvite] = useState<ChatGroupInviteResult | null>(initialInvite ?? null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [pinnedMessages, setPinnedMessages] = useState<ChatPinnedMessageItem[]>([])
-  const [archive, setArchive] = useState<ChatArchiveResponse>(EMPTY_ARCHIVE)
-  const [isLoadingArchive, setIsLoadingArchive] = useState(false)
+  const { archive, isLoadingArchive, loadArchive } = useChatArchive(groupId, chatApi.getGroupArchive)
   const [nextMessageCursor, setNextMessageCursor] = useState<string | null>(null)
   const [jumpedMessageId, setJumpedMessageId] = useState('')
   const [messageDraft, setMessageDraftState] = useState('')
@@ -127,19 +123,6 @@ export function useChatGroupViewModel() {
     }
   }, [clearConversationUnread, groupId])
 
-  const loadArchive = useCallback(async () => {
-    if (!groupId) return
-    setIsLoadingArchive(true)
-    try {
-      const result = await chatApi.getGroupArchive(groupId)
-      setArchive(result.data)
-    } catch {
-      // Non-fatal.
-    } finally {
-      setIsLoadingArchive(false)
-    }
-  }, [groupId])
-
   const load = useCallback(async () => {
     if (!groupId) return
     setIsLoading(true)
@@ -168,6 +151,17 @@ export function useChatGroupViewModel() {
       setIsLoading(false)
     }
   }, [groupId, highlightedMessageId, loadArchive, markRead, t])
+
+  const refreshGroup = useCallback(async () => {
+    if (!groupId) return
+    try {
+      const result = await chatApi.getGroup(groupId)
+      setGroup((current) => current?.id === result.data.group.id ? result.data.group : current)
+      if (!result.data.group.canShareLink) setInvite(null)
+    } catch {
+      // The next action reports the error.
+    }
+  }, [groupId])
 
   const catchUpMessages = useCallback(async () => {
     if (!groupId) return
@@ -201,6 +195,10 @@ export function useChatGroupViewModel() {
         if (result.success) {
           setRealtimeStatus('connected')
           if (hasConnectedBefore || !highlightedMessageId) void catchUpMessages()
+          if (hasConnectedBefore) {
+            void loadArchive()
+            void refreshGroup()
+          }
           hasConnectedBefore = true
           return
         }
@@ -211,13 +209,7 @@ export function useChatGroupViewModel() {
       if (message.groupId === group.id) {
         setMessages((current) => mergeMessages(current, [message]))
         recordGroupMessage(message, user?.id ?? '')
-        if (
-          message.content.includes('http')
-          || message.content.includes('/calendar/shared/')
-          || message.content.includes('/notes/')
-        ) {
-          void loadArchive()
-        }
+        if (affectsArchive(message)) void loadArchive()
         if (message.sender.id !== user?.id) {
           void markRead()
         }
@@ -282,6 +274,9 @@ export function useChatGroupViewModel() {
         navigate('/chat', { replace: true })
       }
     }
+    const receiveGroupUpdated = (payload: ChatGroupUpdatedEvent) => {
+      if (payload.groupId === group.id) void refreshGroup()
+    }
     const markDisconnected = () => setRealtimeStatus('disconnected')
 
     socket.on('connect', joinGroup)
@@ -291,6 +286,7 @@ export function useChatGroupViewModel() {
     socket.on('chat:message-reaction-updated', receiveReactionUpdate)
     socket.on('chat:message-pin-updated', receivePinUpdated)
     socket.on('chat:group-membership-removed', receiveMembershipRemoved)
+    socket.on('chat:group-updated', receiveGroupUpdated)
     socket.on('disconnect', markDisconnected)
     socket.on('connect_error', markDisconnected)
     socket.connect()
@@ -305,11 +301,12 @@ export function useChatGroupViewModel() {
       socket.off('chat:message-reaction-updated', receiveReactionUpdate)
       socket.off('chat:message-pin-updated', receivePinUpdated)
       socket.off('chat:group-membership-removed', receiveMembershipRemoved)
+      socket.off('chat:group-updated', receiveGroupUpdated)
       socket.off('disconnect', markDisconnected)
       socket.off('connect_error', markDisconnected)
       socket.disconnect()
     }
-  }, [bindTypingSocket, catchUpMessages, group?.id, highlightedMessageId, loadArchive, markRead, navigate, recordGroupMessage, removeGroup, showToast, t, user?.id])
+  }, [bindTypingSocket, catchUpMessages, group?.id, highlightedMessageId, loadArchive, markRead, navigate, recordGroupMessage, refreshGroup, removeGroup, showToast, t, user?.id])
 
   const loadOlderMessages = async () => {
     if (!groupId || !nextMessageCursor || isLoadingOlderMessages) return
@@ -385,117 +382,59 @@ export function useChatGroupViewModel() {
 
   const canSend = canSubmitChatMessage(messageDraft) || attachment.selectedFiles.length > 0
 
-  const sendMessage = async () => {
-    if (!groupId || isSendingMessage || !canSend) return
-    const chunks = splitChatMessageIntoChunks(messageDraft)
-    const files = attachment.selectedFiles
-    if (chunks.length === 0 && files.length === 0) return
+  const mentionedMembers = (chunk: string): ChatUserSummary[] => {
+    const members = group?.members ?? []
+    const ids = new Set(resolveMentionUserIds(chunk, selectedMentions, members, user?.id ?? ''))
+    return ids.size > 0
+      ? [...new Map([...selectedMentions, ...members.map((member) => member.user)].map((item) => [item.id, item])).values()]
+        .filter((item) => ids.has(item.id))
+      : []
+  }
 
-    setMessageError(null)
-    setIsSendingMessage(true)
+  const outbox = useChatOutbox<ChatMessage>({
+    kind: 'group',
+    conversationId: groupId,
+    currentUser: user,
+    messages,
+    sendBatch: async (batch) => {
+      const [first] = batch
+      if (!first) return []
+      const result = await chatApi.sendGroupMessage(groupId, first.content, first.clientMessageId, {
+        ...(first.replyTo ? { replyToMessageId: first.replyTo.id } : {}),
+        ...(first.mentions ? { mentionUserIds: first.mentions.map((member) => member.id) } : {}),
+        files: batch.flatMap((item) => (item.file ? [item.file] : [])),
+      })
+      return result.data.messages ?? [result.data.message]
+    },
+    onDelivered: (delivered, isStillOpen) => {
+      for (const message of delivered) recordGroupMessage(message, user?.id ?? '')
+      if (!isStillOpen) return
+      setMessages((current) => mergeMessages(current, delivered))
+      if (delivered.some(affectsArchive)) void loadArchive()
+    },
+  })
+
+  const sendMessage = () => {
+    if (!groupId || !canSend) return
     stopTyping()
-    let sentChunksCount = 0
-    let sentFilesCount = 0
-    try {
-      if (chunks.length === 0 && files.length > 0) {
-        for (let fileIndex = 0; fileIndex < files.length; fileIndex += 1) {
-          const result = await chatApi.sendGroupMessage(groupId, '', createClientMessageId(), {
-            ...(fileIndex === 0 && replyTarget ? { replyToMessageId: replyTarget.id } : {}),
-            file: files[fileIndex],
-          })
-          sentFilesCount += 1
-          setMessages((current) => mergeMessages(current, [result.data.message]))
-          recordGroupMessage(result.data.message, user?.id ?? '')
-        }
-      } else {
-        for (let index = 0; index < chunks.length; index += 1) {
-          const chunk = chunks[index]!
-          const chunkMentionUserIds = resolveMentionUserIds(
-            chunk,
-            selectedMentions,
-            group?.members ?? [],
-            user?.id ?? '',
-          )
-          const attachedFirstFile = index === 0 ? files[0] : undefined
-          const result = await chatApi.sendGroupMessage(groupId, chunk, createClientMessageId(), {
-            ...(index === 0 && replyTarget ? { replyToMessageId: replyTarget.id } : {}),
-            ...(chunkMentionUserIds.length > 0 ? { mentionUserIds: chunkMentionUserIds } : {}),
-            ...(attachedFirstFile ? { file: attachedFirstFile } : {}),
-          })
-          sentChunksCount += 1
-          if (attachedFirstFile) sentFilesCount += 1
-          setMessages((current) => mergeMessages(current, [result.data.message]))
-          recordGroupMessage(result.data.message, user?.id ?? '')
-          if (
-            chunk.includes('http')
-            || chunk.includes('/calendar/shared/')
-            || chunk.includes('/notes/')
-          ) {
-            void loadArchive()
-          }
-        }
-        for (let fileIndex = 1; fileIndex < files.length; fileIndex += 1) {
-          const result = await chatApi.sendGroupMessage(groupId, '', createClientMessageId(), {
-            file: files[fileIndex],
-          })
-          sentFilesCount += 1
-          setMessages((current) => mergeMessages(current, [result.data.message]))
-          recordGroupMessage(result.data.message, user?.id ?? '')
-        }
-      }
-      setMessageDraftState('')
-      setMessageError(null)
-      setReplyTarget(null)
-      setSelectedMentions([])
-      setMentionTrigger(null)
-      attachment.clearAttachments()
-      clearChatDraft('group', groupId)
-    } catch (error) {
-      if (sentFilesCount > 0) {
-        attachment.removeSentAttachments(sentFilesCount)
-      }
-      if (sentChunksCount > 0) {
-        const remaining = chunks.slice(sentChunksCount).join('\n')
-        setMessageDraftState(remaining)
-        setReplyTarget(null)
-        persistDraftState(remaining, null)
-      } else if (sentFilesCount > 0 && replyTarget) {
-        setReplyTarget(null)
-        persistDraftState(messageDraft, null)
-      }
-      if (error instanceof ApiError && error.fieldErrors?.file) {
-        attachment.setAttachmentError(error.fieldErrors.file)
-      } else if (error instanceof ApiError && error.fieldErrors?.content) {
-        setMessageError(error.fieldErrors.content)
-      } else {
-        if (error instanceof ApiError && error.code === 'CHAT_REPLY_TARGET_REMOVED') {
-          setReplyTarget(null)
-          persistDraftState(messageDraft, null)
-        }
-        showToast(error instanceof ApiError ? error.message : t('chat.vm.sendMessageError'), 'error')
-      }
-    } finally {
-      setIsSendingMessage(false)
-    }
+    outbox.send({
+      chunks: splitChatMessageIntoChunks(messageDraft),
+      files: attachment.selectedFiles,
+      replyTo: replyTarget,
+      mentionsFor: mentionedMembers,
+    })
+    setMessageDraftState('')
+    setMessageError(null)
+    setReplyTarget(null)
+    setSelectedMentions([])
+    setMentionTrigger(null)
+    attachment.clearAttachments()
+    clearChatDraft('group', groupId)
   }
 
   const sendQuickMessage = async (content: string) => {
     const trimmed = content.trim()
-    if (!groupId || !trimmed || isSendingMessage) return
-    setIsSendingMessage(true)
-    try {
-      const result = await chatApi.sendGroupMessage(groupId, trimmed, createClientMessageId())
-      setMessages((current) => mergeMessages(current, [result.data.message]))
-      recordGroupMessage(result.data.message, user?.id ?? '')
-      if (trimmed.includes('http') || trimmed.includes('/calendar/shared/') || trimmed.includes('/notes/')) {
-        void loadArchive()
-      }
-    } catch (error) {
-      showToast(error instanceof ApiError ? error.message : t('chat.vm.sendMessageError'), 'error')
-      throw error
-    } finally {
-      setIsSendingMessage(false)
-    }
+    if (trimmed) outbox.send({ chunks: [trimmed], files: [] })
   }
 
   const createPoll = async (poll: CreateChatMessagePollInput) => {
@@ -693,14 +632,7 @@ export function useChatGroupViewModel() {
     }
   }
 
-  const updateGroup = async (input: {
-    name?: string
-    description?: string
-    inviteLinksEnabled?: boolean
-    historyVisibility?: ChatGroupHistoryVisibility
-    requireJoinApproval?: boolean
-    joinQuestions?: string[]
-  }) => {
+  const updateGroup = async (input: ChatGroupUpdateInput) => {
     if (!groupId || isMutatingGroup) return
     setIsMutatingGroup(true)
     try {
@@ -770,10 +702,12 @@ export function useChatGroupViewModel() {
       showToast(t('chat.vm.avatarTooLarge'), 'warning')
       return
     }
+    const croppedFile = await cropImage(file)
+    if (!croppedFile) return
     setIsMutatingGroup(true)
     setIsUploadingAvatar(true)
     try {
-      const res = await chatApi.uploadGroupAvatar(groupId, file)
+      const res = await chatApi.uploadGroupAvatar(groupId, croppedFile)
       setGroup(res.data.group)
       syncGroupSummary(res.data.group)
       showToast(t('chat.vm.avatarUpdated'), 'success')
@@ -874,7 +808,7 @@ export function useChatGroupViewModel() {
     group,
     friends,
     invite,
-    messages,
+    messages: outbox.displayMessages,
     pinnedMessages,
     archive,
     isLoadingArchive,
@@ -906,6 +840,8 @@ export function useChatGroupViewModel() {
     cancelReply,
     sendMessage,
     sendQuickMessage,
+    retryMessage: outbox.retry,
+    discardMessage: outbox.discard,
     createPoll,
     votePoll,
     closePoll,
@@ -919,6 +855,7 @@ export function useChatGroupViewModel() {
     updateGroup,
     uploadGroupAvatar,
     isUploadingAvatar,
+    cropDialog,
     cancelInvitation,
     approveJoinRequest,
     rejectJoinRequest,

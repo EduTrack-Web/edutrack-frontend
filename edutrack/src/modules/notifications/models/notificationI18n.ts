@@ -92,6 +92,22 @@ export const localizeNotification = (
           .replace('đã được chấp nhận', 'was approved')
           .replace('đã bị từ chối', 'was rejected'),
       }
+    case 'friend_request':
+      return {
+        title: t('notifications.item.friendRequestTitle', { name: subject }),
+        message: t('notifications.item.friendRequestMessage', {
+          name: String(item.metadata?.senderName ?? subject),
+          username: String(item.metadata?.senderUsername ?? ''),
+        }),
+      }
+    case 'group_invitation':
+      return {
+        title: t('notifications.item.groupInvitationTitle', { group: subject }),
+        message: t('notifications.item.groupInvitationMessage', {
+          name: String(item.metadata?.senderName ?? ''),
+          group: subject,
+        }),
+      }
     case 'calendar_shared':
       return {
         title: t('notifications.item.calendarSharedTitle', { calendar: subject }),

@@ -10,6 +10,7 @@ import { AdminModalShell } from '@/modules/admin/views/components/AdminModalShel
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
 interface AdminMaintenancePanelProps {
   summary: MaintenanceSummary | null
@@ -132,16 +133,18 @@ export function AdminMaintenancePanel({
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-palette-950/10 pt-3 dark:border-white/10">
               <label className="flex items-center gap-2 text-xs font-semibold text-palette-950/80 dark:text-palette-100/80">
                 <span>{t('admin.maintenance.overdueLabel')}</span>
-                <select
-                  aria-label={t(targetTitleKeyMap.pending_users)}
-                  className="min-h-9 rounded-xl border border-palette-950/15 bg-white/80 px-2.5 text-xs font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
-                  onChange={(event) => onPendingDaysChange(Number(event.target.value))}
-                  value={pendingDays}
-                >
-                  <option value={7}>{t('admin.maintenance.daysOption', { days: 7 })}</option>
-                  <option value={14}>{t('admin.maintenance.daysOption', { days: 14 })}</option>
-                  <option value={30}>{t('admin.maintenance.daysOption', { days: 30 })}</option>
-                </select>
+                <ThemeSelect
+                  align="left"
+                  ariaLabel={t(targetTitleKeyMap.pending_users)}
+                  className="min-h-9"
+                  onChange={(value) => onPendingDaysChange(Number(value))}
+                  options={[
+                    { value: '7', label: t('admin.maintenance.daysOption', { days: 7 }) },
+                    { value: '14', label: t('admin.maintenance.daysOption', { days: 14 }) },
+                    { value: '30', label: t('admin.maintenance.daysOption', { days: 30 }) },
+                  ]}
+                  value={String(pendingDays)}
+                />
               </label>
               <div className="flex items-center gap-2">
                 <button
@@ -249,16 +252,18 @@ export function AdminMaintenancePanel({
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-palette-950/10 pt-3 dark:border-white/10">
               <label className="flex items-center gap-2 text-xs font-semibold text-palette-950/80 dark:text-palette-100/80">
                 <span>{t('admin.maintenance.olderThanLabel')}</span>
-                <select
-                  aria-label={t(targetTitleKeyMap.old_notifications)}
-                  className="min-h-9 rounded-xl border border-palette-950/15 bg-white/80 px-2.5 text-xs font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
-                  onChange={(event) => onNotificationDaysChange(Number(event.target.value))}
-                  value={notificationDays}
-                >
-                  <option value={30}>{t('admin.maintenance.daysOption', { days: 30 })}</option>
-                  <option value={60}>{t('admin.maintenance.daysOption', { days: 60 })}</option>
-                  <option value={90}>{t('admin.maintenance.daysOption', { days: 90 })}</option>
-                </select>
+                <ThemeSelect
+                  align="left"
+                  ariaLabel={t(targetTitleKeyMap.old_notifications)}
+                  className="min-h-9"
+                  onChange={(value) => onNotificationDaysChange(Number(value))}
+                  options={[
+                    { value: '30', label: t('admin.maintenance.daysOption', { days: 30 }) },
+                    { value: '60', label: t('admin.maintenance.daysOption', { days: 60 }) },
+                    { value: '90', label: t('admin.maintenance.daysOption', { days: 90 }) },
+                  ]}
+                  value={String(notificationDays)}
+                />
               </label>
               <div className="flex items-center gap-2">
                 <button

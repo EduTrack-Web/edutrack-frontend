@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/shared/api/httpClient'
+import { useImageCrop } from '@/shared/viewmodels/useImageCrop'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { UserGender, UserType } from '@/modules/auth/models/AuthUser'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
@@ -18,6 +19,7 @@ const ALLOWED_AVATAR_EXT_REGEX = /\.(jpe?g|png|webp)$/i
 export function useAccountViewModel() {
   const { user, logout, setAuthenticatedUser } = useAuth()
   const { showToast } = useToast()
+  const { cropImage, cropDialog } = useImageCrop()
   const { language, t, tApi } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -245,7 +247,7 @@ export function useAccountViewModel() {
     }
   }
 
-  const handleAvatarSelect = (file: File) => {
+  const handleAvatarSelect = async (file: File) => {
     const mime = file.type.toLowerCase()
     if (!ALLOWED_AVATAR_MIMES.has(mime) || !ALLOWED_AVATAR_EXT_REGEX.test(file.name)) {
       showToast(t('account.toast.avatarInvalidType'), 'error')
@@ -257,9 +259,10 @@ export function useAccountViewModel() {
       return
     }
 
-    setAvatarFile(file)
-    const previewUrl = URL.createObjectURL(file)
-    setAvatarPreview(previewUrl)
+    const croppedFile = await cropImage(file)
+    if (!croppedFile) return
+    setAvatarFile(croppedFile)
+    setAvatarPreview(URL.createObjectURL(croppedFile))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -568,6 +571,7 @@ export function useAccountViewModel() {
     handleResetAvatar,
     handleFieldChange,
     handleAvatarSelect,
+    cropDialog,
     handleSubmit,
   }
 }

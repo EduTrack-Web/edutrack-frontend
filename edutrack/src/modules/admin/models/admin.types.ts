@@ -78,7 +78,7 @@ export interface SystemHealthReport {
   services: ServiceHealthItem[]
 }
 
-export type ReportTargetType = 'group_message' | 'direct_message'
+export type ReportTargetType = 'group_message' | 'direct_message' | 'user' | 'group'
 export type ReportReasonCategory = 'spam' | 'harassment' | 'inappropriate' | 'other'
 export type ViolationReportStatus = 'pending' | 'resolved' | 'dismissed'
 export type ViolationReportStatusFilter = 'all' | ViolationReportStatus

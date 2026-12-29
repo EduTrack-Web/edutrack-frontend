@@ -16,6 +16,7 @@ import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
 interface AdminUsersPanelProps {
   currentUserId?: string
@@ -163,48 +164,54 @@ export function AdminUsersPanel({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:items-center">
-            <select
-              aria-label={t('admin.users.filter.statusAll')}
-              className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
-              onChange={(event) => onStatusChange(event.target.value as AdminUserStatusFilter)}
+            <ThemeSelect<AdminUserStatusFilter>
+              align="left"
+              ariaLabel={t('admin.users.filter.statusAll')}
+              className="min-h-10 !text-sm"
+              onChange={(value) => onStatusChange(value)}
+              options={[
+                { value: 'all', label: t('admin.users.filter.statusAll') },
+                { value: 'active', label: t('admin.users.status.active') },
+                { value: 'pending', label: t('admin.users.status.pending') },
+                { value: 'locked', label: t('admin.users.status.locked') },
+              ]}
               value={statusFilter}
-            >
-              <option value="all">{t('admin.users.filter.statusAll')}</option>
-              <option value="active">{t('admin.users.status.active')}</option>
-              <option value="pending">{t('admin.users.status.pending')}</option>
-              <option value="locked">{t('admin.users.status.locked')}</option>
-            </select>
+            />
 
-            <select
-              aria-label={t('admin.users.filter.roleAll')}
-              className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
-              onChange={(event) => onRoleChange(event.target.value as AdminUserRoleFilter)}
+            <ThemeSelect<AdminUserRoleFilter>
+              align="left"
+              ariaLabel={t('admin.users.filter.roleAll')}
+              className="min-h-10 !text-sm"
+              onChange={(value) => onRoleChange(value)}
+              options={[
+                { value: 'all', label: t('admin.users.filter.roleAll') },
+                { value: 'user', label: t('admin.users.role.user') },
+                { value: 'admin', label: t('admin.users.role.admin') },
+              ]}
               value={roleFilter}
-            >
-              <option value="all">{t('admin.users.filter.roleAll')}</option>
-              <option value="user">{t('admin.users.role.user')}</option>
-              <option value="admin">{t('admin.users.role.admin')}</option>
-            </select>
+            />
 
-            <select
-              aria-label={t('admin.users.sort.newest')}
-              className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
-              onChange={(event) => {
-                const [nextSortBy, nextSortOrder] = event.target.value.split(':') as [
+            <ThemeSelect
+              align="left"
+              ariaLabel={t('admin.users.sort.newest')}
+              className="min-h-10 !text-sm"
+              onChange={(value) => {
+                const [nextSortBy, nextSortOrder] = value.split(':') as [
                   AdminUserSortBy,
                   AdminUserSortOrder,
                 ]
                 onSortChange(nextSortBy, nextSortOrder)
               }}
+              options={[
+                { value: 'createdAt:desc', label: t('admin.users.sort.newest') },
+                { value: 'createdAt:asc', label: t('admin.users.sort.oldest') },
+                { value: 'fullName:asc', label: t('admin.users.sort.nameAsc') },
+                { value: 'fullName:desc', label: t('admin.users.sort.nameDesc') },
+                { value: 'role:asc', label: t('admin.users.sort.role') },
+                { value: 'status:asc', label: t('admin.users.sort.status') },
+              ]}
               value={`${sortBy}:${sortOrder}`}
-            >
-              <option value="createdAt:desc">{t('admin.users.sort.newest')}</option>
-              <option value="createdAt:asc">{t('admin.users.sort.oldest')}</option>
-              <option value="fullName:asc">{t('admin.users.sort.nameAsc')}</option>
-              <option value="fullName:desc">{t('admin.users.sort.nameDesc')}</option>
-              <option value="role:asc">{t('admin.users.sort.role')}</option>
-              <option value="status:asc">{t('admin.users.sort.status')}</option>
-            </select>
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

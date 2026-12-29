@@ -13,8 +13,10 @@ import type {
 import { AdminErrorBanner } from '@/modules/admin/views/components/AdminErrorBanner'
 import { AdminModalShell } from '@/modules/admin/views/components/AdminModalShell'
 import { AdminPagination } from '@/modules/admin/views/components/AdminPagination'
+import { REPORT_TARGET_LABEL_KEYS } from '@/modules/admin/models/reportTarget'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
 interface AdminReportsPanelProps {
   reports: AdminReportListItem[]
@@ -147,30 +149,34 @@ export function AdminReportsPanel({
 
       <div className="flex flex-col gap-3 rounded-2xl border border-palette-200/80 bg-white/85 p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/[0.04]">
         <div className="grid grid-cols-1 gap-3 sm:flex sm:items-center">
-          <select
-            aria-label={t('admin.reports.filter.statusAll')}
-            className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
-            onChange={(event) => onStatusChange(event.target.value as ViolationReportStatusFilter)}
+          <ThemeSelect<ViolationReportStatusFilter>
+            align="left"
+            ariaLabel={t('admin.reports.filter.statusAll')}
+            className="min-h-10 !text-sm"
+            onChange={(value) => onStatusChange(value)}
+            options={[
+              { value: 'all', label: t('admin.reports.filter.statusAll') },
+              { value: 'pending', label: t('admin.reports.status.pending') },
+              { value: 'resolved', label: t('admin.reports.status.resolved') },
+              { value: 'dismissed', label: t('admin.reports.status.dismissed') },
+            ]}
             value={statusFilter}
-          >
-            <option value="all">{t('admin.reports.filter.statusAll')}</option>
-            <option value="pending">{t('admin.reports.status.pending')}</option>
-            <option value="resolved">{t('admin.reports.status.resolved')}</option>
-            <option value="dismissed">{t('admin.reports.status.dismissed')}</option>
-          </select>
+          />
 
-          <select
-            aria-label={t('admin.reports.filter.reasonAll')}
-            className="min-h-10 rounded-xl border border-palette-950/15 bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
-            onChange={(event) => onReasonChange(event.target.value as ViolationReportReasonFilter)}
+          <ThemeSelect<ViolationReportReasonFilter>
+            align="left"
+            ariaLabel={t('admin.reports.filter.reasonAll')}
+            className="min-h-10 !text-sm"
+            onChange={(value) => onReasonChange(value)}
+            options={[
+              { value: 'all', label: t('admin.reports.filter.reasonAll') },
+              { value: 'spam', label: t('admin.reports.reason.spam') },
+              { value: 'harassment', label: t('admin.reports.reason.harassment') },
+              { value: 'inappropriate', label: t('admin.reports.reason.inappropriate') },
+              { value: 'other', label: t('admin.reports.reason.other') },
+            ]}
             value={reasonFilter}
-          >
-            <option value="all">{t('admin.reports.filter.reasonAll')}</option>
-            <option value="spam">{t('admin.reports.reason.spam')}</option>
-            <option value="harassment">{t('admin.reports.reason.harassment')}</option>
-            <option value="inappropriate">{t('admin.reports.reason.inappropriate')}</option>
-            <option value="other">{t('admin.reports.reason.other')}</option>
-          </select>
+          />
         </div>
 
         <button
@@ -268,9 +274,7 @@ export function AdminReportsPanel({
                         </p>
                         <p className="text-xs text-palette-950/70 dark:text-palette-100/75">
                           @{report.reportedUser.username} ·{' '}
-                          {report.targetType === 'group_message'
-                            ? t('admin.reports.modal.groupMsg')
-                            : t('admin.reports.modal.directMsg')}
+                          {t(REPORT_TARGET_LABEL_KEYS[report.targetType])}
                         </p>
                         </div>
                       </div>
@@ -351,9 +355,7 @@ export function AdminReportsPanel({
                           </p>
                           <p className="text-xs text-palette-950/70 dark:text-palette-100/75">
                             @{report.reportedUser.username} ·{' '}
-                            {report.targetType === 'group_message'
-                              ? t('admin.reports.modal.groupMsg')
-                              : t('admin.reports.modal.directMsg')}
+                            {t(REPORT_TARGET_LABEL_KEYS[report.targetType])}
                           </p>
                         </td>
                         <td className="max-w-xs px-4 py-3.5">

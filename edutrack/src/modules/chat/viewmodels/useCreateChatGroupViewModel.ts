@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
+import { useImageCrop } from '@/shared/viewmodels/useImageCrop'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { validateChatGroupForm } from '@/modules/chat/models/chatGroupValidation'
 import type { ChatGroupDetail, ChatGroupHistoryVisibility, ChatUserSummary, FriendSearchResult } from '@/modules/chat/models/chat.types'
@@ -32,9 +33,10 @@ export function useCreateChatGroupViewModel(
 ) {
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { cropImage, cropDialog } = useImageCrop()
   const { language, t, tApi } = useTranslation()
   const [name, setName] = useState('')
-  const [avatarFile, setAvatarFileState] = useState<File | null>(null)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null)
   const [participantQuery, setParticipantQuery] = useState('')
   const [searchResults, setSearchResults] = useState<FriendSearchResult[]>([])
@@ -90,21 +92,21 @@ export function useCreateChatGroupViewModel(
     }
   }, [avatarPreviewUrl])
 
-  const setAvatarFile = (file: File | null) => {
-    if (file) {
-      const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-      if (!allowedTypes.has(file.type)) {
-        showToast(t('chat.vm.avatarInvalidType'), 'warning')
-        return
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        showToast(t('chat.vm.avatarTooLarge'), 'warning')
-        return
-      }
+  const selectAvatar = async (file: File) => {
+    const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+    if (!allowedTypes.has(file.type)) {
+      showToast(t('chat.vm.avatarInvalidType'), 'warning')
+      return
     }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast(t('chat.vm.avatarTooLarge'), 'warning')
+      return
+    }
+    const croppedFile = await cropImage(file)
+    if (!croppedFile) return
     if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl)
-    setAvatarFileState(file)
-    setAvatarPreviewUrl(file ? URL.createObjectURL(file) : null)
+    setAvatarFile(croppedFile)
+    setAvatarPreviewUrl(URL.createObjectURL(croppedFile))
   }
 
   const toggleUser = (user: ChatUserSummary) => {
@@ -179,7 +181,8 @@ export function useCreateChatGroupViewModel(
     fieldErrors,
     isSearching,
     isSubmitting,
-    setAvatarFile,
+    selectAvatar,
+    cropDialog,
     setName: (value: string) => { setName(value); setFieldErrors((current) => withoutField(current, 'name')) },
     setParticipantQuery: (value: string) => {
       latestSearchId.current += 1

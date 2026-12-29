@@ -92,7 +92,7 @@ export function useSmartMessageScroll(
       const rafId = window.requestAnimationFrame(() => {
         const list = listRef.current
         if (!list) return
-        list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })
+        list.scrollTo({ top: list.scrollHeight, behavior: isOwnNewMessage ? 'auto' : 'smooth' })
         isNearBottomRef.current = true
         setIsNearBottom(true)
         setPendingNewCount(0)
@@ -108,6 +108,16 @@ export function useSmartMessageScroll(
     }
     return undefined
   }, [currentUserId, lastMessageId, lastMessageSenderId, messageCount])
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return undefined
+    const keepAtBottom = () => {
+      if (isNearBottomRef.current && !highlightedMessageId) list.scrollTop = list.scrollHeight
+    }
+    list.addEventListener('load', keepAtBottom, true)
+    return () => list.removeEventListener('load', keepAtBottom, true)
+  }, [highlightedMessageId])
 
   return {
     listRef,

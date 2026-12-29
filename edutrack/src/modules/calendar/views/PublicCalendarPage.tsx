@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Footer } from '@/shared/components/layout/Footer'
@@ -20,7 +20,6 @@ const WEEKDAY_SHORT_KEYS = [
 ] as const
 
 export function PublicCalendarPage() {
-  const location = useLocation()
   const { language, t } = useTranslation()
   const locale = interfaceLocale(language)
   const vm = usePublicCalendarViewModel()
@@ -47,8 +46,7 @@ export function PublicCalendarPage() {
             ) : (
               <Link
                 className="rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-blue-700"
-                state={{ from: location }}
-                to="/login"
+                to={vm.loginHref}
               >
                 {t('calendar.public.loginEduTrack')}
               </Link>

@@ -17,6 +17,7 @@ import type {
 } from '@/modules/notes/models/notes.types'
 import { GlassSelect } from '@/shared/components/GlassSelect'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { ColorPickerButton } from '@/shared/components/ColorPickerButton'
 
 interface NoteEditorProps {
   initialContent: NoteContentNode
@@ -269,16 +270,16 @@ export function NoteEditor({
             options={textStyleOptions}
             value={(toolbarState?.heading ?? 'paragraph') as TextStyleValue}
           />
-          <label aria-label={t('notes.toolbar.textColor')} className={`${toolbarButtonClass(false)} relative cursor-pointer`} title={t('notes.toolbar.textColor')}>
+          <ColorPickerButton
+            ariaLabel={t('notes.toolbar.textColor')}
+            className={`${toolbarButtonClass(false)} relative`}
+            onChange={(color) => editor.chain().setColor(color).run()}
+            onEscape={() => editor.commands.focus()}
+            value={typeof toolbarState?.textColor === 'string' ? toolbarState.textColor : '#052659'}
+          >
             <EditorToolbarIcon name="textColor" />
             <span className="absolute inset-x-3 bottom-1.5 h-1 rounded-full" style={{ backgroundColor: typeof toolbarState?.textColor === 'string' ? toolbarState.textColor : '#052659' }} />
-            <input
-              className="absolute inset-0 cursor-pointer opacity-0"
-              onChange={(event) => editor.chain().focus().setColor(event.target.value).run()}
-              type="color"
-              value={typeof toolbarState?.textColor === 'string' ? toolbarState.textColor : '#052659'}
-            />
-          </label>
+          </ColorPickerButton>
           <button aria-label={t('notes.toolbar.bold')} aria-pressed={toolbarState?.bold ?? false} className={toolbarButtonClass(toolbarState?.bold ?? false)} onClick={() => editor.chain().focus().toggleBold().run()} title={t('notes.toolbar.bold')} type="button"><EditorToolbarIcon name="bold" /></button>
           <button aria-label={t('notes.toolbar.italic')} aria-pressed={toolbarState?.italic ?? false} className={toolbarButtonClass(toolbarState?.italic ?? false)} onClick={() => editor.chain().focus().toggleItalic().run()} title={t('notes.toolbar.italic')} type="button"><EditorToolbarIcon name="italic" /></button>
           <button aria-label={t('notes.toolbar.underline')} aria-pressed={toolbarState?.underline ?? false} className={toolbarButtonClass(toolbarState?.underline ?? false)} onClick={() => editor.chain().focus().toggleUnderline().run()} title={t('notes.toolbar.underline')} type="button"><EditorToolbarIcon name="underline" /></button>

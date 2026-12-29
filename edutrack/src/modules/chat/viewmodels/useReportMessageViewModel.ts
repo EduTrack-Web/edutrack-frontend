@@ -3,18 +3,25 @@ import { type FormEvent, useState } from 'react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type {
   ChatReportReasonCategory,
+  ChatReportSubjectType,
   ChatReportTargetType,
 } from '@/modules/chat/models/chat.types'
 import { chatApi } from '@/modules/chat/services/chatApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 
-export interface ReportMessageTarget {
-  targetType: ChatReportTargetType
-  messageId: string
-  senderName: string
-  contentPreview: string
-}
+export type ReportMessageTarget =
+  | {
+    targetType: ChatReportTargetType
+    messageId: string
+    senderName: string
+    contentPreview: string
+  }
+  | {
+    targetType: ChatReportSubjectType
+    targetId: string
+    name: string
+  }
 
 export function useReportMessageViewModel(
   target: ReportMessageTarget | null,
@@ -67,12 +74,10 @@ export function useReportMessageViewModel(
 
     setIsSubmitting(true)
     try {
-      const response = await chatApi.reportMessage({
-        targetType: target.targetType,
-        messageId: target.messageId,
-        reasonCategory,
-        ...(trimmed ? { description: trimmed } : {}),
-      })
+      const reason = { reasonCategory, ...(trimmed ? { description: trimmed } : {}) }
+      const response = 'messageId' in target
+        ? await chatApi.reportMessage({ targetType: target.targetType, messageId: target.messageId, ...reason })
+        : await chatApi.reportSubject({ targetType: target.targetType, targetId: target.targetId, ...reason })
       showToast(tApi(response.message, 'chat.vm.reportSuccess'), 'success')
       resetForm()
       onClose()

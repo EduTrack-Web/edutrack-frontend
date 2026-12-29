@@ -33,9 +33,9 @@ export const authVi = {
     'Email này đã có tài khoản EduTrack. Vui lòng đăng nhập bằng mật khẩu, sau đó liên kết Google trong trang tài khoản.',
   'auth.login.oauth.GOOGLE_ACCESS_DENIED': 'Bạn đã hủy hoặc từ chối đăng nhập bằng Google.',
   'auth.login.oauth.GOOGLE_AUTH_SESSION_EXPIRED':
-    'Phiên xác thực Google đã hết hạn hoặc đã được sử dụng. Vui lòng chọn đăng nhập bằng Google lại.',
+    'Đăng nhập Google chưa hoàn tất. Vui lòng thử lại.',
   'auth.login.oauth.GOOGLE_OAUTH_NOT_CONFIGURED':
-    'Cấu hình đăng nhập Google chưa hợp lệ. Vui lòng liên hệ quản trị viên.',
+    'Chưa thể đăng nhập bằng Google lúc này. Vui lòng dùng cách đăng nhập khác.',
   'auth.login.oauth.GOOGLE_PROVIDER_UNAVAILABLE':
     'Không thể kết nối với Google lúc này. Vui lòng thử lại sau.',
   'auth.login.oauth.fallback': 'Không thể đăng nhập bằng Google lúc này. Vui lòng thử lại.',

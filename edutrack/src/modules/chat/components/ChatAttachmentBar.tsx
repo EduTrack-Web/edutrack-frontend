@@ -5,15 +5,10 @@ import {
   CHAT_ATTACHMENT_MAX_COUNT,
   CHAT_ATTACHMENT_MAX_TOTAL_BYTES,
 } from '@/modules/chat/models/chatMessageValidation'
+import { formatFileSize } from '@/modules/chat/models/chatAttachmentDisplay'
 import type { ChatAttachmentDraftItem } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
-
-const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 interface ChatAttachmentButtonProps {
   disabled?: boolean

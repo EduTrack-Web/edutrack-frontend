@@ -1,4 +1,4 @@
-import { io, type Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 
 import type {
   NoteCommentItem,
@@ -6,7 +6,7 @@ import type {
   NoteRealtimeUpdatePayload,
   NoteRemoteCursor,
 } from '@/modules/notes/models/notes.types'
-import { API_ORIGIN } from '@/shared/api/httpClient'
+import { createRealtimeSocket } from '@/shared/api/realtimeSocket'
 
 interface NoteSocketAcknowledgement {
   success: boolean
@@ -37,11 +37,4 @@ interface ClientToServerEvents {
 
 export type NotesSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 
-export const createNotesSocket = (): NotesSocket => io(
-  `${API_ORIGIN || window.location.origin}/notes`,
-  {
-    path: '/api/v1/socket.io',
-    withCredentials: true,
-    autoConnect: false,
-  },
-)
+export const createNotesSocket = (): NotesSocket => createRealtimeSocket('/notes')

@@ -128,6 +128,8 @@ export const adminVi = {
   'admin.reports.modal.loading': 'Đang tải chi tiết báo cáo và ngữ cảnh hội thoại...',
   'admin.reports.modal.groupMsg': 'Tin nhắn nhóm',
   'admin.reports.modal.directMsg': 'Tin nhắn trực tiếp',
+  'admin.reports.modal.userTarget': 'Tài khoản người dùng',
+  'admin.reports.modal.groupTarget': 'Nhóm trò chuyện',
   'admin.reports.modal.reportCount': '{count} lượt báo cáo',
   'admin.reports.modal.priorViolations': 'Số lần vi phạm trước đó: {count}',
   'admin.reports.modal.chooseAction': 'Chọn hướng xử lý',

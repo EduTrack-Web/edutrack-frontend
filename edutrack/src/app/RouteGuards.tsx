@@ -1,6 +1,14 @@
-import type { PropsWithChildren } from 'react'
+import { useEffect, useSyncExternalStore, type PropsWithChildren } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
+import {
+  blockedLoginPath,
+  clearReturnPath,
+  pendingReturnPath,
+  rememberReturnPath,
+  requestedReturnPath,
+  subscribeReturnPath,
+} from '@/modules/auth/services/returnPath'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
@@ -18,16 +26,26 @@ function LoadingScreen() {
 
 export function RequireAuth({ children }: PropsWithChildren) {
   const { user, isLoading } = useAuth()
-  const location = useLocation()
+  const { hash, pathname, search } = useLocation()
+  const returnPath = useSyncExternalStore(subscribeReturnPath, pendingReturnPath)
+  const hasArrived = Boolean(user?.profileCompleted) && pathname !== '/dashboard' && pathname !== '/onboarding'
+
+  useEffect(() => {
+    if (hasArrived) clearReturnPath()
+  }, [hasArrived])
 
   if (isLoading) return <LoadingScreen />
-  if (!user) return <Navigate replace state={{ from: location }} to="/login" />
+  if (!user) return <Navigate replace to={blockedLoginPath(`${pathname}${search}${hash}`)} />
 
-  if (!user.profileCompleted && location.pathname !== '/onboarding') {
+  if (!user.profileCompleted && pathname !== '/onboarding') {
     return <Navigate replace to="/onboarding" />
   }
 
-  if (user.profileCompleted && location.pathname === '/onboarding') {
+  if (user.profileCompleted && returnPath && !hasArrived) {
+    return <Navigate replace to={returnPath} />
+  }
+
+  if (user.profileCompleted && pathname === '/onboarding') {
     return <Navigate replace to="/dashboard" />
   }
 
@@ -36,10 +54,19 @@ export function RequireAuth({ children }: PropsWithChildren) {
 
 export function GuestOnly({ children }: PropsWithChildren) {
   const { user, isLoading } = useAuth()
+  const { search } = useLocation()
+  const pendingPath = useSyncExternalStore(subscribeReturnPath, pendingReturnPath)
+  const requestedPath = requestedReturnPath(search)
+  const returnPath = requestedPath ?? pendingPath
+
+  // Google sign-in, registration and onboarding leave this address, so the tab keeps the target too.
+  useEffect(() => {
+    if (requestedPath) rememberReturnPath(requestedPath)
+  }, [requestedPath])
 
   if (isLoading) return <LoadingScreen />
   if (user) {
-    return <Navigate replace to={user.profileCompleted ? '/dashboard' : '/onboarding'} />
+    return <Navigate replace to={user.profileCompleted ? returnPath ?? '/dashboard' : '/onboarding'} />
   }
 
   return children

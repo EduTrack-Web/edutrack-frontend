@@ -130,6 +130,8 @@ export const adminEn = {
   'admin.reports.modal.loading': 'Loading report details and conversation context...',
   'admin.reports.modal.groupMsg': 'Group message',
   'admin.reports.modal.directMsg': 'Direct message',
+  'admin.reports.modal.userTarget': 'User account',
+  'admin.reports.modal.groupTarget': 'Chat group',
   'admin.reports.modal.reportCount': '{count} reports',
   'admin.reports.modal.priorViolations': 'Prior violations: {count}',
   'admin.reports.modal.chooseAction': 'Choose action',

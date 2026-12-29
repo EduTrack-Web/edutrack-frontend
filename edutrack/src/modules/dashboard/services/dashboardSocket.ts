@@ -1,6 +1,6 @@
-import { io, type Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 
-import { API_ORIGIN } from '@/shared/api/httpClient'
+import { createRealtimeSocket } from '@/shared/api/realtimeSocket'
 
 export interface DashboardEventChangedPayload {
   action: 'created' | 'updated' | 'deleted' | 'completed'
@@ -28,9 +28,4 @@ interface ServerToClientEvents {
 
 export type DashboardSocket = Socket<ServerToClientEvents>
 
-export const createDashboardSocket = (): DashboardSocket =>
-  io(`${API_ORIGIN || window.location.origin}/dashboard`, {
-    path: '/api/v1/socket.io',
-    withCredentials: true,
-    autoConnect: false,
-  })
+export const createDashboardSocket = (): DashboardSocket => createRealtimeSocket('/dashboard')

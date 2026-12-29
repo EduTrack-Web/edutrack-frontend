@@ -4,6 +4,7 @@ import type { NoteTag } from '@/modules/notes/models/notes.types'
 import { getTagTextColor } from '@/modules/notes/models/tagColor'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
+import { ColorPickerButton } from '@/shared/components/ColorPickerButton'
 
 interface NoteTagDialogProps {
   availableTags: NoteTag[]
@@ -62,10 +63,12 @@ export function NoteTagDialog(props: NoteTagDialogProps) {
             {NOTE_TAG_COLOR_OPTIONS.map((color) => (
               <button aria-label={t('notes.tags.colorOptionAria', { color })} aria-pressed={selectedColor === color} className={`size-11 rounded-full border-0 shadow-sm transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${selectedColor === color ? 'ring-2 ring-palette-900 ring-offset-2 ring-offset-white dark:ring-palette-100 dark:ring-offset-[#0b1526]' : ''}`} key={color} onClick={() => props.onColorChange(color)} style={{ backgroundColor: color }} type="button" />
             ))}
-            <label className={`relative grid size-11 cursor-pointer place-items-center overflow-hidden rounded-full border-0 bg-[conic-gradient(from_90deg,#ff004c,#ff8a00,#ffe600,#54e346,#00d4ff,#315efb,#8b3dff,#ff00ae,#ff004c)] shadow-sm transition hover:scale-105 ${isCustomColor ? 'ring-2 ring-palette-900 ring-offset-2 ring-offset-white dark:ring-palette-100 dark:ring-offset-[#0b1526]' : ''}`} title={t('notes.tags.customColorTitle')}>
-              <span className="sr-only">{t('notes.tags.customColorSr')}</span>
-              <input className="absolute inset-0 cursor-pointer opacity-0" onChange={(event) => props.onColorChange(event.target.value)} type="color" value={props.color} />
-            </label>
+            <ColorPickerButton
+              ariaLabel={t('notes.tags.customColorTitle')}
+              className={`size-11 rounded-full border-0 bg-[conic-gradient(from_90deg,#ff004c,#ff8a00,#ffe600,#54e346,#00d4ff,#315efb,#8b3dff,#ff00ae,#ff004c)] shadow-sm transition hover:scale-105 ${isCustomColor ? 'ring-2 ring-palette-900 ring-offset-2 ring-offset-white dark:ring-palette-100 dark:ring-offset-[#0b1526]' : ''}`}
+              onChange={props.onColorChange}
+              value={props.color}
+            />
           </div>
         </div>
 

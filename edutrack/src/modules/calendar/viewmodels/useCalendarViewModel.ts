@@ -14,6 +14,7 @@ import type {
   VietnameseLunarDate,
   RecurringUpdateMode,
 } from '@/modules/calendar/models/calendar.types'
+import { mergeSelectedCategoryIds } from '@/modules/calendar/models/calendarHelpers'
 import { CALENDAR_KEYS } from '@/modules/calendar/models/calendarI18nKeys'
 import { resolveGoogleSyncRedirectFeedback } from '@/modules/calendar/models/googleCalendarSync'
 import {
@@ -92,6 +93,7 @@ export function useCalendarViewModel() {
   const [events, setEvents] = useState<CalendarEvent[]>([])
   const [categories, setCategories] = useState<CalendarCategory[]>([])
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
+  const knownCategoryIdsRef = useRef<ReadonlySet<string>>(new Set())
   const [isLoading, setIsLoading] = useState(true)
   const [isGoogleConfigured, setIsGoogleConfigured] = useState(true)
   const [googleIntegrations, setGoogleIntegrations] = useState<GoogleCalendarIntegrationStatus[]>([])
@@ -228,12 +230,9 @@ export function useCalendarViewModel() {
       const fetchedCats = catRes.data?.categories ?? []
       setCategories(fetchedCats)
 
-      setSelectedCategoryIds((prev) => {
-        if (prev.length === 0) {
-          return fetchedCats.filter((c) => c.isVisible !== false).map((c) => c.id)
-        }
-        return prev
-      })
+      const knownIds = knownCategoryIdsRef.current
+      knownCategoryIdsRef.current = new Set(fetchedCats.map((c) => c.id))
+      setSelectedCategoryIds((prev) => mergeSelectedCategoryIds(prev, knownIds, fetchedCats))
 
       if (evRes.data?.events) {
         setEvents(evRes.data.events)
