@@ -6,6 +6,8 @@ import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
+import { TimeInput } from '@/shared/components/TimeInput'
 
 interface ChatCreateFromMessageDialogProps {
   messageContent: string | null
@@ -26,6 +28,40 @@ const getDefaultTimes = () => {
     startStr: toLocalDatetimeInputValue(start),
     endStr: toLocalDatetimeInputValue(end),
   }
+}
+
+function ChatDateTimeField({ describedBy, id, label, onChange, value }: {
+  describedBy?: string
+  id: string
+  label: string
+  onChange: (value: string) => void
+  value: string
+}) {
+  const { t } = useTranslation()
+  const [date = '', time = ''] = value.split('T')
+  const boxClass = `rounded-xl border bg-slate-50 py-2 pl-2.5 pr-1 text-xs font-semibold text-slate-900 dark:bg-[#111d33] dark:text-white ${
+    describedBy ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 dark:border-[#213352] dark:focus-within:border-palette-500'
+  }`
+  return (
+    <div className="flex gap-1.5">
+      <LocalizedDateInput
+        aria-describedby={describedBy}
+        aria-invalid={Boolean(describedBy)}
+        className={`min-w-0 flex-1 ${boxClass}`}
+        id={id}
+        onChange={(next) => onChange(`${next}T${time}`)}
+        value={date}
+      />
+      <TimeInput
+        aria-describedby={describedBy}
+        aria-invalid={Boolean(describedBy)}
+        aria-label={`${label} · ${t('common.picker.hour')}`}
+        className={`w-[78px] shrink-0 ${boxClass}`}
+        onChange={(next) => onChange(`${date}T${next}`)}
+        value={time}
+      />
+    </div>
+  )
 }
 
 export function ChatCreateFromMessageDialog({
@@ -168,15 +204,11 @@ export function ChatCreateFromMessageDialog({
               <label className="mb-1 block text-xs font-extrabold text-[#052659] dark:text-white/90" htmlFor="chat-event-start">
                 {t('chat.fromMessage.startLabel')}
               </label>
-              <input
-                aria-describedby={fieldErrors.startDate ? 'chat-event-start-err' : undefined}
-                aria-invalid={Boolean(fieldErrors.startDate)}
-                className={`w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs text-slate-900 outline-none dark:bg-[#111d33] dark:text-white ${
-                  fieldErrors.startDate ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#213352] dark:focus:border-palette-500'
-                }`}
+              <ChatDateTimeField
+                describedBy={fieldErrors.startDate ? 'chat-event-start-err' : undefined}
                 id="chat-event-start"
-                onChange={(event) => setStartDate(event.target.value)}
-                type="datetime-local"
+                label={t('chat.fromMessage.startLabel')}
+                onChange={setStartDate}
                 value={startDate}
               />
               {fieldErrors.startDate && (
@@ -189,15 +221,11 @@ export function ChatCreateFromMessageDialog({
               <label className="mb-1 block text-xs font-extrabold text-[#052659] dark:text-white/90" htmlFor="chat-event-end">
                 {t('chat.fromMessage.endLabel')}
               </label>
-              <input
-                aria-describedby={fieldErrors.endDate ? 'chat-event-end-err' : undefined}
-                aria-invalid={Boolean(fieldErrors.endDate)}
-                className={`w-full rounded-xl border bg-slate-50 px-2.5 py-2 text-xs text-slate-900 outline-none dark:bg-[#111d33] dark:text-white ${
-                  fieldErrors.endDate ? 'border-red-500' : 'border-slate-200 focus:border-palette-900 dark:border-[#213352] dark:focus:border-palette-500'
-                }`}
+              <ChatDateTimeField
+                describedBy={fieldErrors.endDate ? 'chat-event-end-err' : undefined}
                 id="chat-event-end"
-                onChange={(event) => setEndDate(event.target.value)}
-                type="datetime-local"
+                label={t('chat.fromMessage.endLabel')}
+                onChange={setEndDate}
                 value={endDate}
               />
               {fieldErrors.endDate && (

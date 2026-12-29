@@ -130,7 +130,7 @@ export function OverlayScrollbarIndicator() {
         return
       }
 
-      if (!(rawTarget instanceof HTMLElement) || !rawTarget.isConnected) return
+      if (!(rawTarget instanceof HTMLElement) || !rawTarget.isConnected || rawTarget.closest('[data-anchored-popover]')) return
 
       const rect = rawTarget.getBoundingClientRect()
       if (rect.width < 24 || rect.height < 24) return

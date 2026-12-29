@@ -4,6 +4,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import {
   LANDING_NOTE_SWATCHES,
   LANDING_PREVIEW_TABS,
+  type LandingNoteSwatch,
   type LandingPreviewTabId,
 } from '@/modules/landing/models/landingContent'
 import { Icon } from '@/shared/components/Icon'
@@ -27,17 +28,12 @@ export function LandingWorkspacePreview() {
   const [activeTab, setActiveTab] = useState<LandingPreviewTabId>('calendar')
   const [calView, setCalView] = useState<(typeof CALENDAR_VIEWS)[number]['id']>('week')
   const [sampleTaskDone, setSampleTaskDone] = useState(true)
-  const [noteSwatchId, setNoteSwatchId] = useState<string>('mint')
+  const [noteSwatchId, setNoteSwatchId] = useState<LandingNoteSwatch['id']>('mint')
   const [noteCheckDone, setNoteCheckDone] = useState(false)
   const [chatMode, setChatMode] = useState<'direct' | 'group'>('group')
   const [dashPeriodId, setDashPeriodId] = useState<(typeof DASH_PERIODS)[number]['id']>('week')
 
-  const activeNoteSwatch = LANDING_NOTE_SWATCHES.find((item) => item.id === noteSwatchId) ?? {
-    id: 'default',
-    lightClass: 'bg-slate-50 border-slate-200',
-    darkClass: 'dark:bg-white/[0.04] dark:border-white/12',
-    dotClass: 'bg-white border-slate-300',
-  }
+  const activeNoteSwatch = LANDING_NOTE_SWATCHES.find((item) => item.id === noteSwatchId) ?? LANDING_NOTE_SWATCHES[0]!
   const activeDashPeriod =
     DASH_PERIODS.find((item) => item.id === dashPeriodId) ?? DASH_PERIODS[1]
 
@@ -195,7 +191,7 @@ export function LandingWorkspacePreview() {
                   <div className="flex items-center gap-1.5" role="group" aria-label={t('landing.previewNoteColorLabel')}>
                     {LANDING_NOTE_SWATCHES.map((swatch) => (
                       <button
-                        aria-label={t('landing.previewNoteColorLabel')}
+                        aria-label={`${t('landing.previewNoteColorLabel')}: ${t(`notes.background.${swatch.id}`)}`}
                         aria-pressed={noteSwatchId === swatch.id}
                         className={`size-6 rounded-full border transition ${swatch.dotClass} ${
                           noteSwatchId === swatch.id

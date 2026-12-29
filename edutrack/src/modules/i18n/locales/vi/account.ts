@@ -107,7 +107,6 @@ export const accountVi = {
   'account.sessions.count': '{count} phiên',
   'account.sessions.thisDevice': 'Thiết bị này',
   'account.sessions.currentSession': 'Phiên hiện tại',
-  'account.sessions.encrypted': 'Phiên làm việc hiện tại đang được mã hóa an toàn.',
   'account.sessions.collapse': 'Thu gọn',
   'account.sessions.viewAll': 'Xem tất cả ({count} thiết bị)',
   'account.changePw.closeAria': 'Đóng hộp thoại',

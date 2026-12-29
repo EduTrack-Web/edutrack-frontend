@@ -7,7 +7,8 @@ import type { NavigationItem } from '@/shared/models/navigation'
 
 export function useAppShellViewModel() {
   const { user } = useAuth()
-  const { unreadConversationCount } = useChatUnread()
+  const { unreadConversationCount, unseenRequestCount } = useChatUnread()
+  const chatBadgeCount = unreadConversationCount + unseenRequestCount
   const { t } = useTranslation()
 
   const navigationItems = useMemo<readonly NavigationItem[]>(() => {
@@ -19,8 +20,8 @@ export function useAppShellViewModel() {
       { label: t('common.nav.account'), icon: 'account', to: '/account', available: true },
     ]
     const withBadge = baseNavigationItems.map((item) =>
-      item.to === '/chat' && unreadConversationCount > 0
-        ? { ...item, badge: unreadConversationCount }
+      item.to === '/chat' && chatBadgeCount > 0
+        ? { ...item, badge: chatBadgeCount }
         : item,
     )
     if (user?.role === 'admin') {
@@ -30,7 +31,7 @@ export function useAppShellViewModel() {
       ]
     }
     return withBadge
-  }, [t, unreadConversationCount, user?.role])
+  }, [chatBadgeCount, t, user?.role])
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const stored = localStorage.getItem('edutrack-sidebar')
     if (stored) return stored === 'collapsed'

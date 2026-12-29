@@ -1,4 +1,5 @@
 import type {
+  CalendarCategory,
   CalendarEvent,
   ReminderFormItem,
   ReminderMethod,
@@ -43,6 +44,17 @@ export function reminderFormToMinutes(quantity: number, unit: ReminderUnit): num
     default:
       return qty
   }
+}
+
+export function mergeSelectedCategoryIds(
+  selectedIds: readonly string[],
+  knownIds: ReadonlySet<string>,
+  categories: readonly Pick<CalendarCategory, 'id' | 'isVisible'>[],
+): string[] {
+  const selected = new Set(selectedIds)
+  return categories
+    .filter((category) => (knownIds.has(category.id) ? selected.has(category.id) : category.isVisible !== false))
+    .map((category) => category.id)
 }
 
 export function resolveEventBaseId(

@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import {
+  applyTypingEvent,
+  TYPING_EXPIRE_MS,
+  TYPING_HEARTBEAT_MS,
+  TYPING_IDLE_MS,
+  type TypingUser,
+} from '@/modules/chat/models/chatTyping'
 import type { ChatTypingEvent } from '@/modules/chat/models/chat.types'
 import type { ChatSocket } from '@/modules/chat/services/chatSocket'
 
@@ -8,9 +15,10 @@ export function useChatTypingIndicator(
   conversationId: string,
   currentUserId: string,
 ) {
-  const [typingUsers, setTypingUsers] = useState<Array<{ userId: string; fullName: string }>>([])
+  const [typingUsers, setTypingUsers] = useState<TypingUser[]>([])
   const socketRef = useRef<ChatSocket | null>(null)
   const isTypingSentRef = useRef(false)
+  const lastTypingSentAtRef = useRef(0)
   const idleTimerRef = useRef<number | null>(null)
   const remoteTimersRef = useRef<Map<string, number>>(new Map())
 
@@ -31,14 +39,16 @@ export function useChatTypingIndicator(
 
   const notifyTyping = useCallback(() => {
     if (!socketRef.current || !conversationId) return
-    if (!isTypingSentRef.current) {
+    const now = Date.now()
+    if (!isTypingSentRef.current || now - lastTypingSentAtRef.current >= TYPING_HEARTBEAT_MS) {
       socketRef.current.emit('chat:typing-start', { conversationType, conversationId })
       isTypingSentRef.current = true
+      lastTypingSentAtRef.current = now
     }
     clearIdleTimer()
     idleTimerRef.current = window.setTimeout(() => {
       stopTyping()
-    }, 2_200)
+    }, TYPING_IDLE_MS)
   }, [clearIdleTimer, conversationId, conversationType, stopTyping])
 
   const bindSocket = useCallback((socket: ChatSocket | null) => {
@@ -59,27 +69,24 @@ export function useChatTypingIndicator(
         remoteTimersRef.current.delete(event.userId)
       }
 
-      if (!event.isTyping) {
-        setTypingUsers((current) => current.filter((item) => item.userId !== event.userId))
-        return
-      }
-
-      setTypingUsers((current) => {
-        if (current.some((item) => item.userId === event.userId)) return current
-        return [...current, { userId: event.userId, fullName: event.fullName }]
-      })
+      setTypingUsers((current) => applyTypingEvent(current, event))
+      if (!event.isTyping) return
 
       const expireTimer = window.setTimeout(() => {
         remoteTimersRef.current.delete(event.userId)
         setTypingUsers((current) => current.filter((item) => item.userId !== event.userId))
-      }, 4_000)
+      }, TYPING_EXPIRE_MS)
       remoteTimersRef.current.set(event.userId, expireTimer)
     }
 
+    const remoteTimers = remoteTimersRef.current
     socket.on('chat:typing', handleTyping)
     return () => {
       stopTyping()
       socket.off('chat:typing', handleTyping)
+      for (const timer of remoteTimers.values()) window.clearTimeout(timer)
+      remoteTimers.clear()
+      setTypingUsers([])
       socketRef.current = null
     }
   }, [conversationId, conversationType, currentUserId, stopTyping])

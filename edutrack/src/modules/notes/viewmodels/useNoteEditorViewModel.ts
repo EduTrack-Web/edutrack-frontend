@@ -23,6 +23,7 @@ import type {
   NoteImageUploadResult,
   NotePermission,
   NotePresenceViewer,
+  NoteRealtimeUpdatePayload,
   NoteRemoteCursor,
   NoteTag,
 } from '@/modules/notes/models/notes.types'
@@ -488,7 +489,44 @@ export function useNoteEditorViewModel() {
     const socket = createNotesSocket()
     socketRef.current = socket
 
+    const applyRemoteNote = (remote: NoteRealtimeUpdatePayload['note'], updatedBy?: string) => {
+      if (socketRef.current !== socket || remote.version <= latestServerVersionRef.current) return
+
+      latestServerVersionRef.current = remote.version
+      if (autosaveRef.current.hasPendingChanges) {
+        return
+      }
+      const incomingDraft: NoteDraft = {
+        title: toEditableNoteTitle(remote.title),
+        content: remote.content,
+        background: remote.background,
+      }
+      autosaveRef.current.initialize(incomingDraft)
+      noteOfflineDraftStorage.clear(noteId)
+      setTitle(incomingDraft.title)
+      setBackground(incomingDraft.background)
+      setContent(incomingDraft.content)
+      setSyncedContent(incomingDraft.content)
+      setSyncedVersion(remote.version)
+      setNote((current) => (current ? {
+        ...current,
+        title: remote.title,
+        content: remote.content,
+        background: remote.background,
+        version: remote.version,
+        updatedAt: remote.updatedAt,
+      } : current))
+      const updater = activeViewersRef.current.find((viewer) => viewer.id === updatedBy)
+      setCollabSyncedBy(updater?.fullName ?? '')
+      setSaveStatus('saved')
+    }
+
+    let hasConnectedBefore = false
     const joinRoom = () => {
+      if (hasConnectedBefore) {
+        void notesApi.getNote(noteId).then((result) => applyRemoteNote(result.data.note)).catch(() => undefined)
+      }
+      hasConnectedBefore = true
       socket.emit('notes:join', { noteId }, (ack) => {
         if (ack.success && ack.viewers) {
           activeViewersRef.current = ack.viewers
@@ -521,37 +559,8 @@ export function useNoteEditorViewModel() {
       setRemoteCursors((current) => current.filter((cursor) => cursor.userId !== payload.userId))
     })
     socket.on('notes:updated', (payload) => {
-      if (payload.noteId !== noteId) return
-      if (payload.updatedBy === currentUserId) return
-      if (payload.note.version <= latestServerVersionRef.current) return
-
-      latestServerVersionRef.current = payload.note.version
-      if (autosaveRef.current.hasPendingChanges) {
-        return
-      }
-      const incomingDraft: NoteDraft = {
-        title: toEditableNoteTitle(payload.note.title),
-        content: payload.note.content,
-        background: payload.note.background,
-      }
-      autosaveRef.current.initialize(incomingDraft)
-      noteOfflineDraftStorage.clear(noteId)
-      setTitle(incomingDraft.title)
-      setBackground(incomingDraft.background)
-      setContent(incomingDraft.content)
-      setSyncedContent(incomingDraft.content)
-      setSyncedVersion(payload.note.version)
-      setNote((current) => (current ? {
-        ...current,
-        title: payload.note.title,
-        content: payload.note.content,
-        background: payload.note.background,
-        version: payload.note.version,
-        updatedAt: payload.note.updatedAt,
-      } : current))
-      const updater = activeViewersRef.current.find((viewer) => viewer.id === payload.updatedBy)
-      setCollabSyncedBy(updater?.fullName ?? '')
-      setSaveStatus('saved')
+      if (payload.noteId !== noteId || payload.updatedBy === currentUserId) return
+      applyRemoteNote(payload.note, payload.updatedBy)
     })
     socket.on('notes:comment-created', (payload) => {
       if (payload.noteId !== noteId) return

@@ -6,6 +6,8 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { LinkedCalendarEvent, NoteEventSharePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEventLinksViewModel } from '@/modules/notes/viewmodels/useNoteEventLinksViewModel'
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
+import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
 
 const PERMISSION_OPTIONS = [
   { value: 'none', labelKey: 'notes.events.permNone' },
@@ -33,6 +35,7 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
   const navigate = useNavigate()
   const selected = vm.candidates.find((event) => event.id === vm.selectedId)
   const locale = language === 'VI' ? 'vi-VN' : 'en-US'
+  const permissionOptions = PERMISSION_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))
   const dateRangeErrorId = 'note-event-date-range-error'
 
   useEffect(() => {
@@ -77,23 +80,18 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
                 <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-300">{formatEventRange(event, locale)}</p>
               </div>
               {canEdit && event.canManageEventPermission && (
-                <label className="block text-[11px] text-slate-600 dark:text-slate-300">
+                <div className="text-[11px] text-slate-600 dark:text-slate-300">
                   <span className="mb-1 block font-medium">{t('notes.events.sharePermissionLabel')}</span>
-                  <select
-                    className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-800 outline-hidden focus:border-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-white dark:focus:border-palette-200"
+                  <ThemeSelect<NoteEventSharePermission>
+                    align="left"
+                    ariaLabel={t('notes.events.sharePermissionLabel')}
+                    className="w-full"
                     disabled={vm.isBusy}
-                    onChange={(e) =>
-                      void vm.updateEventPermission(event.id, e.target.value as NoteEventSharePermission)
-                    }
+                    onChange={(permission) => void vm.updateEventPermission(event.id, permission)}
+                    options={permissionOptions}
                     value={event.eventPermission ?? 'none'}
-                  >
-                    {PERMISSION_OPTIONS.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {t(option.labelKey)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  />
+                </div>
               )}
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
@@ -158,26 +156,28 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="text-xs font-semibold text-palette-900 dark:text-slate-200">
                   {t('notes.events.from')}
-                  <input
+                  <LocalizedDateInput
+                    allowEmpty
                     aria-describedby={vm.dateRangeError ? dateRangeErrorId : undefined}
                     aria-invalid={Boolean(vm.dateRangeError)}
-                    className={`mt-1 min-h-10 w-full rounded-xl border px-3 py-2 text-sm outline-none dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 focus:border-palette-700 dark:border-white/15 dark:focus:border-palette-200'
+                    aria-label={t('notes.events.from')}
+                    className={`mt-1 min-h-10 w-full rounded-xl border px-3 py-2 text-sm dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 focus-within:border-palette-700 dark:border-white/15 dark:focus-within:border-palette-200'
                       }`}
-                    type="date"
+                    onChange={(date) => vm.changeFilter('from', date)}
                     value={vm.from}
-                    onChange={(event) => vm.changeFilter('from', event.target.value)}
                   />
                 </label>
                 <label className="text-xs font-semibold text-palette-900 dark:text-slate-200">
                   {t('notes.events.to')}
-                  <input
+                  <LocalizedDateInput
+                    allowEmpty
                     aria-describedby={vm.dateRangeError ? dateRangeErrorId : undefined}
                     aria-invalid={Boolean(vm.dateRangeError)}
-                    className={`mt-1 min-h-10 w-full rounded-xl border px-3 py-2 text-sm outline-none dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 focus:border-palette-700 dark:border-white/15 dark:focus:border-palette-200'
+                    aria-label={t('notes.events.to')}
+                    className={`mt-1 min-h-10 w-full rounded-xl border px-3 py-2 text-sm dark:bg-white/5 ${vm.dateRangeError ? 'border-rose-500' : 'border-slate-300 focus-within:border-palette-700 dark:border-white/15 dark:focus-within:border-palette-200'
                       }`}
-                    type="date"
+                    onChange={(date) => vm.changeFilter('to', date)}
                     value={vm.to}
-                    onChange={(event) => vm.changeFilter('to', event.target.value)}
                   />
                 </label>
               </div>
@@ -227,22 +227,17 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
                   <p className="break-words font-semibold">{selected.title}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{formatEventRange(selected, locale)}</p>
                   {canManageAccess && (
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-200">
+                    <div className="text-xs font-medium text-slate-700 dark:text-slate-200">
                       {t('notes.events.sharePermissionLabel')}
-                      <select
-                        className="mt-1 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-800 dark:border-white/15 dark:bg-slate-900 dark:text-white"
-                        onChange={(e) =>
-                          vm.setSelectedPermission(e.target.value as NoteEventSharePermission)
-                        }
+                      <ThemeSelect<NoteEventSharePermission>
+                        align="left"
+                        ariaLabel={t('notes.events.sharePermissionLabel')}
+                        className="mt-1 min-h-9 w-full"
+                        onChange={vm.setSelectedPermission}
+                        options={permissionOptions}
                         value={vm.selectedPermission}
-                      >
-                        {PERMISSION_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {t(option.labelKey)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                      />
+                    </div>
                   )}
                 </div>
               )}

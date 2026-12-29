@@ -5,6 +5,7 @@ import { AddFriendDialog } from '@/modules/chat/components/AddFriendDialog'
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatGroupCard } from '@/modules/chat/components/ChatGroupCard'
 import { ChatPresenceAvatar } from '@/modules/chat/components/ChatPresence'
+import { ChatStrangerTag } from '@/modules/chat/components/ChatStrangerTag'
 import { ChatUserProfileDialog } from '@/modules/chat/components/ChatUserProfileDialog'
 import type {
   ChatGroupSummary,
@@ -29,6 +30,7 @@ interface ChatGroupSidebarProps {
   currentGroupId?: string
   currentDirectConversationId?: string
   isLoading?: boolean
+  blockActions: (user: ChatUserSummary) => { onBlock?: () => void; onUnblock?: () => void }
   onCreateGroup?: () => void
   onOpenSelfChat?: () => void | Promise<void>
   onFriendRequestSent?: () => void | Promise<void>
@@ -58,6 +60,7 @@ export function ChatGroupSidebar({
   currentGroupId,
   currentDirectConversationId,
   isLoading = false,
+  blockActions,
   onCreateGroup,
   onOpenSelfChat,
   onFriendRequestSent,
@@ -181,9 +184,10 @@ export function ChatGroupSidebar({
       {profileUser && (
         <ChatUserProfileDialog
           conversationPath={(() => {
-            const matched = directConversations.find((item) => item.participant.id === profileUser.id)
+            const matched = directConversations.find((item) => item.participant.id === profileUser.id && !item.isStranger)
             return matched ? `/chat/conversations/${matched.id}` : undefined
           })()}
+          {...blockActions(profileUser)}
           onClose={() => setProfileUser(null)}
           onFriendRequestSent={onFriendRequestSent}
           user={profileUser}
@@ -202,7 +206,7 @@ function SidebarNavLink({ active, badge = 0, icon, label, to }: { active: boolea
     >
       <ChatActionIcon className="size-3.5 shrink-0" name={icon} />
       <span className="whitespace-nowrap">{label}</span>
-      {badge > 0 && <span className={`grid min-w-4 place-items-center rounded-full px-1 text-[10px] leading-4 ${active ? 'bg-white/25 text-white' : 'bg-palette-100 text-palette-900 dark:bg-palette-900/70 dark:text-palette-200'}`}>{badge > 99 ? '99+' : badge}</span>}
+      {badge > 0 && <span className="grid min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] leading-4 font-black text-white">{badge > 99 ? '99+' : badge}</span>}
     </Link>
   )
 }
@@ -222,7 +226,7 @@ function ConversationList({ currentUserId, groups, directConversations, currentG
   if (isLoading) return <>{[0, 1, 2, 3].map((item) => <div className="mx-1 h-16 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" key={item} />)}</>
   if (directConversations.length === 0 && groups.length === 0) return <EmptySearchState message={t('chat.sidebar.emptyAll')} />
   const items = [
-    ...(filter === 'groups' ? [] : directConversations.map((conversation) => ({ kind: 'friend' as const, item: conversation, updatedAt: conversation.updatedAt }))),
+    ...(filter === 'groups' ? [] : directConversations.filter((conversation) => filter === 'all' || !conversation.isStranger).map((conversation) => ({ kind: 'friend' as const, item: conversation, updatedAt: conversation.updatedAt }))),
     ...(filter === 'friends' ? [] : groups.map((group) => ({ kind: 'group' as const, item: group, updatedAt: group.updatedAt }))),
   ].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt))
 
@@ -363,7 +367,7 @@ function DirectConversationCard({ conversation, active, isSelf = false }: { conv
   const { language, t } = useTranslation()
   const lastMessage = conversation.lastMessage
   const preview = lastMessage
-    ? `${lastMessage.isOwn ? (language === 'VI' ? 'Bạn: ' : 'You: ') : ''}${formatChatPreview(lastMessage.content, lastMessage.attachment, t)}`
+    ? `${lastMessage.isOwn ? (language === 'VI' ? 'Bạn: ' : 'You: ') : ''}${formatChatPreview(lastMessage.content, lastMessage.attachment, t, lastMessage.invitedGroupName)}`
     : (isSelf ? t('chat.common.selfStorageSubtitle') : (language === 'VI' ? 'Chưa có tin nhắn' : 'No messages yet'))
   const hasUnread = !isSelf && !active && conversation.unreadCount > 0
   const displayName = isSelf ? t('chat.common.selfMessages') : conversation.participant.fullName
@@ -378,6 +382,7 @@ function DirectConversationCard({ conversation, active, isSelf = false }: { conv
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-center gap-2">
           <span className={`min-w-0 flex-1 truncate text-sm ${hasUnread ? 'font-extrabold text-[#052659] dark:text-white' : 'font-semibold text-slate-700 dark:text-white/70'}`}>{displayName}</span>
+          {conversation.isStranger && <ChatStrangerTag />}
           {lastMessage && <time className={`shrink-0 text-[10px] ${hasUnread ? 'font-extrabold text-[#052659] dark:text-white' : 'font-normal text-slate-400 dark:text-white/45'}`} dateTime={lastMessage.createdAt}>{formatConversationListTime(lastMessage.createdAt, language)}</time>}
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5">

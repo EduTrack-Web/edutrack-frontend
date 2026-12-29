@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from './calendar.types'
-import { buildDuplicateEventDraft } from './calendarHelpers'
+import { buildDuplicateEventDraft, mergeSelectedCategoryIds } from './calendarHelpers'
 
 const baseEvent: CalendarEvent = {
   id: 'evt-1',
@@ -86,5 +86,25 @@ describe('buildDuplicateEventDraft', () => {
 
     expect(draft.recurrence.daysOfWeek).toEqual([4])
     expect(draft.recurrence.until).toBe(at(1 + 12, 7, 9))
+  })
+})
+
+describe('mergeSelectedCategoryIds', () => {
+  const categories = [{ id: 'a', isVisible: true }, { id: 'b', isVisible: true }, { id: 'moi', isVisible: true }]
+
+  it('lần tải đầu lấy đúng trạng thái hiển thị đã lưu', () => {
+    expect(mergeSelectedCategoryIds([], new Set(), [{ id: 'a', isVisible: true }, { id: 'b', isVisible: false }])).toEqual(['a'])
+  })
+
+  it('lịch vừa thêm tự hiển thị, lịch người dùng đang ẩn vẫn ẩn', () => {
+    expect(mergeSelectedCategoryIds(['a'], new Set(['a', 'b']), categories)).toEqual(['a', 'moi'])
+  })
+
+  it('đang ẩn hết lịch cũ thì chỉ lịch mới hiển thị', () => {
+    expect(mergeSelectedCategoryIds([], new Set(['a', 'b']), categories)).toEqual(['moi'])
+  })
+
+  it('bỏ lịch đã xóa hoặc không còn được chia sẻ', () => {
+    expect(mergeSelectedCategoryIds(['a', 'b'], new Set(['a', 'b']), [{ id: 'b', isVisible: true }])).toEqual(['b'])
   })
 })

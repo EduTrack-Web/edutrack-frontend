@@ -1,4 +1,5 @@
-import { LocalizedDateInput } from '@/modules/calendar/views/components/LocalizedDateInput'
+import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
+import { TimeInput } from '@/shared/components/TimeInput'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
 import { ThemeSelect } from '../../../../shared/components/ThemeSelect'
@@ -68,12 +69,11 @@ export function EventTimeRecurrenceSection({
               value={startDate}
             />
             {!isAllDay && (
-              <input
+              <TimeInput
                 aria-label={t(isTask ? 'calendar.event.taskStartTimeAria' : 'calendar.event.startTimeAria')}
-                className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] disabled:cursor-default disabled:opacity-75 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-bold text-slate-800 transition-all focus-within:border-blue-600 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
                 disabled={!canModify}
-                onChange={(e) => onStartTimeChange(e.target.value)}
-                type="time"
+                onChange={onStartTimeChange}
                 value={startTime}
               />
             )}
@@ -93,12 +93,11 @@ export function EventTimeRecurrenceSection({
               value={endDate}
             />
             {!isAllDay && (
-              <input
+              <TimeInput
                 aria-label={t(isTask ? 'calendar.event.taskEndTimeAria' : 'calendar.event.endTimeAria')}
-                className="w-[102px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-1.5 py-1.5 text-xs font-bold text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] disabled:cursor-default disabled:opacity-75 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-bold text-slate-800 transition-all focus-within:border-blue-600 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
                 disabled={!canModify}
-                onChange={(e) => onEndTimeChange(e.target.value)}
-                type="time"
+                onChange={onEndTimeChange}
                 value={endTime}
               />
             )}

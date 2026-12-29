@@ -1,40 +1,49 @@
 import { useState } from 'react'
+import { Download } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
+import { ChatImage } from '@/modules/chat/components/ChatImage'
+import { ChatInvitationCard } from '@/modules/chat/components/ChatInvitationCard'
 import type {
+  ChatGroupInvitationCard,
   ChatMessageAttachment,
   ChatMessagePoll,
   ChatUserSummary,
 } from '@/modules/chat/models/chat.types'
-import {
-  extractSharedLinks,
-  splitMessageWithMentions,
-} from '@/modules/chat/models/chatGroupInteraction'
-import {
-  extractShareTokenFromEventPath,
-  type SharedEventConflictHint,
-} from '@/modules/chat/models/chatSharedEventConflict'
+import { formatFileSize, getFileBadge } from '@/modules/chat/models/chatAttachmentDisplay'
+import { splitMessageWithMentions } from '@/modules/chat/models/chatGroupInteraction'
+import type { ChatMessageBody } from '@/modules/chat/models/chatMessageBody'
+import type { SharedEventConflictHint } from '@/modules/chat/models/chatSharedEventConflict'
 import { chatApi } from '@/modules/chat/services/chatApi'
+import { chatOutboxStore } from '@/modules/chat/services/chatOutboxStore'
+import { useChatImageViewer } from '@/modules/chat/viewmodels/chatImageViewerContext'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 
-interface ChatMessageContentProps {
+const CARD_CLASS = 'w-64 max-w-full rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm sm:w-72 dark:border-[#213352] dark:bg-[#111d33] dark:text-[#eef6ff]'
+const LINK_CARD_CLASS = `${CARD_CLASS} flex gap-2.5 p-3 transition hover:border-palette-500 hover:bg-slate-50 dark:hover:border-palette-500/60 dark:hover:bg-[#172642]`
+const BADGE_CLASS = 'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold'
+const PALETTE_BADGE_CLASS = `${BADGE_CLASS} bg-palette-100 text-palette-900 dark:bg-palette-900/60 dark:text-palette-200`
+
+interface ChatMessageCardsProps {
   messageId?: string
-  content: string
+  clientMessageId?: string
+  isPending?: boolean
+  body: ChatMessageBody
   attachment?: ChatMessageAttachment
   poll?: ChatMessagePoll
+  groupInvitation?: ChatGroupInvitationCard
   isOwnMessage?: boolean
-  mentions?: ChatUserSummary[]
   currentUserId?: string
   canClosePoll?: boolean
-  sharedEventConflictHints?: Readonly<Record<string, SharedEventConflictHint>>
   onVotePoll?: (messageId: string, optionIds: string[]) => Promise<void>
   onClosePoll?: (messageId: string) => Promise<void>
+  onRespondInvitation?: (invitation: ChatGroupInvitationCard, accept: boolean) => Promise<void>
 }
 
-function FormattedMessageText({
+export function ChatMessageText({
   text,
   mentions,
   isOwnMessage,
@@ -66,22 +75,9 @@ function FormattedMessageText({
   )
 }
 
-const formatFileSize = (bytes: number): string => {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-const getFileBadge = (fileName: string): string => {
-  const dotIdx = fileName.lastIndexOf('.')
-  const ext = dotIdx >= 0 ? fileName.slice(dotIdx + 1).toUpperCase() : 'FILE'
-  return ext.slice(0, 4) || 'FILE'
-}
-
 function PollCard({
   messageId,
   poll,
-  isOwnMessage,
   currentUserId,
   canClosePoll,
   onVotePoll,
@@ -89,7 +85,6 @@ function PollCard({
 }: {
   messageId?: string
   poll: ChatMessagePoll
-  isOwnMessage: boolean
   currentUserId?: string
   canClosePoll: boolean
   onVotePoll?: (messageId: string, optionIds: string[]) => Promise<void>
@@ -128,22 +123,14 @@ function PollCard({
   }
 
   return (
-    <div
-      className={`min-w-60 rounded-xl border p-3 ${isOwnMessage
-          ? 'border-palette-200/20 bg-palette-200/10 text-white'
-          : 'border-slate-200 bg-slate-50/90 text-slate-900 dark:border-[#213352] dark:bg-[#0b1424] dark:text-white'
-        }`}
-    >
+    <div className={`${CARD_CLASS} p-3`}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2">
           <ChatActionIcon className="mt-0.5 size-4 shrink-0 opacity-85" name="barChart" />
           <p className="text-sm font-extrabold leading-5">{poll.question}</p>
         </div>
         {poll.isClosed && (
-          <span
-            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${isOwnMessage ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700 dark:bg-white/15 dark:text-slate-200'
-              }`}
-          >
+          <span className={`${BADGE_CLASS} shrink-0 bg-slate-200 text-slate-700 dark:bg-white/15 dark:text-slate-200`}>
             {t('chat.poll.closedBadge')}
           </span>
         )}
@@ -158,12 +145,8 @@ function PollCard({
             <button
               aria-pressed={isSelected}
               className={`relative w-full overflow-hidden rounded-lg border px-2.5 py-2 text-left text-xs transition disabled:cursor-default ${isSelected
-                  ? (isOwnMessage
-                    ? 'border-white bg-white/22 font-extrabold text-white'
-                    : 'border-palette-900 bg-palette-50 font-extrabold text-palette-900 dark:border-palette-500 dark:bg-palette-900/70 dark:text-white')
-                  : (isOwnMessage
-                    ? 'border-palette-200/20 bg-[#07152b]/45 text-white/95 hover:bg-white/15'
-                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white/90 dark:hover:bg-[#172642]')
+                  ? 'border-palette-900 bg-palette-50 font-extrabold text-palette-900 dark:border-palette-500 dark:bg-palette-900/70 dark:text-white'
+                  : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50 dark:border-[#213352] dark:bg-[#0b1424] dark:text-white/90 dark:hover:bg-[#172642]'
                 }`}
               disabled={poll.isClosed || isUpdating || !onVotePoll}
               key={opt.id}
@@ -172,8 +155,7 @@ function PollCard({
             >
               <span
                 aria-hidden="true"
-                className={`absolute inset-y-0 left-0 transition-all ${isOwnMessage ? 'bg-white/18' : 'bg-palette-500/20 dark:bg-palette-500/25'
-                  }`}
+                className="absolute inset-y-0 left-0 bg-palette-500/20 transition-all dark:bg-palette-500/25"
                 style={{ width: `${percent}%` }}
               />
               <span className="relative flex items-center justify-between gap-2">
@@ -185,7 +167,7 @@ function PollCard({
         })}
       </div>
 
-      <div className={`mt-2 flex items-center justify-between gap-2 text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-slate-500 dark:text-slate-300'}`}>
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-300">
         <span>
           {t('chat.poll.totalVotes', { count: totalVotes })}
           {poll.allowsMultiple && !poll.isClosed ? ` · ${t('chat.poll.multipleHint')}` : ''}
@@ -205,210 +187,184 @@ function PollCard({
   )
 }
 
-export function ChatMessageContent({
-  messageId,
-  content,
-  attachment,
-  poll,
-  isOwnMessage = false,
-  mentions,
-  currentUserId,
-  canClosePoll = false,
-  sharedEventConflictHints,
-  onVotePoll,
-  onClosePoll,
-}: ChatMessageContentProps) {
-  const { t, language } = useTranslation()
-  const { eventPath, notePath, remainingText } = extractSharedLinks(content)
-  const shareToken = extractShareTokenFromEventPath(eventPath)
-  const conflictHint = shareToken ? sharedEventConflictHints?.[shareToken] : undefined
-  const shouldHidePlainText = Boolean(poll && remainingText === poll.question)
+function AttachmentCard({ attachment, clientMessageId, isPending }: {
+  attachment: ChatMessageAttachment
+  clientMessageId?: string
+  isPending: boolean
+}) {
+  const { t } = useTranslation()
+  const openImage = useChatImageViewer()
+  const viewUrl = isPending ? undefined : chatApi.getAttachmentUrl(attachment.id)
+  const downloadUrl = isPending ? undefined : chatApi.getAttachmentUrl(attachment.id, true)
 
-  const formatSharedEventRange = (hint: SharedEventConflictHint): string => {
-    const start = new Date(hint.startDate)
-    const end = new Date(hint.endDate)
+  if (attachment.kind === 'image') {
+    return (
+      <div className="group/image relative w-fit max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-[#213352] dark:bg-[#0b1424]">
+        <ChatImage
+          alt={attachment.originalName}
+          onOpen={isPending ? undefined : () => openImage(attachment)}
+          preview={chatOutboxStore.localPreview(clientMessageId)}
+          url={viewUrl}
+        />
+        {downloadUrl && (
+          <a
+            aria-label={`${t('chat.content.download')}: ${attachment.originalName}`}
+            className="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-slate-950/65 text-white transition hover:bg-slate-950/85 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white md:opacity-0 md:group-hover/image:opacity-100"
+            download={attachment.originalName}
+            href={downloadUrl}
+            title={t('chat.content.download')}
+          >
+            <Download aria-hidden="true" className="size-4" />
+          </a>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <a className={`${LINK_CARD_CLASS} items-center`} download={attachment.originalName} href={downloadUrl}>
+      <span className="grid h-9 min-w-9 shrink-0 place-items-center rounded-lg bg-palette-900 px-1.5 text-[10px] font-black tracking-wide text-white dark:ring-1 dark:ring-palette-500/40">
+        {getFileBadge(attachment.originalName)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-xs font-bold">{attachment.originalName}</p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-300">
+          {formatFileSize(attachment.sizeBytes)}{isPending ? '' : ` • ${t('chat.content.clickToDownload')}`}
+        </p>
+      </div>
+    </a>
+  )
+}
+
+function SharedEventCard({ path, title, hint, isOwnMessage }: {
+  path: string
+  title?: string
+  hint?: SharedEventConflictHint
+  isOwnMessage: boolean
+}) {
+  const { t, language } = useTranslation()
+  const known = hint && hint.status !== 'unavailable' ? hint : undefined
+  const isOwner = Boolean(known) && (known?.viewerStatus === 'owner' || isOwnMessage)
+  const hasJoined = !isOwner && known?.viewerStatus === 'accepted'
+
+  const formatRange = (range: SharedEventConflictHint): string => {
+    const start = new Date(range.startDate)
+    const end = new Date(range.endDate)
     if (Number.isNaN(start.getTime())) return ''
     const locale = interfaceLocale(language)
-    if (hint.isAllDay) {
-      return start.toLocaleDateString(locale, { dateStyle: 'short' })
-    }
+    if (range.isAllDay) return start.toLocaleDateString(locale, { dateStyle: 'short' })
     const startText = start.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })
     if (Number.isNaN(end.getTime())) return startText
-    const sameDay =
-      start.getFullYear() === end.getFullYear() &&
-      start.getMonth() === end.getMonth() &&
-      start.getDate() === end.getDate()
-    const endText = sameDay
+    const endText = start.toDateString() === end.toDateString()
       ? end.toLocaleTimeString(locale, { timeStyle: 'short' })
       : end.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' })
     return `${startText} – ${endText}`
   }
 
   return (
-    <div className="space-y-2">
-      {remainingText && !shouldHidePlainText && (
-        <FormattedMessageText
-          isOwnMessage={isOwnMessage}
-          mentions={mentions}
-          text={remainingText}
-        />
-      )}
-
-      {attachment && (
-        attachment.kind === 'image' ? (
-          <div className="overflow-hidden rounded-xl border border-black/10 dark:border-white/15">
-            <a href={chatApi.getAttachmentUrl(attachment.id)} rel="noopener noreferrer" target="_blank">
-              <img alt={attachment.originalName} className="max-h-64 w-full object-cover" loading="lazy" src={chatApi.getAttachmentUrl(attachment.id)} />
-            </a>
-            <div className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] ${isOwnMessage ? 'bg-black/20 text-white/90' : 'bg-slate-50 text-slate-600 dark:bg-white/5 dark:text-slate-300'}`}>
-              <span className="truncate">{attachment.originalName}</span>
-              <a className="shrink-0 font-bold underline-offset-2 hover:underline" download={attachment.originalName} href={chatApi.getAttachmentUrl(attachment.id, true)}>
-                {t('chat.content.download')}
-              </a>
-            </div>
+    <Link className={`${LINK_CARD_CLASS} items-start`} to={path}>
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-palette-900 text-white dark:ring-1 dark:ring-palette-500/40">
+        <Icon className="size-4" name="calendar" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="line-clamp-2 text-xs font-bold break-words">{title || t('chat.content.sharedEventTitle')}</p>
+        <p className="truncate text-[11px] text-palette-900 dark:text-palette-200">
+          {(known && formatRange(known)) || t('chat.content.sharedEventHint')}
+        </p>
+        {known && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {known.status !== 'past' && isOwner && (
+              <span className={PALETTE_BADGE_CLASS}>{t('chat.content.sharedEventOwner')}</span>
+            )}
+            {known.status !== 'past' && hasJoined && (
+              <span className={PALETTE_BADGE_CLASS}>{t('chat.content.sharedEventJoined')}</span>
+            )}
+            {known.status === 'conflict' && (
+              <span
+                className={`${BADGE_CLASS} max-w-full gap-1 bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200`}
+                title={known.conflictTitles.join(', ')}
+              >
+                <span className="truncate">
+                  {known.conflictCount === 1
+                    ? t('chat.content.sharedEventConflictOne')
+                    : t('chat.content.sharedEventConflictMany', { count: known.conflictCount })}
+                  {known.conflictTitles[0] ? ` · ${known.conflictTitles[0]}` : ''}
+                </span>
+              </span>
+            )}
+            {known.status === 'free' && !isOwner && !hasJoined && (
+              <span className={`${BADGE_CLASS} bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200`}>
+                {t('chat.content.sharedEventFree')}
+              </span>
+            )}
+            {known.status === 'past' && (
+              <span className={`${BADGE_CLASS} bg-slate-200/80 text-slate-600 dark:bg-white/10 dark:text-slate-300`}>
+                {t('chat.content.sharedEventPast')}
+              </span>
+            )}
           </div>
-        ) : (
-          <a
-            className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${isOwnMessage ? 'border-white/25 bg-white/15 text-white hover:bg-white/25' : 'border-palette-200/80 bg-palette-50/70 text-slate-900 hover:bg-palette-100/70 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10'}`}
-            download={attachment.originalName}
-            href={chatApi.getAttachmentUrl(attachment.id, true)}
-          >
-            <span className={`grid h-9 min-w-9 shrink-0 place-items-center rounded-lg px-1.5 text-[10px] font-black tracking-wide ${isOwnMessage ? 'bg-white/20 text-white' : 'bg-palette-900 text-white dark:ring-1 dark:ring-palette-500/40'}`}>
-              {getFileBadge(attachment.originalName)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold">{attachment.originalName}</p>
-              <p className={`text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-slate-500 dark:text-slate-300'}`}>
-                {formatFileSize(attachment.sizeBytes)} • {t('chat.content.clickToDownload')}
-              </p>
-            </div>
-          </a>
-        )
-      )}
+        )}
+      </div>
+    </Link>
+  )
+}
 
+export function ChatMessageCards({
+  messageId,
+  clientMessageId,
+  isPending = false,
+  body,
+  attachment,
+  poll,
+  groupInvitation,
+  isOwnMessage = false,
+  currentUserId,
+  canClosePoll = false,
+  onVotePoll,
+  onClosePoll,
+  onRespondInvitation,
+}: ChatMessageCardsProps) {
+  const { t } = useTranslation()
+
+  if (groupInvitation) {
+    return (
+      <div className={`${CARD_CLASS} p-3`}>
+        <ChatInvitationCard invitation={groupInvitation} isOwnMessage={isOwnMessage} onRespond={onRespondInvitation} />
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {attachment && (
+        <AttachmentCard attachment={attachment} clientMessageId={isOwnMessage ? clientMessageId : undefined} isPending={isPending} />
+      )}
       {poll && (
         <PollCard
           canClosePoll={canClosePoll}
           currentUserId={currentUserId}
-          isOwnMessage={isOwnMessage}
           messageId={messageId}
           onClosePoll={onClosePoll}
           onVotePoll={onVotePoll}
           poll={poll}
         />
       )}
-
-      {eventPath && (
-        <Link
-          className={`flex items-start gap-2.5 rounded-xl border p-2.5 transition ${isOwnMessage
-              ? 'border-palette-200/20 bg-palette-200/10 text-white hover:bg-palette-200/18'
-              : 'border-palette-200/80 bg-palette-50/70 text-slate-900 hover:bg-palette-100/70 dark:border-white/15 dark:bg-white/5 dark:text-white dark:hover:bg-white/10'
-            }`}
-          to={eventPath}
-        >
-          <span
-            className={`grid size-8 shrink-0 place-items-center rounded-lg ${isOwnMessage ? 'bg-white/20 text-white' : 'bg-palette-900 text-white dark:ring-1 dark:ring-palette-500/40'
-              }`}
-          >
-            <Icon className="size-4" name="calendar" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold">
-              {conflictHint && conflictHint.status !== 'unavailable' && conflictHint.eventTitle
-                ? conflictHint.eventTitle
-                : t('chat.content.sharedEventTitle')}
-            </p>
-            <p className={`truncate text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-palette-900 dark:text-palette-200'}`}>
-              {conflictHint && conflictHint.status !== 'unavailable'
-                ? formatSharedEventRange(conflictHint) || t('chat.content.sharedEventHint')
-                : t('chat.content.sharedEventHint')}
-            </p>
-            {conflictHint && conflictHint.status !== 'unavailable' && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                {conflictHint.status !== 'past' && (conflictHint.viewerStatus === 'owner' || isOwnMessage) && (
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${isOwnMessage
-                        ? 'bg-white/20 text-white'
-                        : 'bg-palette-100 text-palette-900 dark:bg-palette-900/60 dark:text-palette-200'
-                      }`}
-                  >
-                    {t('chat.content.sharedEventOwner')}
-                  </span>
-                )}
-                {conflictHint.status !== 'past' && !(conflictHint.viewerStatus === 'owner' || isOwnMessage) && conflictHint.viewerStatus === 'accepted' && (
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${isOwnMessage
-                        ? 'bg-white/20 text-white'
-                        : 'bg-palette-100 text-palette-900 dark:bg-palette-900/60 dark:text-palette-200'
-                      }`}
-                  >
-                    {t('chat.content.sharedEventJoined')}
-                  </span>
-                )}
-                {conflictHint.status === 'conflict' && (
-                  <span
-                    className={`inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${isOwnMessage
-                        ? 'bg-amber-400/25 text-amber-100 ring-1 ring-amber-300/40'
-                        : 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200'
-                      }`}
-                    title={conflictHint.conflictTitles.join(', ')}
-                  >
-                    <span className="truncate">
-                      {conflictHint.conflictCount === 1
-                        ? t('chat.content.sharedEventConflictOne')
-                        : t('chat.content.sharedEventConflictMany', { count: conflictHint.conflictCount })}
-                      {conflictHint.conflictTitles[0] ? ` · ${conflictHint.conflictTitles[0]}` : ''}
-                    </span>
-                  </span>
-                )}
-                {conflictHint.status === 'free' && !(conflictHint.viewerStatus === 'owner' || isOwnMessage || conflictHint.viewerStatus === 'accepted') && (
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${isOwnMessage
-                        ? 'bg-emerald-400/25 text-emerald-100 ring-1 ring-emerald-300/40'
-                        : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
-                      }`}
-                  >
-                    {t('chat.content.sharedEventFree')}
-                  </span>
-                )}
-                {conflictHint.status === 'past' && (
-                  <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${isOwnMessage
-                        ? 'bg-white/15 text-white/80'
-                        : 'bg-slate-200/80 text-slate-600 dark:bg-white/10 dark:text-slate-300'
-                      }`}
-                  >
-                    {t('chat.content.sharedEventPast')}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-        </Link>
+      {body.eventPath && (
+        <SharedEventCard hint={body.eventHint} isOwnMessage={isOwnMessage} path={body.eventPath} title={body.cardTitle} />
       )}
-
-      {notePath && (
-        <Link
-          className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${isOwnMessage
-              ? 'border-white/25 bg-white/15 text-white hover:bg-white/25'
-              : 'border-amber-200 bg-amber-50/80 text-slate-900 hover:bg-amber-100/80 dark:border-amber-700/50 dark:bg-amber-950/35 dark:text-white dark:hover:bg-amber-950/55'
-            }`}
-          to={notePath}
-        >
-          <span
-            className={`grid size-8 shrink-0 place-items-center rounded-lg ${isOwnMessage ? 'bg-white/20 text-white' : 'bg-amber-600 text-white'
-              }`}
-          >
+      {body.notePath && (
+        <Link className={`${LINK_CARD_CLASS} items-center`} to={body.notePath}>
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-600 text-white">
             <ChatActionIcon className="size-4" name="stickyNote" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold">{t('chat.integrations.noteCardTitle')}</p>
-            <p className={`truncate text-[11px] ${isOwnMessage ? 'text-white/80' : 'text-amber-700 dark:text-amber-300'}`}>
-              {t('chat.integrations.noteCardHint')}
+            <p className="line-clamp-2 text-xs font-bold break-words">
+              {(!body.eventPath && body.cardTitle) || t('chat.integrations.noteCardTitle')}
             </p>
+            <p className="truncate text-[11px] text-amber-700 dark:text-amber-300">{t('chat.integrations.noteCardHint')}</p>
           </div>
         </Link>
       )}
-    </div>
+    </>
   )
 }

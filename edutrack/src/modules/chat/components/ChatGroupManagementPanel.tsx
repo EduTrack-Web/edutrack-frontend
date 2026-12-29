@@ -5,13 +5,16 @@ import { createPortal } from 'react-dom'
 import { computeAnchoredMenuStyle, type AnchoredMenuStyle } from '@/shared/utils/floatingPopover'
 
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
+import { ChatModerationButton } from '@/modules/chat/components/ChatModerationButton'
 import { ChatArchivePanel } from '@/modules/chat/components/ChatArchivePanel'
 import type {
   ChatArchiveResponse,
   ChatGroupDetail,
   ChatGroupHistoryVisibility,
   ChatGroupMemberItem,
+  ChatGroupMemberPermissions,
   ChatGroupRole,
+  ChatGroupUpdateInput,
   ChatPinnedMessageItem,
   ChatUserSummary,
   FriendSearchResult,
@@ -22,6 +25,15 @@ import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
 const ROLE_KEYS = { owner: 'chat.role.owner', manager: 'chat.role.manager', member: 'chat.role.member' } as const
+
+const MEMBER_PERMISSIONS: ReadonlyArray<{
+  key: keyof ChatGroupMemberPermissions
+  labelKey: 'chat.groupPanel.permissionEditName' | 'chat.groupPanel.permissionEditAvatar' | 'chat.groupPanel.permissionShareLink'
+}> = [
+  { key: 'editName', labelKey: 'chat.groupPanel.permissionEditName' },
+  { key: 'editAvatar', labelKey: 'chat.groupPanel.permissionEditAvatar' },
+  { key: 'shareLink', labelKey: 'chat.groupPanel.permissionShareLink' },
+]
 
 interface ChatGroupManagementPanelProps {
   group: ChatGroupDetail
@@ -35,14 +47,7 @@ interface ChatGroupManagementPanelProps {
   isMutatingGroup: boolean
   onCreateInvite: () => Promise<void>
   onCopyInvite: () => Promise<void>
-  onUpdateGroup: (input: {
-    name?: string
-    description?: string
-    inviteLinksEnabled?: boolean
-    historyVisibility?: ChatGroupHistoryVisibility
-    requireJoinApproval?: boolean
-    joinQuestions?: string[]
-  }) => Promise<void>
+  onUpdateGroup: (input: ChatGroupUpdateInput) => Promise<void>
   onUploadAvatar?: (file: File) => Promise<void>
   isUploadingAvatar?: boolean
   onOpenUserProfile?: (user: ChatUserSummary) => void
@@ -53,6 +58,7 @@ interface ChatGroupManagementPanelProps {
   onUpdateMemberRole: (memberId: string, role: ChatGroupRole) => Promise<void>
   onRemoveMember: (memberId: string) => Promise<void>
   onLeaveGroup: () => Promise<void>
+  onReportGroup: () => void
   onJumpToMessage: (messageId: string) => void
   onUnpin: (messageId: string) => Promise<void>
 }
@@ -80,6 +86,7 @@ export function ChatGroupManagementPanel({
   onUpdateMemberRole,
   onRemoveMember,
   onLeaveGroup,
+  onReportGroup,
   onJumpToMessage,
   onUnpin,
 }: ChatGroupManagementPanelProps) {
@@ -146,7 +153,10 @@ export function ChatGroupManagementPanel({
 
   const submitGroupUpdate = async () => {
     if (!nameDraft.trim() || isMutatingGroup) return
-    await onUpdateGroup({ name: nameDraft.trim(), description: descDraft.trim() })
+    await onUpdateGroup({
+      name: nameDraft.trim(),
+      ...(group.canManageSettings ? { description: descDraft.trim() } : {}),
+    })
     setIsEditingGroup(false)
   }
 
@@ -171,15 +181,15 @@ export function ChatGroupManagementPanel({
             </span>
           )}
           {isUploadingAvatar && <UploadingOverlay label={t('account.form.uploadingAvatar')} />}
-          {group.canManageSettings && onUploadAvatar && (
+          {group.canEditAvatar && onUploadAvatar && (
             <>
               <input
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 className="hidden"
                 onChange={(event) => {
                   const file = event.target.files?.[0]
-                  if (file) void onUploadAvatar(file)
                   event.target.value = ''
+                  if (file) void onUploadAvatar(file)
                 }}
                 ref={avatarInputRef}
                 type="file"
@@ -210,7 +220,7 @@ export function ChatGroupManagementPanel({
               </p>
             )}
 
-            {(group.canManageMembers || group.canManageSettings || group.canManageInvites) && (
+            {(group.canManageMembers || group.canEditName || group.canShareLink) && (
               <div className="mt-3.5 flex items-start justify-center gap-5">
                 {group.canManageMembers && (
                   <QuickCircleAction
@@ -222,7 +232,7 @@ export function ChatGroupManagementPanel({
                     }}
                   />
                 )}
-                {group.canManageSettings && (
+                {group.canEditName && (
                   <QuickCircleAction
                     icon="pencil"
                     label={t('chat.groupPanel.renameBtn')}
@@ -233,7 +243,7 @@ export function ChatGroupManagementPanel({
                     }}
                   />
                 )}
-                {group.canManageInvites && group.inviteLinksEnabled && (
+                {group.canShareLink && group.inviteLinksEnabled && (
                   <QuickCircleAction
                     disabled={isCreatingInvite}
                     icon={invite ? 'copy' : 'link'}
@@ -260,15 +270,17 @@ export function ChatGroupManagementPanel({
               onChange={(event) => setNameDraft(event.target.value)}
               value={nameDraft}
             />
-            <textarea
-              aria-label={t('chat.groupPanel.groupDescPlaceholder')}
-              className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-palette-900 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:focus:border-palette-500"
-              maxLength={500}
-              onChange={(event) => setDescDraft(event.target.value)}
-              placeholder={t('chat.groupPanel.groupDescPlaceholder')}
-              rows={2}
-              value={descDraft}
-            />
+            {group.canManageSettings && (
+              <textarea
+                aria-label={t('chat.groupPanel.groupDescPlaceholder')}
+                className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 outline-none focus:border-palette-900 dark:border-[#213352] dark:bg-[#111d33] dark:text-white dark:focus:border-palette-500"
+                maxLength={500}
+                onChange={(event) => setDescDraft(event.target.value)}
+                placeholder={t('chat.groupPanel.groupDescPlaceholder')}
+                rows={2}
+                value={descDraft}
+              />
+            )}
             <div className="flex justify-end gap-1.5">
               <button className="rounded-lg px-2.5 py-1 text-xs font-bold text-slate-500 hover:bg-black/5 dark:text-white/65" onClick={() => setIsEditingGroup(false)} type="button">{t('chat.common.cancel')}</button>
               <button className="rounded-lg bg-palette-900 px-3 py-1 text-xs font-extrabold text-white transition hover:bg-palette-950 disabled:opacity-50 dark:ring-1 dark:ring-palette-500/45 dark:hover:brightness-125" disabled={!nameDraft.trim() || isMutatingGroup} onClick={() => void submitGroupUpdate()} type="button">{t('chat.common.save')}</button>
@@ -466,7 +478,7 @@ export function ChatGroupManagementPanel({
           )}
         </section>
 
-        {(group.canManageInvites || group.canManageSettings) && (
+        {(group.canShareLink || group.canManageSettings) && (
           <section className="py-1">
             <button
               aria-expanded={isOptionsOpen}
@@ -514,45 +526,19 @@ export function ChatGroupManagementPanel({
 
                 {group.canManageSettings && (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-600 dark:text-white/75">{t('chat.groupPanel.joinByLinkLabel')}</span>
-                      <button
-                        aria-checked={group.inviteLinksEnabled}
-                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
-                          group.inviteLinksEnabled ? 'bg-palette-900 dark:bg-palette-500' : 'bg-slate-300 dark:bg-white/20'
-                        }`}
-                        disabled={isMutatingGroup}
-                        onClick={() => void onUpdateGroup({ inviteLinksEnabled: !group.inviteLinksEnabled })}
-                        role="switch"
-                        type="button"
-                      >
-                        <span
-                          className={`size-4 rounded-full bg-white shadow transition-transform ${
-                            group.inviteLinksEnabled ? 'translate-x-4' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
+                    <SettingSwitch
+                      checked={group.inviteLinksEnabled}
+                      disabled={isMutatingGroup}
+                      label={t('chat.groupPanel.joinByLinkLabel')}
+                      onChange={(checked) => void onUpdateGroup({ inviteLinksEnabled: checked })}
+                    />
 
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-600 dark:text-white/75">{t('chat.groupPanel.approvalRequiredLabel')}</span>
-                      <button
-                        aria-checked={group.requireJoinApproval}
-                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
-                          group.requireJoinApproval ? 'bg-palette-900 dark:bg-palette-500' : 'bg-slate-300 dark:bg-white/20'
-                        }`}
-                        disabled={isMutatingGroup}
-                        onClick={() => void onUpdateGroup({ requireJoinApproval: !group.requireJoinApproval })}
-                        role="switch"
-                        type="button"
-                      >
-                        <span
-                          className={`size-4 rounded-full bg-white shadow transition-transform ${
-                            group.requireJoinApproval ? 'translate-x-4' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
+                    <SettingSwitch
+                      checked={group.requireJoinApproval}
+                      disabled={isMutatingGroup}
+                      label={t('chat.groupPanel.approvalRequiredLabel')}
+                      onChange={(checked) => void onUpdateGroup({ requireJoinApproval: checked })}
+                    />
 
                     {group.requireJoinApproval && (
                       <div className="space-y-2 border-t border-slate-200/80 pt-2 dark:border-[#213352]">
@@ -609,7 +595,22 @@ export function ChatGroupManagementPanel({
                   </div>
                 )}
 
-                {group.canManageInvites && group.inviteLinksEnabled && (
+                {group.canManagePermissions && (
+                  <div className="space-y-2.5 border-t border-slate-200/80 pt-2 dark:border-[#213352]">
+                    <p className="font-bold text-[#052659] dark:text-white">{t('chat.groupPanel.memberPermissionsTitle')}</p>
+                    {MEMBER_PERMISSIONS.map(({ key, labelKey }) => (
+                      <SettingSwitch
+                        checked={group.memberPermissions[key]}
+                        disabled={isMutatingGroup}
+                        key={key}
+                        label={t(labelKey)}
+                        onChange={(checked) => void onUpdateGroup({ memberPermissions: { [key]: checked } })}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {group.canShareLink && group.inviteLinksEnabled && (
                   <div className="space-y-1.5 border-t border-slate-200/80 pt-2 dark:border-[#213352]">
                     {invite ? (
                       <div className="flex items-center gap-1.5">
@@ -665,15 +666,9 @@ export function ChatGroupManagementPanel({
 
         {group.role !== 'owner' && (
           <section className="pt-2">
+            <ChatModerationButton icon="flag" label={t('chat.report.groupAction')} onClick={onReportGroup} />
             {!isConfirmingLeave ? (
-              <button
-                className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-1.5 py-2 text-left text-xs font-bold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
-                onClick={() => setIsConfirmingLeave(true)}
-                type="button"
-              >
-                <ChatActionIcon className="size-4 shrink-0" name="logOut" />
-                <span>{t('chat.group.leaveGroup')}</span>
-              </button>
+              <ChatModerationButton icon="logOut" label={t('chat.group.leaveGroup')} onClick={() => setIsConfirmingLeave(true)} />
             ) : (
               <div className="space-y-2 rounded-xl border border-rose-300 bg-rose-50 p-3 dark:border-rose-500/40 dark:bg-rose-950/40">
                 <p className="text-xs font-bold text-rose-800 dark:text-rose-200">{t('chat.group.leaveConfirm')}</p>
@@ -686,6 +681,32 @@ export function ChatGroupManagementPanel({
           </section>
         )}
       </div>
+    </div>
+  )
+}
+
+function SettingSwitch({ label, checked, disabled, onChange }: {
+  label: string
+  checked: boolean
+  disabled: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-slate-600 dark:text-white/75">{label}</span>
+      <button
+        aria-checked={checked}
+        aria-label={label}
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition ${
+          checked ? 'bg-palette-900 dark:bg-palette-500' : 'bg-slate-300 dark:bg-white/20'
+        }`}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        role="switch"
+        type="button"
+      >
+        <span className={`size-4 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+      </button>
     </div>
   )
 }

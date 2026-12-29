@@ -56,7 +56,7 @@ export function CustomRangePopover({
       const target = event.target
       if (!(target instanceof Node)) return
       if (triggerRef.current?.contains(target) || popoverRef.current?.contains(target)) return
-      if (target instanceof Element && target.closest('[data-glass-datepicker-menu="true"]')) {
+      if (target instanceof Element && target.closest('[data-anchored-popover="true"]')) {
         return
       }
       setIsOpen(false)
@@ -69,7 +69,7 @@ export function CustomRangePopover({
     const closeOnViewportScroll = (event?: Event) => {
       const target = event?.target
       if (target instanceof Node && popoverRef.current?.contains(target)) return
-      if (target instanceof Element && target.closest('[data-glass-datepicker-menu="true"]')) {
+      if (target instanceof Element && target.closest('[data-anchored-popover="true"]')) {
         return
       }
       setIsOpen(false)

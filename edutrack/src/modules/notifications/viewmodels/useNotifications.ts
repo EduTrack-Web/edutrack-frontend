@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NotificationItem } from '../models/notification.types'
 import { notificationApi } from '../services/notificationApi'
+import { NOTIFICATIONS_REFRESH_EVENT } from '../services/notificationEvents'
 import { calendarApi } from '@/modules/calendar/services/calendarApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -92,13 +93,18 @@ export function useNotifications() {
         void fetchNotifications(true)
       }
     }
+    const handleRefresh = () => {
+      if (active) void fetchNotifications(true, true)
+    }
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
 
     return () => {
       active = false
       window.clearTimeout(initTimer)
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
     }
   }, [fetchNotifications])
 

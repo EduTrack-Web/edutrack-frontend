@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 
-import { BlockUserDialog } from '@/modules/chat/components/BlockUserDialog'
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatUserProfileDialog } from '@/modules/chat/components/ChatUserProfileDialog'
 import type { ChatUserSummary, DirectConversationSummary } from '@/modules/chat/models/chat.types'
@@ -86,18 +85,10 @@ export function ChatPage() {
         <ChatUserProfileDialog
           conversationPath={profileConversation ? `/chat/conversations/${profileConversation.id}` : undefined}
           isBlocking={Boolean(vm.busyId)}
-          onBlock={() => vm.requestBlock(profileTarget)}
+          {...vm.blockActions(profileTarget)}
           onClose={vm.closeProfile}
           onFriendRequestSent={vm.reload}
           user={profileTarget}
-        />
-      )}
-      {vm.blockTarget && (
-        <BlockUserDialog
-          isSaving={vm.busyId === vm.blockTarget.id}
-          onCancel={vm.cancelBlock}
-          onConfirm={() => void vm.confirmBlock()}
-          user={vm.blockTarget}
         />
       )}
     </main>

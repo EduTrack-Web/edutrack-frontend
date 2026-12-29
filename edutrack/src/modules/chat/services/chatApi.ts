@@ -6,7 +6,7 @@ import type {
   ChatArchiveResponse,
   ChatChannel,
   ChatGroupDetail,
-  ChatGroupHistoryVisibility,
+  ChatGroupUpdateInput,
   ChatGroupInvitePreview,
   ChatGroupInviteResult,
   ChatGroupRole,
@@ -19,6 +19,7 @@ import type {
   ChatPinnedMessageItem,
   ChatPreferences,
   ChatReportReasonCategory,
+  ChatReportSubjectType,
   ChatReportTargetType,
   ChatUserProfileDetail,
   ChatUserSummary,
@@ -31,6 +32,11 @@ import type {
   FriendSearchResult,
   IncomingChatGroupInvitationItem,
 } from '@/modules/chat/models/chat.types'
+
+const appendAttachments = (formData: FormData, files: readonly File[]) => {
+  const field = files.length > 1 ? 'files' : 'file'
+  for (const file of files) formData.append(field, file)
+}
 
 export const chatApi = {
   searchMessages: (query: string) =>
@@ -55,15 +61,15 @@ export const chatApi = {
     conversationId: string,
     content: string,
     clientMessageId: string,
-    options?: { replyToMessageId?: string; file?: File | null },
+    options?: { replyToMessageId?: string; files?: readonly File[] },
   ) => {
-    if (options?.file) {
+    if (options?.files?.length) {
       const formData = new FormData()
       formData.append('content', content)
       formData.append('clientMessageId', clientMessageId)
       if (options.replyToMessageId) formData.append('replyToMessageId', options.replyToMessageId)
-      formData.append('file', options.file)
-      return request<ApiSuccess<{ message: DirectChatMessage }>>(
+      appendAttachments(formData, options.files)
+      return request<ApiSuccess<{ message: DirectChatMessage; messages?: DirectChatMessage[] }>>(
         `/chat/direct-conversations/${conversationId}/messages`,
         {
           method: 'POST',
@@ -71,7 +77,7 @@ export const chatApi = {
         },
       )
     }
-    return request<ApiSuccess<{ message: DirectChatMessage }>>(
+    return request<ApiSuccess<{ message: DirectChatMessage; messages?: DirectChatMessage[] }>>(
       `/chat/direct-conversations/${conversationId}/messages`,
       {
         method: 'POST',
@@ -140,14 +146,7 @@ export const chatApi = {
     request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}`),
   updateGroup: (
     groupId: string,
-    input: {
-      name?: string
-      description?: string
-      inviteLinksEnabled?: boolean
-      historyVisibility?: ChatGroupHistoryVisibility
-      requireJoinApproval?: boolean
-      joinQuestions?: string[]
-    },
+    input: ChatGroupUpdateInput,
   ) =>
     request<ApiSuccess<{ group: ChatGroupDetail }>>(`/chat/groups/${groupId}`, {
       method: 'PATCH',
@@ -235,21 +234,22 @@ export const chatApi = {
       replyToMessageId?: string
       mentionUserIds?: string[]
       poll?: { question: string; allowsMultiple: boolean; options: string[] }
-      file?: File | null
+      files?: readonly File[]
     },
   ) => {
-    if (options?.file) {
+    if (options?.files?.length) {
       const formData = new FormData()
       formData.append('content', content)
       formData.append('clientMessageId', clientMessageId)
       if (options.replyToMessageId) formData.append('replyToMessageId', options.replyToMessageId)
-      formData.append('file', options.file)
-      return request<ApiSuccess<{ message: ChatMessage }>>(`/chat/groups/${groupId}/messages`, {
+      for (const userId of options.mentionUserIds ?? []) formData.append('mentionUserIds[]', userId)
+      appendAttachments(formData, options.files)
+      return request<ApiSuccess<{ message: ChatMessage; messages?: ChatMessage[] }>>(`/chat/groups/${groupId}/messages`, {
         method: 'POST',
         body: formData,
       })
     }
-    return request<ApiSuccess<{ message: ChatMessage }>>(`/chat/groups/${groupId}/messages`, {
+    return request<ApiSuccess<{ message: ChatMessage; messages?: ChatMessage[] }>>(`/chat/groups/${groupId}/messages`, {
       method: 'POST',
       body: JSON.stringify({
         content,
@@ -324,6 +324,10 @@ export const chatApi = {
     request<ApiSuccess<{ users: FriendSearchResult[] }>>(`/chat/friend-candidates?q=${encodeURIComponent(query)}`),
   getUserProfile: (userId: string) =>
     request<ApiSuccess<{ profile: ChatUserProfileDetail }>>(`/chat/users/${encodeURIComponent(userId)}/profile`),
+  getUnseenRequestCount: () =>
+    request<ApiSuccess<{ unseenCount: number }>>('/chat/requests/unseen-count'),
+  markRequestsSeen: () =>
+    request<ApiSuccess<{ unseenCount: number }>>('/chat/requests/seen', { method: 'POST' }),
   getFriendRequests: () =>
     request<ApiSuccess<{ requests: FriendRequestItem[] }>>('/chat/friend-requests'),
   sendFriendRequest: (identifier: string) =>
@@ -361,6 +365,16 @@ export const chatApi = {
     description?: string
   }) =>
     request<ApiSuccess<{ reportId: string; reportCount: number }>>('/chat/messages/report', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  reportSubject: (input: {
+    targetType: ChatReportSubjectType
+    targetId: string
+    reasonCategory: ChatReportReasonCategory
+    description?: string
+  }) =>
+    request<ApiSuccess<{ reportId: string; reportCount: number }>>('/chat/reports', {
       method: 'POST',
       body: JSON.stringify(input),
     }),

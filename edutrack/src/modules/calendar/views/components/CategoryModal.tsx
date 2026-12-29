@@ -5,6 +5,7 @@ import type { CalendarCategory, ReminderMethod, ReminderUnit } from '../../model
 import { COMMON_TIMEZONES, EXTENDED_CALENDAR_COLORS } from '../../models/calendarConstants'
 import { useCategoryModalViewModel } from '../../viewmodels/useCategoryModalViewModel'
 import { CalendarConfirmDialog } from './CalendarConfirmDialog'
+import { ColorPickerButton } from '@/shared/components/ColorPickerButton'
 
 const QUICK_DURATIONS = [15, 30, 45, 60, 90, 120]
 
@@ -179,18 +180,16 @@ export function CategoryModal({
                   <span className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     {t('calendar.category.colorLabel')}
                   </span>
-                  <label className={`flex items-center gap-1.5 text-xs font-semibold ${canEditCategory ? 'cursor-pointer text-blue-600 hover:text-blue-700 dark:text-blue-400' : 'opacity-50 cursor-default text-slate-400'}`}>
+                  <ColorPickerButton
+                    ariaLabel={t('calendar.category.customColorAria')}
+                    className="flex min-h-8 items-center gap-1.5 rounded-lg px-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 disabled:cursor-default disabled:text-slate-400 disabled:opacity-50 dark:text-blue-400"
+                    disabled={!canEditCategory}
+                    onChange={setColor}
+                    value={color}
+                  >
                     <Icon className="size-3.5" name="palette" />
                     <span>{t('calendar.category.customColor')}</span>
-                    <input
-                      aria-label={t('calendar.category.customColorAria')}
-                      className="sr-only"
-                      disabled={!canEditCategory}
-                      onChange={(e) => setColor(e.target.value)}
-                      type="color"
-                      value={color}
-                    />
-                  </label>
+                  </ColorPickerButton>
                 </div>
 
                 <div className="mt-2 grid grid-cols-6 gap-2 sm:grid-cols-9">

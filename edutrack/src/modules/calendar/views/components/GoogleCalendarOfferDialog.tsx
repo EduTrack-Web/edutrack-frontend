@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { calendarApi } from '@/modules/calendar/services/calendarApi'
 import {
@@ -12,10 +13,13 @@ import { useToast } from '@/shared/viewmodels/useToast'
 export function GoogleCalendarOfferDialog() {
   const { t } = useTranslation()
   const { showToast } = useToast()
+  const { user } = useAuth()
+  const canOffer = Boolean(user?.profileCompleted)
   const [isOpen, setIsOpen] = useState(false)
   const [isBusy, setIsBusy] = useState(false)
 
   useEffect(() => {
+    if (!canOffer) return undefined
     let active = true
     const check = () => {
       if (!hasGoogleCalendarOffer()) return
@@ -34,6 +38,14 @@ export function GoogleCalendarOfferDialog() {
       active = false
       window.removeEventListener(GOOGLE_CALENDAR_OFFER_KEY, check)
     }
+  }, [canOffer])
+
+  useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsBusy(false)
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => window.removeEventListener('pageshow', handlePageShow)
   }, [])
 
   const decline = useCallback(() => {
@@ -64,7 +76,7 @@ export function GoogleCalendarOfferDialog() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [decline, isBusy, isOpen])
 
-  if (!isOpen) return null
+  if (!isOpen || !canOffer) return null
 
   return (
     <div

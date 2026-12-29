@@ -109,7 +109,6 @@ export const accountEn: Record<keyof typeof accountVi, string> = {
   'account.sessions.count': '{count} sessions',
   'account.sessions.thisDevice': 'This device',
   'account.sessions.currentSession': 'Current session',
-  'account.sessions.encrypted': 'Your current session is securely encrypted.',
   'account.sessions.collapse': 'Collapse',
   'account.sessions.viewAll': 'View all ({count} devices)',
   'account.changePw.closeAria': 'Close dialog',

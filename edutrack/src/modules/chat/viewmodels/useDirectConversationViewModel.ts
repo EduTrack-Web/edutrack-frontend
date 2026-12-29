@@ -3,8 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import type {
-  ChatArchiveResponse,
   ChatConversationReadEvent,
+  ChatGroupInvitationCard,
   ChatMessagePinUpdatedEvent,
   ChatMessageReactionEmoji,
   ChatMessageUpdatedEvent,
@@ -14,6 +14,7 @@ import type {
   DirectMessageReactionUpdatedEvent,
 } from '@/modules/chat/models/chat.types'
 import { applyMessageReactionsUpdate } from '@/modules/chat/models/chatGroupInteraction'
+import { affectsArchive } from '@/modules/chat/models/chatAttachmentDisplay'
 import {
   canSubmitChatMessage,
   countChatMessageCharacters,
@@ -29,13 +30,14 @@ import {
 import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useChatArchive } from '@/modules/chat/viewmodels/useChatArchive'
+import { useChatOutbox } from '@/modules/chat/viewmodels/useChatOutbox'
 import { useChatAttachmentDraft } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingIndicator'
+import { requestNotificationsRefresh } from '@/modules/notifications/services/notificationEvents'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-
-const EMPTY_ARCHIVE: ChatArchiveResponse = { links: [] }
 
 const mergeMessages = (
   currentMessages: readonly DirectChatMessage[],
@@ -47,13 +49,6 @@ const mergeMessages = (
     const timeDifference = new Date(first.createdAt).getTime() - new Date(second.createdAt).getTime()
     return timeDifference || first.id.localeCompare(second.id)
   })
-}
-
-const createClientMessageId = (): string => {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `${Date.now()}_${Math.random().toString(36).slice(2, 14)}`
 }
 
 export function useDirectConversationViewModel() {
@@ -70,8 +65,7 @@ export function useDirectConversationViewModel() {
   const [isSocketDown, setIsSocketDown] = useState(false)
   const [messages, setMessages] = useState<DirectChatMessage[]>([])
   const [pinnedMessages, setPinnedMessages] = useState<ChatPinnedMessageItem[]>([])
-  const [archive, setArchive] = useState<ChatArchiveResponse>(EMPTY_ARCHIVE)
-  const [isLoadingArchive, setIsLoadingArchive] = useState(false)
+  const { archive, isLoadingArchive, loadArchive } = useChatArchive(conversationId, chatApi.getDirectConversationArchive)
   const [nextMessageCursor, setNextMessageCursor] = useState<string | null>(null)
   const [jumpedMessageId, setJumpedMessageId] = useState('')
   const [messageDraft, setMessageDraftState] = useState('')
@@ -81,7 +75,7 @@ export function useDirectConversationViewModel() {
   const [pinningMessageIds, setPinningMessageIds] = useState<ReadonlySet<string>>(() => new Set())
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingOlderMessages, setIsLoadingOlderMessages] = useState(false)
-  const [isSendingMessage, setIsSendingMessage] = useState(false)
+  const [isFriendActionBusy, setIsFriendActionBusy] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const {
     typingUsers,
@@ -90,28 +84,16 @@ export function useDirectConversationViewModel() {
     stopTyping,
   } = useChatTypingIndicator('direct', conversationId, user?.id ?? '')
 
-  const markRead = useCallback(async () => {
+  const markRead = useCallback(async (hasInvitation = false) => {
     if (!conversationId) return
     clearConversationUnread('direct', conversationId)
     try {
       await chatApi.markDirectConversationAsRead(conversationId)
+      if (hasInvitation) requestNotificationsRefresh()
     } catch {
       // Non-fatal.
     }
   }, [clearConversationUnread, conversationId])
-
-  const loadArchive = useCallback(async () => {
-    if (!conversationId) return
-    setIsLoadingArchive(true)
-    try {
-      const result = await chatApi.getDirectConversationArchive(conversationId)
-      setArchive(result.data)
-    } catch {
-      // Non-fatal.
-    } finally {
-      setIsLoadingArchive(false)
-    }
-  }, [conversationId])
 
   const load = useCallback(async () => {
     if (!conversationId) return
@@ -131,7 +113,7 @@ export function useDirectConversationViewModel() {
       setMessageDraftState(restoredDraft?.content ?? '')
       setReplyTarget(restoredDraft?.replyTo ?? null)
       setMessageError(null)
-      void markRead()
+      void markRead(conversationResult.data.conversation.isStranger)
       void loadArchive()
     } catch (error) {
       setLoadError(error instanceof ApiError ? error.message : t('chat.vm.loadDirectError'))
@@ -155,6 +137,16 @@ export function useDirectConversationViewModel() {
     }
   }, [conversationId, markRead])
 
+  const refreshConversation = useCallback(async () => {
+    if (!conversationId) return
+    try {
+      const result = await chatApi.getDirectConversation(conversationId)
+      setConversation(result.data.conversation)
+    } catch {
+      // Non-fatal.
+    }
+  }, [conversationId])
+
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)
     return () => window.clearTimeout(timer)
@@ -167,11 +159,16 @@ export function useDirectConversationViewModel() {
     let hasConnectedBefore = false
 
     const markDisconnected = () => setIsSocketDown(true)
+    const handleRequestsChanged = () => { void refreshConversation() }
     const joinConversation = () => {
       socket.emit('chat:join-direct-conversation', { conversationId: conversation.id }, (result) => {
         setIsSocketDown(!result.success)
         if (result.success) {
           if (hasConnectedBefore || !highlightedMessageId) void catchUpMessages()
+          if (hasConnectedBefore) {
+            void loadArchive()
+            void refreshConversation()
+          }
           hasConnectedBefore = true
         }
       })
@@ -180,15 +177,9 @@ export function useDirectConversationViewModel() {
       if (message.conversationId === conversation.id) {
         setMessages((current) => mergeMessages(current, [message]))
         recordDirectMessage(message, user?.id ?? '')
-        if (
-          message.content.includes('http')
-          || message.content.includes('/calendar/shared/')
-          || message.content.includes('/notes/')
-        ) {
-          void loadArchive()
-        }
+        if (affectsArchive(message)) void loadArchive()
         if (message.sender.id !== user?.id) {
-          void markRead()
+          void markRead(Boolean(message.groupInvitation))
         }
       }
     }
@@ -252,6 +243,7 @@ export function useDirectConversationViewModel() {
     }
 
     socket.on('connect', joinConversation)
+    socket.on('chat:requests-changed', handleRequestsChanged)
     socket.on('disconnect', markDisconnected)
     socket.on('connect_error', markDisconnected)
     socket.on('chat:direct-message-created', receiveMessage)
@@ -264,6 +256,7 @@ export function useDirectConversationViewModel() {
       unbindTyping()
       socket.emit('chat:leave-direct-conversation', { conversationId: conversation.id })
       socket.off('connect', joinConversation)
+      socket.off('chat:requests-changed', handleRequestsChanged)
       socket.off('disconnect', markDisconnected)
       socket.off('connect_error', markDisconnected)
       socket.off('chat:direct-message-created', receiveMessage)
@@ -273,7 +266,7 @@ export function useDirectConversationViewModel() {
       socket.off('chat:conversation-read', receiveRead)
       socket.disconnect()
     }
-  }, [bindTypingSocket, catchUpMessages, conversation?.id, highlightedMessageId, loadArchive, markRead, recordDirectMessage, showToast, t, user?.id])
+  }, [bindTypingSocket, catchUpMessages, conversation?.id, highlightedMessageId, loadArchive, markRead, recordDirectMessage, refreshConversation, showToast, t, user?.id])
 
   const loadOlderMessages = async () => {
     if (!conversationId || !nextMessageCursor || isLoadingOlderMessages) return
@@ -326,123 +319,46 @@ export function useDirectConversationViewModel() {
 
   const canSend = canSubmitChatMessage(messageDraft) || attachment.selectedFiles.length > 0
 
-  const sendMessage = async () => {
-    if (!conversationId || isSendingMessage || !canSend) return
-    const chunks = splitChatMessageIntoChunks(messageDraft)
-    const files = attachment.selectedFiles
-    if (chunks.length === 0 && files.length === 0) return
+  const outbox = useChatOutbox<DirectChatMessage>({
+    kind: 'direct',
+    conversationId,
+    currentUser: user,
+    messages,
+    sendBatch: async (batch) => {
+      const [first] = batch
+      if (!first) return []
+      const result = await chatApi.sendDirectConversationMessage(conversationId, first.content, first.clientMessageId, {
+        ...(first.replyTo ? { replyToMessageId: first.replyTo.id } : {}),
+        files: batch.flatMap((item) => (item.file ? [item.file] : [])),
+      })
+      return result.data.messages ?? [result.data.message]
+    },
+    onDelivered: (delivered, isStillOpen) => {
+      for (const message of delivered) recordDirectMessage(message, user?.id ?? '')
+      if (!isStillOpen) return
+      setMessages((current) => mergeMessages(current, delivered))
+      if (delivered.some(affectsArchive)) void loadArchive()
+    },
+  })
 
-    setMessageError(null)
-    setIsSendingMessage(true)
+  const sendMessage = () => {
+    if (!conversationId || !canSend) return
     stopTyping()
-    let sentChunksCount = 0
-    let sentFilesCount = 0
-    try {
-      if (chunks.length === 0 && files.length > 0) {
-        for (let fileIndex = 0; fileIndex < files.length; fileIndex += 1) {
-          const result = await chatApi.sendDirectConversationMessage(
-            conversationId,
-            '',
-            createClientMessageId(),
-            {
-              ...(fileIndex === 0 && replyTarget ? { replyToMessageId: replyTarget.id } : {}),
-              file: files[fileIndex],
-            },
-          )
-          sentFilesCount += 1
-          setMessages((current) => mergeMessages(current, [result.data.message]))
-          recordDirectMessage(result.data.message, user?.id ?? '')
-        }
-      } else {
-        for (let index = 0; index < chunks.length; index += 1) {
-          const chunk = chunks[index]!
-          const attachedFirstFile = index === 0 ? files[0] : undefined
-          const result = await chatApi.sendDirectConversationMessage(
-            conversationId,
-            chunk,
-            createClientMessageId(),
-            {
-              ...(index === 0 && replyTarget ? { replyToMessageId: replyTarget.id } : {}),
-              ...(attachedFirstFile ? { file: attachedFirstFile } : {}),
-            },
-          )
-          sentChunksCount += 1
-          if (attachedFirstFile) sentFilesCount += 1
-          setMessages((current) => mergeMessages(current, [result.data.message]))
-          recordDirectMessage(result.data.message, user?.id ?? '')
-          if (
-            chunk.includes('http')
-            || chunk.includes('/calendar/shared/')
-            || chunk.includes('/notes/')
-          ) {
-            void loadArchive()
-          }
-        }
-        for (let fileIndex = 1; fileIndex < files.length; fileIndex += 1) {
-          const result = await chatApi.sendDirectConversationMessage(
-            conversationId,
-            '',
-            createClientMessageId(),
-            {
-              file: files[fileIndex],
-            },
-          )
-          sentFilesCount += 1
-          setMessages((current) => mergeMessages(current, [result.data.message]))
-          recordDirectMessage(result.data.message, user?.id ?? '')
-        }
-      }
-      setMessageDraftState('')
-      setMessageError(null)
-      setReplyTarget(null)
-      attachment.clearAttachments()
-      clearChatDraft('direct', conversationId)
-    } catch (error) {
-      if (sentFilesCount > 0) {
-        attachment.removeSentAttachments(sentFilesCount)
-      }
-      if (sentChunksCount > 0) {
-        const remaining = chunks.slice(sentChunksCount).join('\n')
-        setMessageDraftState(remaining)
-        setReplyTarget(null)
-        persistDraftState(remaining, null)
-      } else if (sentFilesCount > 0 && replyTarget) {
-        setReplyTarget(null)
-        persistDraftState(messageDraft, null)
-      }
-      if (error instanceof ApiError && error.fieldErrors?.file) {
-        attachment.setAttachmentError(error.fieldErrors.file)
-      } else if (error instanceof ApiError && error.fieldErrors?.content) {
-        setMessageError(error.fieldErrors.content)
-      } else {
-        if (error instanceof ApiError && error.code === 'CHAT_REPLY_TARGET_REMOVED') {
-          setReplyTarget(null)
-          persistDraftState(messageDraft, null)
-        }
-        showToast(error instanceof ApiError ? error.message : t('chat.vm.sendMessageError'), 'error')
-      }
-    } finally {
-      setIsSendingMessage(false)
-    }
+    outbox.send({
+      chunks: splitChatMessageIntoChunks(messageDraft),
+      files: attachment.selectedFiles,
+      replyTo: replyTarget,
+    })
+    setMessageDraftState('')
+    setMessageError(null)
+    setReplyTarget(null)
+    attachment.clearAttachments()
+    clearChatDraft('direct', conversationId)
   }
 
   const sendQuickMessage = async (content: string) => {
     const trimmed = content.trim()
-    if (!conversationId || !trimmed || isSendingMessage) return
-    setIsSendingMessage(true)
-    try {
-      const result = await chatApi.sendDirectConversationMessage(conversationId, trimmed, createClientMessageId())
-      setMessages((current) => mergeMessages(current, [result.data.message]))
-      recordDirectMessage(result.data.message, user?.id ?? '')
-      if (trimmed.includes('http') || trimmed.includes('/calendar/shared/') || trimmed.includes('/notes/')) {
-        void loadArchive()
-      }
-    } catch (error) {
-      showToast(error instanceof ApiError ? error.message : t('chat.vm.sendMessageError'), 'error')
-      throw error
-    } finally {
-      setIsSendingMessage(false)
-    }
+    if (trimmed) outbox.send({ chunks: [trimmed], files: [] })
   }
 
   const editMessage = async (messageId: string, content: string) => {
@@ -597,6 +513,64 @@ export function useDirectConversationViewModel() {
     }
   }
 
+  const runFriendAction = async (action: () => Promise<unknown>, successMessage: string, errorMessage: string) => {
+    if (isFriendActionBusy) return
+    setIsFriendActionBusy(true)
+    try {
+      await action()
+      showToast(successMessage, 'success')
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : errorMessage, 'error')
+    } finally {
+      await refreshConversation()
+      void silentReload()
+      setIsFriendActionBusy(false)
+    }
+  }
+
+  const sendFriendRequest = async () => {
+    if (!conversation) return
+    const { username, fullName } = conversation.participant
+    await runFriendAction(
+      () => chatApi.sendFriendRequest(username),
+      t('chat.profile.friendRequestSent', { name: fullName }),
+      t('chat.profile.friendRequestError'),
+    )
+  }
+
+  const acceptFriendRequest = async () => {
+    const request = conversation?.friendRequest
+    if (request?.direction !== 'incoming') return
+    await runFriendAction(
+      () => chatApi.acceptFriendRequest(request.id),
+      t('chat.vm.acceptFriendSuccess'),
+      t('chat.vm.acceptFriendError'),
+    )
+  }
+
+  const respondToInvitation = async (invitation: ChatGroupInvitationCard, accept: boolean) => {
+    try {
+      if (accept) {
+        await chatApi.acceptGroupInvitation(invitation.id)
+        showToast(t('chat.vm.acceptGroupInviteSuccess'), 'success')
+        await silentReload()
+        navigate(`/chat/groups/${invitation.groupId}`)
+        return
+      }
+      await chatApi.declineGroupInvitation(invitation.id)
+      showToast(t('chat.vm.declineGroupInviteSuccess'), 'success')
+      void silentReload()
+    } catch (error) {
+      showToast(
+        error instanceof ApiError
+          ? error.message
+          : t(accept ? 'chat.vm.inviteJoinError' : 'chat.vm.declineFriendError'),
+        'error',
+      )
+    }
+    await catchUpMessages()
+  }
+
   const messageCharacterCount = useMemo(
     () => countChatMessageCharacters(messageDraft.trim()),
     [messageDraft],
@@ -605,7 +579,7 @@ export function useDirectConversationViewModel() {
   return {
     isSocketDown,
     conversation,
-    messages,
+    messages: outbox.displayMessages,
     pinnedMessages,
     archive,
     isLoadingArchive,
@@ -623,13 +597,15 @@ export function useDirectConversationViewModel() {
     hasOlderMessages: Boolean(nextMessageCursor),
     isLoading,
     isLoadingOlderMessages,
-    isSendingMessage,
+    isFriendActionBusy,
     loadError,
     setMessageDraft,
     startReply,
     cancelReply,
     sendMessage,
     sendQuickMessage,
+    retryMessage: outbox.retry,
+    discardMessage: outbox.discard,
     editMessage,
     recallMessage,
     deleteMessageForMe,
@@ -637,6 +613,10 @@ export function useDirectConversationViewModel() {
     unpinMessageById,
     jumpToMessage,
     toggleReaction,
+    sendFriendRequest,
+    acceptFriendRequest,
+    respondToInvitation,
+    refreshConversation,
     loadOlderMessages,
     goToLatestMessages,
     retry: load,

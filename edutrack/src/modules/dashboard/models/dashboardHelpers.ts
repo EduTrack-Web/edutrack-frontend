@@ -5,6 +5,9 @@ import type {
   DashboardStatsDto,
 } from '@/modules/dashboard/models/dashboard.types'
 import type { DashboardNoteChangedPayload } from '@/modules/dashboard/services/dashboardSocket'
+import { buildCalendarMonthGrid, toLocalIsoDate } from '@/shared/utils/calendarGrid'
+
+export { buildCalendarMonthGrid, toLocalIsoDate }
 
 export type StoredRangePreset = 'today' | '7days' | 'month' | 'quarter' | 'year' | 'custom'
 export type StoredChartMode = 'calendar' | 'messages'
@@ -76,40 +79,10 @@ export const applyRealtimeNoteChange = (
   return [...prev]
 }
 
-export interface CalendarPickerDay {
-  date: string
-  dayNumber: number
-  inCurrentMonth: boolean
-}
-
-const pad2 = (n: number): string => String(n).padStart(2, '0')
-
-export const toLocalIsoDate = (date: Date): string =>
-  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
-
 export const formatIsoDateDisplay = (iso: string): string => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
   if (!match) return ''
   return `${match[3]}/${match[2]}/${match[1]}`
-}
-
-export const buildCalendarMonthGrid = (year: number, month: number): CalendarPickerDay[] => {
-  const firstOfMonth = new Date(year, month - 1, 1)
-  const firstDow = firstOfMonth.getDay()
-  const leading = firstDow === 0 ? 6 : firstDow - 1
-  const daysInMonth = new Date(year, month, 0).getDate()
-  const totalCells = Math.ceil((leading + daysInMonth) / 7) * 7
-  const cells: CalendarPickerDay[] = []
-
-  for (let idx = 0; idx < totalCells; idx += 1) {
-    const cellDate = new Date(year, month - 1, 1 - leading + idx)
-    cells.push({
-      date: toLocalIsoDate(cellDate),
-      dayNumber: cellDate.getDate(),
-      inCurrentMonth: cellDate.getMonth() === month - 1 && cellDate.getFullYear() === year,
-    })
-  }
-  return cells
 }
 
 export interface FloatingBoxRect {

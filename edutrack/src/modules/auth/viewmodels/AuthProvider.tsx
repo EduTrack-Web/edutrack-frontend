@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react'
 
-import { clearCsrfToken } from '@/shared/api/httpClient'
+import { ApiError, clearCsrfToken, renewSession } from '@/shared/api/httpClient'
+import {
+  endSessionActivity,
+  isSessionIdle,
+  markSessionActivity,
+  markSessionRenewed,
+  SESSION_RENEW_AFTER_MS,
+  sessionRenewedAt,
+} from '@/shared/api/sessionActivity'
 import type { AuthUser } from '@/modules/auth/models/AuthUser'
 import { authApi } from '@/modules/auth/services/authApi'
+import { markSignedIn, markSignedOut } from '@/modules/auth/services/returnPath'
 import { AuthContext, type AuthContextValue } from '@/modules/auth/viewmodels/authContext'
 
 const SESSION_HINT_KEY = 'edutrack:has-session'
+const IDLE_CHECK_MS = 30_000
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'focus'] as const
 const PUBLIC_ENTRY_PATHS = new Set(['/', '/login', '/register', '/forgot-password'])
 
 const hasSessionHint = (): boolean => {
@@ -35,20 +46,40 @@ const shouldRestoreSession = (): boolean => {
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [isLoading, setIsLoading] = useState(shouldRestoreSession)
+  const hasUser = Boolean(user)
+
+  const endIdleSession = useCallback(async () => {
+    endSessionActivity()
+    setSessionHint(false)
+    setUser(null)
+    try {
+      await authApi.logout()
+    } catch {
+      // The server also rejects idle sessions on its own.
+    } finally {
+      clearCsrfToken()
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
     const restore = async () => {
+      if (isSessionIdle()) {
+        setIsLoading(false)
+        await endIdleSession()
+        return
+      }
       try {
         const result = await authApi.me()
         if (active) {
+          if (!sessionRenewedAt()) markSessionRenewed()
           setUser(result.data.user)
           setSessionHint(true)
         }
-      } catch {
+      } catch (error) {
         if (active) {
           setUser(null)
-          setSessionHint(false)
+          if (error instanceof ApiError && error.status === 403) setSessionHint(false)
         }
       } finally {
         if (active) setIsLoading(false)
@@ -69,12 +100,38 @@ export function AuthProvider({ children }: PropsWithChildren) {
       active = false
       window.removeEventListener('edutrack:session-expired', handleSessionExpired)
     }
-  }, [])
+  }, [endIdleSession])
+
+  useEffect(() => {
+    if (!hasUser) return undefined
+    markSessionActivity()
+    const handleActivity = () => {
+      if (isSessionIdle()) void endIdleSession()
+      else markSessionActivity()
+    }
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') handleActivity()
+    }
+    const timer = window.setInterval(() => {
+      if (isSessionIdle()) void endIdleSession()
+      else if (document.visibilityState === 'visible' && Date.now() - sessionRenewedAt() > SESSION_RENEW_AFTER_MS) {
+        void renewSession()
+      }
+    }, IDLE_CHECK_MS)
+    for (const name of ACTIVITY_EVENTS) window.addEventListener(name, handleActivity, { passive: true })
+    document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      window.clearInterval(timer)
+      for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, handleActivity)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [endIdleSession, hasUser])
 
   const logout = useCallback(async () => {
     try {
       await authApi.logout()
     } finally {
+      markSignedOut()
       clearCsrfToken()
       setSessionHint(false)
       setUser(null)
@@ -82,7 +139,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [])
 
   const setAuthenticatedUser = useCallback((authenticatedUser: AuthUser) => {
+    if (!hasSessionHint()) markSessionRenewed()
     setSessionHint(true)
+    markSignedIn()
     setUser(authenticatedUser)
   }, [])
 

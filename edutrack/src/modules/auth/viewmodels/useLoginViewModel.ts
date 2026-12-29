@@ -5,12 +5,13 @@ import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import { validateLogin, validateOtp } from '@/modules/auth/models/authValidation'
 import { authApi } from '@/modules/auth/services/authApi'
+import { pendingReturnPath, requestedReturnPath } from '@/modules/auth/services/returnPath'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 export function useLoginViewModel() {
   const navigate = useNavigate()
-  const location = useLocation()
+  const { search } = useLocation()
   const { setAuthenticatedUser } = useAuth()
   const { showToast } = useToast()
   const { language, t, tApi } = useTranslation()
@@ -22,17 +23,8 @@ export function useLoginViewModel() {
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const returnPath = (() => {
-    if (typeof location.state !== 'object' || location.state === null || !('from' in location.state)) return undefined
-    const from = (location.state as { from?: unknown }).from
-    if (typeof from !== 'object' || from === null) return undefined
-    const candidate = from as { pathname?: unknown; search?: unknown; hash?: unknown }
-    if (typeof candidate.pathname !== 'string' || !candidate.pathname.startsWith('/')) return undefined
-    return `${candidate.pathname}${typeof candidate.search === 'string' ? candidate.search : ''}${typeof candidate.hash === 'string' ? candidate.hash : ''}`
-  })()
-
   const authenticatedPath = (profileCompleted: boolean | undefined): string =>
-    profileCompleted === true ? (returnPath ?? '/dashboard') : '/onboarding'
+    profileCompleted === true ? (requestedReturnPath(search) ?? pendingReturnPath() ?? '/dashboard') : '/onboarding'
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()

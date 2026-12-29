@@ -106,6 +106,36 @@ describe('notificationI18n', () => {
     expect(enShare.title).toBe('Calendar shared: Lịch học')
     expect(enShare.message).toBe('Minh shared calendar "Lịch học" with you.')
 
+    const friendRequest = localizeNotification(
+      makeNotif({
+        type: 'friend_request',
+        title: 'Lời mời kết bạn: Trần An',
+        message: 'Trần An (@tran-an) đã gửi cho bạn lời mời kết bạn.',
+        metadata: { senderName: 'Trần An', senderUsername: 'tran-an' },
+      }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(friendRequest).toEqual({
+      title: 'Friend request: Trần An',
+      message: 'Trần An (@tran-an) sent you a friend request.',
+    })
+
+    const groupInvitation = localizeNotification(
+      makeNotif({
+        type: 'group_invitation',
+        title: 'Lời mời vào nhóm: Nhóm: đồ án',
+        message: 'Trần An đã mời bạn tham gia nhóm "Nhóm: đồ án".',
+        metadata: { senderName: 'Trần An' },
+      }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(groupInvitation).toEqual({
+      title: 'Group invitation: Nhóm: đồ án',
+      message: 'Trần An invited you to join the group "Nhóm: đồ án".',
+    })
+
     const mentionItem = localizeNotification(
       makeNotif({ type: 'chat_mention' as NotificationItem['type'], title: 'Nhắc đến bạn trong Nhóm 1', message: '@an xem giúp' }),
       'EN',

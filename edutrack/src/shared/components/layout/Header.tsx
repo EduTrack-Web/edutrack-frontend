@@ -183,7 +183,9 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                               }`}>
                               <Icon
                                 className="size-3.5"
-                                name={item.type === 'event_invitation' ? 'account' : item.type === 'chat_mention' ? 'chat' : 'clock'}
+                                name={item.type === 'event_invitation' || item.type === 'friend_request'
+                                  ? 'account'
+                                  : item.type === 'chat_mention' || item.type === 'group_invitation' ? 'chat' : 'clock'}
                               />
                             </span>
                             <div className="min-w-0 flex-1">

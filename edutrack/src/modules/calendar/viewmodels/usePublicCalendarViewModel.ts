@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import { clearReturnPath, loginPath } from '@/modules/auth/services/returnPath'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -68,7 +69,6 @@ export function usePublicCalendarViewModel() {
   const { user } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
-  const location = useLocation()
 
   const [category, setCategory] = useState<PublicCalendarMeta | null>(null)
   const [rawEvents, setRawEvents] = useState<PublicEventRaw[]>([])
@@ -117,10 +117,16 @@ export function usePublicCalendarViewModel() {
     }
   }, [fetchPublicData])
 
+  useEffect(() => {
+    if (user) clearReturnPath()
+  }, [user])
+
+  const loginHref = loginPath(`/calendar/public/${publicToken}`)
+
   const handleToggleSubscribe = async () => {
     if (!category) return
     if (!user) {
-      navigate('/login', { state: { from: location } })
+      navigate(loginHref)
       return
     }
     try {
@@ -190,6 +196,7 @@ export function usePublicCalendarViewModel() {
     selectedEvent,
     setSelectedEvent,
     handleToggleSubscribe,
+    loginHref,
     handleExportIcs,
     goPrevMonth,
     goNextMonth,

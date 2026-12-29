@@ -5,6 +5,7 @@ import type {
   ResolveReportPayload,
   ViolationResolutionAction,
 } from '@/modules/admin/models/admin.types'
+import { REPORT_TARGET_LABEL_KEYS } from '@/modules/admin/models/reportTarget'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
@@ -50,6 +51,7 @@ function AdminReportDetailModalBody({
       report.reportedUser.status === 'active',
   )
 
+  const hasMessage = report?.targetType === 'group_message' || report?.targetType === 'direct_message'
   const mergedErrors = { ...localErrors, ...fieldErrors }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -77,7 +79,7 @@ function AdminReportDetailModalBody({
 
     const ok = await onResolve(report.id, {
       action,
-      deleteContent: action === 'delete_content' ? true : action === 'dismiss' ? false : deleteContent,
+      deleteContent: action === 'delete_content' || (hasMessage && action !== 'dismiss' && deleteContent),
       ...(trimmedNote ? { resolutionNote: trimmedNote } : {}),
       ...(action === 'lock_user' ? { lockReason: trimmedLockReason } : {}),
     })
@@ -107,9 +109,7 @@ function AdminReportDetailModalBody({
             </h3>
             {report && (
               <p className="mt-0.5 text-xs text-palette-950/70 dark:text-palette-100/75">
-                {report.targetType === 'group_message'
-                  ? t('admin.reports.modal.groupMsg')
-                  : t('admin.reports.modal.directMsg')}{' '}
+                {t(REPORT_TARGET_LABEL_KEYS[report.targetType])}{' '}
                 · {t('admin.reports.modal.reportCount', { count: report.reportCount })}
               </p>
             )}
@@ -285,7 +285,7 @@ function AdminReportDetailModalBody({
                       {t('admin.reports.modal.chooseAction')}
                     </legend>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {(['dismiss', 'delete_content', 'warn_user', 'lock_user'] as const).map((item) => {
+                      {(['dismiss', 'delete_content', 'warn_user', 'lock_user'] as const).filter((item) => hasMessage || item !== 'delete_content').map((item) => {
                         const isLockDisabled = item === 'lock_user' && !canLockReportedUser
                         return (
                           <label
@@ -322,7 +322,7 @@ function AdminReportDetailModalBody({
                     )}
                   </fieldset>
 
-                  {(action === 'warn_user' || action === 'lock_user') && !report.contentDeleted && (
+                  {(action === 'warn_user' || action === 'lock_user') && hasMessage && !report.contentDeleted && (
                     <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-palette-950 dark:text-white">
                       <input
                         checked={deleteContent}

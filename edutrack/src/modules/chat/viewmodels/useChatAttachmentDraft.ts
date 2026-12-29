@@ -17,7 +17,6 @@ export interface ChatAttachmentDraftState {
   setAttachmentError: (error: string | null) => void
   selectFiles: (files: FileList | readonly File[] | null) => boolean
   removeAttachment: (index: number) => void
-  removeSentAttachments: (count: number) => void
   clearAttachments: () => void
 }
 
@@ -84,17 +83,6 @@ export function useChatAttachmentDraft(): ChatAttachmentDraftState {
     setAttachmentError(null)
   }, [])
 
-  const removeSentAttachments = useCallback((count: number) => {
-    if (count <= 0) return
-    setItems((current) => {
-      const sent = current.slice(0, count)
-      for (const item of sent) {
-        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl)
-      }
-      return current.slice(count)
-    })
-  }, [])
-
   const clearAttachments = useCallback(() => {
     setItems((current) => {
       for (const item of current) {
@@ -119,7 +107,6 @@ export function useChatAttachmentDraft(): ChatAttachmentDraftState {
     setAttachmentError,
     selectFiles,
     removeAttachment,
-    removeSentAttachments,
     clearAttachments,
   }
 }

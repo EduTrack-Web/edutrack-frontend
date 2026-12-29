@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
+import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useAccountViewModel } from '@/modules/account/viewmodels/useAccountViewModel'
@@ -104,6 +105,7 @@ export function AccountPage() {
     handleResetAvatar,
     handleFieldChange,
     handleAvatarSelect,
+    cropDialog,
     handleSubmit,
   } = useAccountViewModel()
 
@@ -155,7 +157,8 @@ export function AccountPage() {
                   className="hidden"
                   onChange={(e) => {
                     const file = e.target.files?.[0]
-                    if (file) handleAvatarSelect(file)
+                    e.target.value = ''
+                    if (file) void handleAvatarSelect(file)
                   }}
                   type="file"
                 />
@@ -332,20 +335,19 @@ export function AccountPage() {
                   >
                     {t('account.form.dob')}
                   </label>
-                  <input
+                  <LocalizedDateInput
+                    allowEmpty
                     aria-describedby={fieldErrors.dateOfBirth ? 'dateOfBirth-error' : undefined}
                     aria-invalid={Boolean(fieldErrors.dateOfBirth)}
-                    className={`mt-1.5 block min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition outline-none focus:ring-2 dark:bg-white/5 dark:text-white ${fieldErrors.dateOfBirth
-                        ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
-                        : 'border-palette-200/80 focus:border-palette-700 focus:ring-palette-200/40 dark:border-white/10 dark:focus:border-palette-200'
+                    className={`mt-1.5 min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition focus-within:ring-2 dark:bg-white/5 dark:text-white ${fieldErrors.dateOfBirth
+                        ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/20'
+                        : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-palette-200/40 dark:border-white/10 dark:focus-within:border-palette-200'
                       }`}
                     disabled={isSaving}
                     id="dateOfBirth"
                     max={new Date().toISOString().slice(0, 10)}
                     min="1900-01-01"
-                    name="dateOfBirth"
-                    onChange={(e) => handleFieldChange('dateOfBirth', e.target.value)}
-                    type="date"
+                    onChange={(date) => handleFieldChange('dateOfBirth', date)}
                     value={formData.dateOfBirth}
                   />
                   {fieldErrors.dateOfBirth && (
@@ -867,6 +869,7 @@ export function AccountPage() {
           username={user.username}
         />
       )}
+      {cropDialog}
     </div>
   )
 }
