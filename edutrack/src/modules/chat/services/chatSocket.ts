@@ -1,18 +1,20 @@
-import { io, type Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 
-import { API_ORIGIN } from '@/shared/api/httpClient'
+import { createRealtimeSocket } from '@/shared/api/realtimeSocket'
 import type {
   ChatConversationReadEvent,
   ChatConversationUpdatedEvent,
   ChatGroupInvitationReceivedEvent,
   ChatGroupMembershipAddedEvent,
   ChatGroupMembershipRemovedEvent,
+  ChatGroupUpdatedEvent,
   ChatMessage,
   ChatMessagePinUpdatedEvent,
   ChatMessagePollUpdatedEvent,
   ChatMessageReactionUpdatedEvent,
   ChatMessageUpdatedEvent,
   ChatPresence,
+  ChatRequestsChangedEvent,
   ChatTypingEvent,
   DirectChatMessage,
   DirectMessageReactionUpdatedEvent,
@@ -25,6 +27,7 @@ interface SocketAcknowledgement {
 }
 
 interface ServerToClientEvents {
+  'notification:created': () => void
   'chat:message-created': (message: ChatMessage) => void
   'chat:message-updated': (payload: ChatMessageUpdatedEvent) => void
   'chat:message-reaction-updated': (payload: ChatMessageReactionUpdatedEvent) => void
@@ -34,9 +37,11 @@ interface ServerToClientEvents {
   'chat:direct-message-reaction-updated': (payload: DirectMessageReactionUpdatedEvent) => void
   'chat:conversation-updated': (payload: ChatConversationUpdatedEvent) => void
   'chat:conversation-read': (payload: ChatConversationReadEvent) => void
+  'chat:group-updated': (payload: ChatGroupUpdatedEvent) => void
   'chat:group-membership-removed': (payload: ChatGroupMembershipRemovedEvent) => void
   'chat:group-membership-added': (payload: ChatGroupMembershipAddedEvent) => void
   'chat:group-invitation-received': (payload: ChatGroupInvitationReceivedEvent) => void
+  'chat:requests-changed': (payload: ChatRequestsChangedEvent) => void
   'chat:typing': (payload: ChatTypingEvent) => void
   'chat:presence-changed': (presence: ChatPresence) => void
 }
@@ -58,11 +63,4 @@ interface ClientToServerEvents {
 
 export type ChatSocket = Socket<ServerToClientEvents, ClientToServerEvents>
 
-export const createChatSocket = (): ChatSocket => io(
-  API_ORIGIN || window.location.origin,
-  {
-    path: '/api/v1/socket.io',
-    withCredentials: true,
-    autoConnect: false,
-  },
-)
+export const createChatSocket = (): ChatSocket => createRealtimeSocket()

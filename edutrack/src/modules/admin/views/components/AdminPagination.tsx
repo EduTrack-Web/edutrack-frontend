@@ -1,4 +1,5 @@
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
 interface AdminPaginationProps {
   page: number
@@ -71,19 +72,15 @@ export function AdminPagination({
         </p>
 
         {onLimitChange && (
-          <select
-            aria-label={t('admin.common.perPageLabel')}
-            className="min-h-9 rounded-lg border border-palette-950/15 bg-white/80 px-2.5 text-xs font-medium text-palette-950 outline-none dark:border-white/15 dark:bg-palette-950/60 dark:text-white"
+          <ThemeSelect
+            align="left"
+            ariaLabel={t('admin.common.perPageLabel')}
+            className="min-h-9"
             disabled={isLoading}
-            onChange={(event) => onLimitChange(Number(event.target.value))}
-            value={limit}
-          >
-            {PAGE_SIZE_OPTIONS.map((size) => (
-              <option key={size} value={size}>
-                {t('admin.common.perPage', { count: size })}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => onLimitChange(Number(value))}
+            options={PAGE_SIZE_OPTIONS.map((size) => ({ value: String(size), label: t('admin.common.perPage', { count: size }) }))}
+            value={String(limit)}
+          />
         )}
       </div>
 

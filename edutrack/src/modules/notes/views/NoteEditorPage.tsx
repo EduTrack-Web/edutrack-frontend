@@ -23,6 +23,7 @@ import type { NotePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
 import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
 import { Icon } from '@/shared/components/Icon'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
 const ACCESS_REQUEST_MESSAGE_MAX_LENGTH = 300
 
@@ -83,19 +84,22 @@ export function NoteEditorPage() {
         </p>
         {!vm.hasRequestedAccess && (
           <div className="mx-auto mt-5 max-w-md space-y-3 text-left">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+            <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
               {t('notes.access.permissionLabel')}
-              <select
-                className="mt-1 min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 outline-none focus:border-palette-700 dark:border-white/15 dark:bg-slate-900 dark:text-white dark:focus:border-palette-200"
+              <ThemeSelect<NotePermission>
+                ariaLabel={t('notes.access.permissionLabel')}
+                className="!mt-1 min-h-10 !rounded-xl !px-3 !py-2"
                 disabled={vm.isRequestingAccess}
-                onChange={(event) => setRequestedPermission(event.target.value as NotePermission)}
+                onChange={setRequestedPermission}
+                options={[
+                  { value: 'view', label: t('notes.editor.roleView') },
+                  { value: 'comment', label: t('notes.editor.roleComment') },
+                  { value: 'edit', label: t('notes.editor.roleEdit') },
+                ]}
+                size="default"
                 value={requestedPermission}
-              >
-                <option value="view">{t('notes.editor.roleView')}</option>
-                <option value="comment">{t('notes.editor.roleComment')}</option>
-                <option value="edit">{t('notes.editor.roleEdit')}</option>
-              </select>
-            </label>
+              />
+            </div>
             <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
               <span className="flex items-center justify-between gap-2">
                 <span>{t('notes.access.messageLabel')}</span>
@@ -339,7 +343,7 @@ export function NoteEditorPage() {
                   <button
                     aria-label={t(option.labelKey)}
                     aria-pressed={vm.background === option.value}
-                    className={`size-9 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-white/80 dark:border-white/20'}`}
+                    className={`size-9 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-slate-300/80 dark:border-white/20'}`}
                     key={option.value}
                     onClick={() => vm.updateBackground(option.value)}
                     title={t(option.labelKey)}

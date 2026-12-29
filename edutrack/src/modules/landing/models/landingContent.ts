@@ -1,4 +1,5 @@
 import type { TranslationKey } from '@/modules/i18n/services/translator'
+import type { NoteBackground } from '@/modules/notes/config/notes.config'
 import type { IconName } from '@/shared/components/Icon'
 
 export type LandingPreviewTabId = 'calendar' | 'notes' | 'chat' | 'dashboard'
@@ -23,7 +24,7 @@ export interface LandingFlowStep {
 }
 
 export interface LandingNoteSwatch {
-  id: string
+  id: NoteBackground
   lightClass: string
   darkClass: string
   dotClass: string
@@ -38,10 +39,16 @@ export const LANDING_PREVIEW_TABS: readonly LandingPreviewTab[] = [
 
 export const LANDING_NOTE_SWATCHES: readonly LandingNoteSwatch[] = [
   {
-    id: 'default',
-    lightClass: 'bg-slate-50 border-slate-200',
-    darkClass: 'dark:bg-white/[0.04] dark:border-white/12',
+    id: 'white',
+    lightClass: 'note-light bg-white border-slate-200',
+    darkClass: '',
     dotClass: 'bg-white border-slate-300',
+  },
+  {
+    id: 'navy',
+    lightClass: 'dark note-dark bg-[#0b1424] border-white/12',
+    darkClass: '',
+    dotClass: 'bg-[#0b1424] border-slate-400',
   },
   {
     id: 'mint',

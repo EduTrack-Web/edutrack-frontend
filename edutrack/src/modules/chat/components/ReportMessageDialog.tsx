@@ -1,3 +1,6 @@
+import { useRef } from 'react'
+import { createPortal } from 'react-dom'
+
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { ChatReportReasonCategory } from '@/modules/chat/models/chat.types'
 import {
@@ -5,6 +8,7 @@ import {
   useReportMessageViewModel,
 } from '@/modules/chat/viewmodels/useReportMessageViewModel'
 import { Icon } from '@/shared/components/Icon'
+import { useTopLayer } from '@/shared/viewmodels/useTopLayer'
 
 interface ReportMessageDialogProps {
   target: ReportMessageTarget | null
@@ -25,18 +29,32 @@ const reasonOptions: ReadonlyArray<{
   { value: 'other', labelKey: 'chat.report.reason.other' },
 ]
 
+const TITLE_KEYS = {
+  group_message: 'chat.report.title',
+  direct_message: 'chat.report.title',
+  user: 'chat.report.userTitle',
+  group: 'chat.report.groupTitle',
+} as const
+
 export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProps) {
+  return target && <ReportDialogBody onClose={onClose} target={target} />
+}
+
+function ReportDialogBody({ target, onClose }: { target: ReportMessageTarget; onClose: () => void }) {
   const { t } = useTranslation()
   const vm = useReportMessageViewModel(target, onClose)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  useTopLayer(dialogRef, vm.handleClose)
 
-  if (!target) return null
-
-  return (
+  return createPortal(
     <div
       aria-labelledby="report-message-title"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[98] flex items-center justify-center bg-black/55 p-4 outline-none backdrop-blur-xs"
+      onMouseDown={(event) => event.stopPropagation()}
+      ref={dialogRef}
       role="dialog"
+      tabIndex={-1}
     >
       <form
         className="glass-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6"
@@ -49,10 +67,11 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
               className="text-lg font-bold text-[#052659] dark:text-white"
               id="report-message-title"
             >
-              {t('chat.report.title')}
+              {t(TITLE_KEYS[target.targetType])}
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-white/60">
-              {t('chat.report.senderLabel')} <span className="font-semibold">{target.senderName}</span>
+              {'messageId' in target && `${t('chat.report.senderLabel')} `}
+              <span className="font-semibold">{'messageId' in target ? target.senderName : target.name}</span>
             </p>
           </div>
           <button
@@ -66,9 +85,11 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
           </button>
         </div>
 
-        <blockquote className="mt-3 line-clamp-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-[#213352] dark:bg-[#111d33] dark:text-white/80">
-          {target.contentPreview}
-        </blockquote>
+        {'messageId' in target && (
+          <blockquote className="mt-3 line-clamp-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-[#213352] dark:bg-[#111d33] dark:text-white/80">
+            {target.contentPreview}
+          </blockquote>
+        )}
 
         <div className="mt-4 space-y-3">
           <fieldset className="space-y-2">
@@ -144,6 +165,7 @@ export function ReportMessageDialog({ target, onClose }: ReportMessageDialogProp
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   )
 }

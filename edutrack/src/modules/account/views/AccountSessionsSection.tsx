@@ -226,14 +226,7 @@ export function AccountSessionsSection({
               </div>
             )
           })
-        ) : (
-          <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-            <span>{t('account.sessions.encrypted')}</span>
-            <span className="rounded-full bg-palette-100 px-2 py-0.5 text-[10px] font-bold text-palette-700 dark:bg-white/10 dark:text-palette-200">
-              Lax • HttpOnly
-            </span>
-          </div>
-        )}
+        ) : null}
       </div>
 
       {hasMoreDevices && !isLoading && (

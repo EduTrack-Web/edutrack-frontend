@@ -1,22 +1,27 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Ban, MessageCircle, UserPlus, X } from 'lucide-react'
+import { Ban, Flag, MessageCircle, UserPlus, X } from 'lucide-react'
 
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { useAuth } from '@/modules/auth/viewmodels/useAuth'
+import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
 import type { ChatUserProfileDetail, ChatUserSummary } from '@/modules/chat/models/chat.types'
 import { chatApi } from '@/modules/chat/services/chatApi'
 import { ApiError, formatAvatarUrl } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 
 interface ChatUserProfileDialogProps {
-  user: ChatUserSummary
+  user: ChatUserSummary & { isDeleted?: boolean }
   conversationPath?: string
   isBlocking?: boolean
   onClose: () => void
   onBlock?: () => void
+  onUnblock?: () => void
   onFriendRequestSent?: () => void | Promise<void>
 }
+
+const MODERATION_BUTTON_CLASS = 'flex min-h-9 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-500/15'
 
 const USER_TYPE_KEYS = {
   student: 'chat.profile.userType.student',
@@ -38,9 +43,11 @@ export function ChatUserProfileDialog({
   isBlocking = false,
   onClose,
   onBlock,
+  onUnblock,
   onFriendRequestSent,
 }: ChatUserProfileDialogProps) {
   const navigate = useNavigate()
+  const { user: currentUser } = useAuth()
   const { showToast } = useToast()
   const { language, t } = useTranslation()
   const [profile, setProfile] = useState<ChatUserProfileDetail | null>(null)
@@ -68,7 +75,8 @@ export function ChatUserProfileDialog({
   const avatarUrl = formatAvatarUrl(displayUser.avatarUrl)
   const resolvedConversationPath = conversationPath
     ?? (profile?.conversationId ? `/chat/conversations/${profile.conversationId}` : undefined)
-  const isSelf = profile?.relation === 'self'
+  const isSelf = user.id === currentUser?.id
+  const [isReporting, setIsReporting] = useState(false)
 
   const handleOpenSelfChat = async () => {
     if (isActionBusy) return
@@ -126,6 +134,7 @@ export function ChatUserProfileDialog({
   ]
 
   return (
+    <>
     <div className="fixed inset-0 z-[95] grid place-items-center overflow-y-auto bg-black/55 p-3 backdrop-blur-xs sm:p-4" onMouseDown={onClose} role="presentation">
       <section aria-labelledby="chat-user-profile-title" aria-modal="true" className="auto-hide-scrollbar flex max-h-[min(40rem,calc(100dvh-1.5rem))] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-[#213352] dark:bg-[#0b1424]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
         <header className="flex h-13 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 dark:border-[#192740]">
@@ -209,20 +218,35 @@ export function ChatUserProfileDialog({
           </div>
         </div>
 
-        {onBlock && !isSelf && (
-          <div className="shrink-0 border-t border-slate-200 p-2.5 dark:border-[#192740]">
-            <button
-              className="flex min-h-9 w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-bold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 dark:text-rose-400 dark:hover:bg-rose-500/15"
-              disabled={isBlocking}
-              onClick={onBlock}
-              type="button"
-            >
-              <Ban aria-hidden="true" className="size-4 shrink-0" />
-              {t('chat.profile.blockAccount')}
+        {!isLoading && !isSelf && !user.isDeleted && (
+          <div className="flex shrink-0 gap-1 border-t border-slate-200 p-2.5 dark:border-[#192740]">
+            {(onBlock ?? onUnblock) && (
+              <button
+                className={MODERATION_BUTTON_CLASS}
+                disabled={isBlocking}
+                onClick={() => {
+                  onClose()
+                  if (onUnblock) onUnblock()
+                  else onBlock?.()
+                }}
+                type="button"
+              >
+                <Ban aria-hidden="true" className="size-4 shrink-0" />
+                {onUnblock ? t('chat.settingsPage.unblock') : t('chat.profile.blockAccount')}
+              </button>
+            )}
+            <button className={MODERATION_BUTTON_CLASS} onClick={() => setIsReporting(true)} type="button">
+              <Flag aria-hidden="true" className="size-4 shrink-0" />
+              {t('chat.report.action')}
             </button>
           </div>
         )}
       </section>
     </div>
+    <ReportMessageDialog
+      onClose={() => setIsReporting(false)}
+      target={isReporting ? { targetType: 'user', targetId: user.id, name: displayUser.fullName } : null}
+    />
+    </>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { LocalizedDateInput } from '@/modules/calendar/views/components/LocalizedDateInput'
+import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
 

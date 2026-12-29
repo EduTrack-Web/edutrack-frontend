@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { BlockUserDialog } from '@/modules/chat/components/BlockUserDialog'
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatUserCard } from '@/modules/chat/components/ChatUserCard'
 import { ChatUserProfileDialog } from '@/modules/chat/components/ChatUserProfileDialog'
 import { FriendRequestTime } from '@/modules/chat/components/FriendRequestTime'
+import { useChatUnread } from '@/modules/chat/viewmodels/chatUnreadContext'
 import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ChatEmptyState, ChatSectionHeader } from '@/modules/chat/views/ChatPage'
@@ -21,9 +21,17 @@ export function ChatRequestsPage() {
   const { vm } = useChatLayout()
   const navigate = useNavigate()
   const [section, setSection] = useState<RequestSection>('received')
+  const { unseenRequestCount, markRequestsSeen } = useChatUnread()
+  const hasUnseenRequests = unseenRequestCount > 0
+  const seenInvitationCountRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (!hasUnseenRequests && seenInvitationCountRef.current === vm.groupInvitationCount) return
+    seenInvitationCountRef.current = vm.groupInvitationCount
+    void markRequestsSeen()
+  }, [hasUnseenRequests, markRequestsSeen, vm.groupInvitationCount])
   const profileTarget = vm.profileTarget
   const profileConversation = profileTarget
-    ? vm.directConversations.find((conversation) => conversation.participant.id === profileTarget.id)
+    ? vm.directConversations.find((conversation) => conversation.participant.id === profileTarget.id && !conversation.isStranger)
     : undefined
   const receivedTotalCount = vm.incomingRequestCount + vm.groupInvitationCount
   const hasAnyReceived = vm.groupInvitations.length > 0 || vm.incomingRequests.length > 0
@@ -41,7 +49,7 @@ export function ChatRequestsPage() {
 
       <section className="auto-hide-scrollbar min-h-0 flex-1 overflow-y-auto p-2 sm:p-4" role="tabpanel">
         {vm.isLoading ? (
-          <div className="grid gap-2 xl:grid-cols-2">{[0, 1, 2, 3].map((item) => <div className="h-[76px] animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" key={item} />)}</div>
+          <div className="grid gap-2 2xl:grid-cols-2">{[0, 1, 2, 3].map((item) => <div className="h-[76px] animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" key={item} />)}</div>
         ) : section === 'received' ? (
           hasAnyReceived ? (
             <div className="space-y-5">
@@ -50,7 +58,7 @@ export function ChatRequestsPage() {
                   <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">
                     {t('chat.requestsPage.groupInvitesTitle', { count: vm.groupInvitations.length })}
                   </h2>
-                  <div className="grid gap-2 xl:grid-cols-2">
+                  <div className="grid gap-2 2xl:grid-cols-2">
                     {vm.groupInvitations.map((invitation) => (
                       <article
                         className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#0b1526]"
@@ -102,7 +110,7 @@ export function ChatRequestsPage() {
                   <h2 className="px-1 text-xs font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">
                     {t('chat.requestsPage.friendRequestsTitle', { count: vm.incomingRequests.length })}
                   </h2>
-                  <div className="grid gap-2 xl:grid-cols-2">
+                  <div className="grid gap-2 2xl:grid-cols-2">
                     {vm.incomingRequests.map((request) => (
                       <ChatUserCard
                         actions={
@@ -126,13 +134,12 @@ export function ChatRequestsPage() {
           )
         ) : (
           vm.outgoingRequests.length > 0
-            ? <div className="grid gap-2 xl:grid-cols-2">{vm.outgoingRequests.map((request) => <ChatUserCard actions={<button className={revokeButtonClass} disabled={Boolean(vm.busyId)} onClick={() => void vm.revokeRequest(request)} type="button">{t('chat.requestsPage.revokeInvite')}</button>} description={<>{t('chat.requestsPage.sentMeta')} · <FriendRequestTime createdAt={request.createdAt} /></>} key={request.id} onViewProfile={() => vm.openProfile(request.user)} user={request.user} />)}</div>
+            ? <div className="grid gap-2 2xl:grid-cols-2">{vm.outgoingRequests.map((request) => <ChatUserCard actions={<button className={revokeButtonClass} disabled={Boolean(vm.busyId)} onClick={() => void vm.revokeRequest(request)} type="button">{t('chat.requestsPage.revokeInvite')}</button>} description={<>{t('chat.requestsPage.sentMeta')} · <FriendRequestTime createdAt={request.createdAt} /></>} key={request.id} onViewProfile={() => vm.openProfile(request.user)} user={request.user} />)}</div>
             : <ChatEmptyState icon="send" message={t('chat.requestsPage.sentEmpty')} />
         )}
       </section>
 
-      {profileTarget && <ChatUserProfileDialog conversationPath={profileConversation ? `/chat/conversations/${profileConversation.id}` : undefined} isBlocking={Boolean(vm.busyId)} onBlock={() => vm.requestBlock(profileTarget)} onClose={vm.closeProfile} onFriendRequestSent={vm.reload} user={profileTarget} />}
-      {vm.blockTarget && <BlockUserDialog isSaving={vm.busyId === vm.blockTarget.id} onCancel={vm.cancelBlock} onConfirm={() => void vm.confirmBlock()} user={vm.blockTarget} />}
+      {profileTarget && <ChatUserProfileDialog conversationPath={profileConversation ? `/chat/conversations/${profileConversation.id}` : undefined} isBlocking={Boolean(vm.busyId)} {...vm.blockActions(profileTarget)} onClose={vm.closeProfile} onFriendRequestSent={vm.reload} user={profileTarget} />}
     </main>
   )
 }

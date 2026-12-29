@@ -43,8 +43,9 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   className="hidden"
                   onChange={(event) => {
-                    const file = event.target.files?.[0] ?? null
-                    vm.setAvatarFile(file)
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) void vm.selectAvatar(file)
                   }}
                   ref={avatarInputRef}
                   type="file"
@@ -130,6 +131,7 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
           <button className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" disabled={vm.isSubmitting} form="create-chat-group-form" type="submit"><ChatActionIcon className="size-4" name="plus" />{vm.isSubmitting ? t(vm.avatarPreviewUrl ? 'account.form.uploadingAvatar' : 'chat.createGroup.creating') : t('chat.createGroup.submit')}</button>
         </div>
       </section>
+      {vm.cropDialog}
     </div>
   )
 }

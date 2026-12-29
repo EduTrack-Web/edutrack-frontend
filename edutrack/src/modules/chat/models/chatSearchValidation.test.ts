@@ -19,6 +19,13 @@ describe('validateChatSearchQuery', () => {
     })
   })
 
+  it('finds generated usernames longer than 30 characters', () => {
+    const generated = 'nguyen-hoang-phuong-thao-nguye-1234'
+    expect(generated.length).toBeGreaterThan(30)
+    expect(validateChatSearchQuery(generated).canSearchAccount).toBe(true)
+    expect(validateChatSearchQuery('a'.repeat(41)).canSearchAccount).toBe(false)
+  })
+
   it('reports malformed email next to the search field', () => {
     expect(validateChatSearchQuery('student@example')).toMatchObject({
       error: 'Email không đúng định dạng. Ví dụ: ten@example.com.',

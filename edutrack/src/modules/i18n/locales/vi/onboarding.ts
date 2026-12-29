@@ -25,7 +25,7 @@ export const onboardingVi = {
   'onboarding.step2.badge': 'Bước 2',
   'onboarding.step2.title': 'Chọn Tên đăng nhập (Username) của bạn',
   'onboarding.step2.desc':
-    'Hệ thống đã tự động tạo một tên đăng nhập ngẫu nhiên cho bạn. Bạn có thể đổi sang tên dễ nhớ hoặc giữ nguyên.',
+    'Đây là tên đăng nhập gợi ý cho bạn. Bạn có thể đổi sang tên dễ nhớ hoặc giữ nguyên.',
   'onboarding.step2.generatedLabel': 'Tên đăng nhập tự sinh hiện tại:',
   'onboarding.step2.inputLabel': 'Tên đăng nhập mong muốn',
   'onboarding.step2.placeholder': 'ví dụ: yeucode, danit, hocsinh2k7',
@@ -65,7 +65,7 @@ export const onboardingVi = {
   'onboarding.error.usernameTaken': 'Tên đăng nhập này đã có người sử dụng.',
   'onboarding.error.usernameCheckFailed': 'Không thể kiểm tra tên đăng nhập lúc này.',
   'onboarding.toast.success': 'Hồ sơ của bạn đã được thiết lập thành công. Chào mừng bạn đến với EduTrack!',
-  'onboarding.toast.sessionExpired': 'Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.',
+  'onboarding.toast.sessionExpired': 'Vui lòng đăng nhập lại để tiếp tục.',
   'onboarding.toast.saveFailed': 'Không thể lưu hồ sơ lúc này. Vui lòng thử lại.',
   'onboarding.toast.skipAllInfo': 'Bạn có thể cập nhật hồ sơ cá nhân bất cứ lúc nào trong trang Cài đặt.',
   'onboarding.toast.skipAllFailed': 'Không thể bỏ qua lúc này. Vui lòng thử lại.',

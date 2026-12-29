@@ -263,6 +263,9 @@ export const validateChatPollDraft = (
 const SHARED_EVENT_PATH_REGEX = /(?:https?:\/\/[^\s]+)?(\/calendar\/shared\/([A-Za-z0-9_-]+))/
 const SHARED_NOTE_PATH_REGEX = /(?:https?:\/\/[^\s]+)?(\/notes\/([0-9a-fA-F]{24}))/
 
+export const hasArchivableLink = (content: string): boolean =>
+  content.includes('http') || content.includes('/calendar/shared/') || content.includes('/notes/')
+
 export interface ExtractedSharedLinks {
   eventPath?: string
   notePath?: string

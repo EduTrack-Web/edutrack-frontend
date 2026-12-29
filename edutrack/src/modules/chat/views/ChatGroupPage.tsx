@@ -12,9 +12,11 @@ import { ChatEmojiPickerButton } from '@/modules/chat/components/ChatEmojiPicker
 import { ChatGroupManagementPanel } from '@/modules/chat/components/ChatGroupManagementPanel'
 import { ChatMessageBubble } from '@/modules/chat/components/ChatMessageBubble'
 import { ChatMessageExtraActions } from '@/modules/chat/components/ChatMessageQuickActions'
+import { ChatDeliveryStatus } from '@/modules/chat/components/ChatDeliveryStatus'
 import { ChatPinnedBanner } from '@/modules/chat/components/ChatPinnedBanner'
 import { ChatUserProfileDialog } from '@/modules/chat/components/ChatUserProfileDialog'
 import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
+import { formatTypingText } from '@/modules/chat/models/chatTyping'
 import type {
   ChatGroupMemberItem,
   ChatMessage,
@@ -28,12 +30,17 @@ import {
   startsMessageDate,
   startsMessageRun,
 } from '@/modules/chat/models/chatMessageDisplay'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
+import { chatMessageKey, type WithOutgoing } from '@/modules/chat/models/chatOutbox'
 import type { StoredReplyPreview } from '@/modules/chat/services/chatDraftStorage'
 import type { ChatAttachmentDraftState } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { ChatImageViewerProvider } from '@/modules/chat/viewmodels/ChatImageViewerProvider'
 import { useChatGroupViewModel } from '@/modules/chat/viewmodels/useChatGroupViewModel'
+import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useSharedEventConflictHints } from '@/modules/chat/viewmodels/useSharedEventConflictHints'
+import { useChatPasteFiles } from '@/modules/chat/viewmodels/useChatPasteFiles'
 import { useSmartMessageScroll } from '@/modules/chat/viewmodels/useSmartMessageScroll'
 
 const ROLE_KEYS = { owner: 'chat.role.owner', manager: 'chat.role.manager', member: 'chat.role.member' } as const
@@ -41,7 +48,9 @@ const ROLE_KEYS = { owner: 'chat.role.owner', manager: 'chat.role.manager', memb
 export function ChatGroupPage() {
   const { t } = useTranslation()
   const vm = useChatGroupViewModel()
+  const { blockActions } = useChatLayout().vm
   const [isInformationOpen, setIsInformationOpen] = useState(false)
+  const [isReportingGroup, setIsReportingGroup] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
 
   useEffect(() => {
@@ -95,6 +104,7 @@ export function ChatGroupPage() {
         setProfileUser(targetUser)
       }}
       onRejectJoinRequest={vm.rejectJoinRequest}
+      onReportGroup={() => setIsReportingGroup(true)}
       onRemoveMember={vm.removeMember}
       onUnpin={vm.unpinMessageById}
       onUpdateGroup={vm.updateGroup}
@@ -106,6 +116,7 @@ export function ChatGroupPage() {
   )
 
   return (
+    <ChatImageViewerProvider images={vm.archive.images}>
     <div className="grid h-full min-h-0 min-w-0 xl:grid-cols-[minmax(20rem,1fr)_18rem] 2xl:grid-cols-[minmax(28rem,1fr)_20rem]">
       <section className="flex h-full min-h-0 min-w-0 flex-col bg-slate-50/60 dark:bg-[#070e1b]" aria-label={t('chat.groupPage.chatAria', { name: group.name })}>
         <header className="relative flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-white/10 dark:bg-[#070e1b]">
@@ -140,7 +151,7 @@ export function ChatGroupPage() {
           highlightedMessageId={vm.highlightedMessageId}
           attachment={vm.attachment}
           isLoadingOlder={vm.isLoadingOlderMessages}
-          isSending={vm.isSendingMessage}
+          isCreatingPoll={vm.isSendingMessage}
           mentionSuggestions={vm.mentionSuggestions}
           messages={vm.messages}
           onCancelReply={vm.cancelReply}
@@ -155,6 +166,8 @@ export function ChatGroupPage() {
           onDeleteForMe={vm.deleteMessageForMe}
           onReply={vm.startReply}
           onSelectMention={vm.selectMention}
+          onDiscardMessage={vm.discardMessage}
+          onRetryMessage={vm.retryMessage}
           onSend={vm.sendMessage}
           onShareLink={vm.sendQuickMessage}
           onCreatePoll={vm.createPoll}
@@ -186,12 +199,19 @@ export function ChatGroupPage() {
 
       {profileUser && (
         <ChatUserProfileDialog
+          {...blockActions(profileUser)}
           onClose={() => setProfileUser(null)}
           onFriendRequestSent={vm.retry}
           user={profileUser}
         />
       )}
+      {vm.cropDialog}
+      <ReportMessageDialog
+        onClose={() => setIsReportingGroup(false)}
+        target={isReportingGroup ? { targetType: 'group', targetId: group.id, name: group.name } : null}
+      />
     </div>
+    </ChatImageViewerProvider>
   )
 }
 
@@ -207,7 +227,7 @@ function InformationPanelHeader({ onClose }: { onClose?: () => void }) {
 
 interface ChatMessagesPanelProps {
   conversationId: string
-  messages: ChatMessage[]
+  messages: WithOutgoing<ChatMessage>[]
   currentUserId: string
   draft: string
   error: string | null
@@ -221,7 +241,7 @@ interface ChatMessagesPanelProps {
   hasOlderMessages: boolean
   highlightedMessageId: string
   isLoadingOlder: boolean
-  isSending: boolean
+  isCreatingPoll: boolean
   onDraftChange: (value: string, cursorPosition?: number) => void
   onMentionCursorChange: (cursorPosition: number) => void
   onSelectMention: (member: ChatUserSummary) => number | null
@@ -236,7 +256,9 @@ interface ChatMessagesPanelProps {
   onJumpToMessage: (messageId: string) => Promise<void>
   onLoadOlder: () => Promise<void>
   onGoToLatest: () => Promise<void>
-  onSend: () => Promise<void>
+  onSend: () => void
+  onRetryMessage: (clientMessageId: string) => void
+  onDiscardMessage: (clientMessageId: string) => void
   attachment: ChatAttachmentDraftState
   onShareLink: (content: string) => Promise<void>
   onCreatePoll: (poll: CreateChatMessagePollInput) => Promise<void>
@@ -260,7 +282,7 @@ function ChatMessagesPanel({
   hasOlderMessages,
   highlightedMessageId,
   isLoadingOlder,
-  isSending,
+  isCreatingPoll,
   onDraftChange,
   onMentionCursorChange,
   onSelectMention,
@@ -276,6 +298,8 @@ function ChatMessagesPanel({
   onLoadOlder,
   onGoToLatest,
   onSend,
+  onRetryMessage,
+  onDiscardMessage,
   attachment,
   onShareLink,
   onCreatePoll,
@@ -285,10 +309,11 @@ function ChatMessagesPanel({
   const { language } = useLanguage()
   const { t } = useTranslation()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  useChatPasteFiles(textareaRef, attachment.selectFiles)
   const sharedEventConflictHints = useSharedEventConflictHints(messages)
   const lastMessage = messages.at(-1)
   const { listRef, isNearBottom, pendingNewCount, handleScroll, scrollToBottom } = useSmartMessageScroll(
-    lastMessage?.id,
+    lastMessage && chatMessageKey(lastMessage),
     lastMessage?.sender.id,
     currentUserId,
     highlightedMessageId,
@@ -356,11 +381,7 @@ function ChatMessagesPanel({
     })
   }
 
-  const typingText = typingUsers.length === 1
-    ? t('chat.typing.single', { name: typingUsers[0]!.fullName })
-    : typingUsers.length > 1
-      ? t('chat.typing.multiple')
-      : ''
+  const typingText = formatTypingText(typingUsers, t)
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -386,7 +407,7 @@ function ChatMessagesPanel({
                 <p className="mt-1 text-xs text-slate-500 dark:text-white/55">{t('chat.groupPage.startDesc')}</p>
               </div>
             </div>
-          ) : messages.map((message, index) => <Fragment key={message.id}>
+          ) : messages.map((message, index) => <Fragment key={chatMessageKey(message)}>
             {startsMessageDate(messages, index) && <div className="flex justify-center py-2"><time className="rounded-full bg-slate-500/18 px-3 py-1 text-[11px] font-bold text-slate-600 dark:border dark:border-palette-200/12 dark:bg-[#0f1d35]/90 dark:text-palette-100/85" dateTime={message.createdAt}>{formatMessageDate(message.createdAt, language)}</time></div>}
             <ChatMessageBubble
               canManagePins={canManagePins}
@@ -421,7 +442,7 @@ function ChatMessagesPanel({
                   targetType: 'group_message',
                   messageId: msg.id,
                   senderName: msg.sender.fullName,
-                  contentPreview: msg.content,
+                  contentPreview: formatChatPreview(msg.content, msg.attachment, t),
                 })
               }
               onSelectReaction={(emoji) => {
@@ -439,6 +460,14 @@ function ChatMessagesPanel({
               showSenderName={startsMessageRun(messages, index)}
               showTime={endsMessageRun(messages, index)}
             />
+            {(message.outgoing?.status === 'failed'
+              || (index === messages.length - 1 && message.sender.id === currentUserId && !message.isRecalled && !message.isDeletedByAdmin)) && (
+              <ChatDeliveryStatus
+                onDiscard={() => onDiscardMessage(message.clientMessageId)}
+                onRetry={() => onRetryMessage(message.clientMessageId)}
+                outgoing={message.outgoing}
+              />
+            )}
           </Fragment>)}
         </div>
 
@@ -472,11 +501,10 @@ function ChatMessagesPanel({
         />
       )}
 
-      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
+      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); onSend() }}>
         <ChatComposerGuide userId={currentUserId} />
         <ChatAttachmentPreview
           attachmentError={attachment.attachmentError}
-          disabled={isSending}
           onClearAll={attachment.clearAttachments}
           onRemove={attachment.removeAttachment}
           previews={attachment.previews}
@@ -547,9 +575,9 @@ function ChatMessagesPanel({
         )}
 
         <div className="flex items-end gap-1.5">
-          <ChatAttachmentButton disabled={isSending} onSelectFiles={attachment.selectFiles} />
+          <ChatAttachmentButton onSelectFiles={attachment.selectFiles} />
           <ChatComposerIntegrationsMenu
-            disabled={isSending}
+            disabled={isCreatingPoll}
             onCreatePoll={onCreatePoll}
             onShareLink={onShareLink}
           />
@@ -595,7 +623,7 @@ function ChatMessagesPanel({
 
                 if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault()
-                  void onSend()
+                  onSend()
                 }
               }}
               onKeyUp={(event) => {
@@ -610,7 +638,6 @@ function ChatMessagesPanel({
             />
             <div className="pb-[3px] pr-1">
               <ChatEmojiPickerButton
-                disabled={isSending}
                 label={t('chat.composer.emojiLabel')}
                 onSelectEmoji={insertEmojiAtCursor}
               />
@@ -619,7 +646,7 @@ function ChatMessagesPanel({
           <button
             aria-label={t('chat.common.sendAria')}
             className="grid size-11 shrink-0 place-items-center rounded-full bg-palette-900 text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-palette-900 dark:ring-1 dark:ring-palette-200/25 dark:hover:brightness-125"
-            disabled={isSending || !canSend}
+            disabled={!canSend}
             type="submit"
           >
             <ChatActionIcon className="size-4.5" name="send" />

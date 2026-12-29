@@ -13,6 +13,7 @@ import type {
   ChatGroupMembershipAddedEvent,
   ChatGroupMembershipRemovedEvent,
   ChatGroupSummary,
+  ChatGroupUpdatedEvent,
   ChatMessage,
   ChatUserSummary,
   DirectChatMessage,
@@ -99,6 +100,11 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
   useEffect(() => {
     if (!currentUserId) return undefined
     const socket = createChatSocket()
+    let hasConnectedBefore = false
+    const handleConnect = () => {
+      if (hasConnectedBefore) void load(true)
+      hasConnectedBefore = true
+    }
 
     const handleConversationUpdated = (event: ChatConversationUpdatedEvent) => {
       const isOwn = event.lastMessage.sender.id === currentUserId
@@ -181,6 +187,10 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       setGroups((current) => current.filter((group) => group.id !== event.groupId))
     }
 
+    const handleGroupUpdated = ({ groupId, ...changes }: ChatGroupUpdatedEvent) => {
+      setGroups((current) => current.map((group) => group.id === groupId ? { ...group, ...changes } : group))
+    }
+
     const handleGroupAdded = (event: ChatGroupMembershipAddedEvent) => {
       if (event.userId !== currentUserId) return
       setGroups((current) => {
@@ -200,17 +210,25 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       })
     }
 
+    const handleRequestsChanged = () => { void load(true) }
+
+    socket.on('connect', handleConnect)
+    socket.on('chat:requests-changed', handleRequestsChanged)
     socket.on('chat:conversation-updated', handleConversationUpdated)
     socket.on('chat:conversation-read', handleConversationRead)
     socket.on('chat:group-membership-removed', handleGroupRemoved)
     socket.on('chat:group-membership-added', handleGroupAdded)
+    socket.on('chat:group-updated', handleGroupUpdated)
     socket.on('chat:group-invitation-received', handleGroupInvitationReceived)
     socket.connect()
     return () => {
+      socket.off('connect', handleConnect)
+      socket.off('chat:requests-changed', handleRequestsChanged)
       socket.off('chat:conversation-updated', handleConversationUpdated)
       socket.off('chat:conversation-read', handleConversationRead)
       socket.off('chat:group-membership-removed', handleGroupRemoved)
       socket.off('chat:group-membership-added', handleGroupAdded)
+      socket.off('chat:group-updated', handleGroupUpdated)
       socket.off('chat:group-invitation-received', handleGroupInvitationReceived)
       socket.disconnect()
     }
@@ -362,7 +380,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
   }
 
   const confirmBlock = async () => {
-    if (!blockTarget || busyId) return
+    if (!blockTarget || busyId) return false
     const target = blockTarget
     setBusyId(target.id)
     try {
@@ -373,8 +391,10 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       setDirectConversations((current) => current.filter((item) => item.participant.id !== target.id))
       setBlockTarget(null)
       showToast(tApi(result.message, 'chat.vm.blockUserSuccess'), 'success')
+      return true
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('chat.vm.blockUserError'), 'error')
+      return false
     } finally {
       setBusyId(null)
     }
@@ -392,6 +412,11 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     } finally {
       setBusyId(null)
     }
+  }
+
+  const blockActions = (target: ChatUserSummary): { onBlock?: () => void; onUnblock?: () => void } => {
+    const blocked = blockedUsers.find((item) => item.id === target.id)
+    return blocked ? { onUnblock: () => void unblock(blocked) } : { onBlock: () => requestBlock(target) }
   }
 
   const incomingRequests = useMemo(
@@ -412,7 +437,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
           lastMessage: {
             id: message.id,
             content: message.content,
-
+            ...(message.groupInvitation ? { invitedGroupName: message.groupInvitation.groupName } : {}),
             attachment: message.attachment,
             sender: message.sender,
             isOwn: message.sender.id === currentUserId,
@@ -500,6 +525,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     handleGroupCreated,
     openProfile: setProfileTarget,
     closeProfile: () => setProfileTarget(null),
+    blockActions,
     requestBlock,
     cancelBlock: () => { if (!busyId) setBlockTarget(null) },
     confirmBlock,

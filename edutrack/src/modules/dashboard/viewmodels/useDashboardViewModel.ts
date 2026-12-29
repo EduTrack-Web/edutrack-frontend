@@ -435,12 +435,24 @@ export function useDashboardViewModel(): DashboardViewModel {
       void fetchStats(query, true)
     }
 
+    let hasConnectedBefore = false
+    const handleConnect = () => {
+      if (hasConnectedBefore) {
+        handleEventChanged()
+        void fetchRecentNotes(true)
+        void fetchConnections(true)
+      }
+      hasConnectedBefore = true
+    }
+
+    socket.on('connect', handleConnect)
     socket.on('dashboard:event-changed', handleEventChanged)
     socket.on('dashboard:note-changed', handleNoteChanged)
     socket.on('dashboard:message-changed', handleMessageChanged)
     socket.connect()
 
     return () => {
+      socket.off('connect', handleConnect)
       socket.off('dashboard:event-changed', handleEventChanged)
       socket.off('dashboard:note-changed', handleNoteChanged)
       socket.off('dashboard:message-changed', handleMessageChanged)

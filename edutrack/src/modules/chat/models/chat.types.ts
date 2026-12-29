@@ -173,6 +173,7 @@ export type ChatAttachmentPreview = Pick<ChatMessageAttachment, 'kind' | 'origin
 export interface ChatConversationLastMessage {
   id: string
   content: string
+  invitedGroupName?: string
   attachment?: ChatAttachmentPreview
   sender: ChatUserSummary
   isOwn: boolean
@@ -186,6 +187,8 @@ export interface DirectConversationSummary {
     isOnline: boolean
     lastActiveAt?: string
   }
+  isStranger?: boolean
+  friendRequest?: { id: string; direction: 'incoming' | 'outgoing' }
   unreadCount: number
   participantLastReadAt?: string
   lastMessage?: ChatConversationLastMessage
@@ -197,6 +200,19 @@ export interface ChatPresence {
   userId: string
   isOnline: boolean
   lastActiveAt?: string
+}
+
+export interface ChatGroupInvitationCard {
+  id: string
+  groupId: string
+  groupName: string
+  groupAvatarUrl?: string
+  status: 'pending' | 'accepted' | 'unavailable'
+}
+
+export interface ChatRequestsChangedEvent {
+  kind: 'friend' | 'group'
+  action: 'sent' | 'accepted' | 'declined' | 'revoked'
 }
 
 export interface DirectChatMessage {
@@ -215,11 +231,13 @@ export interface DirectChatMessage {
   pinnedBy?: ChatUserSummary
   replyTo?: ChatMessageReplyPreview
   reactions?: ChatMessageReactionItem[]
+  groupInvitation?: ChatGroupInvitationCard
   sender: ChatUserSummary
   createdAt: string
 }
 
 export type ChatReportTargetType = 'group_message' | 'direct_message'
+export type ChatReportSubjectType = 'user' | 'group'
 export type ChatReportReasonCategory = 'spam' | 'harassment' | 'inappropriate' | 'other'
 
 export interface DirectChatMessagePage {
@@ -243,6 +261,20 @@ export type ChatFriendsTab = 'friends' | 'requests' | 'sent' | 'blocked'
 
 export type ChatGroupRole = 'owner' | 'manager' | 'member'
 export type ChatGroupHistoryVisibility = 'from_join' | 'all'
+
+export interface ChatGroupMemberPermissions {
+  editName: boolean
+  editAvatar: boolean
+  shareLink: boolean
+}
+
+export interface ChatGroupUpdatedEvent {
+  groupId: string
+  name?: string
+  description?: string
+  avatarUrl?: string
+  memberCount?: number
+}
 
 export interface ChatGroupSummary {
   id: string
@@ -302,6 +334,21 @@ export interface ChatGroupDetail extends ChatGroupSummary {
   canManagePins: boolean
   canManageMembers: boolean
   canManageSettings: boolean
+  canEditName: boolean
+  canEditAvatar: boolean
+  canShareLink: boolean
+  canManagePermissions: boolean
+  memberPermissions: ChatGroupMemberPermissions
+}
+
+export interface ChatGroupUpdateInput {
+  name?: string
+  description?: string
+  inviteLinksEnabled?: boolean
+  historyVisibility?: ChatGroupHistoryVisibility
+  requireJoinApproval?: boolean
+  joinQuestions?: string[]
+  memberPermissions?: Partial<ChatGroupMemberPermissions>
 }
 
 export interface ChatPinnedMessageItem {
@@ -322,8 +369,17 @@ export interface ChatArchiveLinkItem {
   createdAt: string
 }
 
+export interface ChatArchiveAttachmentItem {
+  messageId: string
+  attachment: ChatMessageAttachment
+  sender: ChatUserSummary
+  createdAt: string
+}
+
 export interface ChatArchiveResponse {
   links: ChatArchiveLinkItem[]
+  images: ChatArchiveAttachmentItem[]
+  files: ChatArchiveAttachmentItem[]
 }
 
 export interface ChatMessageUpdatedEvent {

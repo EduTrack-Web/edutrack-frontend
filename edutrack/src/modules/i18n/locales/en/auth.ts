@@ -33,9 +33,9 @@ export const authEn = {
     'This email already has an EduTrack account. Please sign in with your password and link Google in Account settings.',
   'auth.login.oauth.GOOGLE_ACCESS_DENIED': 'You canceled or declined Google sign-in.',
   'auth.login.oauth.GOOGLE_AUTH_SESSION_EXPIRED':
-    'Google authentication session expired or already used. Please sign in with Google again.',
+    'Google sign-in was not completed. Please try again.',
   'auth.login.oauth.GOOGLE_OAUTH_NOT_CONFIGURED':
-    'Google sign-in configuration is invalid. Please contact an administrator.',
+    'Google sign-in is not available right now. Please use another way to log in.',
   'auth.login.oauth.GOOGLE_PROVIDER_UNAVAILABLE':
     'Unable to connect to Google right now. Please try again later.',
   'auth.login.oauth.fallback': 'Unable to sign in with Google right now. Please try again.',

@@ -1,6 +1,7 @@
 import { API_ERROR_MESSAGES_EN } from '@/shared/api/apiErrorMessages'
 import { readInterfaceLanguage } from '@/modules/i18n/services/languageStorage'
 import { translate } from '@/modules/i18n/services/translator'
+import { canRenewSession, markSessionRenewed, sessionRenewedAt } from '@/shared/api/sessionActivity'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
   ?? import.meta.env.VITE_API_URL
@@ -16,7 +17,9 @@ export const formatAvatarUrl = (url?: string | null): string | undefined => {
 }
 
 let csrfToken: string | undefined
-let refreshPromise: Promise<boolean> | null = null
+
+export type SessionRenewal = 'renewed' | 'rejected' | 'unavailable'
+let renewalPromise: Promise<SessionRenewal> | null = null
 
 export class ApiError extends Error {
   public readonly status: number
@@ -105,50 +108,54 @@ export const clearCsrfToken = (): void => {
   csrfToken = undefined
 }
 
-const performSilentRefresh = async (): Promise<boolean> => {
-  if (refreshPromise) return refreshPromise
+const patchSession = (token: string): Promise<Response> =>
+  fetch(`${API_BASE_URL}/auth/sessions/current`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'x-csrf-token': token },
+  })
 
-  refreshPromise = (async () => {
-    try {
-      const token = await ensureCsrfToken()
-      const response = await fetch(`${API_BASE_URL}/auth/sessions/current`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-csrf-token': token,
-        },
-      })
-
-      if (!response.ok) {
-        if (response.status === 403) {
-          const freshToken = await ensureCsrfToken(true)
-          const retryRes = await fetch(`${API_BASE_URL}/auth/sessions/current`, {
-            method: 'PATCH',
-            credentials: 'include',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-csrf-token': freshToken,
-            },
-          })
-          return retryRes.ok
-        }
-        return false
-      }
-      return true
-    } catch {
-      return false
-    } finally {
-      refreshPromise = null
+const renewOnce = async (failedAt: number): Promise<SessionRenewal> => {
+  if (sessionRenewedAt() >= failedAt) return 'renewed'
+  try {
+    let response = await patchSession(await ensureCsrfToken())
+    if (response.status === 403) response = await patchSession(await ensureCsrfToken(true))
+    if (response.ok) {
+      markSessionRenewed()
+      return 'renewed'
     }
-  })()
-
-  return refreshPromise
+    return response.status === 401 ? 'rejected' : 'unavailable'
+  } catch {
+    return 'unavailable'
+  }
 }
 
-const isAuthExempt = (path: string): boolean =>
+// The lock stops two tabs from rotating the same refresh token at once.
+const runRenewal = (failedAt: number): Promise<SessionRenewal> => {
+  if (!canRenewSession()) return Promise.resolve('rejected')
+  return typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request('edutrack:renew-session', () => renewOnce(failedAt))
+    : renewOnce(failedAt)
+}
+
+export const renewSession = (failedAt = Date.now() - 2_000): Promise<SessionRenewal> => {
+  renewalPromise ??= runRenewal(failedAt)
+    .then((result) => {
+      if (result === 'rejected' && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('edutrack:session-expired'))
+      }
+      return result
+    })
+    .finally(() => { renewalPromise = null })
+  return renewalPromise
+}
+
+// Logging out during a renewal would leave the new session behind.
+export const waitForRenewal = async (): Promise<void> => { await renewalPromise }
+
+const isAuthExempt = (path: string, method: string): boolean =>
   path === '/auth/sessions' ||
-  path === '/auth/sessions/current' ||
+  (path === '/auth/sessions/current' && method !== 'GET') ||
   path.startsWith('/auth/registrations') ||
   path.startsWith('/auth/registration-verifications') ||
   path.startsWith('/auth/password-reset-requests') ||
@@ -164,11 +171,12 @@ export const request = async <T>(
   const token = needsCsrf ? await ensureCsrfToken() : undefined
   const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData
 
+  const sentAt = Date.now()
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: 'include',
     headers: {
-      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(init?.body === undefined || isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { 'x-csrf-token': token } : {}),
       ...init?.headers,
     },
@@ -185,14 +193,9 @@ export const request = async <T>(
     }
   }
 
-  if (response.status === 401 && !isAuthExempt(path) && !isRetry) {
-    const refreshed = await performSilentRefresh()
-    if (refreshed) {
+  if (response.status === 401 && !isAuthExempt(path, method) && !isRetry) {
+    if (await renewSession(sentAt) === 'renewed') {
       return request<T>(path, init, true)
-    }
-
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('edutrack:session-expired'))
     }
   }
 

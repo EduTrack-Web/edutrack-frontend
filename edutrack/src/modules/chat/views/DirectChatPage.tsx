@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChatConnectionBanner } from '@/modules/chat/views/ChatConnectionBanner'
 import { createPortal } from 'react-dom'
 
@@ -9,14 +9,20 @@ import { ChatAttachmentButton, ChatAttachmentPreview } from '@/modules/chat/comp
 import { ChatComposerIntegrationsMenu } from '@/modules/chat/components/ChatComposerIntegrationsMenu'
 import { ChatCreateFromMessageDialog } from '@/modules/chat/components/ChatCreateFromMessageDialog'
 import { ChatEmojiPickerButton } from '@/modules/chat/components/ChatEmojiPickerButton'
+import { ChatModerationButton } from '@/modules/chat/components/ChatModerationButton'
 import { ChatMessageBubble } from '@/modules/chat/components/ChatMessageBubble'
 import { ChatMessageExtraActions } from '@/modules/chat/components/ChatMessageQuickActions'
+import { ChatDeliveryStatus } from '@/modules/chat/components/ChatDeliveryStatus'
 import { ChatPinnedBanner } from '@/modules/chat/components/ChatPinnedBanner'
 import { ChatUserProfileDialog } from '@/modules/chat/components/ChatUserProfileDialog'
 import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
 import { ChatPresenceAvatar, ChatPresenceLabel } from '@/modules/chat/components/ChatPresence'
+import { ChatStrangerNotice } from '@/modules/chat/components/ChatStrangerNotice'
+import { ChatStrangerTag } from '@/modules/chat/components/ChatStrangerTag'
+import { formatTypingText } from '@/modules/chat/models/chatTyping'
 import type {
   ChatArchiveResponse,
+  ChatGroupInvitationCard,
   ChatMessageReactionEmoji,
   ChatPinnedMessageItem,
   ChatUserSummary,
@@ -29,10 +35,15 @@ import {
   startsMessageDate,
   startsMessageRun,
 } from '@/modules/chat/models/chatMessageDisplay'
+import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
+import { chatMessageKey, type WithOutgoing } from '@/modules/chat/models/chatOutbox'
 import type { StoredReplyPreview } from '@/modules/chat/services/chatDraftStorage'
 import type { ChatAttachmentDraftState } from '@/modules/chat/viewmodels/useChatAttachmentDraft'
+import { ChatImageViewerProvider } from '@/modules/chat/viewmodels/ChatImageViewerProvider'
+import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useDirectConversationViewModel } from '@/modules/chat/viewmodels/useDirectConversationViewModel'
 import { useSharedEventConflictHints } from '@/modules/chat/viewmodels/useSharedEventConflictHints'
+import { useChatPasteFiles } from '@/modules/chat/viewmodels/useChatPasteFiles'
 import { useSmartMessageScroll } from '@/modules/chat/viewmodels/useSmartMessageScroll'
 import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
@@ -41,7 +52,9 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 export function DirectChatPage() {
   const { t } = useTranslation()
   const vm = useDirectConversationViewModel()
+  const { blockActions, requestBlock } = useChatLayout().vm
   const [isInformationOpen, setIsInformationOpen] = useState(false)
+  const [isReportingUser, setIsReportingUser] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
 
   useEffect(() => {
@@ -74,7 +87,19 @@ export function DirectChatPage() {
   const isSelfConversation = conversation.participant.id === vm.currentUserId
   const displayTitle = isSelfConversation ? t('chat.common.selfMessages') : conversation.participant.fullName
 
+  const canModerate = !isSelfConversation && !conversation.participant.isDeleted
+  const moderation = canModerate
+    ? {
+      onBlock: () => {
+        setIsInformationOpen(false)
+        requestBlock(conversation.participant)
+      },
+      onReport: () => setIsReportingUser(true),
+    }
+    : undefined
+
   return (
+    <ChatImageViewerProvider images={vm.archive.images}>
     <div className="grid h-full min-h-0 min-w-0 2xl:grid-cols-[minmax(28rem,1fr)_19rem]">
       <section className="flex h-full min-h-0 min-w-0 flex-col bg-slate-50/60 dark:bg-[#070e1b]" aria-label={t('chat.directPage.chatAria', { name: displayTitle })}>
         <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-slate-200 bg-white px-3 sm:px-4 dark:border-white/10 dark:bg-[#070e1b]">
@@ -90,7 +115,9 @@ export function DirectChatPage() {
               <h1 className="truncate text-sm font-black text-[#052659] sm:text-base dark:text-white">{displayTitle}</h1>
               {isSelfConversation
                 ? <span className="block truncate text-[11px] text-slate-500 dark:text-white/55">{t('chat.common.selfStorageSubtitle')}</span>
-                : <ChatPresenceLabel className="block truncate text-[11px] text-slate-500 dark:text-white/55" user={conversation.participant} />}
+                : conversation.isStranger
+                  ? <span className="mt-0.5 flex"><ChatStrangerTag /></span>
+                  : <ChatPresenceLabel className="block truncate text-[11px] text-slate-500 dark:text-white/55" user={conversation.participant} />}
             </div>
           </button>
           <button aria-expanded={isInformationOpen} aria-label={t('chat.directPage.openInfoAria')} className="grid size-9 shrink-0 place-items-center rounded-full text-palette-900 transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 2xl:hidden dark:text-palette-200 dark:hover:bg-white/10" onClick={() => setIsInformationOpen(true)} type="button"><ChatActionIcon name="info" /></button>
@@ -98,7 +125,7 @@ export function DirectChatPage() {
         <ChatConnectionBanner isSocketDown={vm.isSocketDown} />
 
         <ChatPinnedBanner
-          canManagePins
+          canManagePins={!conversation.isStranger}
           onJumpToMessage={(messageId) => void vm.jumpToMessage(messageId)}
           onUnpin={vm.unpinMessageById}
           pinnedMessages={vm.pinnedMessages}
@@ -109,6 +136,17 @@ export function DirectChatPage() {
           conversationId={conversation.id}
           canSend={vm.canSend}
           recipientDeleted={Boolean(conversation.participant.isDeleted)}
+          strangerNotice={conversation.isStranger
+            ? (
+              <ChatStrangerNotice
+                friendRequest={conversation.friendRequest}
+                isBusy={vm.isFriendActionBusy}
+                name={conversation.participant.fullName}
+                onAccept={() => void vm.acceptFriendRequest()}
+                onAddFriend={() => void vm.sendFriendRequest()}
+              />
+            )
+            : undefined}
           currentUserId={vm.currentUserId}
           draft={vm.messageDraft}
           error={vm.messageError}
@@ -116,7 +154,6 @@ export function DirectChatPage() {
           highlightedMessageId={vm.highlightedMessageId}
           attachment={vm.attachment}
           isLoadingOlder={vm.isLoadingOlderMessages}
-          isSending={vm.isSendingMessage}
           messages={vm.messages}
           onCancelReply={vm.cancelReply}
           onDraftChange={vm.setMessageDraft}
@@ -127,6 +164,9 @@ export function DirectChatPage() {
           onRecallMessage={vm.recallMessage}
           onDeleteForMe={vm.deleteMessageForMe}
           onReply={vm.startReply}
+          onRespondInvitation={vm.respondToInvitation}
+          onDiscardMessage={vm.discardMessage}
+          onRetryMessage={vm.retryMessage}
           onSend={vm.sendMessage}
           onShareLink={vm.sendQuickMessage}
           onTogglePin={vm.togglePinMessage}
@@ -149,6 +189,7 @@ export function DirectChatPage() {
             conversation={conversation}
             isLoadingArchive={vm.isLoadingArchive}
             isSelfConversation={isSelfConversation}
+            moderation={moderation}
             onJumpToMessage={(messageId) => void vm.jumpToMessage(messageId)}
             onOpenProfile={() => setProfileUser(conversation.participant)}
             onUnpin={vm.unpinMessageById}
@@ -170,6 +211,7 @@ export function DirectChatPage() {
                 conversation={conversation}
                 isLoadingArchive={vm.isLoadingArchive}
                 isSelfConversation={isSelfConversation}
+                moderation={moderation}
                 onJumpToMessage={(messageId) => {
                   setIsInformationOpen(false)
                   void vm.jumpToMessage(messageId)
@@ -189,23 +231,33 @@ export function DirectChatPage() {
 
       {profileUser && (
         <ChatUserProfileDialog
-          conversationPath={`/chat/conversations/${conversation.id}`}
+          {...blockActions(profileUser)}
+          conversationPath={conversation.isStranger ? undefined : `/chat/conversations/${conversation.id}`}
           onClose={() => setProfileUser(null)}
+          onFriendRequestSent={vm.refreshConversation}
           user={profileUser}
         />
       )}
+      <ReportMessageDialog
+        onClose={() => setIsReportingUser(false)}
+        target={isReportingUser
+          ? { targetType: 'user', targetId: conversation.participant.id, name: conversation.participant.fullName }
+          : null}
+      />
     </div>
+    </ChatImageViewerProvider>
   )
 }
 
 interface DirectMessagesPanelProps {
   conversationId: string
-  messages: DirectChatMessage[]
+  messages: WithOutgoing<DirectChatMessage>[]
   currentUserId: string
   draft: string
   error: string | null
   canSend: boolean
   recipientDeleted: boolean
+  strangerNotice?: ReactNode
   replyTarget: StoredReplyPreview | null
   reactingMessageIds: ReadonlySet<string>
   pinningMessageIds: ReadonlySet<string>
@@ -214,10 +266,10 @@ interface DirectMessagesPanelProps {
   hasOlderMessages: boolean
   highlightedMessageId: string
   isLoadingOlder: boolean
-  isSending: boolean
   onDraftChange: (value: string) => void
   onReply: (message: DirectChatMessage) => void
   onCancelReply: () => void
+  onRespondInvitation: (invitation: ChatGroupInvitationCard, accept: boolean) => Promise<void>
   onTogglePin: (message: DirectChatMessage) => Promise<void>
   onEditMessage: (messageId: string, nextContent: string) => Promise<void>
   onRecallMessage: (messageId: string) => Promise<void>
@@ -226,7 +278,9 @@ interface DirectMessagesPanelProps {
   onJumpToMessage: (messageId: string) => Promise<void>
   onLoadOlder: () => Promise<void>
   onGoToLatest: () => Promise<void>
-  onSend: () => Promise<void>
+  onSend: () => void
+  onRetryMessage: (clientMessageId: string) => void
+  onDiscardMessage: (clientMessageId: string) => void
   attachment: ChatAttachmentDraftState
   onShareLink: (content: string) => Promise<void>
 }
@@ -240,6 +294,7 @@ function DirectMessagesPanel({
   attachment,
   canSend,
   recipientDeleted,
+  strangerNotice,
   replyTarget,
   reactingMessageIds,
   pinningMessageIds,
@@ -248,10 +303,10 @@ function DirectMessagesPanel({
   hasOlderMessages,
   highlightedMessageId,
   isLoadingOlder,
-  isSending,
   onDraftChange,
   onReply,
   onCancelReply,
+  onRespondInvitation,
   onTogglePin,
   onEditMessage,
   onRecallMessage,
@@ -261,15 +316,18 @@ function DirectMessagesPanel({
   onLoadOlder,
   onGoToLatest,
   onSend,
+  onRetryMessage,
+  onDiscardMessage,
   onShareLink,
 }: DirectMessagesPanelProps) {
   const { language } = useLanguage()
   const { t } = useTranslation()
   const { showReadReceipts } = useChatPrivacyState()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  useChatPasteFiles(textareaRef, attachment.selectFiles)
   const lastMessage = messages.at(-1)
   const { listRef, isNearBottom, pendingNewCount, handleScroll, scrollToBottom } = useSmartMessageScroll(
-    lastMessage?.id,
+    lastMessage && chatMessageKey(lastMessage),
     lastMessage?.sender.id,
     currentUserId,
     highlightedMessageId,
@@ -325,16 +383,14 @@ function DirectMessagesPanel({
   if (!Number.isNaN(readCutoffMs)) {
     for (let index = messages.length - 1; index >= 0; index -= 1) {
       const msg = messages[index]!
-      if (msg.sender.id === currentUserId && Date.parse(msg.createdAt) <= readCutoffMs) {
+      if (!msg.outgoing && msg.sender.id === currentUserId && Date.parse(msg.createdAt) <= readCutoffMs) {
         lastSeenOwnMessageId = msg.id
         break
       }
     }
   }
 
-  const typingText = typingUsers.length > 0
-    ? t('chat.typing.single', { name: typingUsers[0]!.fullName })
-    : ''
+  const typingText = formatTypingText(typingUsers, t)
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
@@ -354,11 +410,13 @@ function DirectMessagesPanel({
               <p className="mt-1 text-xs text-slate-500 dark:text-white/55">{t('chat.directPage.startDesc')}</p>
             </div>
           </div>
-        ) : messages.map((message, index) => <Fragment key={message.id}>
+        ) : messages.map((message, index) => <Fragment key={chatMessageKey(message)}>
           {startsMessageDate(messages, index) && <div className="flex justify-center py-2"><time className="rounded-full bg-slate-500/18 px-3 py-1 text-[11px] font-bold text-slate-600 dark:border dark:border-palette-200/12 dark:bg-[#0f1d35]/90 dark:text-palette-100/85" dateTime={message.createdAt}>{formatMessageDate(message.createdAt, language)}</time></div>}
           <ChatMessageBubble
             canManagePins
             currentUserId={currentUserId}
+            isReadOnly={Boolean(strangerNotice)}
+            onRespondInvitation={onRespondInvitation}
             highlighted={message.id === highlightedMessageId}
             isOwnMessage={message.sender.id === currentUserId}
             isPinBusy={pinningMessageIds.has(message.id)}
@@ -387,7 +445,7 @@ function DirectMessagesPanel({
                 targetType: 'direct_message',
                 messageId: msg.id,
                 senderName: msg.sender.fullName,
-                contentPreview: msg.content,
+                contentPreview: formatChatPreview(msg.content, msg.attachment, t),
               })
             }
             onSelectReaction={(emoji) => {
@@ -404,10 +462,15 @@ function DirectMessagesPanel({
             showAvatar={startsMessageRun(messages, index)}
             showTime={endsMessageRun(messages, index)}
           />
-          {message.id === lastSeenOwnMessageId && (
-            <p className="pr-1 text-right text-[10px] font-bold text-palette-900 dark:text-palette-200">
-              {t('chat.read.seen')}
-            </p>
+          {(message.outgoing?.status === 'failed'
+            || message.id === lastSeenOwnMessageId
+            || (index === messages.length - 1 && message.sender.id === currentUserId && !message.isRecalled && !message.isDeletedByAdmin)) && (
+            <ChatDeliveryStatus
+              isSeen={message.id === lastSeenOwnMessageId}
+              onDiscard={() => onDiscardMessage(message.clientMessageId)}
+              onRetry={() => onRetryMessage(message.clientMessageId)}
+              outgoing={message.outgoing}
+            />
           )}
         </Fragment>)}
         </div>
@@ -444,12 +507,11 @@ function DirectMessagesPanel({
 
       {recipientDeleted ? (
         <p className="border-t border-slate-200 bg-white px-3 py-3 text-center text-xs font-semibold text-slate-500 dark:border-white/10 dark:bg-[#070e1b] dark:text-white/55">{t('chat.directPage.deletedNotice')}</p>
-      ) : (
-      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); void onSend() }}>
+      ) : strangerNotice ?? (
+      <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); onSend() }}>
         <ChatComposerGuide userId={currentUserId} />
         <ChatAttachmentPreview
           attachmentError={attachment.attachmentError}
-          disabled={isSending}
           onClearAll={attachment.clearAttachments}
           onRemove={attachment.removeAttachment}
           previews={attachment.previews}
@@ -476,9 +538,8 @@ function DirectMessagesPanel({
         )}
 
         <div className="flex items-end gap-1.5">
-          <ChatAttachmentButton disabled={isSending} onSelectFiles={attachment.selectFiles} />
+          <ChatAttachmentButton onSelectFiles={attachment.selectFiles} />
           <ChatComposerIntegrationsMenu
-            disabled={isSending}
             onShareLink={onShareLink}
           />
           <div className={`flex min-h-11 min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-white/[0.04] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 focus-within:ring-2 focus-within:ring-palette-200/70 dark:border-white/12 dark:focus-within:border-[#7da0ca]/60 dark:focus-within:ring-[#7da0ca]/20'}`}>
@@ -492,7 +553,7 @@ function DirectMessagesPanel({
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault()
-                  void onSend()
+                  onSend()
                 }
               }}
               placeholder={t('chat.composer.placeholder')}
@@ -502,7 +563,6 @@ function DirectMessagesPanel({
             />
             <div className="pb-[3px] pr-1">
               <ChatEmojiPickerButton
-                disabled={isSending}
                 label={t('chat.composer.emojiLabel')}
                 onSelectEmoji={insertEmojiAtCursor}
               />
@@ -511,7 +571,7 @@ function DirectMessagesPanel({
           <button
             aria-label={t('chat.common.sendAria')}
             className="grid size-11 shrink-0 place-items-center rounded-full bg-palette-900 text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-palette-900 dark:ring-1 dark:ring-palette-200/25 dark:hover:brightness-125"
-            disabled={isSending || !canSend}
+            disabled={!canSend}
             type="submit"
           >
             <ChatActionIcon className="size-4.5" name="send" />
@@ -534,6 +594,7 @@ function ConversationInformation({
   pinnedMessages,
   isLoadingArchive,
   isSelfConversation,
+  moderation,
   onOpenProfile,
   onJumpToMessage,
   onUnpin,
@@ -543,6 +604,7 @@ function ConversationInformation({
   pinnedMessages: ChatPinnedMessageItem[]
   isLoadingArchive: boolean
   isSelfConversation: boolean
+  moderation?: { onBlock: () => void; onReport: () => void }
   onOpenProfile: () => void
   onJumpToMessage: (messageId: string) => void
   onUnpin: (messageId: string) => Promise<void>
@@ -558,7 +620,8 @@ function ConversationInformation({
           </h2>
           {!conversation.participant.isDeleted && <p className="mt-0.5 text-xs text-slate-500 dark:text-white/55">@{conversation.participant.username}</p>}
         </button>
-        {!isSelfConversation && !conversation.participant.isDeleted && (
+        {conversation.isStranger && <div className="mt-1 flex justify-center"><ChatStrangerTag /></div>}
+        {!isSelfConversation && !conversation.isStranger && !conversation.participant.isDeleted && (
           <ChatPresenceLabel className="mt-0.5 block text-xs font-semibold text-palette-900 dark:text-palette-200" user={conversation.participant} />
         )}
       </div>
@@ -566,12 +629,19 @@ function ConversationInformation({
       <div className="border-t border-slate-200 pt-4 dark:border-[#192740]">
         <ChatArchivePanel
           archive={archive}
-          canManagePins
+          canManagePins={!conversation.isStranger}
           isLoading={isLoadingArchive}
           onJumpToMessage={onJumpToMessage}
           onUnpin={onUnpin}
           pinnedMessages={pinnedMessages}
         />
+        {moderation && (
+          <section className="mt-1 border-t border-slate-200/75 pt-2 dark:border-[#192740]">
+            <h3 className="px-1.5 pb-1 text-[11px] font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">{t('chat.moderation.heading')}</h3>
+            <ChatModerationButton icon="flag" label={t('chat.report.action')} onClick={moderation.onReport} />
+            <ChatModerationButton icon="block" label={t('chat.blockDialog.confirm')} onClick={moderation.onBlock} />
+          </section>
+        )}
       </div>
     </div>
   )

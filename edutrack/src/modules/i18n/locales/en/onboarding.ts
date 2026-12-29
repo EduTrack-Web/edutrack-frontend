@@ -25,7 +25,7 @@ export const onboardingEn = {
   'onboarding.step2.badge': 'Step 2',
   'onboarding.step2.title': 'Choose your Username',
   'onboarding.step2.desc':
-    'We generated a default username for you. Feel free to customize it to something memorable or keep it as is.',
+    'Here is a suggested username. Change it to something memorable or keep it as is.',
   'onboarding.step2.generatedLabel': 'Current auto-generated username:',
   'onboarding.step2.inputLabel': 'Preferred username',
   'onboarding.step2.placeholder': 'e.g., alex_dev, student2k7',
@@ -65,7 +65,7 @@ export const onboardingEn = {
   'onboarding.error.usernameTaken': 'This username is already taken.',
   'onboarding.error.usernameCheckFailed': 'Unable to check username availability right now.',
   'onboarding.toast.success': 'Your profile has been set up. Welcome to EduTrack!',
-  'onboarding.toast.sessionExpired': 'Your session has expired. Please sign in again.',
+  'onboarding.toast.sessionExpired': 'Please sign in again to continue.',
   'onboarding.toast.saveFailed': 'Unable to save profile right now. Please try again.',
   'onboarding.toast.skipAllInfo': 'You can update your profile anytime in Account settings.',
   'onboarding.toast.skipAllFailed': 'Unable to skip right now. Please try again.',

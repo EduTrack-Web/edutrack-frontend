@@ -1,8 +1,9 @@
 import { translate, type InterfaceLanguage } from '@/modules/i18n/services/translator'
-import { isValidUsernameFormat } from '@/shared/models/credentialValidation'
 import { EMAIL_MAX_LENGTH, EMAIL_PATTERN } from '@/shared/models/emailValidation'
 
 export const CHAT_SEARCH_QUERY_MAX_LENGTH = EMAIL_MAX_LENGTH
+// Tên đăng nhập tự sinh trước đây dài tới 35 ký tự, cơ sở dữ liệu cho phép 40.
+const SEARCHABLE_USERNAME_PATTERN = /^[a-z0-9_-]{3,40}$/i
 
 export interface ChatSearchValidationResult {
   query: string
@@ -37,6 +38,6 @@ export const validateChatSearchQuery = (
   return {
     query,
     error: null,
-    canSearchAccount: isValidUsernameFormat(query),
+    canSearchAccount: SEARCHABLE_USERNAME_PATTERN.test(query),
   }
 }

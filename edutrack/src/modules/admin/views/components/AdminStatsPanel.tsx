@@ -11,6 +11,7 @@ import { AdminStatsExportModal } from '@/modules/admin/views/components/AdminSta
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
+import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
 
 interface AdminStatsPanelProps {
   stats: AdminStatsOverview | null
@@ -164,17 +165,17 @@ export function AdminStatsPanel({
             >
               {t('admin.stats.fromDate')}
             </label>
-            <input
+            <LocalizedDateInput
+              allowEmpty
               aria-describedby={dateErrors.from ? 'stats-from-error' : undefined}
               aria-invalid={Boolean(dateErrors.from)}
-              className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
+              className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 dark:bg-palette-950/60 dark:text-white ${
                 dateErrors.from
-                  ? 'border-rose-500 focus:border-rose-500'
-                  : 'border-palette-950/15 focus:border-palette-600 dark:border-white/15'
+                  ? 'border-rose-500'
+                  : 'border-palette-950/15 focus-within:border-palette-700 dark:border-white/15'
               }`}
               id="stats-from-date"
-              onChange={(event) => onFromDateChange(event.target.value)}
-              type="date"
+              onChange={onFromDateChange}
               value={fromDate}
             />
             {dateErrors.from && (
@@ -191,17 +192,17 @@ export function AdminStatsPanel({
             >
               {t('admin.stats.toDate')}
             </label>
-            <input
+            <LocalizedDateInput
+              allowEmpty
               aria-describedby={dateErrors.to ? 'stats-to-error' : undefined}
               aria-invalid={Boolean(dateErrors.to)}
-              className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 outline-none dark:bg-palette-950/60 dark:text-white ${
+              className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 dark:bg-palette-950/60 dark:text-white ${
                 dateErrors.to
-                  ? 'border-rose-500 focus:border-rose-500'
-                  : 'border-palette-950/15 focus:border-palette-600 dark:border-white/15'
+                  ? 'border-rose-500'
+                  : 'border-palette-950/15 focus-within:border-palette-700 dark:border-white/15'
               }`}
               id="stats-to-date"
-              onChange={(event) => onToDateChange(event.target.value)}
-              type="date"
+              onChange={onToDateChange}
               value={toDate}
             />
             {dateErrors.to && (

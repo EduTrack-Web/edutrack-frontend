@@ -1,5 +1,6 @@
 import { Outlet, useMatch, useNavigate } from 'react-router-dom'
 
+import { BlockUserDialog } from '@/modules/chat/components/BlockUserDialog'
 import { ChatGroupSidebar } from '@/modules/chat/components/ChatGroupSidebar'
 import { CreateChatGroupDialog } from '@/modules/chat/components/CreateChatGroupDialog'
 import { chatApi } from '@/modules/chat/services/chatApi'
@@ -32,11 +33,18 @@ export function ChatLayout() {
     }
   }
 
+  const handleConfirmBlock = async () => {
+    const targetId = vm.blockTarget?.id
+    const openConversation = vm.directConversations.find((item) => item.id === directConversationMatch?.params.conversationId)
+    if (await vm.confirmBlock() && openConversation?.participant.id === targetId) navigate('/chat', { replace: true })
+  }
+
   return (
     <>
       <div className="content-card flex h-full min-h-0 w-full max-w-none flex-col overflow-hidden lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)] dark:border-white/10 dark:bg-[#070e1b]">
         <div className={isContentOpen ? 'hidden min-h-0 lg:block' : 'flex min-h-0 flex-1 flex-col lg:block'}>
           <ChatGroupSidebar
+            blockActions={vm.blockActions}
             currentDirectConversationId={directConversationMatch?.params.conversationId}
             currentGroupId={groupMatch?.params.groupId}
             currentUserId={vm.currentUserId}
@@ -57,6 +65,14 @@ export function ChatLayout() {
         </div>
       </div>
 
+      {vm.blockTarget && (
+        <BlockUserDialog
+          isSaving={vm.busyId === vm.blockTarget.id}
+          onCancel={vm.cancelBlock}
+          onConfirm={() => void handleConfirmBlock()}
+          user={vm.blockTarget}
+        />
+      )}
       {vm.isCreateGroupOpen && (
         <CreateChatGroupDialog
           friends={vm.friends}

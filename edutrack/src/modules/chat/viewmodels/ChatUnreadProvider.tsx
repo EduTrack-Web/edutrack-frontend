@@ -24,6 +24,7 @@ import { playChatNotificationSound } from '@/modules/chat/services/chatNotificat
 import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 import { ChatUnreadContext } from '@/modules/chat/viewmodels/chatUnreadContext'
+import { requestNotificationsRefresh } from '@/modules/notifications/services/notificationEvents'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
@@ -35,6 +36,7 @@ interface IncomingMessageBannerItem {
   conversationName?: string
   sender: ChatUserSummary
   content: string
+  invitedGroupName?: string
   attachment?: ChatAttachmentPreview
 }
 
@@ -63,6 +65,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
   const [unreadCountsByKey, setUnreadCountsByKey] = useState<ReadonlyMap<string, number>>(
     () => new Map(),
   )
+  const [unseenRequestCount, setUnseenRequestCount] = useState(0)
   const [banners, setBanners] = useState<IncomingMessageBannerItem[]>([])
 
   useEffect(() => {
@@ -103,11 +106,32 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
     [],
   )
 
+  const markRequestsSeen = useCallback(async () => {
+    try {
+      await chatApi.markRequestsSeen()
+      setUnseenRequestCount(0)
+      requestNotificationsRefresh()
+    } catch {
+      // Non-fatal.
+    }
+  }, [])
+
   useEffect(() => {
     if (!currentUserId) return undefined
     let active = true
 
+    const loadUnseenRequests = async () => {
+      try {
+        const result = await chatApi.getUnseenRequestCount()
+        if (active) setUnseenRequestCount(result.data.unseenCount)
+      } catch {
+        // Non-fatal background request sync.
+      }
+    }
+
     const loadInitial = async () => {
+      // The chat layout loads the same lists and passes them here.
+      if (/^\/chat(?!\/join\/)/.test(window.location.pathname)) return
       try {
         const [groupsResult, directResult] = await Promise.all([
           chatApi.getGroups(),
@@ -122,8 +146,22 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
     }
 
     void loadInitial()
+    void loadUnseenRequests()
 
     const socket = createChatSocket()
+    let hasConnectedBefore = false
+    const handleConnect = () => {
+      if (hasConnectedBefore) {
+        void loadInitial()
+        void loadUnseenRequests()
+        requestNotificationsRefresh()
+      }
+      hasConnectedBefore = true
+    }
+    const handleRequestsChanged = () => {
+      void loadUnseenRequests()
+      requestNotificationsRefresh()
+    }
     const handleConversationUpdated = (event: ChatConversationUpdatedEvent) => {
       if (event.lastMessage.sender.id === currentUserId) return
       const key = `${event.conversationType}:${event.conversationId}`
@@ -148,6 +186,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
           ...(event.conversationName ? { conversationName: event.conversationName } : {}),
           sender: event.lastMessage.sender,
           content: event.lastMessage.content,
+          ...(event.lastMessage.invitedGroupName ? { invitedGroupName: event.lastMessage.invitedGroupName } : {}),
           attachment: event.lastMessage.attachment,
         }
         setBanners((current) => [
@@ -182,6 +221,10 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
       })
     }
 
+    socket.on('connect', handleConnect)
+    socket.on('notification:created', requestNotificationsRefresh)
+    socket.on('chat:requests-changed', handleRequestsChanged)
+    socket.on('chat:group-invitation-received', requestNotificationsRefresh)
     socket.on('chat:conversation-updated', handleConversationUpdated)
     socket.on('chat:conversation-read', handleConversationRead)
     socket.on('chat:group-membership-removed', handleGroupRemoved)
@@ -189,6 +232,11 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
 
     return () => {
       active = false
+      setUnseenRequestCount(0)
+      socket.off('connect', handleConnect)
+      socket.off('notification:created', requestNotificationsRefresh)
+      socket.off('chat:requests-changed', handleRequestsChanged)
+      socket.off('chat:group-invitation-received', requestNotificationsRefresh)
       socket.off('chat:conversation-updated', handleConversationUpdated)
       socket.off('chat:conversation-read', handleConversationRead)
       socket.off('chat:group-membership-removed', handleGroupRemoved)
@@ -206,8 +254,8 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
   }, [currentUserId, unreadCountsByKey])
 
   const contextValue = useMemo(
-    () => ({ unreadConversationCount, syncUnreadFromLists }),
-    [syncUnreadFromLists, unreadConversationCount],
+    () => ({ unreadConversationCount, unseenRequestCount, markRequestsSeen, syncUnreadFromLists }),
+    [markRequestsSeen, syncUnreadFromLists, unreadConversationCount, unseenRequestCount],
   )
 
   return (
@@ -222,7 +270,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
             const avatarUrl = formatAvatarUrl(banner.sender.avatarUrl)
             const groupName = banner.conversationType === 'group' ? banner.conversationName : undefined
             const title = groupName || banner.sender.fullName
-            const content = formatChatPreview(banner.content, banner.attachment, t) || t('chat.vm.sentAttachment')
+            const content = formatChatPreview(banner.content, banner.attachment, t, banner.invitedGroupName) || t('chat.vm.sentAttachment')
             const previewText = groupName ? `${banner.sender.fullName}: ${content}` : content
             const targetPath = banner.conversationType === 'group'
               ? `/chat/groups/${banner.conversationId}`
