@@ -8,6 +8,7 @@ import { NOTE_FOLDER_MAX_DEPTH, NOTE_FOLDER_NAME_MAX_LENGTH } from '@/modules/no
 import { NoteFolderShareDialog } from '@/modules/notes/components/NoteFolderShareDialog'
 import { canAddFolderInside, canMoveFolderTo, folderRows, isFolderShared } from '@/modules/notes/models/noteOrganizer'
 import type { NoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
+import { DialogCloseButton } from '@/shared/components/DialogCloseButton'
 import { Icon } from '@/shared/components/Icon'
 
 const secondaryButton = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10'
@@ -15,9 +16,10 @@ const primaryButton = 'inline-flex min-h-10 items-center justify-center rounded-
 
 function DialogFrame({ children, labelledBy, onClose }: { children: ReactNode; labelledBy: string; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" onMouseDown={onClose} role="presentation">
-      <section aria-labelledby={labelledBy} aria-modal="true" className="content-card flex max-h-[min(640px,calc(100dvh-32px))] w-full max-w-md flex-col p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+    <div className="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-slate-900/60 p-4 backdrop-blur-sm" onMouseDown={onClose} role="presentation">
+      <section aria-labelledby={labelledBy} aria-modal="true" className="dialog-panel relative flex max-h-[min(640px,calc(100dvh-32px))] w-full max-w-md flex-col p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
         {children}
+        <DialogCloseButton onClick={onClose} />
       </section>
     </div>
   )
@@ -58,7 +60,7 @@ function FolderPickerDialog({ vm }: { vm: NoteOrganizer }) {
   }
   return (
     <DialogFrame labelledBy="note-folder-picker-title" onClose={vm.closePicker}>
-      <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="note-folder-picker-title">
+      <h2 className="pr-9 text-lg font-bold text-palette-900 dark:text-white" id="note-folder-picker-title">
         {picker.kind === 'notes'
           ? t('notes.folders.moveNotesTitle', { count: picker.notes.length })
           : t(isMovingFolder ? 'notes.folders.moveFolderTitle' : 'notes.folders.moveNoteTitle')}
@@ -119,7 +121,7 @@ function FolderNameForm({ vm }: { vm: NoteOrganizer }) {
   return (
     <DialogFrame labelledBy="note-folder-name-title" onClose={vm.closeNameDialog}>
       <form noValidate onSubmit={submit}>
-        <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="note-folder-name-title">
+        <h2 className="pr-9 text-lg font-bold text-palette-900 dark:text-white" id="note-folder-name-title">
           {t(nameDialog.mode === 'create' ? 'notes.folders.createTitle' : 'notes.folders.renameTitle')}
         </h2>
         {parent && <p className="mt-1 text-sm break-words text-slate-600 dark:text-slate-300">{t('notes.folders.createInside', { name: parent.name })}</p>}
@@ -136,7 +138,7 @@ function FolderNameForm({ vm }: { vm: NoteOrganizer }) {
           value={vm.folderName}
         />
         {vm.nameError && <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-300" id="note-folder-name-error">{vm.nameError}</p>}
-        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <div className="mt-6 flex flex-wrap justify-end gap-2.5">
           <button className={secondaryButton} disabled={vm.isSaving} onClick={vm.closeNameDialog} type="button">{t('notes.confirm.cancel')}</button>
           <button className={primaryButton} disabled={vm.isSaving} type="submit">{t(vm.isSaving ? 'notes.folders.saving' : 'notes.folders.save')}</button>
         </div>

@@ -57,7 +57,7 @@ function ReportDialogBody({ target, onClose }: { target: ReportMessageTarget; on
       tabIndex={-1}
     >
       <form
-        className="glass-panel max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-6"
+        className="dialog-panel max-h-[90dvh] w-full max-w-md overflow-y-auto p-5 sm:p-6"
         noValidate
         onSubmit={(event) => void vm.handleSubmit(event)}
       >

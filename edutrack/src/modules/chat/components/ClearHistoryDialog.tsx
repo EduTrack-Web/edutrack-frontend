@@ -27,7 +27,7 @@ export function ClearHistoryDialog({ target, isSaving, onCancel, onConfirm }: Cl
       <section
         aria-labelledby="clear-history-title"
         aria-modal="true"
-        className="content-card w-full max-w-md p-5 sm:p-6"
+        className="dialog-panel w-full max-w-md p-5 sm:p-6"
         onMouseDown={(event) => event.stopPropagation()}
         role="dialog"
       >

@@ -5,6 +5,7 @@ import { NoteFormula } from '@/modules/notes/components/NoteFormula'
 import { FORMULA_GROUPS, showFormulaTemplate, splitFormulaTemplate } from '@/modules/notes/models/formulaTemplates'
 import { NOTE_FORMULA_MAX_LENGTH } from '@/modules/notes/models/noteContentFormat'
 import { unwrapLatex } from '@/modules/notes/models/noteLatex'
+import { DialogCloseButton } from '@/shared/components/DialogCloseButton'
 import { InfoTooltip } from '@/shared/components/InfoTooltip'
 
 export interface NoteFormulaDraft {
@@ -54,11 +55,11 @@ export function NoteFormulaDialog({ draft, onCancel, onSave }: NoteFormulaDialog
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-palette-900/50 p-4 backdrop-blur-sm" onMouseDown={onCancel} role="presentation">
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm" onMouseDown={onCancel} role="presentation">
       <form
         aria-labelledby="note-formula-title"
         aria-modal="true"
-        className="content-card w-full max-w-5xl p-4 sm:p-6"
+        className="dialog-panel relative w-full max-w-5xl p-4 sm:p-6"
         onMouseDown={(event) => event.stopPropagation()}
         onSubmit={(event) => {
           event.preventDefault()
@@ -66,9 +67,10 @@ export function NoteFormulaDialog({ draft, onCancel, onSave }: NoteFormulaDialog
         }}
         role="dialog"
       >
-        <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="note-formula-title">
+        <h2 className="pr-9 text-lg font-bold text-palette-900 dark:text-white" id="note-formula-title">
           {t(isEditing ? 'notes.formula.editTitle' : 'notes.formula.insertTitle')}
         </h2>
+        <DialogCloseButton onClick={onCancel} />
         <div className="mt-3 grid min-w-0 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div aria-label={t('notes.formula.templatesAria')} className="auto-hide-scrollbar max-h-[38vh] min-w-0 overflow-y-auto pr-1 lg:max-h-[62vh]" role="group">
             {FORMULA_GROUPS.map(({ key, templates }) => (
@@ -119,9 +121,9 @@ export function NoteFormulaDialog({ draft, onCancel, onSave }: NoteFormulaDialog
               spellCheck={false}
               value={latex}
             />
-            <div aria-label={t('notes.formula.previewAria')} className="auto-hide-scrollbar mt-3 min-h-20 overflow-x-auto rounded-xl border border-dashed border-slate-300 p-3 text-center text-palette-900 dark:border-white/20 dark:text-white" role="group">
-              {formula && <NoteFormula isBlock={isBlock} latex={formula} onError={reportError} />}
-            </div>
+            {formula && <div aria-label={t('notes.formula.previewAria')} className="auto-hide-scrollbar mt-3 min-h-20 overflow-x-auto rounded-xl border border-dashed border-slate-300 p-3 text-center text-palette-900 dark:border-white/20 dark:text-white" role="group">
+              <NoteFormula isBlock={isBlock} latex={formula} onError={reportError} />
+            </div>}
             {formula && hasError && <p className="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-300" role="alert">{t('notes.formula.invalid')}</p>}
             {!isEditing && (
               <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
@@ -131,9 +133,9 @@ export function NoteFormulaDialog({ draft, onCancel, onSave }: NoteFormulaDialog
             )}
           </div>
         </div>
-        <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <div className="mt-5 flex flex-wrap justify-end gap-2.5">
           {isEditing && (
-            <button className="inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 sm:mr-auto dark:text-rose-300 dark:hover:bg-rose-950/40" onClick={() => onSave('', isBlock)} type="button">
+            <button className="inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 mr-auto dark:text-rose-300 dark:hover:bg-rose-950/40" onClick={() => onSave('', isBlock)} type="button">
               {t('notes.formula.remove')}
             </button>
           )}

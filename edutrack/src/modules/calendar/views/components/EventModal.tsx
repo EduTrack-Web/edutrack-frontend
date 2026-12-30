@@ -1412,7 +1412,7 @@ export function EventModal(props: EventModalProps) {
               role="dialog"
             >
               <div
-                className="w-full max-w-lg space-y-5 rounded-[28px] border border-slate-200/80 bg-[#f0f4f9] p-6 sm:p-7 shadow-2xl dark:border-white/10 dark:bg-[#052659]"
+                className="w-full max-w-lg space-y-5 dialog-panel p-5 sm:p-6"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div>

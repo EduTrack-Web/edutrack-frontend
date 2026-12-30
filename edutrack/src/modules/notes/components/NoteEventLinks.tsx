@@ -6,6 +6,7 @@ import '@/modules/calendar/styles/calendarScrollbar.css'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { LinkedCalendarEvent, NoteEventSharePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEventLinksViewModel } from '@/modules/notes/viewmodels/useNoteEventLinksViewModel'
+import { DialogCloseButton } from '@/shared/components/DialogCloseButton'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
 import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
@@ -135,19 +136,20 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
 
       {vm.isPickerOpen && (
         <div
-          className="fixed inset-0 z-60 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-60 grid place-items-center bg-slate-900/60 p-4 backdrop-blur-sm"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) vm.closePicker()
           }}
         >
           <section
-            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-lg space-y-4 overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]"
+            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-lg relative space-y-4 overflow-y-auto dialog-panel p-5 sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-label={t('notes.events.add')}
           >
-            <h3 className="text-lg font-bold text-palette-900 dark:text-white">{t('notes.events.add')}</h3>
+            <h3 className="pr-9 text-lg font-bold text-palette-900 dark:text-white">{t('notes.events.add')}</h3>
+            <DialogCloseButton onClick={vm.closePicker} />
 
             <form className="space-y-3" noValidate onSubmit={(event) => { event.preventDefault(); void vm.link() }}>
               <label className="block text-xs font-semibold text-palette-900 dark:text-slate-200">
@@ -248,7 +250,7 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
                 </div>
               )}
 
-              <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
+              <div className="flex flex-wrap justify-end gap-2.5 pt-2">
                 <button
                   className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                   type="button"
@@ -272,14 +274,14 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
 
       {vm.pendingUnlink && (
         <div
-          className="fixed inset-0 z-70 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-70 grid place-items-center bg-slate-900/60 p-4 backdrop-blur-sm"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) vm.closeUnlinkDialog()
           }}
         >
           <section
-            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]"
+            className="auto-hide-scrollbar max-h-[calc(100dvh-2rem)] w-full max-w-sm space-y-4 overflow-y-auto dialog-panel p-5 sm:p-6"
             role="dialog"
             aria-modal="true"
             aria-label={t('notes.events.unlinkTitle')}
@@ -287,7 +289,7 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
             <h3 className="text-lg font-bold text-palette-900 dark:text-white">{t('notes.events.unlinkTitle')}</h3>
             <p className="break-words text-sm font-semibold text-palette-900 dark:text-slate-100">{vm.pendingUnlink.title}</p>
             <p className="text-sm text-slate-600 dark:text-slate-300">{t('notes.events.unlinkDescription')}</p>
-            <div className="flex flex-col-reverse gap-2.5 pt-1 sm:flex-row sm:justify-end">
+            <div className="flex flex-wrap justify-end gap-2.5 pt-1">
               <button
                 className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                 type="button"

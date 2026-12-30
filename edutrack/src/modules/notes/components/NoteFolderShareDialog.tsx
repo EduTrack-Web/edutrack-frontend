@@ -58,8 +58,8 @@ export function NoteFolderShareDialog({ vm }: { vm: NoteFolderShare }) {
   const isSearching = vm.query.trim().length >= 2
 
   return (
-    <div className="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-palette-900/45 p-4" onMouseDown={close} role="presentation">
-      <section aria-labelledby="folder-share-title" aria-modal="true" className="content-card auto-hide-scrollbar max-h-[calc(100dvh-32px)] w-full max-w-xl space-y-4 overflow-y-auto p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+    <div className="fixed inset-0 z-50 grid grid-cols-1 place-items-center bg-slate-900/60 p-4" onMouseDown={close} role="presentation">
+      <section aria-labelledby="folder-share-title" aria-modal="true" className="dialog-panel auto-hide-scrollbar max-h-[calc(100dvh-32px)] w-full max-w-xl space-y-4 overflow-y-auto p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-lg font-bold break-words text-palette-900 dark:text-white" id="folder-share-title">{t('notes.folderShare.title', { name: folder.name })}</h2>

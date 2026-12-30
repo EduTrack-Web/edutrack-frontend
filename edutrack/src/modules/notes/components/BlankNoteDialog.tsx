@@ -25,12 +25,12 @@ export function BlankNoteDialog({ guard }: { guard: BlankNoteGuard }) {
 
   if (!warning) return null
   return createPortal(
-    <div className="fixed inset-0 z-[80] grid grid-cols-1 place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" onMouseDown={(event) => { event.stopPropagation(); cancel() }} role="presentation">
-      <section aria-describedby="blank-note-description" aria-labelledby="blank-note-title" aria-modal="true" className="content-card w-full max-w-md p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="alertdialog">
+    <div className="fixed inset-0 z-[80] grid grid-cols-1 place-items-center bg-slate-900/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { event.stopPropagation(); cancel() }} role="presentation">
+      <section aria-describedby="blank-note-description" aria-labelledby="blank-note-title" aria-modal="true" className="dialog-panel w-full max-w-md p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="alertdialog">
         <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300"><Icon className="size-6" name="notes" /></span>
         <h2 className="mt-4 text-center text-lg font-bold text-palette-900 dark:text-white" id="blank-note-title">{t('notes.blank.title', { count: warning.notes.length })}</h2>
         <p className="mt-2 text-center text-sm leading-6 text-slate-600 dark:text-slate-300" id="blank-note-description">{t('notes.blank.description')}</p>
-        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse sm:flex-wrap">
+        <div className="mt-6 flex flex-row-reverse flex-wrap gap-2.5">
           <button autoFocus className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" disabled={isBusy} onClick={() => void guard.reuse()} type="button">{t('notes.blank.reuse')}</button>
           <button className={secondaryButton} disabled={isBusy} onClick={() => void guard.createAnyway()} type="button">{t('notes.blank.create')}</button>
           <button className={secondaryButton} disabled={isBusy} onClick={cancel} type="button">{t('notes.confirm.cancel')}</button>

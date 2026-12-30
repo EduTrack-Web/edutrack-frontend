@@ -1,4 +1,5 @@
 export const commonEn = {
+  'common.dialog.close': 'Close',
   'common.loadingPage': 'Loading page…',
   'common.language.switchTo': 'Switch to {language}',
   'common.theme.enableLight': 'Enable light mode',

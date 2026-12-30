@@ -167,13 +167,13 @@ export function DeleteAccountModal({
     >
       <div
         aria-hidden="true"
-        className="fixed inset-0 bg-palette-900/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
         onClick={() => {
           if (!isSubmitting) onClose()
         }}
       />
 
-      <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-rose-300/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-rose-900/60 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto dialog-panel p-5 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
         <button
           aria-label={t('account.delete.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-rose-50 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
@@ -184,7 +184,7 @@ export function DeleteAccountModal({
           <Icon className="size-5" name="close" />
         </button>
 
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 pr-7">
           <span className="grid size-12 place-items-center rounded-2xl bg-rose-500/15 text-rose-600 dark:bg-rose-400/20 dark:text-rose-300">
             <Icon className="size-6" name="warning" />
           </span>
@@ -348,9 +348,9 @@ export function DeleteAccountModal({
             </div>
           )}
 
-          <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <div className="mt-6 flex flex-wrap justify-end gap-2.5">
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               disabled={isSubmitting}
               onClick={onClose}
               type="button"
@@ -359,7 +359,7 @@ export function DeleteAccountModal({
             </button>
 
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-40 sm:w-auto"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-40"
               disabled={!canSubmit}
               type="submit"
             >

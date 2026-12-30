@@ -12,7 +12,7 @@ export function BlockUserDialog({ user, isSaving, onCancel, onConfirm }: BlockUs
   const { t } = useTranslation()
   return (
     <div className="fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm" onMouseDown={onCancel} role="presentation">
-      <section aria-labelledby="block-user-title" aria-modal="true" className="content-card w-full max-w-md p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+      <section aria-labelledby="block-user-title" aria-modal="true" className="dialog-panel w-full max-w-md p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
         <h2 className="text-lg font-bold text-palette-950 dark:text-white" id="block-user-title">
           {t('chat.blockDialog.title', { name: user.fullName })}
         </h2>

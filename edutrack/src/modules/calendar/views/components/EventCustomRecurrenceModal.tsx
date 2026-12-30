@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
+import { DialogCloseButton } from '@/shared/components/DialogCloseButton'
 
 const WEEKDAY_BUTTONS: {
   day: number
@@ -76,12 +77,13 @@ export function EventCustomRecurrenceModal({
       role="dialog"
     >
       <div
-        className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#021024]"
+        className="dialog-panel relative w-full max-w-md space-y-4 p-5 sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+        <h3 className="pr-9 text-base font-bold text-slate-900 dark:text-white">
           {t('calendar.event.customRecurrenceTitle')}
         </h3>
+        <DialogCloseButton onClick={onCancel} />
 
         <div className="flex items-center gap-3 text-xs">
           <span className="font-semibold text-slate-700 dark:text-slate-300">
