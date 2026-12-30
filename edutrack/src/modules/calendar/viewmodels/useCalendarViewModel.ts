@@ -179,11 +179,11 @@ export function useCalendarViewModel() {
   useEffect(() => {
     if (!isCalendarViewMode(viewParam)) {
       const targetView = viewParam ? 'month' : getStoredCalendarView()
-      void navigate(`/calendar/${targetView}${location.search}`, { replace: true })
+      void navigate(`/calendar/${targetView}${location.search}`, { replace: true, state: location.state as unknown })
       return
     }
     saveStoredCalendarView(viewParam)
-  }, [location.search, navigate, viewParam])
+  }, [location.search, location.state, navigate, viewParam])
 
   const setViewMode = useCallback(
     (nextView: CalendarViewMode) => {
@@ -203,6 +203,7 @@ export function useCalendarViewModel() {
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
   const [duplicateSourceEvent, setDuplicateSourceEvent] = useState<CalendarEvent | null>(null)
   const [selectedModalDate, setSelectedModalDate] = useState<Date | null>(null)
+  const [sourceMessage, setSourceMessage] = useState<string | null>(null)
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<CalendarCategory | null>(null)
@@ -527,7 +528,8 @@ export function useCalendarViewModel() {
     setCurrentDate(date)
   }
 
-  const handleOpenCreateEvent = (forDate?: Date) => {
+  const handleOpenCreateEvent = (forDate?: Date, message: string | null = null) => {
+    setSourceMessage(message)
     setEditingEvent(null)
     setDuplicateSourceEvent(null)
     setSelectedModalDate(forDate ?? currentDate)
@@ -1502,7 +1504,9 @@ export function useCalendarViewModel() {
     handleOpenEditEvent,
     handleDuplicateEvent,
     handleOpenLinkedEvent,
+    sourceMessage,
     handleCloseEventModal: () => {
+      setSourceMessage(null)
       setIsEventModalOpen(false)
       setDuplicateSourceEvent(null)
     },

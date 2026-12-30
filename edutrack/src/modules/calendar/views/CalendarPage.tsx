@@ -1,6 +1,6 @@
 import { findGoogleAccount } from '@/modules/calendar/models/googleAccounts'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { RefreshCw, Settings } from 'lucide-react'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
@@ -9,6 +9,7 @@ import type {
   CalendarEvent,
   VietnameseHolidayItem,
 } from '@/modules/calendar/models/calendar.types'
+import { nextFullHour, readEventMessage } from '@/modules/calendar/models/eventFromMessage'
 import { toLocalDateKey } from '@/modules/calendar/models/lunarCalendar'
 import { CALENDAR_KEYS } from '@/modules/calendar/models/calendarI18nKeys'
 import { isRecurringCalendarEvent } from '@/modules/calendar/models/calendarHelpers'
@@ -91,6 +92,7 @@ const VIEW_OPTIONS: ReadonlyArray<{ mode: CalendarViewMode; labelKey: Translatio
 export function CalendarPage() {
   const vm = useCalendarViewModel()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { state: navigationState } = useLocation() as { state: unknown }
   const linkedEventId = searchParams.get('linkedEventId')
   const shouldCreateEvent = searchParams.get('create') === '1'
   const openedLinkedEventIdRef = useRef<string | null>(null)
@@ -105,7 +107,9 @@ export function CalendarPage() {
     if (isCalendarLoading || openedCreateEventRef.current) return
     const timer = window.setTimeout(() => {
       openedCreateEventRef.current = true
-      handleOpenCreateEvent()
+      const message = readEventMessage(navigationState)
+      if (message) handleOpenCreateEvent(nextFullHour(new Date()), message)
+      else handleOpenCreateEvent()
       setSearchParams((current) => {
         const next = new URLSearchParams(current)
         next.delete('create')
@@ -113,7 +117,7 @@ export function CalendarPage() {
       }, { replace: true })
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [shouldCreateEvent, isCalendarLoading, handleOpenCreateEvent, setSearchParams])
+  }, [shouldCreateEvent, isCalendarLoading, handleOpenCreateEvent, navigationState, setSearchParams])
 
   useEffect(() => {
     if (!linkedEventId) {
@@ -757,6 +761,7 @@ export function CalendarPage() {
             onOpenCreateCategory={vm.handleOpenCreateCategory}
             onRemoved={vm.removeEventFromView}
             onSaved={() => vm.refreshData(true)}
+            sourceMessage={vm.sourceMessage}
           />
         )}
 

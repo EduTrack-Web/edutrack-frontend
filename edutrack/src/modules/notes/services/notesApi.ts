@@ -1,6 +1,7 @@
 import { shrinkImage } from '@/shared/media/shrinkImage'
 import { request, requestBlob } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
+import type { NoteSuggestion } from '@/modules/notes/models/noteFromMessage'
 import { NOTE_CONTENT_FORMAT } from '@/modules/notes/models/noteContentFormat'
 import type {
   BlankNote,
@@ -45,6 +46,11 @@ export const notesApi = {
     request<ApiSuccess<{ note: NoteDetail }>>('/notes', {
       method: 'POST',
       ...(folderId ? { body: JSON.stringify({ folderId }) } : {}),
+    }),
+  suggestFromMessage: (text: string) =>
+    request<ApiSuccess<{ suggestion: NoteSuggestion }>>('/notes/ai-suggestions', {
+      method: 'POST',
+      body: JSON.stringify({ text }),
     }),
   getBlankNotes: () => request<ApiSuccess<{ notes: BlankNote[] }>>('/notes/blank'),
   updatePlacement: (noteId: string, placement: Partial<NotePlacement>) =>

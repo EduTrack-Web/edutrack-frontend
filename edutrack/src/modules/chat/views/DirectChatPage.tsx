@@ -7,7 +7,6 @@ import { ChatArchivePanel } from '@/modules/chat/components/ChatArchivePanel'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
 import { ChatAttachmentButton, ChatAttachmentPreview } from '@/modules/chat/components/ChatAttachmentBar'
 import { ChatComposerIntegrationsMenu } from '@/modules/chat/components/ChatComposerIntegrationsMenu'
-import { ChatCreateFromMessageDialog } from '@/modules/chat/components/ChatCreateFromMessageDialog'
 import { ChatEmojiPickerButton } from '@/modules/chat/components/ChatEmojiPickerButton'
 import { ChatModerationButton } from '@/modules/chat/components/ChatModerationButton'
 import { ChatMessageBubble } from '@/modules/chat/components/ChatMessageBubble'
@@ -344,7 +343,6 @@ function DirectMessagesPanel({
   )
   const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null)
   const sharedEventConflictHints = useSharedEventConflictHints(messages)
-  const [calendarSourceText, setCalendarSourceText] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<{
     targetType: 'direct_message'
     messageId: string
@@ -437,7 +435,7 @@ function DirectMessagesPanel({
               <ChatMessageExtraActions
                 message={msg}
                 onAfterAction={closeMenu}
-                onOpenCalendarDialog={setCalendarSourceText}
+                hasUnsentFiles={attachment.selectedFiles.length > 0}
               />
             )}
             onEdit={onEditMessage}
@@ -505,13 +503,6 @@ function DirectMessagesPanel({
       </div>
 
       <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
-      {calendarSourceText !== null && (
-        <ChatCreateFromMessageDialog
-          key={calendarSourceText}
-          messageContent={calendarSourceText}
-          onClose={() => setCalendarSourceText(null)}
-        />
-      )}
 
       {recipientDeleted ? (
         <p className="border-t border-slate-200 bg-white px-3 py-3 text-center text-xs font-semibold text-slate-500 dark:border-white/10 dark:bg-[#070e1b] dark:text-white/55">{t('chat.directPage.deletedNotice')}</p>

@@ -7,7 +7,6 @@ import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
 import { ChatAttachmentButton, ChatAttachmentPreview } from '@/modules/chat/components/ChatAttachmentBar'
 import { ChatComposerIntegrationsMenu } from '@/modules/chat/components/ChatComposerIntegrationsMenu'
-import { ChatCreateFromMessageDialog } from '@/modules/chat/components/ChatCreateFromMessageDialog'
 import { ChatEmojiPickerButton } from '@/modules/chat/components/ChatEmojiPickerButton'
 import { ChatGroupManagementPanel } from '@/modules/chat/components/ChatGroupManagementPanel'
 import { ChatMessageBubble } from '@/modules/chat/components/ChatMessageBubble'
@@ -326,7 +325,6 @@ function ChatMessagesPanel({
   )
   const [activeMentionIndex, setActiveMentionIndex] = useState(0)
   const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null)
-  const [calendarSourceText, setCalendarSourceText] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<{
     targetType: 'group_message'
     messageId: string
@@ -428,7 +426,7 @@ function ChatMessagesPanel({
                 <ChatMessageExtraActions
                   message={msg}
                   onAfterAction={closeMenu}
-                  onOpenCalendarDialog={setCalendarSourceText}
+                  hasUnsentFiles={attachment.selectedFiles.length > 0}
                 />
               )}
               onClosePoll={onClosePoll}
@@ -497,13 +495,6 @@ function ChatMessagesPanel({
       </div>
 
       <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
-      {calendarSourceText !== null && (
-        <ChatCreateFromMessageDialog
-          key={calendarSourceText}
-          messageContent={calendarSourceText}
-          onClose={() => setCalendarSourceText(null)}
-        />
-      )}
 
       <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); onSend() }}>
         <ChatComposerGuide key={conversationId} />

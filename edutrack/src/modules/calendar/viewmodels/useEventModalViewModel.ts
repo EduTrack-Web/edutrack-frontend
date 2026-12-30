@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type {
   CalendarCategory,
   CalendarEvent,
@@ -23,6 +23,7 @@ import {
   reminderFormToMinutes,
   resolveEventBaseId,
 } from '../models/calendarHelpers'
+import { describeEventMessage } from '../models/eventFromMessage'
 import {
   getDefaultEventTitle,
   validateChecklistStep,
@@ -42,25 +43,25 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
 const padZero = (n: number) => (n < 10 ? `0${n}` : `${n}`)
 
-const getInitialDateStrings = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = padZero(now.getMonth() + 1)
-  const day = padZero(now.getDate())
-  const todayStr = `${year}-${month}-${day}`
+const toDateInput = (date: Date) => [date.getFullYear(), padZero(date.getMonth() + 1), padZero(date.getDate())].join('-')
+const toTimeInput = (date: Date) => [padZero(date.getHours()), padZero(date.getMinutes())].join(':')
 
-  const startHour = now.getHours() + 1
-  const startTimeStr = `${padZero(startHour)}:00`
-  const endTimeStr = `${padZero(startHour + 1)}:00`
-
+const buildInitialTimes = (start: Date) => {
+  const end = new Date(start.getTime() + 60 * 60_000)
   return {
-    startDate: todayStr,
-    startTime: startTimeStr,
-    endDate: todayStr,
-    endTime: endTimeStr,
-    deadlineDate: todayStr,
+    startDate: toDateInput(start),
+    startTime: toTimeInput(start),
+    endDate: toDateInput(end),
+    endTime: toTimeInput(end),
+    deadlineDate: toDateInput(start),
     deadlineTime: '23:59',
   }
+}
+
+const getInitialDateStrings = () => {
+  const start = new Date()
+  start.setHours(start.getHours() + 1, 0, 0, 0)
+  return buildInitialTimes(start)
 }
 
 interface UseEventModalViewModelProps {
@@ -69,6 +70,7 @@ interface UseEventModalViewModelProps {
   duplicateSourceEvent?: CalendarEvent | null
   duplicateTitlePrefix?: string
   initialDate?: Date | null
+  sourceMessage?: string | null
   categories: CalendarCategory[]
   hasPendingLinkedNotesChanges?: boolean
   onCommitLinkedNotes?: (savedEventId: string) => Promise<boolean>
@@ -136,6 +138,7 @@ export function useEventModalViewModel({
   duplicateSourceEvent,
   duplicateTitlePrefix,
   initialDate,
+  sourceMessage = null,
   categories,
   hasPendingLinkedNotesChanges = false,
   onCommitLinkedNotes,
@@ -256,26 +259,50 @@ export function useEventModalViewModel({
   const [aiPrompt, setAiPrompt] = useState('')
   const [isParsingAi, setIsParsingAi] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
+  const [aiNotice, setAiNotice] = useState<string | null>(null)
+  const [messageToParse, setMessageToParse] = useState<string | null>(null)
 
   useEffect(() => {
     if (isOpen) return
     const timer = window.setTimeout(() => {
       setAiPrompt('')
       setAiError(null)
+      setAiNotice(null)
       setIsParsingAi(false)
     }, 0)
     return () => window.clearTimeout(timer)
   }, [isOpen])
 
-  const handleParseWithAi = async () => {
-    const trimmed = aiPrompt.trim()
+  const selectedCategory = categories.find((c) => c.id === calendarId)
+  const formSnapshot = {
+    entryType,
+    title,
+    description,
+    location,
+    onlineMeetingUrl,
+    priority,
+    calendarId,
+    schedule: [startDate, startTime, endDate, endTime, isAllDay, hasDeadline, deadlineDate, deadlineTime].join('|'),
+    recurrence: [recurrenceFreq, customInterval, customUnit, customDaysOfWeek, customEndCondition, customUntilDate, customCount].join('|'),
+    reminders: JSON.stringify(reminders),
+    checklist: JSON.stringify(checklist),
+  }
+  const formSnapshotRef = useRef(formSnapshot)
+  useEffect(() => { formSnapshotRef.current = formSnapshot })
+
+  const handleParseWithAi = async (messageText?: string) => {
+    const trimmed = (messageText ?? aiPrompt).trim()
+    if (isParsingAi) return
     if (trimmed.length < 3) {
       setAiError(t('calendar.vm.aiPromptTooShort'))
       return
     }
+    const before = formSnapshotRef.current
+    const isUntouched = (field: keyof typeof before) => formSnapshotRef.current[field] === before[field]
     try {
       setIsParsingAi(true)
       setAiError(null)
+      setAiNotice(messageText ? t('calendar.event.aiReadingMessage') : null)
       const zone = timeZone || selectedCategory?.settings?.timeZone || 'Asia/Ho_Chi_Minh'
       const defaultDurationMinutes = selectedCategory?.settings?.defaultDurationMinutes ?? 60
       const res = await calendarApi.parseNaturalLanguage({
@@ -285,43 +312,49 @@ export function useEventModalViewModel({
         preferredEntryType: entryType,
       })
       const draft = res.data?.draft
-      if (!draft) return
+      if (!draft) throw new Error(t('calendar.vm.aiParseError'))
 
-      setEntryType(draft.entryType)
-      setTitle(draft.title)
-      setDescription(draft.description)
-      setLocation(draft.location)
-      setOnlineMeetingUrl(draft.onlineMeetingUrl)
-      setPriority(draft.priority)
-      setIsAllDay(draft.isAllDay)
-      if (draft.calendarId && editableCategories.some((c) => c.id === draft.calendarId)) {
+      const nextEntryType = isUntouched('entryType') ? draft.entryType : formSnapshotRef.current.entryType
+      setEntryType(nextEntryType)
+      if (isUntouched('title')) setTitle(draft.title)
+      if (isUntouched('description') && (draft.description || !messageText)) setDescription(draft.description)
+      if (isUntouched('location')) setLocation(draft.location)
+      if (isUntouched('onlineMeetingUrl')) setOnlineMeetingUrl(draft.onlineMeetingUrl)
+      if (isUntouched('priority')) setPriority(draft.priority)
+      if (draft.calendarId && isUntouched('calendarId') && editableCategories.some((c) => c.id === draft.calendarId)) {
         setCalendarId(draft.calendarId)
       }
 
-      const startWall = formatInstantToWallTime(draft.startDate, zone)
-      if (startWall) {
-        setStartDate(startWall.date)
-        setStartTime(startWall.time)
-      }
-      const endWall = formatInstantToWallTime(draft.endDate, zone)
-      if (endWall) {
-        setEndDate(endWall.date)
-        setEndTime(endWall.time)
-      }
-      if (draft.entryType === 'task' && draft.deadline) {
-        const dlWall = formatInstantToWallTime(draft.deadline, zone)
-        if (dlWall) {
-          setDeadlineDate(dlWall.date)
-          setDeadlineTime(dlWall.time)
-          setHasDeadline(true)
+      if (isUntouched('schedule')) {
+        setIsAllDay(draft.isAllDay)
+        const startWall = formatInstantToWallTime(draft.startDate, zone)
+        if (startWall) {
+          setStartDate(startWall.date)
+          setStartTime(startWall.time)
         }
-      } else {
-        setHasDeadline(false)
+        const endWall = formatInstantToWallTime(draft.endDate, zone)
+        if (endWall) {
+          setEndDate(endWall.date)
+          setEndTime(endWall.time)
+        }
+        if (nextEntryType === 'task' && draft.deadline) {
+          const dlWall = formatInstantToWallTime(draft.deadline, zone)
+          if (dlWall) {
+            setDeadlineDate(dlWall.date)
+            setDeadlineTime(dlWall.time)
+            setHasDeadline(true)
+          }
+        } else {
+          setHasDeadline(false)
+        }
       }
 
-      setRecurrenceFreq(draft.recurrence.frequency)
-      setCustomInterval(draft.recurrence.interval || 1)
-      if (draft.recurrence.frequency === 'custom') {
+      const canSetRecurrence = isUntouched('recurrence')
+      if (canSetRecurrence) {
+        setRecurrenceFreq(draft.recurrence.frequency)
+        setCustomInterval(draft.recurrence.interval || 1)
+      }
+      if (canSetRecurrence && draft.recurrence.frequency === 'custom') {
         setCustomUnit('week')
         setCustomDaysOfWeek(
           draft.recurrence.daysOfWeek?.length ? draft.recurrence.daysOfWeek : [1],
@@ -338,7 +371,7 @@ export function useEventModalViewModel({
         }
       }
 
-      if (draft.reminders.length > 0) {
+      if (draft.reminders.length > 0 && isUntouched('reminders')) {
         setReminders(
           draft.reminders.map((r, idx) => {
             const converted = minutesToReminderForm(r.minutesBefore)
@@ -352,7 +385,7 @@ export function useEventModalViewModel({
         )
       }
 
-      if (draft.entryType === 'task' && draft.checklist.length > 0) {
+      if (nextEntryType === 'task' && draft.checklist.length > 0 && isUntouched('checklist')) {
         setChecklist(
           draft.checklist.map((item, idx) => ({
             id: `ai-sub-${Date.now()}-${idx}`,
@@ -364,13 +397,27 @@ export function useEventModalViewModel({
 
       setErrors({})
       setGeneralError(null)
+      setAiNotice(messageText ? t('calendar.event.aiFilledFromMessage') : null)
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      setAiError(maybeErr.message || t('calendar.vm.aiParseError'))
+      setAiNotice(null)
+      setAiError(messageText
+        ? t('calendar.event.aiMessageFailed')
+        : maybeErr.message || t('calendar.vm.aiParseError'))
     } finally {
       setIsParsingAi(false)
     }
   }
+
+  const parseMessage = useEffectEvent((text: string) => {
+    setMessageToParse(null)
+    void handleParseWithAi(text)
+  })
+  useEffect(() => {
+    if (!messageToParse) return undefined
+    const timer = window.setTimeout(() => parseMessage(messageToParse), 0)
+    return () => window.clearTimeout(timer)
+  }, [messageToParse])
 
   const isRecurring = isRecurringCalendarEvent(initialEvent)
 
@@ -613,23 +660,15 @@ export function useEventModalViewModel({
       } else {
         const def = getInitialDateStrings()
         if (initialDate) {
-          const y = initialDate.getFullYear()
-          const m = padZero(initialDate.getMonth() + 1)
-          const d = padZero(initialDate.getDate())
-          def.startDate = `${y}-${m}-${d}`
-          def.endDate = `${y}-${m}-${d}`
-          def.deadlineDate = `${y}-${m}-${d}`
-          if (initialDate.getHours() !== 0 || initialDate.getMinutes() !== 0) {
-            const h = padZero(initialDate.getHours())
-            const nextHour = initialDate.getHours() + 1
-            const endH = padZero(nextHour > 23 ? 23 : nextHour)
-            def.startTime = `${h}:00`
-            def.endTime = `${endH}:00`
-          }
+          const hasTime = Boolean(sourceMessage) || initialDate.getHours() !== 0 || initialDate.getMinutes() !== 0
+          const start = new Date(initialDate)
+          start.setHours(hasTime ? initialDate.getHours() : Number(def.startTime.slice(0, 2)), 0, 0, 0)
+          Object.assign(def, buildInitialTimes(start))
         }
+        const fromMessage = sourceMessage ? describeEventMessage(sourceMessage) : null
 
         setEntryType('event')
-        setTitle('')
+        setTitle(fromMessage?.title ?? '')
         const defaultCalendar =
           categories.find(
             (c) =>
@@ -660,7 +699,7 @@ export function useEventModalViewModel({
         setLocation('')
         setOnlineMeetingUrl('')
         setSubmissionUrl('')
-        setDescription('')
+        setDescription(fromMessage?.description ?? '')
         setColor('')
         setAvailability('busy')
         setVisibility('default')
@@ -680,6 +719,10 @@ export function useEventModalViewModel({
           method: reminder.method,
           ...minutesToReminderForm(reminder.minutesBefore),
         })) ?? [{ id: 'rem-1', method: 'in-app', quantity: 15, unit: 'minutes' }])
+        if (fromMessage) {
+          setAiPrompt(fromMessage.aiPrompt)
+          if (fromMessage.canUseAi) setMessageToParse(fromMessage.aiPrompt)
+        }
       }
       setErrors({})
       setGeneralError(null)
@@ -696,7 +739,7 @@ export function useEventModalViewModel({
       active = false
       window.clearTimeout(timer)
     }
-  }, [isOpen, initialEvent, duplicateSourceEvent, duplicateTitlePrefix, initialDate, categories, user?.email])
+  }, [isOpen, initialEvent, duplicateSourceEvent, duplicateTitlePrefix, initialDate, sourceMessage, categories, user?.email])
 
   const clearError = (field: string) => {
     setErrors((prev) => {
@@ -984,7 +1027,6 @@ export function useEventModalViewModel({
     }
   }
 
-  const selectedCategory = categories.find((c) => c.id === calendarId)
   const isSelectedCategoryPublic = Boolean(
     entryType === 'event' && selectedCategory?.settings?.privacy === 'public',
   )
@@ -1758,6 +1800,7 @@ export function useEventModalViewModel({
     },
     isParsingAi,
     aiError,
+    aiNotice,
     handleParseWithAi,
     handleSubmit,
     saveAndReturnEventId,

@@ -11,6 +11,7 @@ import { Icon } from '../../../../shared/components/Icon'
 import { ThemeSelect } from '../../../../shared/components/ThemeSelect'
 import type { CalendarCategory, CalendarEvent, EventPriority } from '../../models/calendar.types'
 import { resolveEventBaseId } from '../../models/calendarHelpers'
+import { describeEventMessage } from '../../models/eventFromMessage'
 import { formatGoogleCalendarDisplayName } from '../../models/googleCalendarSync'
 import { useEventModalViewModel } from '../../viewmodels/useEventModalViewModel'
 import { COMMON_TIMEZONES, PRIORITY_CONFIG, UNIFIED_EVENT_COLORS } from '../../models/calendarConstants'
@@ -40,6 +41,7 @@ interface EventModalProps {
   initialEvent?: CalendarEvent | null
   duplicateSourceEvent?: CalendarEvent | null
   initialDate?: Date | null
+  sourceMessage?: string | null
   isFirstOccurrence?: boolean
   categories: CalendarCategory[]
   onClose: () => void
@@ -326,6 +328,9 @@ export function EventModal(props: EventModalProps) {
           {!isEditing && !vm.isGoogleReadOnly && (
             <EventAiQuickFillSection
               aiError={vm.aiError}
+              aiNotice={vm.aiNotice}
+              isLongMessage={Boolean(props.sourceMessage && describeEventMessage(props.sourceMessage).isAiPromptCut)}
+              isFromMessage={Boolean(props.sourceMessage)}
               aiPrompt={vm.aiPrompt}
               isParsingAi={vm.isParsingAi}
               onChangeAiPrompt={vm.setAiPrompt}
@@ -1209,7 +1214,7 @@ export function EventModal(props: EventModalProps) {
           <CalendarEventLinkedNotes
             canCreateNote={vm.canModify}
             compact
-            confirmBeforeLeave={hasTouchedEventForm || linkedNotesVm.hasPendingChanges}
+            confirmBeforeLeave={hasTouchedEventForm || Boolean(props.sourceMessage) || linkedNotesVm.hasPendingChanges}
             controller={linkedNotesVm}
             eventId={baseEventId}
             onSaveAndCreateNote={() => {

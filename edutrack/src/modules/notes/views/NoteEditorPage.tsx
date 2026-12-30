@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import '@/modules/notes/styles/noteTypography.css'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
@@ -11,6 +11,7 @@ import { NoteCommentsPanel } from '@/modules/notes/components/NoteCommentsPanel'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
 import { NoteEditor } from '@/modules/notes/components/NoteEditor'
 import { NoteEventLinks } from '@/modules/notes/components/NoteEventLinks'
+import { NoteMessageAssist } from '@/modules/notes/components/NoteMessageAssist'
 import { NoteOrganizerDialogs } from '@/modules/notes/components/NoteOrganizerDialogs'
 import { NotePresenceAvatars } from '@/modules/notes/components/NotePresenceAvatars'
 import { NoteShareDialog } from '@/modules/notes/components/NoteShareDialog'
@@ -22,6 +23,7 @@ import {
   NOTE_TITLE_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
 import { shareButtonLabel } from '@/modules/notes/models/noteAccessRequests'
+import { readNoteMessage } from '@/modules/notes/models/noteFromMessage'
 import type { NotePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
 import { useNoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
@@ -36,6 +38,8 @@ export function NoteEditorPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { noteId } = useParams()
+  const sourceMessage = readNoteMessage((useLocation() as { state: unknown }).state)
+  const titleRef = useRef<HTMLInputElement>(null)
   const [searchParams, setSearchParams] = useSearchParams()
   const shareVm = useNoteShareViewModel(vm.setPendingAccessRequestCount)
   const { open: openShareDialog } = shareVm
@@ -103,6 +107,15 @@ export function NoteEditorPage() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [blocker.state, stayOnNote])
+
+  const isTitleFromMessage = Boolean(sourceMessage && vm.note?.id === noteId && vm.title === sourceMessage.title)
+  const hasSelectedTitleRef = useRef(false)
+  useEffect(() => {
+    if (!isTitleFromMessage || !noteEditor || hasSelectedTitleRef.current) return
+    hasSelectedTitleRef.current = true
+    titleRef.current?.focus()
+    titleRef.current?.select()
+  }, [isTitleFromMessage, noteEditor])
 
   const statusText: Record<NoteSaveStatus, string> = {
     idle: '',
@@ -347,9 +360,13 @@ export function NoteEditorPage() {
               onChange={(event) => vm.updateTitle(event.target.value)}
               placeholder={t('notes.editor.titlePlaceholder')}
               readOnly={!canEdit}
+              ref={titleRef}
               value={vm.title}
             />
           </label>
+          {sourceMessage && canEdit && (
+            <NoteMessageAssist editor={noteEditor} key={noteId} onUseTitle={vm.updateTitle} source={sourceMessage} title={vm.title} />
+          )}
           {vm.noteTags.length > 0 && (
             <div className="mt-2.5">
               <NoteTagChips onRemove={(tagId) => void vm.removeTag(tagId)} tags={vm.noteTags} />
