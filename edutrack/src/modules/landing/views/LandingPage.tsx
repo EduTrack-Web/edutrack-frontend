@@ -13,7 +13,7 @@ export function LandingPage() {
   const { t } = useTranslation()
 
   return (
-    <div className="overflow-x-hidden px-4 pb-8 sm:px-6">
+    <div className="overflow-x-hidden px-3 pb-8">
       <section className="mx-auto grid max-w-7xl items-center gap-8 pt-4 pb-12 sm:pt-8 sm:pb-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
         <div className="min-w-0">
           <span className="inline-flex items-center rounded-full border border-palette-700/25 bg-white px-3.5 py-1.5 text-[11px] font-extrabold tracking-widest text-palette-900 uppercase shadow-2xs dark:border-palette-200/20 dark:bg-white/8 dark:text-palette-200">

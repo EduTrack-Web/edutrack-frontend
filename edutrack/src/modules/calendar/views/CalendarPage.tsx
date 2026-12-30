@@ -396,7 +396,7 @@ export function CalendarPage() {
   }, [vm.viewMode, vm.isLoading, listAnchorKey, listScrollTargetKey, holidayCacheCount, vm.activeFilterTab, listScrollSignal])
 
   return (
-    <div className="mx-auto w-full max-w-[1920px] lg:flex lg:h-full lg:min-h-0 lg:flex-col">
+    <div className="w-full lg:flex lg:h-full lg:min-h-0 lg:flex-col">
       <div className="flex flex-col gap-3 sm:gap-4 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-4">
         <CalendarSidebar
           categories={vm.categories}
@@ -559,6 +559,7 @@ export function CalendarPage() {
                 </div>
               </div>
 
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 2xl:gap-2">
               {vm.googleConflicts.length > 0 && (
                 <button
                   aria-label={t('calendar.google.resolveConflicts')}
@@ -594,7 +595,7 @@ export function CalendarPage() {
                     {primaryOrFirst && (
                       <button
                         aria-label={syncButtonTitle}
-                        className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-2 text-xs font-bold whitespace-nowrap text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 2xl:px-3 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
+                        className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-2 text-xs font-bold whitespace-nowrap text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 lg:h-8 lg:min-h-8 lg:min-w-8 2xl:px-3 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
                         disabled={isSyncingAny}
                         onClick={() => void vm.handleSyncAllGoogleIntegrations()}
                         title={syncButtonTitle}
@@ -640,6 +641,7 @@ export function CalendarPage() {
                 <Settings aria-hidden="true" className="size-4 shrink-0" />
                 <span className="hidden 2xl:inline">{t('calendar.settings.button')}</span>
               </button>
+              </div>
 
             </div>
           </div>

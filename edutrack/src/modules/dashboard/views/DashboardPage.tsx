@@ -614,7 +614,7 @@ export function DashboardPage() {
     }`
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
+    <div className="w-full space-y-4 sm:space-y-6">
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">

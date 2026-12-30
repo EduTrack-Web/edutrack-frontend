@@ -14,7 +14,7 @@ export function PublicLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="glass-header fixed inset-x-3 top-3 z-40 flex min-h-16 items-center rounded-[22px] px-4 sm:inset-x-4 sm:px-6">
+      <header className="glass-header fixed inset-x-3 top-3 z-40 flex min-h-16 items-center rounded-[22px] px-4 sm:px-6">
         <Logo hideTextOnMobile />
         <div className="ml-auto flex items-center gap-2">
           <HeaderControls />
