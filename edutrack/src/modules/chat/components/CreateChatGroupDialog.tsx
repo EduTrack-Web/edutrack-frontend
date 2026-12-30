@@ -59,7 +59,7 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
                   type="button"
                 >
                   {vm.avatarPreviewUrl ? (
-                    <img alt={t('chat.createGroup.avatarPreviewAlt')} className="size-full object-cover" src={vm.avatarPreviewUrl} />
+                    <img alt={t('chat.createGroup.avatarPreviewAlt')} className="size-full rounded-full object-cover" src={vm.avatarPreviewUrl} />
                   ) : (
                     <ChatActionIcon className="size-5" name="camera" />
                   )}
@@ -122,7 +122,7 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
                 </div>
               </div>
             </div>
-            {vm.fieldErrors.participantIds && <p className="mt-1.5 shrink-0 text-xs font-semibold text-red-600 dark:text-red-300">{vm.fieldErrors.participantIds}</p>}
+            {vm.fieldErrors.participantIds && <p className="mt-1.5 shrink-0 text-xs font-semibold text-red-600 dark:text-red-300" data-form-error>{vm.fieldErrors.participantIds}</p>}
           </div>
         </form>
 

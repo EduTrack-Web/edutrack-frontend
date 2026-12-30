@@ -71,7 +71,7 @@ export function NoteCommentsPanel({
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="inline-flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-palette-200 text-[10px] font-bold text-palette-900 dark:bg-white/15 dark:text-white">
                       {avatarSrc ? (
-                        <img alt={comment.author.fullName} className="size-full object-cover" src={avatarSrc} />
+                        <img alt={comment.author.fullName} className="size-full rounded-full object-cover" src={avatarSrc} />
                       ) : (
                         <span aria-hidden="true">{comment.author.fullName.trim().charAt(0).toUpperCase() || '?'}</span>
                       )}

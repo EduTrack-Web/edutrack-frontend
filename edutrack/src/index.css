@@ -252,6 +252,9 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   color: #c1e8ff;
 }
 
+img.rounded-full { background: #ffffff; }
+.dark img.rounded-full { background: #000000; }
+[aria-invalid='true'], [data-form-error] { scroll-margin-block: 7rem; }
 .avatar-button { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; overflow: hidden; border: 2px solid rgb(255 255 255 / 0.78); border-radius: 999px; color: white; background: #548383; font-size: 0.75rem; font-weight: 900; box-shadow: 0 8px 22px rgb(2 16 36 / 0.14); }
 .avatar-button:hover { transform: translateY(-1px); box-shadow: 0 10px 26px rgb(2 16 36 / 0.2); }
 .account-menu-item { display: flex; min-height: 2.75rem; align-items: center; gap: 0.75rem; border-radius: 0.75rem; padding: 0.625rem 0.75rem; color: #021024; font-size: 0.875rem; font-weight: 700; text-align: left; }

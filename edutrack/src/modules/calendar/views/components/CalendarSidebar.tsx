@@ -347,7 +347,7 @@ export function CalendarSidebar({
 
                         {isMenuOpen && (
                           <div
-                            className="absolute left-0 z-20 mt-1 w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:right-0 sm:left-auto lg:right-0 lg:left-0 lg:w-auto dark:border-white/10 dark:bg-[#021024]"
+                            className="absolute right-0 z-20 mt-1 w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl lg:left-0 lg:w-auto dark:border-white/10 dark:bg-[#021024]"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <div className="space-y-1 border-b border-slate-100 pb-2 dark:border-white/10">
@@ -558,7 +558,7 @@ export function CalendarSidebar({
 
               {isHolidayMenuOpen && (
                 <div
-                  className="absolute left-0 z-20 mt-1 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:right-0 sm:left-auto lg:right-0 lg:left-0 lg:w-auto dark:border-white/10 dark:bg-[#021024]"
+                  className="absolute right-0 z-20 mt-1 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl lg:left-0 lg:w-auto dark:border-white/10 dark:bg-[#021024]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -759,7 +759,7 @@ export function CalendarSidebar({
 
                       {isMenuOpen && (
                         <div
-                          className="absolute left-0 z-30 mt-1 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl sm:right-0 sm:left-auto lg:right-0 lg:left-0 lg:w-auto dark:border-white/10 dark:bg-[#021024]"
+                          className="absolute right-0 z-30 mt-1 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl lg:left-0 lg:w-auto dark:border-white/10 dark:bg-[#021024]"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="border-b border-slate-100 px-2 pb-2 dark:border-white/10">

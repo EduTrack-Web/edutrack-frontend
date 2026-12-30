@@ -128,7 +128,7 @@ export function AccountPage() {
                   {currentAvatarSrc ? (
                     <img
                       alt={t('account.avatar.alt', { name: formData.fullName || user.fullName })}
-                      className="size-full object-cover transition duration-300 group-hover:scale-105"
+                      className="size-full rounded-full object-cover transition duration-300 group-hover:scale-105"
                       referrerPolicy="no-referrer"
                       src={currentAvatarSrc}
                     />
@@ -165,6 +165,7 @@ export function AccountPage() {
 
                 <div className="mt-2 flex items-center gap-1.5">
                   <InfoTooltip
+                    centerBelowLg
                     label={t('account.avatar.tooltipLabel')}
                     text={t('account.avatar.tooltipText')}
                   />
@@ -472,7 +473,7 @@ export function AccountPage() {
                 {user.avatarUrl ? (
                   <img
                     alt={t('account.avatar.alt', { name: user.fullName })}
-                    className="size-full object-cover"
+                    className="size-full rounded-full object-cover"
                     referrerPolicy="no-referrer"
                     src={formatAvatarUrl(user.avatarUrl)}
                   />

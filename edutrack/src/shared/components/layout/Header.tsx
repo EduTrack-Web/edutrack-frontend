@@ -104,7 +104,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <div className="relative" ref={notifRef}>
+          <div className="sm:relative" ref={notifRef}>
             <button
               aria-expanded={notifOpen}
               aria-label={t('header.notifications.ariaLabel')}
@@ -130,7 +130,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             </button>
 
             {notifOpen && (
-              <div className="glass-panel absolute right-0 top-14 w-80 max-w-[calc(100vw-2rem)] rounded-2xl p-3 animate-in fade-in zoom-in-95 duration-150 sm:w-88">
+              <div className="glass-panel absolute inset-x-0 top-[calc(100%+0.5rem)] rounded-2xl p-3 animate-in fade-in zoom-in-95 duration-150 sm:inset-x-auto sm:top-14 sm:right-0 sm:w-88">
                 <div className="flex items-center justify-between border-b border-palette-200/70 px-2 pb-2.5 dark:border-white/10">
                   <span className="text-xs font-black tracking-wider text-palette-900 uppercase dark:text-white">
                     {t('header.notifications.title')}
