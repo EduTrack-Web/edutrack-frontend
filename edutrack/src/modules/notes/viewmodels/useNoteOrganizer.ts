@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-import { NOTE_BULK_MOVE_MAX_COUNT } from '@/modules/notes/config/notes.config'
+import { NOTE_BULK_MAX_COUNT } from '@/modules/notes/config/notes.config'
 import { repairFolderParents } from '@/modules/notes/models/noteOrganizer'
 import type { NoteFolder, NotePlacement, NoteSummary } from '@/modules/notes/models/notes.types'
 import { notesApi } from '@/modules/notes/services/notesApi'
@@ -134,8 +134,8 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
       } else if (picker.kind === 'notes') {
         const noteIds = picker.notes.map((note) => note.id)
         const movedIds = new Set<string>()
-        for (let start = 0; start < noteIds.length; start += NOTE_BULK_MOVE_MAX_COUNT) {
-          const { data } = await notesApi.moveNotes(noteIds.slice(start, start + NOTE_BULK_MOVE_MAX_COUNT), destinationId)
+        for (let start = 0; start < noteIds.length; start += NOTE_BULK_MAX_COUNT) {
+          const { data } = await notesApi.moveNotes(noteIds.slice(start, start + NOTE_BULK_MAX_COUNT), destinationId)
           for (const id of data.noteIds) movedIds.add(id)
         }
         for (const note of picker.notes) {

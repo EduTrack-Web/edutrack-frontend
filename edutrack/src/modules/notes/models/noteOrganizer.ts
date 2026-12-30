@@ -1,4 +1,4 @@
-import { NOTE_FOLDER_MAX_DEPTH, toEditableNoteTitle } from '@/modules/notes/config/notes.config'
+import { NOTE_FOLDER_MAX_DEPTH, NOTE_TAG_GROUP_MIN_SHOWN, toEditableNoteTitle } from '@/modules/notes/config/notes.config'
 import type { NoteFolder, NoteListItem, NoteTag } from '@/modules/notes/models/notes.types'
 
 export interface NoteTagGroup {
@@ -60,6 +60,28 @@ export const groupNotesByTags = (notes: readonly NoteListItem[], locale: string)
   return [...groups.values()].sort((left, right) => {
     if (left.tags.length === 0 || right.tags.length === 0) return right.tags.length - left.tags.length
     return compareNames(nameOf(left), nameOf(right), locale)
+  })
+}
+
+export interface LimitedNoteTagGroup extends NoteTagGroup {
+  isCollapsed: boolean
+  isFullyShown: boolean
+  shownNotes: NoteListItem[]
+  hiddenCount: number
+}
+
+export const limitTagGroups = (
+  groups: readonly NoteTagGroup[],
+  collapsedKeys: readonly string[],
+  fullyShownKeys: ReadonlySet<string>,
+  columnCount: number,
+): LimitedNoteTagGroup[] => {
+  const limit = Math.max(NOTE_TAG_GROUP_MIN_SHOWN, columnCount * 2)
+  return groups.map((group) => {
+    const isCollapsed = collapsedKeys.includes(group.key)
+    const isFullyShown = group.notes.length > limit && fullyShownKeys.has(group.key)
+    const shownNotes = isCollapsed ? [] : isFullyShown ? group.notes : group.notes.slice(0, limit)
+    return { ...group, isCollapsed, isFullyShown, shownNotes, hiddenCount: group.notes.length - shownNotes.length }
   })
 }
 

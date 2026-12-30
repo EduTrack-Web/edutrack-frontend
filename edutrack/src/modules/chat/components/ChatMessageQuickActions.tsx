@@ -4,7 +4,7 @@ import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import type { RenderableChatMessage } from '@/modules/chat/components/ChatMessageBubble'
 import { buildTextNoteContentNode } from '@/modules/chat/models/chatGroupInteraction'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-import { createNoteFromDraft } from '@/modules/notes/services/createNoteFromDraft'
+import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 
@@ -30,11 +30,13 @@ export function ChatMessageExtraActions({
     if (!cleanText || isSavingNote) return
     setIsSavingNote(true)
     try {
+      const created = await notesApi.createNote()
+      const note = created.data.note
       const title = cleanText.split('\n')[0]?.trim().slice(0, 80) || t('chat.quickActions.noteTitleFallback')
-      await createNoteFromDraft({
+      await notesApi.updateNote(note.id, {
         title,
         content: buildTextNoteContentNode(cleanText, message.sender.fullName, language),
-        background: 'default',
+        background: note.background,
       })
       showToast(t('chat.integrations.savedToNote'), 'success')
       onAfterAction?.()

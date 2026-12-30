@@ -6,9 +6,11 @@ import {
   type CalendarEventLinkedNotesController,
 } from '@/modules/calendar/viewmodels/useCalendarEventLinkedNotes'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { BlankNoteDialog } from '@/modules/notes/components/BlankNoteDialog'
 import { resolveNoteDisplayTitle } from '@/modules/notes/config/notes.config'
-import { newNotePath } from '@/modules/notes/models/newNote'
 import type { NoteEventSharePermission } from '@/modules/notes/models/notes.types'
+import { notesApi } from '@/modules/notes/services/notesApi'
+import { useBlankNoteGuard } from '@/modules/notes/viewmodels/useBlankNoteGuard'
 import { ApiError } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
@@ -48,6 +50,8 @@ function CalendarEventLinkedNotesView({
   const { showToast } = useToast()
 
   const [isCreating, setIsCreating] = useState(false)
+  const blankNoteGuard = useBlankNoteGuard()
+  const isPreparingNote = isCreating || blankNoteGuard.isBusy
   const [isExpanded, setIsExpanded] = useState(!compact || vm.notes.length > 0)
   const [isActionMenuOpen, setActionMenuOpen] = useState(false)
   const [pendingLeave, setPendingLeave] = useState<PendingLeaveTarget | null>(null)
@@ -92,7 +96,7 @@ function CalendarEventLinkedNotesView({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isCreatePromptOpen, isCreating, pendingLeave, vm])
 
-  const executeCreateNote = async (permission: NoteEventSharePermission) => {
+  const executeCreateNote = async (permission: NoteEventSharePermission, blankNoteId?: string) => {
     if (isCreating) return
     setIsCreating(true)
     try {
@@ -110,13 +114,26 @@ function CalendarEventLinkedNotesView({
         setIsCreating(false)
         return
       }
+      let noteId = blankNoteId
+      if (noteId) {
+        await notesApi.linkEvent(noteId, targetEventId, permission).catch((error: unknown) => {
+          if (!(error instanceof ApiError && error.status === 409)) throw error
+        })
+      } else {
+        noteId = (await notesApi.createLinkedNote(targetEventId, permission)).data.note.id
+      }
       setCreatePromptOpen(false)
-      navigate(newNotePath({ eventId: targetEventId, eventPermission: permission }))
+      navigate(`/notes/${noteId}?returnEventId=${encodeURIComponent(targetEventId)}`)
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.events.loadError'), 'error')
       setIsCreating(false)
     }
   }
+
+  const requestCreateNote = (permission: NoteEventSharePermission) => blankNoteGuard.request({
+    create: () => executeCreateNote(permission),
+    reuse: (noteId) => executeCreateNote(permission, noteId),
+  })
 
   const handleOpenNote = (noteId: string) => {
     if (!eventId || confirmBeforeLeave) {
@@ -133,7 +150,7 @@ function CalendarEventLinkedNotesView({
       setCreatePromptOpen(true)
       return
     }
-    void executeCreateNote('view')
+    void requestCreateNote('view')
   }
 
   const handleChooseExistingClick = () => {
@@ -265,7 +282,7 @@ function CalendarEventLinkedNotesView({
         aria-haspopup="menu"
         aria-label={t('notes.events.createNote')}
         className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
-        disabled={isCreating}
+        disabled={isPreparingNote}
         onClick={() => setActionMenuOpen((open) => !open)}
         type="button"
       >
@@ -525,7 +542,7 @@ function CalendarEventLinkedNotesView({
                 align="left"
                 ariaLabel={t('notes.events.sharePermissionLabel')}
                 className="mt-1 min-h-9 w-full px-3 py-1.5 font-medium"
-                disabled={isCreating}
+                disabled={isPreparingNote}
                 onChange={(value) =>
                   setNewNotePermission(value as NoteEventSharePermission)
                 }
@@ -540,7 +557,7 @@ function CalendarEventLinkedNotesView({
             <div className="flex items-center justify-end gap-2 pt-1">
               <button
                 className="rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
-                disabled={isCreating}
+                disabled={isPreparingNote}
                 onClick={() => setCreatePromptOpen(false)}
                 type="button"
               >
@@ -548,8 +565,8 @@ function CalendarEventLinkedNotesView({
               </button>
               <button
                 className="rounded-xl bg-blue-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-blue-700 disabled:opacity-50"
-                disabled={isCreating}
-                onClick={() => void executeCreateNote(newNotePermission)}
+                disabled={isPreparingNote}
+                onClick={() => void requestCreateNote(newNotePermission)}
                 type="button"
               >
                 {t('notes.events.saveAndCreateNote')}
@@ -558,6 +575,8 @@ function CalendarEventLinkedNotesView({
           </section>
         </div>
       )}
+
+      <BlankNoteDialog guard={blankNoteGuard} />
 
       {pendingLeave && (
         <div

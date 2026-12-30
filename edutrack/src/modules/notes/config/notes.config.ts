@@ -16,8 +16,9 @@ export const NOTE_LEAVE_SAVE_TIMEOUT_MS = 10_000
 export const NOTE_TAG_NAME_MAX_LENGTH = 50
 export const NOTE_FOLDER_NAME_MAX_LENGTH = 60
 export const NOTE_FOLDER_MAX_DEPTH = 5
-export const NOTE_BULK_MOVE_MAX_COUNT = 200
+export const NOTE_BULK_MAX_COUNT = 200
 export const NOTE_TAG_MAX_PER_NOTE = 10
+export const NOTE_TAG_GROUP_MIN_SHOWN = 6
 
 export const NOTE_TAG_COLOR_OPTIONS = [
   '#d81b60',

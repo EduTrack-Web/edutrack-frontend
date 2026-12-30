@@ -7,6 +7,7 @@ import {
   folderPath,
   folderRows,
   groupNotesByTags,
+  limitTagGroups,
   notesInFolder,
   repairFolderParents,
   sortPinnedFirst,
@@ -36,6 +37,17 @@ describe('note pinning and tag groups', () => {
   it('moves pinned notes to the front and keeps the existing order otherwise', () => {
     const notes = [note('a'), note('b', [], { isPinned: true }), note('c'), note('d', [], { isPinned: true })]
     expect(ids(sortPinnedFirst(notes))).toEqual(['b', 'd', 'a', 'c'])
+  })
+
+  it('shows only a few notes per group until the group is opened fully or collapsed', () => {
+    const hsk = tag('2', 'HSK1.0')
+    const groups = groupNotesByTags([...Array.from({ length: 9 }, (_, index) => note(`h${index}`, [hsk])), note('none')], 'vi-VN')
+    const summary = (collapsed: string[], shown: string[], columns: number) =>
+      limitTagGroups(groups, collapsed, new Set(shown), columns).map((group) => [group.shownNotes.length, group.hiddenCount, group.isFullyShown])
+    expect(summary([], [], 1)).toEqual([[6, 3, false], [1, 0, false]])
+    expect(summary([], [], 4)).toEqual([[8, 1, false], [1, 0, false]])
+    expect(summary([], ['2', ''], 1)).toEqual([[9, 0, true], [1, 0, false]])
+    expect(summary(['2'], ['2'], 1)[0]).toEqual([0, 9, true])
   })
 
   it('puts a note with several tags into one combined group only', () => {

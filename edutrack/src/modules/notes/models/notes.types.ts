@@ -89,6 +89,11 @@ export interface NoteTag {
 
 export type NoteListView = 'all' | 'tags' | 'folders'
 
+export interface BlankNote {
+  id: string
+  title: string
+}
+
 export interface NoteFolder {
   id: string
   name: string

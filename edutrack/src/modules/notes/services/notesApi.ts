@@ -1,8 +1,8 @@
 import { shrinkImage } from '@/shared/media/shrinkImage'
 import { request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
-import type { NoteDraft } from '@/modules/notes/models/noteAutosave'
 import type {
+  BlankNote,
   NoteAccessRequestItem,
   NoteCommentItem,
   NoteDetail,
@@ -35,11 +35,12 @@ export const notesApi = {
       defaultView?: NoteListView
     }>>(`/notes${suffix}`)
   },
-  createNote: (draft: NoteDraft, folderId?: string | null) =>
+  createNote: (folderId: string | null = null) =>
     request<ApiSuccess<{ note: NoteDetail }>>('/notes', {
       method: 'POST',
-      body: JSON.stringify({ ...draft, ...(folderId ? { folderId } : {}) }),
+      ...(folderId ? { body: JSON.stringify({ folderId }) } : {}),
     }),
+  getBlankNotes: () => request<ApiSuccess<{ notes: BlankNote[] }>>('/notes/blank'),
   updatePlacement: (noteId: string, placement: Partial<NotePlacement>) =>
     request<ApiSuccess<{ placement: NotePlacement }>>(`/notes/${noteId}/placement`, {
       method: 'PATCH',
@@ -49,6 +50,11 @@ export const notesApi = {
     request<ApiSuccess<{ noteIds: string[]; folderId: string | null }>>('/notes/placements', {
       method: 'PATCH',
       body: JSON.stringify({ noteIds, folderId }),
+    }),
+  moveNotesToTrash: (noteIds: string[]) =>
+    request<ApiSuccess<{ noteIds: string[] }>>('/notes/trash', {
+      method: 'POST',
+      body: JSON.stringify({ noteIds }),
     }),
   setDefaultView: (defaultView: NoteListView) =>
     request<ApiSuccess<{ defaultView: NoteListView }>>('/notes/preferences', {
@@ -85,12 +91,12 @@ export const notesApi = {
     request<ApiSuccess<{ events: LinkedCalendarEvent[] }>>(`/notes/${noteId}/events`),
   getLinkedNotes: (eventId: string) =>
     request<ApiSuccess<{ notes: LinkedNote[] }>>(`/notes/events/${eventId}/linked-notes`),
-  createLinkedNote: (eventId: string, eventPermission: NoteEventSharePermission = 'view', draft?: NoteDraft) =>
+  createLinkedNote: (eventId: string, eventPermission: NoteEventSharePermission = 'view') =>
     request<ApiSuccess<{ note: NoteDetail & { eventPermission: NoteEventSharePermission } }>>(
       `/notes/events/${eventId}/linked-notes`,
       {
         method: 'POST',
-        body: JSON.stringify({ eventPermission, ...draft }),
+        body: JSON.stringify({ eventPermission }),
       },
     ),
   linkEvent: (noteId: string, eventId: string, eventPermission?: NoteEventSharePermission) =>

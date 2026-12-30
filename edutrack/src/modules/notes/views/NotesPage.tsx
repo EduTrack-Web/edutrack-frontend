@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
+import { BlankNoteDialog } from '@/modules/notes/components/BlankNoteDialog'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteCard } from '@/modules/notes/components/NoteCard'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
@@ -23,6 +24,7 @@ export function NotesPage() {
   const vm = useNotesViewModel()
   const { updateContainerWidth, reportCardHeights } = vm
   const shareVm = useNoteShareViewModel(vm.setPendingAccessRequestCount)
+  const isCreating = vm.blankNoteGuard.isBusy
   const isSearchingKeyword = vm.isSearching && !vm.isLoading && vm.searchQuery.trim().length > 0
   const sectionRef = useRef<HTMLElement>(null)
   const cardElementsRef = useRef<Map<string, HTMLElement>>(new Map())
@@ -93,7 +95,7 @@ export function NotesPage() {
 
   const renderCard = (note: NoteListItem) => (
     <NoteCard
-      cardRef={vm.view === 'tags' ? undefined : (element) => registerNoteCardRef(note.id, element)}
+      cardRef={(element) => registerNoteCardRef(note.id, element)}
       folderName={vm.folderNameOf(note)}
       isDuplicating={vm.busyNoteId === note.id}
       isSelected={vm.selection.isSelected(note.id)}
@@ -113,8 +115,8 @@ export function NotesPage() {
   )
 
   return (
-    <div className="w-full max-w-none space-y-3">
-      <section aria-labelledby="notes-page-title" ref={sectionRef}>
+    <div className="flex w-full max-w-none flex-1 flex-col">
+      <section aria-labelledby="notes-page-title" className="pb-3" ref={sectionRef}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white" id="notes-page-title">{t('notes.list.title')}</h1>
           <div className="flex shrink-0 items-center gap-2">
@@ -135,9 +137,9 @@ export function NotesPage() {
               <NoteActionIcon name="trash" />
               <span className="hidden sm:inline">{t('notes.list.trash')}</span>
             </button>
-            <button aria-label={t('notes.list.create')} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 p-0 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto sm:px-4 sm:py-2" onClick={vm.createNote} type="button">
+            <button aria-label={t(isCreating ? 'notes.list.creatingAria' : 'notes.list.create')} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 p-0 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto sm:px-4 sm:py-2" disabled={isCreating || vm.isCreateBlocked} onClick={vm.createNote} type="button">
               <Icon className="size-4 shrink-0" name="plus" />
-              <span className="hidden sm:inline">{t('notes.list.create')}</span>
+              <span className="hidden sm:inline">{t(isCreating ? 'notes.list.creating' : 'notes.list.create')}</span>
             </button>
           </div>
         </div>
@@ -198,7 +200,7 @@ export function NotesPage() {
               <NoteFolderBrowser currentFolderId={vm.currentFolderId} notes={vm.notes} onOpenFolder={vm.openFolder} onSortChange={vm.setFolderSort} organizer={vm.organizer} sort={vm.folderSort} />
             )}
             {vm.view === 'tags' ? (
-              <NoteTagGroups groups={vm.tagGroups} renderCard={renderCard} />
+              <NoteTagGroups cardHeights={vm.cardHeights} columnCount={vm.columnCount} renderCard={renderCard} state={vm.tagView} />
             ) : (
               <div className="mt-3.5 space-y-4">
                 {vm.sections.map((section) => (
@@ -219,7 +221,11 @@ export function NotesPage() {
       </section>
 
       {vm.selection.isSelecting && (
-        <NoteSelectionBar onMove={() => void vm.organizer.openMoveNotes(vm.selection.selectedNotes)} selection={vm.selection} />
+        <NoteSelectionBar
+          onMove={() => void vm.organizer.openMoveNotes(vm.selection.selectedNotes)}
+          onTrash={vm.requestTrashSelected}
+          selection={vm.selection}
+        />
       )}
 
       {vm.noteToTrash && (
@@ -233,6 +239,22 @@ export function NotesPage() {
           title={t('notes.editor.deleteTitle')}
         />
       )}
+
+      {vm.bulkTrash && (
+        <NoteConfirmDialog
+          confirmLabel={t('notes.editor.deleteConfirm')}
+          description={[
+            t('notes.select.trashDescription'),
+            vm.bulkTrash.sharedCount > 0 ? t('notes.select.trashSkipShared', { count: vm.bulkTrash.sharedCount }) : '',
+          ].filter(Boolean).join(' ')}
+          icon={<NoteActionIcon name="trash" />}
+          isBusy={vm.isTrashingMany}
+          onCancel={vm.cancelTrashSelected}
+          onConfirm={() => void vm.trashSelected()}
+          title={t('notes.select.trashTitle', { count: vm.bulkTrash.noteIds.length })}
+        />
+      )}
+      <BlankNoteDialog guard={vm.blankNoteGuard} />
 
       {vm.activeTagNoteId && (
         <NoteTagDialog
