@@ -23,12 +23,14 @@ import type {
   NoteDetail,
   NoteImageUploadResult,
   NotePermission,
+  NotePlacement,
   NotePresenceViewer,
   NoteRealtimeUpdatePayload,
   NoteRemoteCursor,
   NoteTag,
 } from '@/modules/notes/models/notes.types'
 import { noteOfflineDraftStorage } from '@/modules/notes/services/noteOfflineDraftStorage'
+import { noteListPath } from '@/modules/notes/services/noteListLocation'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { createNotesSocket, type NotesSocket } from '@/modules/notes/services/notesSocket'
 import { NOTIFICATIONS_REFRESH_EVENT } from '@/modules/notifications/services/notificationEvents'
@@ -266,6 +268,10 @@ export function useNoteEditorViewModel() {
     return () => { active = false }
   }, [applyLoadedNote, candidateEventId, noteId, showToast, t])
 
+  const applyPlacement = useCallback((targetNoteId: string, placement: NotePlacement) => {
+    setNote((current) => (current?.id === targetNoteId ? { ...current, ...placement } : current))
+  }, [])
+
   const setPendingAccessRequestCount = useCallback((targetNoteId: string, count: number) => {
     setNote((current) => (
       current?.id === targetNoteId ? { ...current, pendingAccessRequestCount: count } : current
@@ -394,6 +400,8 @@ export function useNoteEditorViewModel() {
           setNote((current) => ({
             ...result.data.note,
             pendingAccessRequestCount: current?.pendingAccessRequestCount,
+            isPinned: current?.isPinned,
+            folderId: current?.folderId,
           }))
           lastErrorSnapshotRef.current = null
           retryPausedRef.current = false
@@ -744,7 +752,7 @@ export function useNoteEditorViewModel() {
       noteOfflineDraftStorage.clear(noteId)
       setIsDeleteDialogOpen(false)
       showToast(tApi(result.message, 'notes.vm.trashedToast'), 'success')
-      navigate('/notes', { replace: true })
+      navigate(noteListPath(), { replace: true })
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.trashError'), 'error')
       setIsDeleting(false)
@@ -890,6 +898,7 @@ export function useNoteEditorViewModel() {
   }
 
   return {
+    applyPlacement,
     setPendingAccessRequestCount,
     note,
     title,
@@ -982,7 +991,7 @@ export function useNoteEditorViewModel() {
     duplicateNote,
     uploadImage,
     retry: loadNote,
-    goToNotes: () => navigate(returnEventId ? `/calendar?linkedEventId=${encodeURIComponent(returnEventId)}` : '/notes'),
-    goToNotesList: () => navigate('/notes'),
+    goToNotes: () => navigate(returnEventId ? `/calendar?linkedEventId=${encodeURIComponent(returnEventId)}` : noteListPath()),
+    goToNotesList: () => navigate(noteListPath()),
   }
 }

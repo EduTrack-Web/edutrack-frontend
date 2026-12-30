@@ -11,6 +11,7 @@ import { NoteCommentsPanel } from '@/modules/notes/components/NoteCommentsPanel'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
 import { NoteEditor } from '@/modules/notes/components/NoteEditor'
 import { NoteEventLinks } from '@/modules/notes/components/NoteEventLinks'
+import { NoteOrganizerDialogs } from '@/modules/notes/components/NoteOrganizerDialogs'
 import { NotePresenceAvatars } from '@/modules/notes/components/NotePresenceAvatars'
 import { NoteShareDialog } from '@/modules/notes/components/NoteShareDialog'
 import { NoteTagChips } from '@/modules/notes/components/NoteTagChips'
@@ -23,6 +24,7 @@ import {
 import { shareButtonLabel } from '@/modules/notes/models/noteAccessRequests'
 import type { NotePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
+import { useNoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
 import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
@@ -37,6 +39,8 @@ export function NoteEditorPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const shareVm = useNoteShareViewModel(vm.setPendingAccessRequestCount)
   const { open: openShareDialog } = shareVm
+  const organizer = useNoteOrganizer({ onPlacementChange: vm.applyPlacement })
+  const organizedNote = vm.note?.isPinned === undefined ? null : vm.note
   const handledShareLinkRef = useRef(false)
   const [requestedPermission, setRequestedPermission] = useState<NotePermission>('view')
   const [requestMessage, setRequestMessage] = useState('')
@@ -320,9 +324,12 @@ export function NoteEditorPage() {
 
           <NoteActionsMenu
             isDuplicating={vm.isDuplicating}
+            isPinned={Boolean(vm.note?.isPinned)}
             onDelete={vm.note?.access.role === 'owner' ? vm.openDeleteDialog : undefined}
             onDuplicate={() => void vm.duplicateNote()}
+            onMoveToFolder={organizedNote ? () => void organizer.openMoveNote(organizedNote) : undefined}
             onTags={() => void vm.openTagDialog()}
+            onTogglePin={organizedNote ? () => void organizer.togglePin(organizedNote) : undefined}
           />
         </div>
       </header>
@@ -459,6 +466,7 @@ export function NoteEditorPage() {
         />
       )}
 
+      <NoteOrganizerDialogs vm={organizer} />
       <NoteShareDialog vm={shareVm} />
 
       {blocker.state === 'blocked' && (

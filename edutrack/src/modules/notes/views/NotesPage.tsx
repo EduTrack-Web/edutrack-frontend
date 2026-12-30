@@ -2,27 +2,23 @@ import { useCallback, useEffect, useRef } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
-import {
-  getNoteBackgroundOption,
-  NOTE_DEFAULT_TITLE,
-  resolveNoteDisplayTitle,
-} from '@/modules/notes/config/notes.config'
-import { shareButtonLabel } from '@/modules/notes/models/noteAccessRequests'
-import { formatNoteCardTimestamp } from '@/modules/notes/models/noteLayout'
-import { NotePreview } from '@/modules/notes/components/NotePreview'
-import { NoteAccessRequestBadge } from '@/modules/notes/components/NoteAccessRequestBadge'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
-import { NoteActionsMenu } from '@/modules/notes/components/NoteActionsMenu'
+import { NoteCard } from '@/modules/notes/components/NoteCard'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
-import { NoteTagChips } from '@/modules/notes/components/NoteTagChips'
+import { NoteFolderBrowser } from '@/modules/notes/components/NoteFolderBrowser'
+import { NoteMasonry } from '@/modules/notes/components/NoteMasonry'
+import { NoteOrganizerDialogs } from '@/modules/notes/components/NoteOrganizerDialogs'
 import { NoteTagDialog } from '@/modules/notes/components/NoteTagDialog'
+import { NoteTagGroups } from '@/modules/notes/components/NoteTagGroups'
 import { NoteTagFilterDropdown } from '@/modules/notes/components/NoteTagFilterDropdown'
 import { NoteShareDialog } from '@/modules/notes/components/NoteShareDialog'
+import { NoteViewMenu } from '@/modules/notes/components/NoteViewMenu'
+import type { NoteListItem } from '@/modules/notes/models/notes.types'
 import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
 import { useNotesViewModel } from '@/modules/notes/viewmodels/useNotesViewModel'
 
 export function NotesPage() {
-  const { language, t } = useTranslation()
+  const { t } = useTranslation()
   const vm = useNotesViewModel()
   const { updateContainerWidth, reportCardHeights } = vm
   const shareVm = useNoteShareViewModel(vm.setPendingAccessRequestCount)
@@ -94,6 +90,24 @@ export function NotesPage() {
     }
   }, [])
 
+  const renderCard = (note: NoteListItem) => (
+    <NoteCard
+      cardRef={vm.view === 'tags' ? undefined : (element) => registerNoteCardRef(note.id, element)}
+      folderName={vm.folderNameOf(note)}
+      isDuplicating={vm.busyNoteId === note.id}
+      key={note.id}
+      note={note}
+      onDelete={vm.requestMoveToTrash}
+      onDuplicate={(noteId) => void vm.duplicateNote(noteId)}
+      onMoveToFolder={vm.canOrganize ? (target) => void vm.organizer.openMoveNote(target) : undefined}
+      onOpen={vm.openNote}
+      onShare={(target) => void shareVm.open(target)}
+      onTags={(noteId) => void vm.openTagDialog(noteId)}
+      onTogglePin={vm.canOrganize ? (target) => void vm.organizer.togglePin(target) : undefined}
+      showTags={vm.view !== 'tags'}
+    />
+  )
+
   return (
     <div className="w-full max-w-none space-y-3">
       <section aria-labelledby="notes-page-title" ref={sectionRef}>
@@ -121,6 +135,16 @@ export function NotesPage() {
             {vm.searchQuery && <button aria-label={t('notes.list.clearSearchAria')} className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500" onClick={() => vm.updateSearchQuery('')} type="button"><NoteActionIcon name="close" /></button>}
           </div>
           <NoteTagFilterDropdown onClear={vm.clearTagFilters} onToggle={vm.toggleFilterTag} selectedTagIds={vm.filterTagIds} tags={vm.availableTags} />
+          {!vm.isLoading && !vm.loadFailed && (
+            <NoteViewMenu
+              defaultView={vm.defaultView}
+              isSavingDefault={vm.isSavingDefaultView}
+              onSelect={vm.selectView}
+              onSetDefault={() => void vm.saveDefaultView()}
+              view={vm.view}
+              views={vm.availableViews}
+            />
+          )}
         </div>
 
         {vm.isLoading ? (
@@ -144,7 +168,7 @@ export function NotesPage() {
             <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">{t('notes.list.loadFailedTitle')}</h3>
             <button className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={() => void vm.retry()} type="button">{t('notes.editor.retry')}</button>
           </div>
-        ) : vm.notes.length === 0 ? (
+        ) : vm.notes.length === 0 && !vm.isBrowsingFolders ? (
           <div className="mt-3.5 flex flex-col items-center justify-center px-4 py-10 text-center">
             <span className="grid size-14 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
               <Icon className="size-7" name="notes" />
@@ -152,96 +176,28 @@ export function NotesPage() {
             <h3 className="mt-3 text-base font-extrabold text-palette-900 dark:text-white">{t(vm.hasSearchFilters ? 'notes.list.emptyFiltered' : 'notes.list.emptyAll')}</h3>
           </div>
         ) : (
-          <div
-            className="mt-3.5 grid items-start gap-2.5"
-            style={{ gridTemplateColumns: `repeat(${vm.columnCount}, minmax(0, 1fr))` }}
-          >
-            {vm.noteColumns.map((column, columnIndex) => (
-              <div className="flex min-w-0 flex-col gap-2.5" key={`note-column-${columnIndex}`}>
-                {column.map((note) => {
-                  const timestamp = formatNoteCardTimestamp(note.updatedAt, undefined, language)
-                  const isUntitled = !note.title || note.title === NOTE_DEFAULT_TITLE
-                  const displayTitle = resolveNoteDisplayTitle(note.title, t('notes.editor.titlePlaceholder'))
-                  return (
-                    <article
-                      aria-label={t('notes.list.openNoteAria', { title: displayTitle })}
-                      className={`relative w-full rounded-2xl border border-palette-200/80 p-2.5 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-palette-500/50 hover:shadow-md focus-within:z-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 sm:p-3 dark:border-white/10 ${getNoteBackgroundOption(note.background).cardClass}`}
-                      data-note-id={note.id}
-                      key={note.id}
-                      onClick={() => vm.openNote(note.id)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault()
-                          vm.openNote(note.id)
-                        }
-                      }}
-                      ref={(element) => registerNoteCardRef(note.id, element)}
-                      role="button"
-                      tabIndex={0}
-                    >
-                      <span className={`line-clamp-2 text-sm font-bold text-palette-900 dark:text-white ${isUntitled ? 'opacity-70' : ''}`}>{displayTitle}</span>
-                      <div className="mt-1.5 text-xs leading-5 text-slate-700 sm:text-sm dark:text-slate-200">
-                        {note.preview ? <NotePreview content={note.contentPreview} /> : <span className="italic opacity-60">{t('notes.list.noContent')}</span>}
-                      </div>
-                      {note.tags.length > 0 && (
-                        <div className="mt-2.5">
-                          <NoteTagChips compact tags={note.tags} />
-                        </div>
-                      )}
-                      <div className="mt-2 flex min-w-0 items-center justify-between gap-1">
-                        <time
-                          className="min-w-0 truncate text-[11px] font-semibold text-slate-500 dark:text-slate-300"
-                          dateTime={note.updatedAt}
-                          title={timestamp.tooltip}
-                        >
-                          <span className="sm:hidden">{timestamp.compact}</span>
-                          <span className="hidden sm:inline">{timestamp.full}</span>
-                        </time>
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          {note.access.isSharedWithMe && (
-                            <button
-                              aria-label={
-                                note.owner
-                                  ? t('notes.list.ownerShort', { name: note.owner.fullName })
-                                  : t('notes.list.sharedWithYou')
-                              }
-                              className="note-more-button !size-7 !p-1 text-palette-700 dark:text-palette-200"
-                              onClick={(event) => { event.stopPropagation(); void shareVm.open(note) }}
-                              title={
-                                note.owner
-                                  ? t('notes.list.ownerWithUser', { name: note.owner.fullName, username: note.owner.username })
-                                  : t('notes.list.sharedWithYou')
-                              }
-                              type="button"
-                            >
-                              <NoteActionIcon className="size-4" name="users" />
-                            </button>
-                          )}
-                          <button
-                            aria-label={shareButtonLabel(note.pendingAccessRequestCount, t)}
-                            className="note-more-button relative !size-7 !p-1"
-                            onClick={(event) => { event.stopPropagation(); void shareVm.open(note) }}
-                            title={t('notes.editor.shareAria')}
-                            type="button"
-                          >
-                            <NoteActionIcon className="size-4" name="share" />
-                            <NoteAccessRequestBadge count={note.pendingAccessRequestCount} />
-                          </button>
-                          <NoteActionsMenu
-                            compact
-                            isDuplicating={vm.busyNoteId === note.id}
-                            onDelete={note.access.role === 'owner' ? () => vm.requestMoveToTrash(note) : undefined}
-                            onDuplicate={() => void vm.duplicateNote(note.id)}
-                            onTags={() => void vm.openTagDialog(note.id)}
-                          />
-                        </div>
-                      </div>
-                    </article>
-                  )
-                })}
+          <>
+            {vm.isBrowsingFolders && (
+              <NoteFolderBrowser currentFolderId={vm.currentFolderId} notes={vm.notes} onOpenFolder={vm.openFolder} organizer={vm.organizer} />
+            )}
+            {vm.view === 'tags' ? (
+              <NoteTagGroups groups={vm.tagGroups} renderCard={renderCard} />
+            ) : (
+              <div className="mt-3.5 space-y-4">
+                {vm.sections.map((section) => (
+                  <section aria-label={section.title} key={section.key}>
+                    {section.title && <h2 className="mb-2 text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-300">{section.title}</h2>}
+                    <NoteMasonry cardHeights={vm.cardHeights} columnCount={vm.columnCount} notes={section.notes} renderCard={renderCard} />
+                  </section>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+            {vm.isBrowsingFolders && vm.isCurrentFolderEmpty && (
+              <p className="px-4 py-10 text-center text-sm font-semibold text-slate-600 dark:text-slate-300">
+                {t(vm.currentFolderId ? 'notes.folders.empty' : 'notes.folders.emptyRoot')}
+              </p>
+            )}
+          </>
         )}
       </section>
 
@@ -283,6 +239,7 @@ export function NotesPage() {
           selectedTagIds={vm.selectedTagIds}
         />
       )}
+      <NoteOrganizerDialogs vm={vm.organizer} />
       <NoteShareDialog vm={shareVm} />
     </div>
   )

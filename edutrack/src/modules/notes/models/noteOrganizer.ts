@@ -1,0 +1,113 @@
+import { NOTE_FOLDER_MAX_DEPTH } from '@/modules/notes/config/notes.config'
+import type { NoteFolder, NoteListItem, NoteTag } from '@/modules/notes/models/notes.types'
+
+export interface NoteTagGroup {
+  key: string
+  tags: NoteTag[]
+  notes: NoteListItem[]
+}
+
+export interface NoteFolderRow {
+  folder: NoteFolder
+  depth: number
+}
+
+const compareNames = (left: string, right: string, locale: string): number =>
+  left.localeCompare(right, locale, { numeric: true, sensitivity: 'base' })
+
+export const sortPinnedFirst = <T extends { isPinned?: boolean | undefined }>(notes: readonly T[]): T[] =>
+  [...notes].sort((left, right) => Number(Boolean(right.isPinned)) - Number(Boolean(left.isPinned)))
+
+export const groupNotesByTags = (notes: readonly NoteListItem[], locale: string): NoteTagGroup[] => {
+  const groups = new Map<string, NoteTagGroup>()
+  for (const note of notes) {
+    const key = note.tags.map((tag) => tag.id).sort().join('+')
+    const group = groups.get(key)
+    if (group) group.notes.push(note)
+    else {
+      groups.set(key, {
+        key,
+        tags: [...note.tags].sort((left, right) => compareNames(left.name, right.name, locale)),
+        notes: [note],
+      })
+    }
+  }
+  const nameOf = (group: NoteTagGroup) => group.tags.map((tag) => tag.name).join(' + ')
+  return [...groups.values()].sort((left, right) => {
+    if (left.tags.length === 0 || right.tags.length === 0) return right.tags.length - left.tags.length
+    return compareNames(nameOf(left), nameOf(right), locale)
+  })
+}
+
+export const repairFolderParents = (folders: readonly NoteFolder[]): NoteFolder[] => {
+  const byId = new Map(folders.map((folder) => [folder.id, folder]))
+  return folders.map((folder) => {
+    if (!folder.parentId) return folder
+    if (!byId.has(folder.parentId)) return { ...folder, parentId: null }
+    const visited = new Set<string>()
+    let current: NoteFolder | undefined = byId.get(folder.parentId)
+    while (current && !visited.has(current.id)) {
+      if (current.id === folder.id) return { ...folder, parentId: null }
+      visited.add(current.id)
+      current = current.parentId ? byId.get(current.parentId) : undefined
+    }
+    return folder
+  })
+}
+
+export const childFolders = (
+  folders: readonly NoteFolder[],
+  parentId: string | null,
+  locale: string,
+): NoteFolder[] => folders
+  .filter((folder) => folder.parentId === parentId)
+  .sort((left, right) => compareNames(left.name, right.name, locale))
+
+export const folderRows = (folders: readonly NoteFolder[], locale: string): NoteFolderRow[] => {
+  const rows: NoteFolderRow[] = []
+  const visit = (parentId: string | null, depth: number) => {
+    for (const folder of childFolders(folders, parentId, locale)) {
+      rows.push({ folder, depth })
+      visit(folder.id, depth + 1)
+    }
+  }
+  visit(null, 1)
+  return rows
+}
+
+export const folderPath = (folders: readonly NoteFolder[], folderId: string | null | undefined): NoteFolder[] => {
+  const path: NoteFolder[] = []
+  let current = folders.find((folder) => folder.id === folderId)
+  while (current) {
+    path.unshift(current)
+    const { parentId } = current
+    current = parentId ? folders.find((folder) => folder.id === parentId) : undefined
+  }
+  return path
+}
+
+const subtreeHeight = (folders: readonly NoteFolder[], folderId: string): number =>
+  1 + Math.max(0, ...folders.filter((folder) => folder.parentId === folderId)
+    .map((folder) => subtreeHeight(folders, folder.id)))
+
+export const canAddFolderInside = (folders: readonly NoteFolder[], parentId: string | null): boolean =>
+  folderPath(folders, parentId).length < NOTE_FOLDER_MAX_DEPTH
+
+export const canMoveFolderTo = (
+  folders: readonly NoteFolder[],
+  folderId: string,
+  parentId: string | null,
+): boolean => {
+  const destination = folderPath(folders, parentId)
+  return !destination.some((folder) => folder.id === folderId)
+    && destination.length + subtreeHeight(folders, folderId) <= NOTE_FOLDER_MAX_DEPTH
+}
+
+export const notesInFolder = <T extends { folderId?: string | null | undefined }>(
+  notes: readonly T[],
+  folders: readonly NoteFolder[],
+  folderId: string | null,
+): T[] => {
+  const knownIds = new Set(folders.map((folder) => folder.id))
+  return notes.filter((note) => (note.folderId && knownIds.has(note.folderId) ? note.folderId : null) === folderId)
+}

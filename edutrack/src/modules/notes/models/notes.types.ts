@@ -44,6 +44,8 @@ export interface NoteSummary {
   access: NoteAccess
   owner?: NoteShareUser
   pendingAccessRequestCount?: number | undefined
+  isPinned?: boolean | undefined
+  folderId?: string | null | undefined
 }
 
 export interface NoteListItem extends NoteSummary {
@@ -83,6 +85,19 @@ export interface NoteTag {
   name: string
   color: string
   createdAt: string
+}
+
+export type NoteListView = 'all' | 'tags' | 'folders'
+
+export interface NoteFolder {
+  id: string
+  name: string
+  parentId: string | null
+}
+
+export interface NotePlacement {
+  isPinned: boolean
+  folderId: string | null
 }
 
 export interface NoteCollaborator extends NoteShareUser {

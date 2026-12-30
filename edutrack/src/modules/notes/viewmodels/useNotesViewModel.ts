@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
@@ -10,13 +10,12 @@ import {
   NOTE_TAG_MAX_PER_NOTE,
   NOTE_TAG_NAME_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
-import type { NoteListItem, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
-import {
-  distributeNotesIntoColumns,
-  getNotesColumnCountForWidth,
-  sortNotesNewestFirst,
-} from '@/modules/notes/models/noteLayout'
+import type { NoteFolder, NoteListItem, NoteListView, NotePlacement, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
+import { getNotesColumnCountForWidth, sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
+import { childFolders, groupNotesByTags, notesInFolder, sortPinnedFirst } from '@/modules/notes/models/noteOrganizer'
+import { rememberNoteListSearch } from '@/modules/notes/services/noteListLocation'
 import { notesApi } from '@/modules/notes/services/notesApi'
+import { useNoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
 import { NOTIFICATIONS_REFRESH_EVENT } from '@/modules/notifications/services/notificationEvents'
 
 const getInitialColumnCount = (): number => {
@@ -24,6 +23,15 @@ const getInitialColumnCount = (): number => {
   const estimatedContentWidth = window.innerWidth >= 768 ? window.innerWidth - 292 : window.innerWidth
   return getNotesColumnCountForWidth(estimatedContentWidth)
 }
+
+interface NoteSection {
+  key: string
+  title?: string
+  notes: NoteListItem[]
+}
+
+const isListView = (value: string | null): value is NoteListView =>
+  value === 'all' || value === 'tags' || value === 'folders'
 
 export function useNotesViewModel() {
   const navigate = useNavigate()
@@ -54,6 +62,23 @@ export function useNotesViewModel() {
   const [filterTagIds, setFilterTagIds] = useState<string[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const searchRequestIdRef = useRef(0)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [canOrganize, setCanOrganize] = useState(false)
+  const [savedDefaultView, setSavedDefaultView] = useState<NoteListView>('all')
+  const [isSavingDefaultView, setIsSavingDefaultView] = useState(false)
+  const [reloadToken, setReloadToken] = useState(0)
+
+  const applyPlacement = useCallback((noteId: string, placement: NotePlacement) => {
+    setNotes((current) => current.map((note) => (note.id === noteId ? { ...note, ...placement } : note)))
+  }, [])
+  const organizer = useNoteOrganizer({
+    onPlacementChange: applyPlacement,
+    onFolderDeleted: (folder: NoteFolder) => setNotes((current) => current.map((note) => (
+      note.folderId === folder.id ? { ...note, folderId: folder.parentId } : note
+    ))),
+    onFolderMissing: () => setReloadToken((current) => current + 1),
+  })
+  const { folders, setFolders } = organizer
 
   const loadNotes = useCallback(async () => {
     const requestId = searchRequestIdRef.current + 1
@@ -65,6 +90,9 @@ export function useNotesViewModel() {
       if (searchRequestIdRef.current !== requestId) return
       const hasSearchKeyword = searchQuery.trim().length > 0
       setNotes(hasSearchKeyword ? result.data.notes : sortNotesNewestFirst(result.data.notes))
+      setCanOrganize(Boolean(result.data.folders))
+      setFolders(result.data.folders ?? [])
+      setSavedDefaultView(result.data.defaultView ?? 'all')
       if (result.data.invalidTagIds.length > 0) {
         setFilterTagIds((current) => current.filter((tagId) => !result.data.invalidTagIds.includes(tagId)))
         showToast(t('notes.vm.invalidFilterTags'), 'warning')
@@ -79,13 +107,13 @@ export function useNotesViewModel() {
         setIsSearching(false)
       }
     }
-  }, [filterTagIds, searchQuery, showToast, t])
+  }, [filterTagIds, searchQuery, setFolders, showToast, t])
 
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(() => { if (active) void loadNotes() }, searchQuery ? 300 : 0)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [loadNotes, searchQuery])
+  }, [loadNotes, reloadToken, searchQuery])
 
   const setPendingAccessRequestCount = useCallback((noteId: string, count: number) => {
     setNotes((current) => current.map((note) => (
@@ -123,13 +151,66 @@ export function useNotesViewModel() {
     return () => { active = false }
   }, [showToast, t])
 
+  const hasKeyword = searchQuery.trim().length > 0
+  const hasSearchFilters = hasKeyword || filterTagIds.length > 0
+  const availableViews: readonly NoteListView[] = canOrganize ? ['all', 'tags', 'folders'] : ['all', 'tags']
+  const requestedView = searchParams.get('view')
+  const chosenView = isListView(requestedView) ? requestedView : savedDefaultView
+  const view = availableViews.includes(chosenView) ? chosenView : 'all'
+  const requestedFolderId = searchParams.get('folder')
+  const currentFolderId = view === 'folders' && folders.some((folder) => folder.id === requestedFolderId)
+    ? requestedFolderId
+    : null
+  const isBrowsingFolders = view === 'folders' && !hasSearchFilters
+
+  useEffect(() => {
+    const search = searchParams.toString()
+    rememberNoteListSearch(search ? `?${search}` : '')
+  }, [searchParams])
+
+  const tagGroups = useMemo(
+    () => (view === 'tags' ? groupNotesByTags(hasKeyword ? notes : sortPinnedFirst(notes), locale) : []),
+    [hasKeyword, locale, notes, view],
+  )
+  const sections = useMemo((): NoteSection[] => {
+    if (view === 'tags') return []
+    if (hasKeyword) return [{ key: 'results', notes }]
+    if (isBrowsingFolders) {
+      return [{ key: 'folder', notes: sortPinnedFirst(notesInFolder(notes, folders, currentFolderId)) }]
+    }
+    const pinned = notes.filter((note) => note.isPinned)
+    if (pinned.length === 0) return [{ key: 'others', notes }]
+    const others = notes.filter((note) => !note.isPinned)
+    return [
+      { key: 'pinned', title: t('notes.pin.pinned'), notes: pinned },
+      ...(others.length > 0 ? [{ key: 'others', title: t('notes.pin.others'), notes: others }] : []),
+    ]
+  }, [currentFolderId, folders, hasKeyword, isBrowsingFolders, notes, t, view])
+  const isCurrentFolderEmpty = isBrowsingFolders
+    && sections.every((section) => section.notes.length === 0)
+    && childFolders(folders, currentFolderId, locale).length === 0
+
+  const saveDefaultView = async () => {
+    if (isSavingDefaultView || view === savedDefaultView) return
+    setIsSavingDefaultView(true)
+    try {
+      setSavedDefaultView((await notesApi.setDefaultView(view)).data.defaultView)
+      showToast(t('notes.view.defaultSaved', { view: t(`notes.view.${view}`) }), 'success')
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : t('notes.view.defaultError'), 'error')
+    } finally {
+      setIsSavingDefaultView(false)
+    }
+  }
+
   const createNote = async () => {
     if (isCreating) return
     setIsCreating(true)
     try {
-      const result = await notesApi.createNote()
+      const result = await notesApi.createNote(isBrowsingFolders ? currentFolderId : null)
       navigate(`/notes/${result.data.note.id}`)
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'NOTE_FOLDER_NOT_FOUND') setReloadToken((current) => current + 1)
       showToast(error instanceof ApiError ? error.message : t('notes.vm.createError'), 'error')
       setIsCreating(false)
     }
@@ -305,15 +386,28 @@ export function useNotesViewModel() {
     })
   }, [])
 
-  const noteColumns = useMemo(
-    () => distributeNotesIntoColumns(notes, columnCount, measuredCardHeights),
-    [columnCount, measuredCardHeights, notes],
-  )
-
   return {
     notes,
-    noteColumns,
+    sections,
+    tagGroups,
+    cardHeights: measuredCardHeights,
     columnCount,
+    organizer,
+    canOrganize,
+    view,
+    availableViews,
+    defaultView: canOrganize ? savedDefaultView : null,
+    isSavingDefaultView,
+    selectView: (nextView: NoteListView) => setSearchParams({ view: nextView }, { replace: true }),
+    saveDefaultView,
+    isBrowsingFolders,
+    isCurrentFolderEmpty,
+    currentFolderId,
+    openFolder: (folderId: string | null) =>
+      setSearchParams({ view: 'folders', ...(folderId ? { folder: folderId } : {}) }),
+    folderNameOf: (note: NoteListItem) => (
+      view === 'folders' && hasSearchFilters ? folders.find((folder) => folder.id === note.folderId)?.name : undefined
+    ),
     updateContainerWidth,
     reportCardHeights,
     setPendingAccessRequestCount,
@@ -337,7 +431,7 @@ export function useNotesViewModel() {
     searchQuery,
     filterTagIds,
     isSearching,
-    hasSearchFilters: searchQuery.trim().length > 0 || filterTagIds.length > 0,
+    hasSearchFilters,
     createNote,
     duplicateNote,
     moveToTrash,

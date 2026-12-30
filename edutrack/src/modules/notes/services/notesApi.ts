@@ -8,10 +8,13 @@ import type {
   LinkedCalendarEvent,
   LinkedNote,
   NoteEventSharePermission,
+  NoteFolder,
   NoteImageUploadResult,
   NoteListItem,
+  NoteListView,
   NoteCollaborator,
   NotePermission,
+  NotePlacement,
   NoteShareUser,
   NoteTag,
   TrashedNoteSummary,
@@ -24,12 +27,41 @@ export const notesApi = {
     if (query.trim()) search.set('q', query.trim())
     if (tagIds.length > 0) search.set('tagIds', tagIds.join(','))
     const suffix = search.size > 0 ? `?${search.toString()}` : ''
-    return request<ApiSuccess<{ notes: NoteListItem[]; invalidTagIds: string[] }>>(`/notes${suffix}`)
+    return request<ApiSuccess<{
+      notes: NoteListItem[]
+      invalidTagIds: string[]
+      folders?: NoteFolder[]
+      defaultView?: NoteListView
+    }>>(`/notes${suffix}`)
   },
-  createNote: () =>
+  createNote: (folderId: string | null = null) =>
     request<ApiSuccess<{ note: NoteDetail }>>('/notes', {
       method: 'POST',
+      ...(folderId ? { body: JSON.stringify({ folderId }) } : {}),
     }),
+  updatePlacement: (noteId: string, placement: Partial<NotePlacement>) =>
+    request<ApiSuccess<{ placement: NotePlacement }>>(`/notes/${noteId}/placement`, {
+      method: 'PATCH',
+      body: JSON.stringify(placement),
+    }),
+  setDefaultView: (defaultView: NoteListView) =>
+    request<ApiSuccess<{ defaultView: NoteListView }>>('/notes/preferences', {
+      method: 'PUT',
+      body: JSON.stringify({ defaultView }),
+    }),
+  getFolders: () => request<ApiSuccess<{ folders: NoteFolder[] }>>('/note-folders'),
+  createFolder: (name: string, parentId: string | null) =>
+    request<ApiSuccess<{ folder: NoteFolder }>>('/note-folders', {
+      method: 'POST',
+      body: JSON.stringify({ name, parentId }),
+    }),
+  updateFolder: (folderId: string, update: { name?: string; parentId?: string | null }) =>
+    request<ApiSuccess<{ folder: NoteFolder }>>(`/note-folders/${folderId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(update),
+    }),
+  deleteFolder: (folderId: string) =>
+    request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}`, { method: 'DELETE' }),
   duplicateNote: (noteId: string, language: 'vi' | 'en') =>
     request<ApiSuccess<{ note: NoteDetail }>>(`/notes/${noteId}/copies`, {
       method: 'POST',

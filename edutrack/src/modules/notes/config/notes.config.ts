@@ -14,6 +14,8 @@ export const resolveNoteDisplayTitle = (
 export const NOTE_AUTOSAVE_INTERVAL_MS = 5_000
 export const NOTE_LEAVE_SAVE_TIMEOUT_MS = 10_000
 export const NOTE_TAG_NAME_MAX_LENGTH = 50
+export const NOTE_FOLDER_NAME_MAX_LENGTH = 60
+export const NOTE_FOLDER_MAX_DEPTH = 5
 export const NOTE_TAG_MAX_PER_NOTE = 10
 
 export const NOTE_TAG_COLOR_OPTIONS = [

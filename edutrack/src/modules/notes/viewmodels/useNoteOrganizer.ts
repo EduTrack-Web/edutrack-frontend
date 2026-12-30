@@ -1,0 +1,185 @@
+import { useCallback, useRef, useState } from 'react'
+
+import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { repairFolderParents } from '@/modules/notes/models/noteOrganizer'
+import type { NoteFolder, NotePlacement, NoteSummary } from '@/modules/notes/models/notes.types'
+import { notesApi } from '@/modules/notes/services/notesApi'
+import { ApiError } from '@/shared/api/httpClient'
+import { useToast } from '@/shared/viewmodels/useToast'
+
+export type FolderNameDialog = { mode: 'create'; parentId: string | null } | { mode: 'rename'; folder: NoteFolder }
+export type FolderPicker = { kind: 'note'; note: NoteSummary } | { kind: 'folder'; folder: NoteFolder }
+
+interface NoteOrganizerOptions {
+  onPlacementChange: (noteId: string, placement: NotePlacement) => void
+  onFolderDeleted?: (folder: NoteFolder) => void
+  onFolderMissing?: () => void
+}
+
+const placementOf = (note: NoteSummary): NotePlacement => ({
+  isPinned: Boolean(note.isPinned),
+  folderId: note.folderId ?? null,
+})
+
+export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderMissing }: NoteOrganizerOptions) {
+  const { t } = useTranslation()
+  const { showToast } = useToast()
+  const [folders, setFolderState] = useState<NoteFolder[]>([])
+  const [nameDialog, setNameDialog] = useState<FolderNameDialog | null>(null)
+  const [folderName, setFolderName] = useState('')
+  const [nameError, setNameError] = useState<string | null>(null)
+  const [picker, setPicker] = useState<FolderPicker | null>(null)
+  const [destinationId, setDestinationId] = useState<string | null>(null)
+  const [isLoadingFolders, setIsLoadingFolders] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [folderToDelete, setFolderToDelete] = useState<NoteFolder | null>(null)
+  const pinningIdsRef = useRef(new Set<string>())
+
+  const setFolders = useCallback((next: NoteFolder[]) => setFolderState(repairFolderParents(next)), [])
+
+  const reportError = (error: unknown, fallback: string) => {
+    showToast(error instanceof ApiError ? error.message : fallback, 'error')
+    if (error instanceof ApiError && error.code === 'NOTE_FOLDER_NOT_FOUND') {
+      setPicker(null)
+      setNameDialog(null)
+      setFolderToDelete(null)
+      onFolderMissing?.()
+    }
+  }
+
+  const togglePin = async (note: NoteSummary) => {
+    if (pinningIdsRef.current.has(note.id)) return
+    pinningIdsRef.current.add(note.id)
+    const previous = placementOf(note)
+    const isPinned = !previous.isPinned
+    onPlacementChange(note.id, { ...previous, isPinned })
+    try {
+      const result = await notesApi.updatePlacement(note.id, { isPinned })
+      onPlacementChange(note.id, result.data.placement)
+      showToast(t(isPinned ? 'notes.pin.pinnedToast' : 'notes.pin.unpinnedToast'), 'success')
+    } catch (error) {
+      onPlacementChange(note.id, previous)
+      reportError(error, t('notes.pin.error'))
+    } finally {
+      pinningIdsRef.current.delete(note.id)
+    }
+  }
+
+  const openPicker = async (next: FolderPicker) => {
+    setPicker(next)
+    setDestinationId(next.kind === 'note' ? next.note.folderId ?? null : next.folder.parentId)
+    setIsLoadingFolders(true)
+    try {
+      setFolders((await notesApi.getFolders()).data.folders)
+    } catch (error) {
+      setPicker(null)
+      reportError(error, t('notes.folders.loadError'))
+    } finally {
+      setIsLoadingFolders(false)
+    }
+  }
+
+  const openNameDialog = (dialog: FolderNameDialog) => {
+    setNameDialog(dialog)
+    setFolderName(dialog.mode === 'rename' ? dialog.folder.name : '')
+    setNameError(null)
+  }
+
+  const submitName = async () => {
+    if (!nameDialog || isSaving) return
+    const name = folderName.trim().replace(/\s+/gu, ' ')
+    if (!name) {
+      setNameError(t('notes.folders.nameRequired'))
+      return
+    }
+    setIsSaving(true)
+    setNameError(null)
+    try {
+      const result = nameDialog.mode === 'create'
+        ? await notesApi.createFolder(name, nameDialog.parentId)
+        : await notesApi.updateFolder(nameDialog.folder.id, { name })
+      const saved = result.data.folder
+      setFolderState((current) => repairFolderParents([...current.filter((folder) => folder.id !== saved.id), saved]))
+      if (nameDialog.mode === 'create' && picker) setDestinationId(saved.id)
+      setNameDialog(null)
+      showToast(t(nameDialog.mode === 'create' ? 'notes.folders.createdToast' : 'notes.folders.renamedToast'), 'success')
+    } catch (error) {
+      if (error instanceof ApiError && error.fieldErrors?.name) setNameError(error.fieldErrors.name)
+      else reportError(error, t('notes.folders.saveError'))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const submitMove = async () => {
+    if (!picker || isSaving) return
+    setIsSaving(true)
+    try {
+      if (picker.kind === 'note') {
+        const result = await notesApi.updatePlacement(picker.note.id, { folderId: destinationId })
+        onPlacementChange(picker.note.id, result.data.placement)
+        const destination = folders.find((folder) => folder.id === destinationId)
+        showToast(destination
+          ? t('notes.folders.noteMovedToast', { name: destination.name })
+          : t('notes.folders.noteRemovedToast'), 'success')
+      } else {
+        const { folder: saved } = (await notesApi.updateFolder(picker.folder.id, { parentId: destinationId })).data
+        setFolderState((current) => repairFolderParents(current.map((folder) => (folder.id === saved.id ? saved : folder))))
+        showToast(t('notes.folders.movedToast'), 'success')
+      }
+      setPicker(null)
+    } catch (error) {
+      reportError(error, t('notes.folders.saveError'))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const deleteFolder = async () => {
+    if (!folderToDelete || isSaving) return
+    const target = folderToDelete
+    setIsSaving(true)
+    try {
+      await notesApi.deleteFolder(target.id)
+      setFolderState((current) => current
+        .filter((folder) => folder.id !== target.id)
+        .map((folder) => (folder.parentId === target.id ? { ...folder, parentId: target.parentId } : folder)))
+      onFolderDeleted?.(target)
+      setFolderToDelete(null)
+      showToast(t('notes.folders.deletedToast'), 'success')
+    } catch (error) {
+      reportError(error, t('notes.folders.deleteError'))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  return {
+    folders,
+    setFolders,
+    togglePin,
+    nameDialog,
+    folderName,
+    nameError,
+    openCreateFolder: (parentId: string | null) => openNameDialog({ mode: 'create', parentId }),
+    openRenameFolder: (folder: NoteFolder) => openNameDialog({ mode: 'rename', folder }),
+    updateFolderName: (value: string) => { setFolderName(value); setNameError(null) },
+    closeNameDialog: () => { if (!isSaving) setNameDialog(null) },
+    submitName,
+    picker,
+    destinationId,
+    setDestinationId,
+    isLoadingFolders,
+    openMoveNote: (note: NoteSummary) => openPicker({ kind: 'note', note }),
+    openMoveFolder: (folder: NoteFolder) => openPicker({ kind: 'folder', folder }),
+    closePicker: () => { if (!isSaving) setPicker(null) },
+    submitMove,
+    folderToDelete,
+    requestDeleteFolder: (folder: NoteFolder) => setFolderToDelete(folder),
+    cancelDeleteFolder: () => { if (!isSaving) setFolderToDelete(null) },
+    deleteFolder,
+    isSaving,
+  }
+}
+
+export type NoteOrganizer = ReturnType<typeof useNoteOrganizer>
