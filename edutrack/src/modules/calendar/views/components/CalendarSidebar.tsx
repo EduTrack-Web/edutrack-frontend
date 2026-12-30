@@ -171,7 +171,7 @@ export function CalendarSidebar({
 
       <div className="space-y-3">
         <button
-          className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-full border border-slate-200/90 bg-white px-4 py-2.5 text-sm font-bold whitespace-nowrap text-palette-950 shadow-md transition-all hover:bg-palette-50 hover:shadow-lg active:scale-[0.99] dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
+          className="hidden min-h-11 w-full items-center justify-center gap-2.5 rounded-full border border-slate-200/90 bg-white px-4 py-2.5 text-sm font-bold whitespace-nowrap text-palette-950 shadow-md transition-all hover:bg-palette-50 hover:shadow-lg active:scale-[0.99] lg:flex dark:border-white/10 dark:bg-white/10 dark:text-white dark:hover:bg-white/15"
           onClick={onOpenCreateEvent}
           type="button"
         >
@@ -189,7 +189,7 @@ export function CalendarSidebar({
             <div className="flex shrink-0 items-center gap-0.5">
               <button
                 aria-label={t(CALENDAR_KEYS.SIDEBAR_PREV_MONTH)}
-                className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10"
+                className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:text-white dark:hover:bg-white/10"
                 onClick={() => setMiniCalMonth(new Date(year, month - 1, 1))}
                 type="button"
               >
@@ -197,7 +197,7 @@ export function CalendarSidebar({
               </button>
               <button
                 aria-label={t(CALENDAR_KEYS.SIDEBAR_NEXT_MONTH)}
-                className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10"
+                className="grid size-7 place-items-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:text-white dark:hover:bg-white/10"
                 onClick={() => setMiniCalMonth(new Date(year, month + 1, 1))}
                 type="button"
               >

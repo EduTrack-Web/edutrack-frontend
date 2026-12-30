@@ -1,5 +1,4 @@
 import type { RefObject } from 'react'
-import { calendarDisplayName } from '@/modules/calendar/models/calendarName'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '@/shared/components/Icon'
 import type { CalendarEvent, VietnameseHolidayItem } from '@/modules/calendar/models/calendar.types'
@@ -105,13 +104,6 @@ export function CalendarDayView({
             })}
           </span>
         </div>
-        <button
-          className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow-2xs transition-colors hover:bg-blue-700"
-          onClick={() => vm.handleOpenCreateEvent(vm.currentDate)}
-          type="button"
-        >
-          {t(CALENDAR_KEYS.ADD_ITEM_TO_DAY)}
-        </button>
       </div>
 
       {(selectedDayAllDayEvents.length > 0 || selectedDayHolidays.length > 0 || Boolean(draggedEvent)) && (
@@ -332,7 +324,7 @@ export function CalendarDayView({
                 }}
                 title={`${event.title} (${formatEventTime(event.startDate, event.endDate, false, allDayLabel, locale)})`}
               >
-                <div className="flex h-full items-center justify-between text-xs font-semibold leading-tight">
+                <div className="flex h-full items-center justify-between gap-2 text-xs font-semibold leading-tight">
                   <span className="flex min-w-0 items-center gap-1.5">
                     {isTask && (
                       <TaskTickButton
@@ -344,22 +336,11 @@ export function CalendarDayView({
                     <span className="font-bold shrink-0">{segmentTimeLabel}</span>
                     <span className="truncate">{event.title}</span>
                   </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {widthPct >= 50 && event.calendar ? (
-                      <span className="rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-current/30 ring-inset">
-                        {calendarDisplayName(event.calendar.name, t)}
-                      </span>
-                    ) : widthPct >= 50 && isTask ? (
-                      <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-current/30 ring-inset">
-                        {t('calendar.dayView.independent')}
-                      </span>
-                    ) : null}
-                    {widthPct >= 50 && isTask && event.calendar && (
-                      <span className="rounded-sm px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-current/30 ring-inset">
-                        {t('calendar.dayView.taskBadge')}
-                      </span>
-                    )}
-                  </div>
+                  {widthPct >= 50 && isTask && (
+                    <span className="shrink-0 rounded-sm px-1.5 py-0.5 text-[10px] font-bold ring-1 ring-current/30 ring-inset">
+                      {t('calendar.dayView.taskBadge')}
+                    </span>
+                  )}
                 </div>
 
                 <div className="mt-1 truncate text-sm font-bold leading-snug sm:text-base">

@@ -24,7 +24,6 @@ export const CALENDAR_KEYS = {
   MORE_ITEMS: 'calendar.ui.moreItems',
   DROP_HERE: 'calendar.ui.dropHere',
   ADD_EVENT_ON_DAY: 'calendar.ui.addEventOnDay',
-  ADD_ITEM_TO_DAY: 'calendar.ui.addItemToDay',
   ITEMS_COUNT: 'calendar.ui.itemsCount',
   ALL_DAY: 'calendar.ui.allDay',
   YEAR_TITLE: 'calendar.ui.yearTitle',

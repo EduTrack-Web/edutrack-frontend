@@ -26,6 +26,7 @@ import { useCalendarDragAndResize } from '@/modules/calendar/viewmodels/useCalen
 import { interfaceLocale, type TranslationKey } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { CalendarConfirmDialog } from './components/CalendarConfirmDialog'
+import { CalendarCreateButton } from './components/CalendarCreateButton'
 import { CalendarDayView } from './components/CalendarDayView'
 import { CalendarListView } from './components/CalendarListView'
 import { CalendarMonthView } from './components/CalendarMonthView'
@@ -508,11 +509,11 @@ export function CalendarPage() {
             </div>
 
             <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:justify-end 2xl:gap-2">
-              <div className="flex items-center gap-1.5 xl:hidden">
+              <div className="flex flex-auto items-center gap-1.5 sm:flex-none xl:hidden">
                 <ThemeSelect
                   align="left"
                   ariaLabel={t(CALENDAR_KEYS.VIEW_SELECT_ARIA)}
-                  className="h-8 rounded-lg px-2.5 py-1"
+                  className="h-10 flex-auto rounded-xl px-2.5 py-1 sm:flex-none lg:h-8 lg:rounded-lg"
                   onChange={(value) => vm.setViewMode(value as CalendarViewMode)}
                   options={VIEW_OPTIONS.map((opt) => ({
                     value: opt.mode,
@@ -525,7 +526,7 @@ export function CalendarPage() {
                 <ThemeSelect
                   align="left"
                   ariaLabel={t(CALENDAR_KEYS.FILTER_SELECT_ARIA)}
-                  className="h-8 rounded-lg px-2.5 py-1 font-semibold"
+                  className="h-10 flex-auto rounded-xl px-2.5 py-1 font-semibold sm:flex-none lg:h-8 lg:rounded-lg"
                   onChange={(value) => vm.setActiveFilterTab(value as 'all' | 'event' | 'task')}
                   options={[
                     { value: 'all', label: t(CALENDAR_KEYS.FILTER_ALL) },
@@ -766,6 +767,7 @@ export function CalendarPage() {
           )}
         </main>
       </div>
+      <CalendarCreateButton onClick={() => vm.handleOpenCreateEvent()} />
 
       {vm.confirmation && <RecurringConfirmationDialog confirmation={vm.confirmation} />}
       {isOpeningFromLink && !vm.isEventModalOpen && (
