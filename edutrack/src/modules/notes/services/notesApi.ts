@@ -93,8 +93,6 @@ export const notesApi = {
     request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/events/${eventId}`, { method: 'DELETE' }),
   getEventFolders: (eventId: string) =>
     request<ApiSuccess<{ folders: NoteLinkedFolder[] }>>(`/note-folders/events/${eventId}`),
-  removeNoteFromFolder: (folderId: string, noteId: string) =>
-    request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/notes/${noteId}`, { method: 'DELETE' }),
   createFolder: (name: string, parentId: string | null) =>
     request<ApiSuccess<{ folder: NoteFolder }>>('/note-folders', {
       method: 'POST',

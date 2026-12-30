@@ -14,6 +14,7 @@ import {
 import type { NoteFolder, NoteListItem, NoteListView, NotePlacement, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
 import { getNotesColumnCountForWidth, sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
 import {
+  canTrashNote,
   childFolders,
   groupNotesByTags,
   NOTE_FOLDER_SORTS,
@@ -58,7 +59,7 @@ export function useNotesViewModel() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [busyNoteId, setBusyNoteId] = useState<string | null>(null)
   const [noteToTrash, setNoteToTrash] = useState<NoteSummary | null>(null)
-  const [bulkTrash, setBulkTrash] = useState<{ noteIds: string[]; sharedCount: number } | null>(null)
+  const [bulkTrash, setBulkTrash] = useState<{ noteIds: string[]; skippedCount: number } | null>(null)
   const [isTrashingMany, setIsTrashingMany] = useState(false)
   const blankNoteGuard = useBlankNoteGuard()
   const [activeTagNoteId, setActiveTagNoteId] = useState<string | null>(null)
@@ -98,7 +99,6 @@ export function useNotesViewModel() {
       )))
       setReloadToken((current) => current + 1)
     },
-    onNoteRemovedFromFolder: () => setReloadToken((current) => current + 1),
     onFolderMissing: () => setReloadToken((current) => current + 1),
     onNotesMoved: (skippedCount) => {
       stopSelectingRef.current()
@@ -262,14 +262,14 @@ export function useNotesViewModel() {
   }
 
   const requestTrashSelected = () => {
-    const owned = selection.selectedNotes.filter((note) => note.access.role === 'owner')
-    if (owned.length === 0) {
+    const deletable = selection.selectedNotes.filter(canTrashNote)
+    if (deletable.length === 0) {
       showToast(t('notes.select.trashOnlyShared'), 'warning')
       return
     }
     setBulkTrash({
-      noteIds: owned.map((note) => note.id),
-      sharedCount: selection.selectedNotes.length - owned.length,
+      noteIds: deletable.map((note) => note.id),
+      skippedCount: selection.selectedNotes.length - deletable.length,
     })
   }
 

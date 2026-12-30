@@ -165,20 +165,6 @@ export function NoteOrganizerDialogs({ vm }: { vm: NoteOrganizer }) {
           title={t('notes.folders.deleteTitle')}
         />
       )}
-      {vm.noteToRemove && (
-        <NoteConfirmDialog
-          confirmLabel={t('notes.folderShare.removeNote')}
-          description={t('notes.folderShare.removeNoteDescription', {
-            folder: vm.noteToRemove.folder.name,
-            owner: vm.noteToRemove.note.owner?.fullName ?? t('notes.editor.roleOwner'),
-          })}
-          icon={<NoteActionIcon name="folderMove" />}
-          isBusy={vm.isSaving}
-          onCancel={vm.cancelRemoveFromFolder}
-          onConfirm={() => void vm.removeNoteFromFolder()}
-          title={t('notes.folderShare.removeNoteTitle')}
-        />
-      )}
       <NoteFolderShareDialog vm={vm.folderShare} />
     </>
   )

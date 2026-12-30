@@ -13,6 +13,7 @@ import {
 } from '@/modules/notes/config/notes.config'
 import { shareButtonLabel } from '@/modules/notes/models/noteAccessRequests'
 import { formatNoteCardTimestamp } from '@/modules/notes/models/noteLayout'
+import { canTrashNote } from '@/modules/notes/models/noteOrganizer'
 import type { NoteListItem } from '@/modules/notes/models/notes.types'
 import type { SelectionKeys } from '@/modules/notes/viewmodels/useNoteSelection'
 
@@ -24,7 +25,6 @@ export interface NoteCardActions {
   onTags: (noteId: string) => void
   onTogglePin?: ((note: NoteListItem) => void) | undefined
   onMoveToFolder?: ((note: NoteListItem) => void) | undefined
-  onRemoveFromFolder?: ((note: NoteListItem) => void) | undefined
   onSelect?: ((noteId: string, keys: SelectionKeys) => boolean) | undefined
 }
 
@@ -53,7 +53,6 @@ export function NoteCard({
   onTags,
   onTogglePin,
   onMoveToFolder,
-  onRemoveFromFolder,
   onSelect,
 }: NoteCardProps) {
   const { language, t } = useTranslation()
@@ -147,10 +146,9 @@ export function NoteCard({
             compact
             isDuplicating={isDuplicating}
             isPinned={Boolean(note.isPinned)}
-            onDelete={note.access.role === 'owner' ? () => onDelete(note) : undefined}
+            onDelete={canTrashNote(note) ? () => onDelete(note) : undefined}
             onDuplicate={() => onDuplicate(note.id)}
             onMoveToFolder={onMoveToFolder ? () => onMoveToFolder(note) : undefined}
-            onRemoveFromFolder={onRemoveFromFolder ? () => onRemoveFromFolder(note) : undefined}
             onTags={() => onTags(note.id)}
             onTogglePin={onTogglePin ? () => onTogglePin(note) : undefined}
           />

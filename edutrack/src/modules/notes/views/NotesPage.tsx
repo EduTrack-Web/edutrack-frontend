@@ -109,7 +109,6 @@ export function NotesPage() {
       onSelect={vm.canOrganize ? vm.selection.select : undefined}
       onShare={(target) => void shareVm.open(target)}
       onTags={(noteId) => void vm.openTagDialog(noteId)}
-      onRemoveFromFolder={vm.organizer.canRemoveFromFolder(note) ? vm.organizer.requestRemoveFromFolder : undefined}
       onTogglePin={vm.canOrganize ? (target) => void vm.organizer.togglePin(target) : undefined}
       showTags={vm.view !== 'tags'}
     />
@@ -232,7 +231,9 @@ export function NotesPage() {
       {vm.noteToTrash && (
         <NoteConfirmDialog
           confirmLabel={t('notes.editor.deleteConfirm')}
-          description={t('notes.editor.deleteDescription')}
+          description={vm.noteToTrash.access.role === 'owner'
+            ? t('notes.editor.deleteDescription')
+            : t('notes.folderShare.trashDescription', { owner: vm.noteToTrash.owner?.fullName ?? t('notes.editor.roleOwner') })}
           icon={<NoteActionIcon name="trash" />}
           isBusy={vm.busyNoteId === vm.noteToTrash.id}
           onCancel={vm.cancelMoveToTrash}
@@ -246,7 +247,7 @@ export function NotesPage() {
           confirmLabel={t('notes.editor.deleteConfirm')}
           description={[
             t('notes.select.trashDescription'),
-            vm.bulkTrash.sharedCount > 0 ? t('notes.select.trashSkipShared', { count: vm.bulkTrash.sharedCount }) : '',
+            vm.bulkTrash.skippedCount > 0 ? t('notes.select.trashSkipShared', { count: vm.bulkTrash.skippedCount }) : '',
           ].filter(Boolean).join(' ')}
           icon={<NoteActionIcon name="trash" />}
           isBusy={vm.isTrashingMany}

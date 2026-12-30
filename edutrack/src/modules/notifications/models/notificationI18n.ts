@@ -128,13 +128,17 @@ export const localizeNotification = (
           .replace(/^Phản hồi yêu cầu truy cập ghi chú:/i, 'Note access update:')
           .replace(/^Chia sẻ ghi chú:/i, 'Shared note:')
           .replace(/^Chia sẻ danh mục:/i, 'Shared folder:')
-          .replace(/^Ghi chú được đưa ra khỏi danh mục$/i, 'Note taken out of a folder')
+          .replace(/^Ghi chú được chuyển vào thùng rác$/i, 'Note moved to trash')
+          .replace(/^Ghi chú được khôi phục$/i, 'Note restored')
           .replace(/^Bình luận mới:/i, 'New comment:'),
         message: item.message
           .replace(' đã nhắc đến bạn trong ', ' mentioned you in ')
           .replace(' đã chia sẻ ghi chú ', ' shared note ')
           .replace(' đã chia sẻ danh mục ', ' shared folder ')
-          .replace(/ đã đưa ghi chú (".*") ra khỏi danh mục /, ' took note $1 out of folder ')
+          .replace(/ đã chuyển ghi chú (".*") của bạn vào thùng rác\./, ' moved your note $1 to trash.')
+          .replace(/ đã chuyển (\d+) ghi chú của bạn vào thùng rác\. Bạn có thể khôi phục trong 30 ngày\.$/, ' moved $1 of your notes to trash. You can restore them within 30 days.')
+          .replace(/ Bạn có thể khôi phục trong 30 ngày\.$/, ' You can restore it within 30 days.')
+          .replace(/ đã khôi phục ghi chú (".*") của bạn từ thùng rác\.$/, ' restored your note $1 from trash.')
           .replace(' với bạn.', ' with you.')
           .replace(/ yêu cầu quyền (xem|nhận xét|chỉnh sửa) cho ghi chú /, (_match, level: string) =>
             ` requested ${NOTE_PERMISSION_EN[level]} access to note `)

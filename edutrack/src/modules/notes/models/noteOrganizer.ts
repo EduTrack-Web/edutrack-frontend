@@ -1,5 +1,5 @@
 import { NOTE_FOLDER_MAX_DEPTH, NOTE_TAG_GROUP_MIN_SHOWN, toEditableNoteTitle } from '@/modules/notes/config/notes.config'
-import type { NoteFolder, NoteListItem, NoteTag } from '@/modules/notes/models/notes.types'
+import type { NoteAccess, NoteFolder, NoteListItem, NoteTag } from '@/modules/notes/models/notes.types'
 
 export interface NoteTagGroup {
   key: string
@@ -143,6 +143,9 @@ export const canAddFolderInside = (folders: readonly NoteFolder[], parentId: str
   const path = folderPath(folders, parentId)
   return path.length < NOTE_FOLDER_MAX_DEPTH && !path.some((folder) => folder.permission)
 }
+
+export const canTrashNote = (note: { access: NoteAccess }): boolean =>
+  note.access.role === 'owner' || Boolean(note.access.canTrash)
 
 export const canMoveFolderTo = (
   folders: readonly NoteFolder[],
