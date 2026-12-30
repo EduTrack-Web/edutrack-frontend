@@ -355,7 +355,9 @@ export function NoteEditorPage() {
           )}
           <div className="mt-3">
             <NoteEditor
-              key={vm.note?.id}
+              key={`${vm.note?.id}:${vm.isRichContent}`}
+              noteId={vm.note?.id ?? ''}
+              isRich={vm.isRichContent}
               initialContent={vm.content}
               syncedContent={vm.syncedContent}
               syncedVersion={vm.syncedVersion}
@@ -367,6 +369,7 @@ export function NoteEditorPage() {
               onCommentSelection={vm.selectCommentQuote}
               onCursorChange={vm.emitCursorSelection}
               onReady={vm.initializeEditorContent}
+              onUploadFile={vm.uploadFile}
               onUploadImage={vm.uploadImage}
             />
           </div>

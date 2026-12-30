@@ -1,7 +1,7 @@
 import type { NoteBackground } from '@/modules/notes/config/notes.config'
 
 export interface NoteContentMark {
-  type: 'bold' | 'italic' | 'underline' | 'textStyle'
+  type: 'bold' | 'italic' | 'underline' | 'strike' | 'highlight' | 'link' | 'textStyle'
   attrs?: Record<string, unknown>
 }
 
@@ -181,6 +181,13 @@ export interface UpdateNoteInput {
   title: string
   content: NoteContentNode
   background: NoteBackground
+}
+
+export interface NoteFileInfo {
+  id: string
+  name: string
+  size: number
+  mimeType: string
 }
 
 export interface NoteImageUploadResult {

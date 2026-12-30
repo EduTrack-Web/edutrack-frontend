@@ -1,6 +1,7 @@
 import { shrinkImage } from '@/shared/media/shrinkImage'
-import { request } from '@/shared/api/httpClient'
+import { request, requestBlob } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
+import { NOTE_CONTENT_FORMAT } from '@/modules/notes/models/noteContentFormat'
 import type {
   BlankNote,
   NoteAccessRequestItem,
@@ -11,6 +12,7 @@ import type {
   NoteEventSharePermission,
   NoteFolder,
   NoteFolderSharing,
+  NoteFileInfo,
   NoteLinkedFolder,
   NoteImageUploadResult,
   NoteListItem,
@@ -110,7 +112,8 @@ export const notesApi = {
       method: 'POST',
       body: JSON.stringify({ language }),
     }),
-  getNote: (noteId: string) => request<ApiSuccess<{ note: NoteDetail }>>(`/notes/${noteId}`),
+  getNote: (noteId: string) =>
+    request<ApiSuccess<{ note: NoteDetail; contentFormat?: number }>>(`/notes/${noteId}`),
   searchLinkableEvents: (query: string, from: string, to: string) => {
     const params = new URLSearchParams()
     if (query.trim()) params.set('q', query.trim())
@@ -152,10 +155,10 @@ export const notesApi = {
     ),
   unlinkEvent: (noteId: string, eventId: string) =>
     request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/events/${eventId}`, { method: 'DELETE' }),
-  updateNote: (noteId: string, payload: UpdateNoteInput) =>
+  updateNote: (noteId: string, payload: UpdateNoteInput, isRich = false) =>
     request<ApiSuccess<{ note: NoteDetail }>>(`/notes/${noteId}`, {
       method: 'PATCH',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, ...(isRich ? { contentFormat: NOTE_CONTENT_FORMAT } : {}) }),
     }),
   moveToTrash: (noteId: string) =>
     request<ApiSuccess<{ note: TrashedNoteSummary }>>(`/notes/${noteId}`, { method: 'DELETE' }),
@@ -247,5 +250,11 @@ export const notesApi = {
     body.append('image', await shrinkImage(file, 2000))
     return request<ApiSuccess<{ image: NoteImageUploadResult }>>('/note-images', { method: 'POST', body })
   },
+  uploadFile: (noteId: string, file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<ApiSuccess<{ file: NoteFileInfo }>>(`/notes/${noteId}/files`, { method: 'POST', body })
+  },
+  getFile: (noteId: string, fileId: string) => requestBlob(`/notes/${noteId}/files/${fileId}`),
 }
 

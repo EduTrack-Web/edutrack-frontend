@@ -69,6 +69,20 @@ export const validateNoteImageFile = (
   return undefined
 }
 
+export const NOTE_FILE_MAX_SIZE_MB = 10
+export const NOTE_FILE_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.xlsx', '.mp4', '.webm'] as const
+export const NOTE_FILE_ACCEPT = NOTE_FILE_EXTENSIONS.join(',')
+
+export const validateNoteFile = (file: File, language: InterfaceLanguage = 'VI'): string | undefined => {
+  if (!NOTE_FILE_EXTENSIONS.some((extension) => file.name.toLowerCase().endsWith(extension))) {
+    return translate(language, 'notes.files.unsupportedType')
+  }
+  if (file.size > NOTE_FILE_MAX_SIZE_MB * 1024 * 1024) {
+    return translate(language, 'notes.files.tooLarge', { size: NOTE_FILE_MAX_SIZE_MB })
+  }
+  return undefined
+}
+
 export const NOTE_BACKGROUND_VALUES = ['default', 'white', 'navy', 'blue', 'mint', 'yellow', 'rose', 'lavender'] as const
 export type NoteBackground = (typeof NOTE_BACKGROUND_VALUES)[number]
 

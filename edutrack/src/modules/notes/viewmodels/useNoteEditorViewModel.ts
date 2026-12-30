@@ -12,15 +12,18 @@ import {
   NOTE_TAG_MAX_PER_NOTE,
   NOTE_TAG_NAME_MAX_LENGTH,
   toEditableNoteTitle,
+  validateNoteFile,
   validateNoteImageFile,
   type NoteBackground,
 } from '@/modules/notes/config/notes.config'
 import { getCollaboratorColor } from '@/modules/notes/models/collaboratorColor'
 import { NoteAutosaveTracker, type NoteDraft } from '@/modules/notes/models/noteAutosave'
+import { NOTE_CONTENT_FORMAT } from '@/modules/notes/models/noteContentFormat'
 import type {
   NoteCommentItem,
   NoteContentNode,
   NoteDetail,
+  NoteFileInfo,
   NoteImageUploadResult,
   NotePermission,
   NotePlacement,
@@ -44,13 +47,15 @@ const isBrowserOnline = (): boolean =>
   typeof navigator === 'undefined' ? true : navigator.onLine
 
 const isPermanentSaveError = (error: unknown): boolean =>
-  error instanceof ApiError && (error.status === 403 || error.status === 404 || error.status === 422)
+  error instanceof ApiError && (error.status === 403 || error.status === 404 || error.status === 422
+    || error.code === 'NOTE_CLIENT_OUTDATED')
 
 const fetchNoteEditorData = async (
   noteId: string,
   requestedEventId: string | null,
 ): Promise<{
   note: NoteDetail
+  isRich: boolean
   tags: NoteTag[]
   comments: NoteCommentItem[]
   tagsUnavailable: boolean
@@ -71,6 +76,7 @@ const fetchNoteEditorData = async (
       : null
   return {
     note: noteResult.data.note,
+    isRich: (noteResult.data.contentFormat ?? 1) >= NOTE_CONTENT_FORMAT,
     tags: tagsResult.status === 'fulfilled' ? tagsResult.value.data.tags : [],
     comments: commentsResult.status === 'fulfilled' ? commentsResult.value.data.comments : [],
     tagsUnavailable: tagsResult.status === 'rejected',
@@ -92,6 +98,7 @@ export function useNoteEditorViewModel() {
   const { showToast } = useToast()
 
   const [note, setNote] = useState<NoteDetail | null>(null)
+  const [isRichContent, setIsRichContent] = useState(false)
   const [title, setTitle] = useState('')
   const [content, setContent] = useState<NoteContentNode | null>(null)
   const [syncedContent, setSyncedContent] = useState<NoteContentNode | null>(null)
@@ -144,6 +151,7 @@ export function useNoteEditorViewModel() {
   const latestServerVersionRef = useRef(0)
   const retryPausedRef = useRef(false)
   const restoredOfflineDraftRef = useRef(false)
+  const isRichRef = useRef(false)
   const inFlightSavePromiseRef = useRef<Promise<boolean> | null>(null)
   const socketRef = useRef<NotesSocket | null>(null)
   const activeViewersRef = useRef<NotePresenceViewer[]>([])
@@ -158,8 +166,13 @@ export function useNoteEditorViewModel() {
   const currentUserId = user?.id ?? ''
   const isOwner = note?.access.role === 'owner'
 
+  const writeDraft = useCallback((draft: NoteDraft) => {
+    noteOfflineDraftStorage.write(noteId, draft, isRichRef.current)
+  }, [noteId])
+
   const applyLoadedNote = useCallback((
     loaded: NoteDetail,
+    isRich: boolean,
     tags: NoteTag[],
     loadedComments: NoteCommentItem[],
     verifiedReturnEventId: string | null,
@@ -174,11 +187,13 @@ export function useNoteEditorViewModel() {
     setIsAccessDenied(false)
     setHasRequestedAccess(Boolean(loaded.hasPendingAccessRequest))
     setReturnEventId(verifiedReturnEventId)
+    isRichRef.current = isRich
+    setIsRichContent(isRich)
     setNote(loaded)
     setNoteTags(tags)
     setComments(loadedComments)
 
-    const offlineDraft = loaded.access.canEdit ? noteOfflineDraftStorage.read(loaded.id) : null
+    const offlineDraft = loaded.access.canEdit ? noteOfflineDraftStorage.read(loaded.id, loaded.content, isRich) : null
     autosaveRef.current.initialize(serverDraft)
 
     if (offlineDraft) {
@@ -219,7 +234,7 @@ export function useNoteEditorViewModel() {
     setIsAccessDenied(false)
     try {
       const result = await fetchNoteEditorData(noteId, candidateEventId)
-      applyLoadedNote(result.note, result.tags, result.comments, result.verifiedReturnEventId)
+      applyLoadedNote(result.note, result.isRich, result.tags, result.comments, result.verifiedReturnEventId)
       if (result.tagsUnavailable) {
         showToast(t('notes.vm.tagsUnavailableWarning'), 'warning')
       }
@@ -253,7 +268,7 @@ export function useNoteEditorViewModel() {
     void fetchNoteEditorData(noteId, candidateEventId)
       .then((result) => {
         if (!active) return
-        applyLoadedNote(result.note, result.tags, result.comments, result.verifiedReturnEventId)
+        applyLoadedNote(result.note, result.isRich, result.tags, result.comments, result.verifiedReturnEventId)
         if (result.tagsUnavailable) {
           showToast(t('notes.vm.tagsUnavailableWarning'), 'warning')
         }
@@ -307,12 +322,12 @@ export function useNoteEditorViewModel() {
       return
     }
     if (!isBrowserOnline()) {
-      noteOfflineDraftStorage.write(noteId, nextDraft)
+      writeDraft(nextDraft)
       setSaveStatus('offline')
       return
     }
     setSaveStatus('unsaved')
-  }, [canEdit, noteId])
+  }, [canEdit, noteId, writeDraft])
 
   const initializeEditorContent = useCallback((value: NoteContentNode) => {
     const currentDraft = autosaveRef.current.currentDraft
@@ -374,7 +389,7 @@ export function useNoteEditorViewModel() {
       const pendingDraft = autosaveRef.current.currentDraft
       if (!isBrowserOnline()) {
         if (pendingDraft && autosaveRef.current.hasPendingChanges) {
-          noteOfflineDraftStorage.write(noteId, pendingDraft)
+          writeDraft(pendingDraft)
           setSaveStatus('offline')
           return false
         }
@@ -387,7 +402,7 @@ export function useNoteEditorViewModel() {
       const runSave = async (): Promise<boolean> => {
         setSaveStatus('saving')
         try {
-          const result = await notesApi.updateNote(noteId, attempt.draft)
+          const result = await notesApi.updateNote(noteId, attempt.draft, isRichRef.current)
           const savedDraft: NoteDraft = {
             title: toEditableNoteTitle(result.data.note.title),
             content: result.data.note.content,
@@ -418,7 +433,7 @@ export function useNoteEditorViewModel() {
           const hasPendingChanges = autosaveRef.current.hasPendingChanges
           if (!isBrowserOnline()) {
             if (autosaveRef.current.currentDraft) {
-              noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+              writeDraft(autosaveRef.current.currentDraft)
             }
             setSaveStatus(hasPendingChanges ? 'offline' : 'saved')
             return !hasPendingChanges
@@ -427,7 +442,7 @@ export function useNoteEditorViewModel() {
             retryPausedRef.current = true
           }
           if (hasPendingChanges && autosaveRef.current.currentDraft) {
-            noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+            writeDraft(autosaveRef.current.currentDraft)
           }
           setSaveStatus(hasPendingChanges ? 'error' : 'saved')
           if (hasPendingChanges && lastErrorSnapshotRef.current !== attempt.snapshot) {
@@ -456,7 +471,7 @@ export function useNoteEditorViewModel() {
       }
       return ok
     }
-  }, [canEdit, loadNote, noteId, showToast, t])
+  }, [canEdit, loadNote, noteId, showToast, t, writeDraft])
 
   const hasOtherViewers = activeViewers.some((viewer) => viewer.id !== currentUserId)
 
@@ -471,7 +486,7 @@ export function useNoteEditorViewModel() {
     if (!canEdit || !noteId) return undefined
     const handleOffline = () => {
       if (autosaveRef.current.hasPendingChanges && autosaveRef.current.currentDraft) {
-        noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+        writeDraft(autosaveRef.current.currentDraft)
         setSaveStatus('offline')
       }
     }
@@ -486,7 +501,7 @@ export function useNoteEditorViewModel() {
       window.removeEventListener('offline', handleOffline)
       window.removeEventListener('online', handleOnline)
     }
-  }, [canEdit, noteId, save])
+  }, [canEdit, noteId, save, writeDraft])
 
   const emitCursorSelection = useCallback((selection: { from: number; to: number }) => {
     if (!noteId) return
@@ -568,7 +583,7 @@ export function useNoteEditorViewModel() {
       }
       // Giữ lại phần chưa lưu trước khi mất quyền sửa.
       if (autosaveRef.current.hasPendingChanges && autosaveRef.current.currentDraft) {
-        noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+        writeDraft(autosaveRef.current.currentDraft)
       }
       await loadNote()
     }
@@ -648,7 +663,7 @@ export function useNoteEditorViewModel() {
       setRemoteCursors([])
       setCollabSyncedBy(null)
     }
-  }, [currentUserId, hasLoadedNote, isOwner, loadNote, noteId])
+  }, [currentUserId, hasLoadedNote, isOwner, loadNote, noteId, writeDraft])
 
   const saveBeforeLeave = async (): Promise<boolean> => {
     let timer = 0
@@ -659,7 +674,7 @@ export function useNoteEditorViewModel() {
     window.clearTimeout(timer)
     const draft = autosaveRef.current.currentDraft
     if (!isSaved && noteId && draft && autosaveRef.current.hasPendingChanges) {
-      noteOfflineDraftStorage.write(noteId, draft)
+      writeDraft(draft)
     }
     return isSaved
   }
@@ -675,14 +690,14 @@ export function useNoteEditorViewModel() {
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
       if (!autosaveRef.current.hasPendingChanges) return
       if (noteId && autosaveRef.current.currentDraft && !isBrowserOnline()) {
-        noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+        writeDraft(autosaveRef.current.currentDraft)
       }
       event.preventDefault()
       event.returnValue = ''
     }
     window.addEventListener('beforeunload', warnBeforeUnload)
     return () => window.removeEventListener('beforeunload', warnBeforeUnload)
-  }, [noteId])
+  }, [noteId, writeDraft])
 
   const requestAccess = async (requestedPermission?: NotePermission, message = '') => {
     if (!noteId || isRequestingAccess) return
@@ -752,6 +767,23 @@ export function useNoteEditorViewModel() {
       return result.data.image
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.vm.imageUploadError'), 'error')
+      return undefined
+    } finally {
+      setIsUploadingImage(false)
+    }
+  }
+
+  const uploadFile = async (file: File): Promise<NoteFileInfo | undefined> => {
+    const validationError = validateNoteFile(file, language)
+    if (validationError) {
+      showToast(validationError, 'error')
+      return undefined
+    }
+    setIsUploadingImage(true)
+    try {
+      return (await notesApi.uploadFile(noteId, file)).data.file
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : t('notes.files.uploadError'), 'error')
       return undefined
     } finally {
       setIsUploadingImage(false)
@@ -1015,6 +1047,8 @@ export function useNoteEditorViewModel() {
     removeTag,
     duplicateNote,
     uploadImage,
+    uploadFile,
+    isRichContent,
     retry: loadNote,
     goToNotes,
     goToNotesList: () => navigate(noteListPath()),

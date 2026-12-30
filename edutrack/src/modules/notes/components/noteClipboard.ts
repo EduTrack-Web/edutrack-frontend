@@ -1,3 +1,5 @@
+import { NOTE_TABLE_MAX_COLUMNS, NOTE_TABLE_MAX_ROWS } from '@/modules/notes/models/noteContentFormat'
+
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 const DEFAULT_COLORS = new Set(['', 'windowtext', 'currentcolor', 'inherit', 'initial', 'unset', 'canvastext'])
 
@@ -35,11 +37,20 @@ const preToParagraphs = (pre: HTMLElement): HTMLParagraphElement[] =>
     return paragraph
   })
 
-export const normalizePastedHtml = (html: string): string => {
+const fitsNoteTable = (table: HTMLTableElement): boolean => {
+  const rows = Array.from(table.rows)
+  return !table.parentElement?.closest('table')
+    && rows.length > 0
+    && rows.length <= NOTE_TABLE_MAX_ROWS
+    && rows.every((row) => Array.from(row.cells).reduce((total, cell) => total + cell.colSpan, 0) <= NOTE_TABLE_MAX_COLUMNS)
+}
+
+export const normalizePastedHtml = (html: string, isRich = false): string => {
   if (!/<(table|pre)\b/i.test(html)) return html
   const parsed = new DOMParser().parseFromString(html, 'text/html')
-  parsed.querySelectorAll('pre').forEach((pre) => pre.replaceWith(...preToParagraphs(pre)))
+  if (!isRich) parsed.querySelectorAll('pre').forEach((pre) => pre.replaceWith(...preToParagraphs(pre)))
   Array.from(parsed.querySelectorAll('table')).reverse().forEach((table) => {
+    if (isRich && fitsNoteTable(table)) return
     table.replaceWith(...Array.from(table.rows).map(rowToParagraph))
   })
   return parsed.body.innerHTML
