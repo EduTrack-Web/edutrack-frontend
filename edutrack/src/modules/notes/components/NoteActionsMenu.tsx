@@ -11,6 +11,7 @@ interface NoteActionsMenuProps {
   onDelete?: (() => void) | undefined
   onDuplicate: () => void
   onMoveToFolder?: (() => void) | undefined
+  onRemoveFromFolder?: (() => void) | undefined
   onTags: () => void
   onTogglePin?: (() => void) | undefined
 }
@@ -22,6 +23,7 @@ export function NoteActionsMenu({
   onDelete,
   onDuplicate,
   onMoveToFolder,
+  onRemoveFromFolder,
   onTags,
   onTogglePin,
 }: NoteActionsMenuProps) {
@@ -68,7 +70,7 @@ export function NoteActionsMenu({
     if (rect) {
       const margin = 12
       const width = Math.min(224, window.innerWidth - margin * 2)
-      const itemCount = 2 + [onTogglePin, onMoveToFolder, onDelete].filter(Boolean).length
+      const itemCount = 2 + [onTogglePin, onMoveToFolder, onRemoveFromFolder, onDelete].filter(Boolean).length
       const estimatedHeight = itemCount * 44 + 18
       const left = Math.min(
         Math.max(margin, rect.right - width),
@@ -103,6 +105,12 @@ export function NoteActionsMenu({
             <button className="account-menu-item w-full" onClick={() => runAndClose(onMoveToFolder)} role="menuitem" type="button">
               <NoteActionIcon name="folderMove" />
               <span>{t('notes.actions.moveToFolder')}</span>
+            </button>
+          )}
+          {onRemoveFromFolder && (
+            <button className="account-menu-item w-full" onClick={() => runAndClose(onRemoveFromFolder)} role="menuitem" type="button">
+              <NoteActionIcon name="folder" />
+              <span>{t('notes.folderShare.removeNote')}</span>
             </button>
           )}
           <button className="account-menu-item w-full" disabled={isDuplicating} onClick={() => runAndClose(onDuplicate)} role="menuitem" type="button">

@@ -10,6 +10,8 @@ import type {
   LinkedNote,
   NoteEventSharePermission,
   NoteFolder,
+  NoteFolderSharing,
+  NoteLinkedFolder,
   NoteImageUploadResult,
   NoteListItem,
   NoteListView,
@@ -32,6 +34,7 @@ export const notesApi = {
       notes: NoteListItem[]
       invalidTagIds: string[]
       folders?: NoteFolder[]
+      sharedFolders?: NoteFolder[]
       defaultView?: NoteListView
     }>>(`/notes${suffix}`)
   },
@@ -61,7 +64,37 @@ export const notesApi = {
       method: 'PUT',
       body: JSON.stringify({ defaultView }),
     }),
-  getFolders: () => request<ApiSuccess<{ folders: NoteFolder[] }>>('/note-folders'),
+  getFolders: () =>
+    request<ApiSuccess<{ folders: NoteFolder[]; sharedFolders?: NoteFolder[] }>>('/note-folders'),
+  getFolderSharing: (folderId: string) =>
+    request<ApiSuccess<NoteFolderSharing>>(`/note-folders/${folderId}/sharing`),
+  searchFolderUsers: (folderId: string, query: string) =>
+    request<ApiSuccess<{ users: NoteShareUser[] }>>(
+      `/note-folders/${folderId}/collaborator-candidates?q=${encodeURIComponent(query)}`,
+    ),
+  setFolderCollaborator: (folderId: string, userId: string, permission: NotePermission) =>
+    request<ApiSuccess<{ collaborator: NoteCollaborator }>>(`/note-folders/${folderId}/collaborators`, {
+      method: 'PUT',
+      body: JSON.stringify({ userId, permission }),
+    }),
+  removeFolderCollaborator: (folderId: string, userId: string) =>
+    request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/collaborators/${userId}`, { method: 'DELETE' }),
+  linkFolderEvent: (folderId: string, eventId: string, eventPermission: NoteEventSharePermission) =>
+    request<ApiSuccess<{ event: LinkedCalendarEvent }>>(`/note-folders/${folderId}/events`, {
+      method: 'POST',
+      body: JSON.stringify({ eventId, eventPermission }),
+    }),
+  updateFolderEvent: (folderId: string, eventId: string, eventPermission: NoteEventSharePermission) =>
+    request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/events/${eventId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ eventPermission }),
+    }),
+  unlinkFolderEvent: (folderId: string, eventId: string) =>
+    request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/events/${eventId}`, { method: 'DELETE' }),
+  getEventFolders: (eventId: string) =>
+    request<ApiSuccess<{ folders: NoteLinkedFolder[] }>>(`/note-folders/events/${eventId}`),
+  removeNoteFromFolder: (folderId: string, noteId: string) =>
+    request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/notes/${noteId}`, { method: 'DELETE' }),
   createFolder: (name: string, parentId: string | null) =>
     request<ApiSuccess<{ folder: NoteFolder }>>('/note-folders', {
       method: 'POST',
@@ -155,7 +188,11 @@ export const notesApi = {
   removeNoteTag: (noteId: string, tagId: string) =>
     request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/tags/${tagId}`, { method: 'DELETE' }),
   getCollaborators: (noteId: string) =>
-    request<ApiSuccess<{ owner: NoteShareUser; collaborators: NoteCollaborator[] }>>(`/notes/${noteId}/collaborators`),
+    request<ApiSuccess<{
+      owner: NoteShareUser
+      collaborators: NoteCollaborator[]
+      sharedFolder?: { id: string; name: string } | null
+    }>>(`/notes/${noteId}/collaborators`),
   searchShareUsers: (noteId: string, query: string) =>
     request<ApiSuccess<{ users: NoteShareUser[] }>>(`/notes/${noteId}/collaborator-candidates?q=${encodeURIComponent(query)}`),
   setCollaborator: (noteId: string, userId: string, permission: NotePermission) =>

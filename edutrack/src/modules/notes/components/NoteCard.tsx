@@ -24,6 +24,7 @@ export interface NoteCardActions {
   onTags: (noteId: string) => void
   onTogglePin?: ((note: NoteListItem) => void) | undefined
   onMoveToFolder?: ((note: NoteListItem) => void) | undefined
+  onRemoveFromFolder?: ((note: NoteListItem) => void) | undefined
   onSelect?: ((noteId: string, keys: SelectionKeys) => boolean) | undefined
 }
 
@@ -52,6 +53,7 @@ export function NoteCard({
   onTags,
   onTogglePin,
   onMoveToFolder,
+  onRemoveFromFolder,
   onSelect,
 }: NoteCardProps) {
   const { language, t } = useTranslation()
@@ -148,6 +150,7 @@ export function NoteCard({
             onDelete={note.access.role === 'owner' ? () => onDelete(note) : undefined}
             onDuplicate={() => onDuplicate(note.id)}
             onMoveToFolder={onMoveToFolder ? () => onMoveToFolder(note) : undefined}
+            onRemoveFromFolder={onRemoveFromFolder ? () => onRemoveFromFolder(note) : undefined}
             onTags={() => onTags(note.id)}
             onTogglePin={onTogglePin ? () => onTogglePin(note) : undefined}
           />

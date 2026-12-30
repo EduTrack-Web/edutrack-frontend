@@ -136,8 +136,13 @@ const subtreeHeight = (folders: readonly NoteFolder[], folderId: string): number
   1 + Math.max(0, ...folders.filter((folder) => folder.parentId === folderId)
     .map((folder) => subtreeHeight(folders, folder.id)))
 
-export const canAddFolderInside = (folders: readonly NoteFolder[], parentId: string | null): boolean =>
-  folderPath(folders, parentId).length < NOTE_FOLDER_MAX_DEPTH
+export const isFolderShared = (folders: readonly NoteFolder[], folderId: string | null): boolean =>
+  folderPath(folders, folderId).some((folder) => folder.isShared || folder.permission)
+
+export const canAddFolderInside = (folders: readonly NoteFolder[], parentId: string | null): boolean => {
+  const path = folderPath(folders, parentId)
+  return path.length < NOTE_FOLDER_MAX_DEPTH && !path.some((folder) => folder.permission)
+}
 
 export const canMoveFolderTo = (
   folders: readonly NoteFolder[],
@@ -149,11 +154,14 @@ export const canMoveFolderTo = (
     && destination.length + subtreeHeight(folders, folderId) <= NOTE_FOLDER_MAX_DEPTH
 }
 
-export const notesInFolder = <T extends { folderId?: string | null | undefined }>(
+export const notesInFolder = <T extends { folderId?: string | null | undefined; access?: { sharedFolderId?: string } }>(
   notes: readonly T[],
   folders: readonly NoteFolder[],
   folderId: string | null,
 ): T[] => {
   const knownIds = new Set(folders.map((folder) => folder.id))
-  return notes.filter((note) => (note.folderId && knownIds.has(note.folderId) ? note.folderId : null) === folderId)
+  return notes.filter((note) => {
+    const placedIds = [note.folderId, note.access?.sharedFolderId].filter((id) => id && knownIds.has(id))
+    return folderId ? placedIds.includes(folderId) : placedIds.length === 0
+  })
 }

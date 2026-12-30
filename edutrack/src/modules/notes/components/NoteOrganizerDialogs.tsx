@@ -5,7 +5,8 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
 import { NOTE_FOLDER_MAX_DEPTH, NOTE_FOLDER_NAME_MAX_LENGTH } from '@/modules/notes/config/notes.config'
-import { canAddFolderInside, canMoveFolderTo, folderRows } from '@/modules/notes/models/noteOrganizer'
+import { NoteFolderShareDialog } from '@/modules/notes/components/NoteFolderShareDialog'
+import { canAddFolderInside, canMoveFolderTo, folderRows, isFolderShared } from '@/modules/notes/models/noteOrganizer'
 import type { NoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
 import { Icon } from '@/shared/components/Icon'
 
@@ -27,8 +28,15 @@ function FolderPickerDialog({ vm }: { vm: NoteOrganizer }) {
   const { picker } = vm
   if (!picker) return null
   const isMovingFolder = picker.kind === 'folder'
-  const isAllowed = (folderId: string | null) =>
-    picker.kind !== 'folder' || canMoveFolderTo(vm.folders, picker.folder.id, folderId)
+  const notes = picker.kind === 'note' ? [picker.note] : picker.kind === 'notes' ? picker.notes : []
+  const hasOwnNotes = notes.some((note) => note.access.role === 'owner')
+  const ownFolders = vm.folders.filter((folder) => !folder.permission)
+  const sharedFolders = isMovingFolder ? [] : vm.folders.filter((folder) => folder.permission)
+  const isAllowed = (folderId: string | null) => {
+    const permission = vm.folders.find((folder) => folder.id === folderId)?.permission
+    if (permission) return permission === 'edit' && hasOwnNotes
+    return picker.kind !== 'folder' || canMoveFolderTo(ownFolders, picker.folder.id, folderId)
+  }
   const option = (folderId: string | null, name: string, depth: number) => {
     const selected = vm.destinationId === folderId
     return (
@@ -60,8 +68,15 @@ function FolderPickerDialog({ vm }: { vm: NoteOrganizer }) {
       ) : (
         <div aria-label={t('notes.folders.destinationAria')} className="auto-hide-scrollbar mt-4 min-h-24 space-y-1 overflow-y-auto rounded-2xl border border-palette-200/70 bg-white/45 p-2 dark:border-white/10 dark:bg-white/5" role="radiogroup">
           {option(null, t(isMovingFolder ? 'notes.folders.topLevel' : 'notes.folders.noFolder'), 1)}
-          {folderRows(vm.folders, interfaceLocale(language)).map(({ folder, depth }) => option(folder.id, folder.name, depth))}
+          {folderRows(ownFolders, interfaceLocale(language)).map(({ folder, depth }) => option(folder.id, folder.name, depth))}
+          {sharedFolders.length > 0 && <p className="px-3 pt-2 text-xs font-extrabold text-slate-600 dark:text-slate-300">{t('notes.folderShare.sharedWithMe')}</p>}
+          {folderRows(sharedFolders, interfaceLocale(language)).map(({ folder, depth }) => option(folder.id, folder.name, depth))}
         </div>
+      )}
+      {vm.isDestinationShared && (
+        <p className="mt-3 rounded-xl bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200" role="status">
+          {t(isMovingFolder ? 'notes.folderShare.moveFolderWarning' : 'notes.folderShare.moveNoteWarning')}
+        </p>
       )}
       <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
         {!isMovingFolder && (
@@ -139,7 +154,10 @@ export function NoteOrganizerDialogs({ vm }: { vm: NoteOrganizer }) {
       {vm.folderToDelete && (
         <NoteConfirmDialog
           confirmLabel={t('notes.folders.delete')}
-          description={t('notes.folders.deleteDescription', { name: vm.folderToDelete.name })}
+          description={[
+            t('notes.folders.deleteDescription', { name: vm.folderToDelete.name }),
+            isFolderShared(vm.folders, vm.folderToDelete.id) ? t('notes.folderShare.deleteWarning') : '',
+          ].filter(Boolean).join(' ')}
           icon={<NoteActionIcon name="trash" />}
           isBusy={vm.isSaving}
           onCancel={vm.cancelDeleteFolder}
@@ -147,6 +165,21 @@ export function NoteOrganizerDialogs({ vm }: { vm: NoteOrganizer }) {
           title={t('notes.folders.deleteTitle')}
         />
       )}
+      {vm.noteToRemove && (
+        <NoteConfirmDialog
+          confirmLabel={t('notes.folderShare.removeNote')}
+          description={t('notes.folderShare.removeNoteDescription', {
+            folder: vm.noteToRemove.folder.name,
+            owner: vm.noteToRemove.note.owner?.fullName ?? t('notes.editor.roleOwner'),
+          })}
+          icon={<NoteActionIcon name="folderMove" />}
+          isBusy={vm.isSaving}
+          onCancel={vm.cancelRemoveFromFolder}
+          onConfirm={() => void vm.removeNoteFromFolder()}
+          title={t('notes.folderShare.removeNoteTitle')}
+        />
+      )}
+      <NoteFolderShareDialog vm={vm.folderShare} />
     </>
   )
 }

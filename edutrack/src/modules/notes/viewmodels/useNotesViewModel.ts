@@ -88,9 +88,13 @@ export function useNotesViewModel() {
   const stopSelectingRef = useRef<() => void>(() => undefined)
   const organizer = useNoteOrganizer({
     onPlacementChange: applyPlacement,
-    onFolderDeleted: (folder: NoteFolder) => setNotes((current) => current.map((note) => (
-      note.folderId === folder.id ? { ...note, folderId: folder.parentId } : note
-    ))),
+    onFolderDeleted: (folder: NoteFolder) => {
+      setNotes((current) => current.map((note) => (
+        note.folderId === folder.id ? { ...note, folderId: folder.parentId } : note
+      )))
+      setReloadToken((current) => current + 1)
+    },
+    onNoteRemovedFromFolder: () => setReloadToken((current) => current + 1),
     onFolderMissing: () => setReloadToken((current) => current + 1),
     onNotesMoved: (skippedCount) => {
       stopSelectingRef.current()
@@ -110,7 +114,7 @@ export function useNotesViewModel() {
       const hasSearchKeyword = searchQuery.trim().length > 0
       setNotes(hasSearchKeyword ? result.data.notes : sortNotesNewestFirst(result.data.notes))
       setCanOrganize(Boolean(result.data.folders))
-      setFolders(result.data.folders ?? [])
+      setFolders(result.data.folders ?? [], result.data.sharedFolders)
       setSavedDefaultView(result.data.defaultView ?? 'all')
       if (result.data.invalidTagIds.length > 0) {
         setFilterTagIds((current) => current.filter((tagId) => !result.data.invalidTagIds.includes(tagId)))
@@ -181,6 +185,8 @@ export function useNotesViewModel() {
     ? requestedFolderId
     : null
   const isBrowsingFolders = view === 'folders' && !hasSearchFilters
+  const currentPermission = folders.find((folder) => folder.id === currentFolderId)?.permission
+  const isReadOnlyFolder = isBrowsingFolders && Boolean(currentPermission) && currentPermission !== 'edit'
   const folderSort = NOTE_FOLDER_SORTS.find((sort) => sort === searchParams.get('sort')) ?? 'updated'
 
   useEffect(() => {
@@ -487,7 +493,9 @@ export function useNotesViewModel() {
       return next
     }, { replace: true }),
     folderNameOf: (note: NoteListItem) => (
-      view === 'folders' && hasSearchFilters ? folders.find((folder) => folder.id === note.folderId)?.name : undefined
+      view === 'folders' && hasSearchFilters
+        ? folders.find((folder) => folder.id === (note.folderId ?? note.access.sharedFolderId))?.name
+        : undefined
     ),
     updateContainerWidth,
     reportCardHeights,
@@ -513,7 +521,8 @@ export function useNotesViewModel() {
     isSearching,
     hasSearchFilters,
     createNote,
-    isCreateBlocked: isLoading && view === 'folders',
+    isCreateBlocked: (isLoading && view === 'folders') || isReadOnlyFolder,
+    isReadOnlyFolder,
     blankNoteGuard,
     bulkTrash,
     isTrashingMany,

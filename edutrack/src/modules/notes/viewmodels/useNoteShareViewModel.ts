@@ -25,6 +25,7 @@ export function useNoteShareViewModel(onPendingCountChange?: (noteId: string, co
   const [currentRole, setCurrentRole] = useState<NoteAccessRole>('view')
   const [owner, setOwner] = useState<NoteShareUser | null>(null)
   const [collaborators, setCollaborators] = useState<NoteCollaborator[]>([])
+  const [sharedFolder, setSharedFolder] = useState<{ id: string; name: string } | null>(null)
   const [accessRequests, setAccessRequests] = useState<NoteAccessRequestItem[]>([])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<NoteShareUser[]>([])
@@ -46,6 +47,7 @@ export function useNoteShareViewModel(onPendingCountChange?: (noteId: string, co
     setCurrentRole(targetNote.access.role)
     setOwner(targetNote.owner ?? null)
     setCollaborators([])
+    setSharedFolder(null)
     setAccessRequests([])
     setQuery('')
     setResults([])
@@ -63,6 +65,7 @@ export function useNoteShareViewModel(onPendingCountChange?: (noteId: string, co
       ])
       setOwner(collabResult.data.owner)
       setCollaborators(collabResult.data.collaborators)
+      setSharedFolder(collabResult.data.sharedFolder ?? null)
       if (requestsResult) applyAccessRequests(targetNote.id, requestsResult.data.requests)
     } catch (error) {
       setNoteId(null)
@@ -168,6 +171,7 @@ export function useNoteShareViewModel(onPendingCountChange?: (noteId: string, co
     shareUrl,
     owner,
     collaborators,
+    sharedFolder,
     accessRequests,
     query,
     results,

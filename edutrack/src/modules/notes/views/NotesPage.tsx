@@ -109,6 +109,7 @@ export function NotesPage() {
       onSelect={vm.canOrganize ? vm.selection.select : undefined}
       onShare={(target) => void shareVm.open(target)}
       onTags={(noteId) => void vm.openTagDialog(noteId)}
+      onRemoveFromFolder={vm.organizer.canRemoveFromFolder(note) ? vm.organizer.requestRemoveFromFolder : undefined}
       onTogglePin={vm.canOrganize ? (target) => void vm.organizer.togglePin(target) : undefined}
       showTags={vm.view !== 'tags'}
     />
@@ -137,7 +138,7 @@ export function NotesPage() {
               <NoteActionIcon name="trash" />
               <span className="hidden sm:inline">{t('notes.list.trash')}</span>
             </button>
-            <button aria-label={t(isCreating ? 'notes.list.creatingAria' : 'notes.list.create')} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 p-0 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto sm:px-4 sm:py-2" disabled={isCreating || vm.isCreateBlocked} onClick={vm.createNote} type="button">
+            <button aria-label={t(isCreating ? 'notes.list.creatingAria' : 'notes.list.create')} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 p-0 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto sm:px-4 sm:py-2" disabled={isCreating || vm.isCreateBlocked} onClick={vm.createNote} title={vm.isReadOnlyFolder ? t('notes.folderShare.readOnlyFolder') : undefined} type="button">
               <Icon className="size-4 shrink-0" name="plus" />
               <span className="hidden sm:inline">{t(isCreating ? 'notes.list.creating' : 'notes.list.create')}</span>
             </button>

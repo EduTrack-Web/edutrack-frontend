@@ -4,17 +4,12 @@ import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
-import type { NoteAccessRole, NotePermission, NoteShareUser } from '@/modules/notes/models/notes.types'
+import { NoteUserAvatar } from '@/modules/notes/components/NoteUserAvatar'
+import type { NoteAccessRole, NotePermission } from '@/modules/notes/models/notes.types'
 import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
 import { GlassSelect } from '@/shared/components/GlassSelect'
 
 export type NoteShareViewModel = ReturnType<typeof useNoteShareViewModel>
-
-const Avatar = ({ user }: { user: NoteShareUser }) => (
-  user.avatarUrl
-    ? <img alt="" className="size-10 shrink-0 rounded-full object-cover" src={user.avatarUrl} />
-    : <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-palette-200 text-sm font-black text-palette-900 dark:bg-white/15 dark:text-white">{user.fullName.trim().charAt(0).toUpperCase()}</span>
-)
 
 export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
   const { language, t } = useTranslation()
@@ -87,6 +82,12 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
           </p>
         </div>
 
+        {vm.sharedFolder && (
+          <p className="mt-4 rounded-xl bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
+            {t('notes.folderShare.noteInSharedFolder', { name: vm.sharedFolder.name })}
+          </p>
+        )}
+
         {vm.isLoading ? <div className="mt-5 h-40 animate-pulse rounded-2xl bg-palette-100/70 dark:bg-white/5" /> : (
           <>
             {vm.canManageAccess && (
@@ -105,7 +106,7 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
                     {!vm.isSearching && vm.results.length === 0 && <p className="p-3 text-sm text-slate-500">{t('notes.share.noUsers')}</p>}
                     {!vm.isSearching && vm.results.map((user) => (
                       <div className="flex items-center gap-3 rounded-xl p-2 hover:bg-palette-100/70 dark:hover:bg-white/5" key={user.id}>
-                        <Avatar user={user} />
+                        <NoteUserAvatar user={user} />
                         <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{user.fullName}</p><p className="truncate text-xs text-slate-500 dark:text-slate-300">@{user.username}</p></div>
                         <button className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl border border-palette-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/20" disabled={collaboratorIds.has(user.id)} onClick={() => vm.requestShare(user)} type="button">{t(collaboratorIds.has(user.id) ? 'notes.share.added' : 'notes.share.addBtn')}</button>
                       </div>
@@ -124,7 +125,7 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
                   {vm.accessRequests.map((req) => (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-palette-200/80 bg-white/70 p-2.5 dark:border-white/10 dark:bg-white/5" key={req.id}>
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                        <Avatar user={req.requester} />
+                        <NoteUserAvatar user={req.requester} />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{req.requester.fullName}</p>
                           <p className="truncate text-xs text-slate-500 dark:text-slate-300">
@@ -177,7 +178,7 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
               <h3 className="text-xs font-black uppercase tracking-wide text-slate-500 dark:text-slate-300">{t('notes.share.peopleWithAccess')}</h3>
               {vm.owner && (
                 <div className="mt-2 flex items-center gap-3 rounded-xl p-2">
-                  <Avatar user={vm.owner} />
+                  <NoteUserAvatar user={vm.owner} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{vm.owner.fullName}</p>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-300">@{vm.owner.username}</p>
@@ -195,7 +196,7 @@ export function NoteShareDialog({ vm }: { vm: NoteShareViewModel }) {
                 <div className="space-y-1">
                   {vm.collaborators.map((user) => (
                     <div className="flex flex-wrap items-center gap-3 rounded-xl p-2 hover:bg-palette-100/60 dark:hover:bg-white/5" key={user.id}>
-                      <Avatar user={user} />
+                      <NoteUserAvatar user={user} />
                       <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold text-palette-900 dark:text-white">{user.fullName}{user.isCurrentUser ? t('notes.share.youSuffix') : ''}</p><p className="truncate text-xs text-slate-500 dark:text-slate-300">@{user.username}</p></div>
                       <GlassSelect ariaLabel={t('notes.share.userPermissionAria', { name: user.fullName })} className="min-w-32 text-xs" disabled={user.isCurrentUser} onChange={(permission) => vm.requestPermissionChange(user, permission)} options={permissionOptions} value={user.permission} />
                       <button aria-label={t('notes.share.revokeUserAria', { name: user.fullName })} className="grid size-11 place-items-center rounded-full text-red-600 transition hover:bg-red-50 disabled:opacity-40 dark:text-red-300 dark:hover:bg-red-950/30" disabled={user.isCurrentUser} onClick={() => vm.requestRemove(user)} type="button"><NoteActionIcon name="trash" /></button>

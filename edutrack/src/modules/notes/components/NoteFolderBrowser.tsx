@@ -8,6 +8,7 @@ import {
   canAddFolderInside,
   childFolders,
   folderPath,
+  isFolderShared,
   NOTE_FOLDER_SORTS,
   notesInFolder,
   type NoteFolderSort,
@@ -26,6 +27,13 @@ interface NoteFolderBrowserProps {
   onSortChange: (sort: NoteFolderSort) => void
 }
 
+type Translate = ReturnType<typeof useTranslation>['t']
+
+const PERMISSION_LABELS = { view: 'notes.editor.roleView', comment: 'notes.editor.roleComment', edit: 'notes.editor.roleEdit' } as const
+
+const sharedByLabel = (folder: NoteFolder, t: Translate): string =>
+  [folder.owner?.fullName, folder.permission && t(PERMISSION_LABELS[folder.permission])].filter(Boolean).join(' · ')
+
 function FolderCard({ folder, notes, onOpenFolder, organizer }: Pick<NoteFolderBrowserProps, 'notes' | 'onOpenFolder' | 'organizer'> & { folder: NoteFolder }) {
   const { language, t } = useTranslation()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -39,6 +47,12 @@ function FolderCard({ folder, notes, onOpenFolder, organizer }: Pick<NoteFolderB
         <NoteActionIcon className="size-6 shrink-0 text-palette-700 dark:text-palette-200" name="folder" />
         <span className="min-w-0">
           <span className="block truncate text-sm font-bold text-palette-900 dark:text-white" title={folder.name}>{folder.name}</span>
+          {isFolderShared(organizer.folders, folder.id) && (
+            <span className="flex min-w-0 items-center gap-1 text-[11px] font-semibold text-palette-700 dark:text-palette-200">
+              <NoteActionIcon className="size-3.5 shrink-0" name="users" />
+              <span className="truncate">{folder.permission ? sharedByLabel(folder, t) : t('notes.folderShare.sharedBadge')}</span>
+            </span>
+          )}
           <span className="block truncate text-[11px] font-semibold text-slate-500 dark:text-slate-300">
             {subfolderCount > 0
               ? t('notes.folders.counts', { folders: subfolderCount, notes: noteCount })
@@ -46,11 +60,14 @@ function FolderCard({ folder, notes, onOpenFolder, organizer }: Pick<NoteFolderB
           </span>
         </span>
       </button>
-      <button aria-expanded={isMenuOpen} aria-haspopup="dialog" aria-label={t('notes.folders.menuAria', { name: folder.name })} className="note-more-button !size-10 shrink-0 !p-2.5" onClick={() => setIsMenuOpen((current) => !current)} ref={menuButtonRef} type="button">
-        <NoteActionIcon name="moreVertical" />
-      </button>
+      {!folder.permission && (
+        <button aria-expanded={isMenuOpen} aria-haspopup="dialog" aria-label={t('notes.folders.menuAria', { name: folder.name })} className="note-more-button !size-10 shrink-0 !p-2.5" onClick={() => setIsMenuOpen((current) => !current)} ref={menuButtonRef} type="button">
+          <NoteActionIcon name="moreVertical" />
+        </button>
+      )}
       {isMenuOpen && (
         <AnchoredPopover anchorRef={menuButtonRef} ariaLabel={t('notes.folders.menuAria', { name: folder.name })} onClose={() => setIsMenuOpen(false)} width={208}>
+          {organizer.canShareFolders && <button className="account-menu-item w-full" onClick={() => run(() => void organizer.folderShare.open(folder))} type="button"><NoteActionIcon name="share" /><span>{t('notes.folderShare.share')}</span></button>}
           <button className="account-menu-item w-full" onClick={() => run(() => organizer.openRenameFolder(folder))} type="button"><NoteActionIcon name="edit" /><span>{t('notes.folders.rename')}</span></button>
           <button className="account-menu-item w-full" onClick={() => run(() => void organizer.openMoveFolder(folder))} type="button"><NoteActionIcon name="folderMove" /><span>{t('notes.folders.move')}</span></button>
           <button className="account-menu-item account-menu-item-danger w-full" onClick={() => run(() => organizer.requestDeleteFolder(folder))} type="button"><NoteActionIcon name="trash" /><span>{t('notes.folders.delete')}</span></button>
@@ -65,6 +82,11 @@ export function NoteFolderBrowser({ currentFolderId, notes, onOpenFolder, organi
   const path = folderPath(organizer.folders, currentFolderId)
   const sortedByName = childFolders(organizer.folders, currentFolderId, interfaceLocale(language))
   const children = sort === 'za' ? sortedByName.reverse() : sortedByName
+  const current = path.at(-1)
+  const groups = [
+    { label: t('notes.folders.listAria'), folders: current ? children : children.filter((folder) => !folder.permission) },
+    { label: t('notes.folderShare.sharedWithMe'), folders: current ? [] : children.filter((folder) => folder.permission) },
+  ]
   const canAdd = canAddFolderInside(organizer.folders, currentFolderId)
   const crumb = 'min-h-9 max-w-44 truncate rounded-lg px-1.5 text-sm font-bold'
   return (
@@ -96,7 +118,7 @@ export function NoteFolderBrowser({ currentFolderId, notes, onOpenFolder, organi
             className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border border-slate-300 bg-white/80 px-3 text-sm font-semibold text-slate-700 transition enabled:hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:enabled:hover:bg-white/10"
             disabled={!canAdd}
             onClick={() => organizer.openCreateFolder(currentFolderId)}
-            title={canAdd ? undefined : t('notes.folders.depthLimit', { max: NOTE_FOLDER_MAX_DEPTH })}
+            title={canAdd ? undefined : current?.permission ? t('notes.folderShare.ownerOnlyFolders') : t('notes.folders.depthLimit', { max: NOTE_FOLDER_MAX_DEPTH })}
             type="button"
           >
             <NoteActionIcon name="folderPlus" />
@@ -104,11 +126,22 @@ export function NoteFolderBrowser({ currentFolderId, notes, onOpenFolder, organi
           </button>
         </div>
       </div>
-      {children.length > 0 && (
-        <ul aria-label={t('notes.folders.listAria')} className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2.5">
-          {children.map((folder) => <FolderCard folder={folder} key={folder.id} notes={notes} onOpenFolder={onOpenFolder} organizer={organizer} />)}
-        </ul>
+      {current && isFolderShared(organizer.folders, current.id) && (
+        <p className="mt-1 flex flex-wrap items-center gap-x-1.5 px-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+          <NoteActionIcon className="size-4 shrink-0" name="users" />
+          {current.permission
+            ? t('notes.folderShare.sharedByLine', { info: sharedByLabel(current, t) })
+            : t('notes.folderShare.sharedBadge')}
+        </p>
       )}
+      {groups.map((group) => group.folders.length > 0 && (
+        <section aria-label={group.label} key={group.label}>
+          {group.folders[0]?.permission && !current && <h2 className="mt-3 text-xs font-extrabold tracking-wide text-slate-600 uppercase dark:text-slate-300">{group.label}</h2>}
+          <ul aria-label={group.label} className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2.5">
+            {group.folders.map((folder) => <FolderCard folder={folder} key={folder.id} notes={notes} onOpenFolder={onOpenFolder} organizer={organizer} />)}
+          </ul>
+        </section>
+      ))}
     </div>
   )
 }

@@ -2,9 +2,10 @@ import { useCallback, useRef, useState } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NOTE_BULK_MAX_COUNT } from '@/modules/notes/config/notes.config'
-import { repairFolderParents } from '@/modules/notes/models/noteOrganizer'
-import type { NoteFolder, NotePlacement, NoteSummary } from '@/modules/notes/models/notes.types'
+import { isFolderShared, repairFolderParents } from '@/modules/notes/models/noteOrganizer'
+import type { NoteFolder, NoteListItem, NotePlacement, NoteSummary } from '@/modules/notes/models/notes.types'
 import { notesApi } from '@/modules/notes/services/notesApi'
+import { useNoteFolderShare } from '@/modules/notes/viewmodels/useNoteFolderShare'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 
@@ -16,6 +17,7 @@ interface NoteOrganizerOptions {
   onFolderDeleted?: (folder: NoteFolder) => void
   onFolderMissing?: () => void
   onNotesMoved?: (skippedCount: number) => void
+  onNoteRemovedFromFolder?: () => void
 }
 
 const placementOf = (note: NoteSummary): NotePlacement => ({
@@ -30,7 +32,7 @@ const currentFolderOf = (picker: FolderPicker): string | null | undefined => {
   return folderIds.size === 1 ? [...folderIds][0] : undefined
 }
 
-export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderMissing, onNotesMoved }: NoteOrganizerOptions) {
+export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderMissing, onNotesMoved, onNoteRemovedFromFolder }: NoteOrganizerOptions) {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const [folders, setFolderState] = useState<NoteFolder[]>([])
@@ -42,9 +44,17 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
   const [isLoadingFolders, setIsLoadingFolders] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [folderToDelete, setFolderToDelete] = useState<NoteFolder | null>(null)
+  const [canShareFolders, setCanShareFolders] = useState(false)
+  const [noteToRemove, setNoteToRemove] = useState<{ note: NoteListItem; folder: NoteFolder } | null>(null)
   const pinningIdsRef = useRef(new Set<string>())
 
-  const setFolders = useCallback((next: NoteFolder[]) => setFolderState(repairFolderParents(next)), [])
+  const setFolders = useCallback((own: NoteFolder[], shared?: NoteFolder[]) => {
+    setCanShareFolders(Boolean(shared))
+    setFolderState(repairFolderParents([...own, ...shared ?? []]))
+  }, [])
+  const folderShare = useNoteFolderShare(useCallback((folderId: string, isShared: boolean) => {
+    setFolderState((current) => current.map((folder) => (folder.id === folderId ? { ...folder, isShared } : folder)))
+  }, []))
 
   const reportError = (error: unknown, fallback: string) => {
     showToast(error instanceof ApiError ? error.message : fallback, 'error')
@@ -79,7 +89,8 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
     setDestinationId(currentFolderOf(next) ?? null)
     setIsLoadingFolders(true)
     try {
-      setFolders((await notesApi.getFolders()).data.folders)
+      const { data } = await notesApi.getFolders()
+      setFolders(data.folders, data.sharedFolders)
     } catch (error) {
       setPicker(null)
       reportError(error, t('notes.folders.loadError'))
@@ -108,7 +119,10 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
         ? await notesApi.createFolder(name, nameDialog.parentId)
         : await notesApi.updateFolder(nameDialog.folder.id, { name })
       const saved = result.data.folder
-      setFolderState((current) => repairFolderParents([...current.filter((folder) => folder.id !== saved.id), saved]))
+      setFolderState((current) => repairFolderParents([
+        ...current.filter((folder) => folder.id !== saved.id),
+        { ...current.find((folder) => folder.id === saved.id), ...saved },
+      ]))
       if (nameDialog.mode === 'create' && picker) setDestinationId(saved.id)
       setNameDialog(null)
       showToast(t(nameDialog.mode === 'create' ? 'notes.folders.createdToast' : 'notes.folders.renamedToast'), 'success')
@@ -151,7 +165,7 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
         onNotesMoved?.(skippedCount)
       } else {
         const { folder: saved } = (await notesApi.updateFolder(picker.folder.id, { parentId: destinationId })).data
-        setFolderState((current) => repairFolderParents(current.map((folder) => (folder.id === saved.id ? saved : folder))))
+        setFolderState((current) => repairFolderParents(current.map((folder) => (folder.id === saved.id ? { ...folder, ...saved } : folder))))
         showToast(t('notes.folders.movedToast'), 'success')
       }
       setPicker(null)
@@ -181,8 +195,41 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
     }
   }
 
+  const removeNoteFromFolder = async () => {
+    if (!noteToRemove || isSaving) return
+    setIsSaving(true)
+    try {
+      await notesApi.removeNoteFromFolder(noteToRemove.folder.id, noteToRemove.note.id)
+      setNoteToRemove(null)
+      onNoteRemovedFromFolder?.()
+      showToast(t('notes.folders.noteRemovedToast'), 'success')
+    } catch (error) {
+      reportError(error, t('notes.folders.saveError'))
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const removableFolderOf = (note: NoteSummary): NoteFolder | undefined => {
+    if (note.access.role === 'owner' || !note.access.sharedFolderId) return undefined
+    const folder = folders.find((item) => item.id === note.access.sharedFolderId)
+    return folder && (!folder.permission || folder.permission === 'edit') ? folder : undefined
+  }
+
   return {
     folders,
+    canShareFolders,
+    folderShare,
+    noteToRemove,
+    canRemoveFromFolder: (note: NoteSummary) => Boolean(removableFolderOf(note)),
+    requestRemoveFromFolder: (note: NoteListItem) => {
+      const folder = removableFolderOf(note)
+      if (folder) setNoteToRemove({ note, folder })
+    },
+    cancelRemoveFromFolder: () => { if (!isSaving) setNoteToRemove(null) },
+    removeNoteFromFolder,
+    isDestinationShared: picker !== null && destinationId !== null && destinationId !== currentFolderOf(picker)
+      && isFolderShared(folders, destinationId),
     setFolders,
     togglePin,
     nameDialog,

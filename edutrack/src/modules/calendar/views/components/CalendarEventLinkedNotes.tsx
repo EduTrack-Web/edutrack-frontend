@@ -6,6 +6,7 @@ import {
   type CalendarEventLinkedNotesController,
 } from '@/modules/calendar/viewmodels/useCalendarEventLinkedNotes'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { CalendarEventLinkedFolders } from '@/modules/calendar/views/components/CalendarEventLinkedFolders'
 import { BlankNoteDialog } from '@/modules/notes/components/BlankNoteDialog'
 import { resolveNoteDisplayTitle } from '@/modules/notes/config/notes.config'
 import type { NoteEventSharePermission } from '@/modules/notes/models/notes.types'
@@ -16,7 +17,7 @@ import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
 import { useToast } from '@/shared/viewmodels/useToast'
 
-type PendingLeaveTarget = { type: 'open'; noteId: string }
+type PendingLeaveTarget = { type: 'open'; path: string }
 
 interface CalendarEventLinkedNotesBaseProps {
   eventId: string
@@ -135,13 +136,15 @@ function CalendarEventLinkedNotesView({
     reuse: (noteId) => executeCreateNote(permission, noteId),
   })
 
-  const handleOpenNote = (noteId: string) => {
+  const openPath = (path: string) => {
     if (!eventId || confirmBeforeLeave) {
-      setPendingLeave({ type: 'open', noteId })
+      setPendingLeave({ type: 'open', path })
       return
     }
-    navigate(`/notes/${noteId}${returnQuery}`)
+    navigate(path)
   }
+
+  const handleOpenNote = (noteId: string) => openPath(`/notes/${noteId}${returnQuery}`)
 
   const handleCreateNoteClick = () => {
     setActionMenuOpen(false)
@@ -162,7 +165,7 @@ function CalendarEventLinkedNotesView({
     const target = pendingLeave
     setPendingLeave(null)
     if (!target) return
-    navigate(`/notes/${target.noteId}${eventId ? returnQuery : ''}`)
+    navigate(target.path)
   }
 
   const renderContent = () => {
@@ -374,6 +377,7 @@ function CalendarEventLinkedNotesView({
             {renderContent()}
           </div>
         )}
+        <CalendarEventLinkedFolders canUnlink={canCreateNote} eventId={eventId} onOpen={openPath} />
       </div>
 
       {vm.isPickerOpen && (

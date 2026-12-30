@@ -127,10 +127,14 @@ export const localizeNotification = (
           .replace(/^Yêu cầu truy cập ghi chú bị từ chối$/i, 'Note access request declined')
           .replace(/^Phản hồi yêu cầu truy cập ghi chú:/i, 'Note access update:')
           .replace(/^Chia sẻ ghi chú:/i, 'Shared note:')
+          .replace(/^Chia sẻ danh mục:/i, 'Shared folder:')
+          .replace(/^Ghi chú được đưa ra khỏi danh mục$/i, 'Note taken out of a folder')
           .replace(/^Bình luận mới:/i, 'New comment:'),
         message: item.message
           .replace(' đã nhắc đến bạn trong ', ' mentioned you in ')
           .replace(' đã chia sẻ ghi chú ', ' shared note ')
+          .replace(' đã chia sẻ danh mục ', ' shared folder ')
+          .replace(/ đã đưa ghi chú (".*") ra khỏi danh mục /, ' took note $1 out of folder ')
           .replace(' với bạn.', ' with you.')
           .replace(/ yêu cầu quyền (xem|nhận xét|chỉnh sửa) cho ghi chú /, (_match, level: string) =>
             ` requested ${NOTE_PERMISSION_EN[level]} access to note `)

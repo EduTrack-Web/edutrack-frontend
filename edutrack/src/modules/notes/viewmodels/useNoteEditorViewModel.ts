@@ -552,6 +552,20 @@ export function useNoteEditorViewModel() {
       setSaveStatus('saved')
     }
 
+    const refreshAccess = async () => {
+      const access = await notesApi.getNote(noteId).then((result) => result.data.note.access, () => null)
+      if (socketRef.current !== socket) return
+      if (access?.canEdit) {
+        setNote((current) => (current ? { ...current, access } : current))
+        return
+      }
+      // Giữ lại phần chưa lưu trước khi mất quyền sửa.
+      if (autosaveRef.current.hasPendingChanges && autosaveRef.current.currentDraft) {
+        noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+      }
+      await loadNote()
+    }
+
     let hasConnectedBefore = false
     const joinRoom = () => {
       if (hasConnectedBefore) {
@@ -589,6 +603,9 @@ export function useNoteEditorViewModel() {
       if (payload.noteId !== noteId) return
       setRemoteCursors((current) => current.filter((cursor) => cursor.userId !== payload.userId))
     })
+    socket.on('notes:access-changed', (payload) => {
+      if (payload.noteId === noteId) void refreshAccess()
+    })
     socket.on('notes:updated', (payload) => {
       if (payload.noteId !== noteId || payload.updatedBy === currentUserId) return
       applyRemoteNote(payload.note, payload.updatedBy)
@@ -624,7 +641,7 @@ export function useNoteEditorViewModel() {
       setRemoteCursors([])
       setCollabSyncedBy(null)
     }
-  }, [currentUserId, hasLoadedNote, isOwner, noteId])
+  }, [currentUserId, hasLoadedNote, isOwner, loadNote, noteId])
 
   const saveBeforeLeave = async (): Promise<boolean> => {
     let timer = 0

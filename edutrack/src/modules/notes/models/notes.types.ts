@@ -23,6 +23,7 @@ export interface NoteAccess {
   canComment: boolean
   canManageAccess: boolean
   isSharedWithMe: boolean
+  sharedFolderId?: string
 }
 
 export interface NoteShareUser {
@@ -98,6 +99,22 @@ export interface NoteFolder {
   id: string
   name: string
   parentId: string | null
+  isShared?: boolean
+  permission?: NotePermission
+  owner?: NoteShareUser
+}
+
+export interface NoteFolderSharing {
+  collaborators: NoteCollaborator[]
+  events: (LinkedCalendarEvent & { eventPermission: NoteEventSharePermission })[]
+  inheritedFrom: { id: string; name: string }[]
+}
+
+export interface NoteLinkedFolder {
+  id: string
+  name: string
+  role: NoteAccessRole
+  eventPermission: NoteEventSharePermission
 }
 
 export interface NotePlacement {
