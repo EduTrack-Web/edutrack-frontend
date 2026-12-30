@@ -16,6 +16,12 @@ interface ComputeAnchoredMenuOptions {
   gap?: number
 }
 
+// Bàn phím ảo làm trang cuộn hoặc đổi cỡ, không được coi là người dùng rời khỏi menu
+export const isTypingInside = (container: HTMLElement | null): boolean =>
+  document.activeElement instanceof HTMLInputElement
+  && document.activeElement.type !== 'range'
+  && Boolean(container?.contains(document.activeElement))
+
 export const computeAnchoredMenuStyle = (
   anchorRect: DOMRect,
   menuEl: HTMLElement | null,
