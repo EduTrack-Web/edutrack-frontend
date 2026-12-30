@@ -73,7 +73,8 @@ interface UseEventModalViewModelProps {
   sourceMessage?: string | null
   categories: CalendarCategory[]
   hasPendingLinkedNotesChanges?: boolean
-  onCommitLinkedNotes?: (savedEventId: string) => Promise<boolean>
+  shouldCommitLinksFirst?: boolean
+  onCommitLinkedNotes?: (savedEventId: string, isBeforeSave?: boolean) => Promise<boolean>
   onClose: () => void
   onSaved: () => void | Promise<void>
   onRemoved: (eventId: string) => void
@@ -141,6 +142,7 @@ export function useEventModalViewModel({
   sourceMessage = null,
   categories,
   hasPendingLinkedNotesChanges = false,
+  shouldCommitLinksFirst = false,
   onCommitLinkedNotes,
   onClose,
   onSaved,
@@ -1504,6 +1506,12 @@ export function useEventModalViewModel({
   ) => {
     try {
       setIsSubmitting(true)
+      const areLinksCommitted = Boolean(initialEvent && mode && shouldCommitLinksFirst && onCommitLinkedNotes)
+      if (areLinksCommitted && !await onCommitLinkedNotes?.(resolveSavedEventId(initialEvent ?? undefined), true)) {
+        setShowEditScopeModal(false)
+        setPendingSavePayload(null)
+        return
+      }
       let savedEventId = ''
       if (initialEvent) {
         const realEventId =
@@ -1520,7 +1528,7 @@ export function useEventModalViewModel({
         savedEventId = resolveSavedEventId(res.data?.event)
       }
       const notesOk =
-        savedEventId && onCommitLinkedNotes ? await onCommitLinkedNotes(savedEventId) : true
+        savedEventId && onCommitLinkedNotes && !areLinksCommitted ? await onCommitLinkedNotes(savedEventId) : true
       setShowEditScopeModal(false)
       setPendingSavePayload(null)
       onSaved()

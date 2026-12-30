@@ -16,6 +16,7 @@ import type {
   NoteFolderSharing,
   NoteFileInfo,
   NoteLinkedFolder,
+  NoteLinkTarget,
   NoteImageUploadResult,
   NoteListItem,
   NoteListView,
@@ -27,6 +28,9 @@ import type {
   TrashedNoteSummary,
   UpdateNoteInput,
 } from '@/modules/notes/models/notes.types'
+
+const occurrenceQuery = (occurrence?: string) => occurrence ? `?${new URLSearchParams({ occurrence })}` : ''
+const targetQuery = (target?: NoteLinkTarget) => target ? `?${new URLSearchParams({ ...target })}` : ''
 
 export const notesApi = {
   getNotes: (query = '', tagIds: string[] = []) => {
@@ -88,20 +92,27 @@ export const notesApi = {
     }),
   removeFolderCollaborator: (folderId: string, userId: string) =>
     request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/collaborators/${userId}`, { method: 'DELETE' }),
-  linkFolderEvent: (folderId: string, eventId: string, eventPermission: NoteEventSharePermission) =>
+  linkFolderEvent: (
+    folderId: string,
+    eventId: string,
+    eventPermission: NoteEventSharePermission,
+    target?: NoteLinkTarget,
+  ) =>
     request<ApiSuccess<{ event: LinkedCalendarEvent }>>(`/note-folders/${folderId}/events`, {
       method: 'POST',
-      body: JSON.stringify({ eventId, eventPermission }),
+      body: JSON.stringify({ eventId, eventPermission, ...target }),
     }),
   updateFolderEvent: (folderId: string, eventId: string, eventPermission: NoteEventSharePermission) =>
     request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/events/${eventId}`, {
       method: 'PATCH',
       body: JSON.stringify({ eventPermission }),
     }),
-  unlinkFolderEvent: (folderId: string, eventId: string) =>
-    request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/events/${eventId}`, { method: 'DELETE' }),
-  getEventFolders: (eventId: string) =>
-    request<ApiSuccess<{ folders: NoteLinkedFolder[] }>>(`/note-folders/events/${eventId}`),
+  unlinkFolderEvent: (folderId: string, eventId: string, target?: NoteLinkTarget) =>
+    request<ApiSuccess<Record<string, never>>>(`/note-folders/${folderId}/events/${eventId}${targetQuery(target)}`, { method: 'DELETE' }),
+  getEventFolders: (eventId: string, occurrence?: string) =>
+    request<ApiSuccess<{ folders: NoteLinkedFolder[]; canScope?: boolean }>>(
+      `/note-folders/events/${eventId}${occurrenceQuery(occurrence)}`,
+    ),
   createFolder: (name: string, parentId: string | null) =>
     request<ApiSuccess<{ folder: NoteFolder }>>('/note-folders', {
       method: 'POST',
@@ -130,22 +141,34 @@ export const notesApi = {
   },
   getLinkedEvents: (noteId: string) =>
     request<ApiSuccess<{ events: LinkedCalendarEvent[] }>>(`/notes/${noteId}/events`),
-  getLinkedNotes: (eventId: string) =>
-    request<ApiSuccess<{ notes: LinkedNote[] }>>(`/notes/events/${eventId}/linked-notes`),
-  createLinkedNote: (eventId: string, eventPermission: NoteEventSharePermission = 'view') =>
+  getLinkedNotes: (eventId: string, occurrence?: string) =>
+    request<ApiSuccess<{ notes: LinkedNote[]; canScope?: boolean }>>(
+      `/notes/events/${eventId}/linked-notes${occurrenceQuery(occurrence)}`,
+    ),
+  createLinkedNote: (
+    eventId: string,
+    eventPermission: NoteEventSharePermission = 'view',
+    target?: NoteLinkTarget,
+  ) =>
     request<ApiSuccess<{ note: NoteDetail & { eventPermission: NoteEventSharePermission } }>>(
       `/notes/events/${eventId}/linked-notes`,
       {
         method: 'POST',
-        body: JSON.stringify({ eventPermission }),
+        body: JSON.stringify({ eventPermission, ...target }),
       },
     ),
-  linkEvent: (noteId: string, eventId: string, eventPermission?: NoteEventSharePermission) =>
+  linkEvent: (
+    noteId: string,
+    eventId: string,
+    eventPermission?: NoteEventSharePermission,
+    target?: NoteLinkTarget,
+  ) =>
     request<ApiSuccess<{ event: LinkedCalendarEvent }>>(`/notes/${noteId}/events`, {
       method: 'POST',
       body: JSON.stringify({
         eventId,
         ...(eventPermission ? { eventPermission } : {}),
+        ...target,
       }),
     }),
   updateLinkedEventPermission: (
@@ -160,8 +183,8 @@ export const notesApi = {
         body: JSON.stringify({ eventPermission }),
       },
     ),
-  unlinkEvent: (noteId: string, eventId: string) =>
-    request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/events/${eventId}`, { method: 'DELETE' }),
+  unlinkEvent: (noteId: string, eventId: string, target?: NoteLinkTarget) =>
+    request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/events/${eventId}${targetQuery(target)}`, { method: 'DELETE' }),
   updateNote: (noteId: string, payload: UpdateNoteInput, isRich = false) =>
     request<ApiSuccess<{ note: NoteDetail }>>(`/notes/${noteId}`, {
       method: 'PATCH',

@@ -6,7 +6,7 @@ import type { EntryType } from '../../models/calendar.types'
 
 export type RecurrenceScopeMode = 'this' | 'following' | 'all'
 
-export type RecurrenceScopeAction = 'update' | 'delete' | 'complete' | 'reopen'
+export type RecurrenceScopeAction = 'update' | 'delete' | 'complete' | 'reopen' | 'unlink'
 
 interface RecurrenceScopeOption {
   value: RecurrenceScopeMode
@@ -34,7 +34,9 @@ function getRecurrenceScopeOptions(
         ? 'complete'
         : action === 'reopen'
           ? 'reopen'
-          : 'update'
+          : action === 'unlink'
+            ? 'unlink'
+            : 'update'
 
   const options: RecurrenceScopeOption[] = [
     {
@@ -95,13 +97,17 @@ function RecurrenceScopeModalContent({
         ? t('calendar.recurrenceScope.headingComplete', { item: itemLabel })
         : action === 'reopen'
           ? t('calendar.recurrenceScope.headingReopen', { item: itemLabel })
-          : t('calendar.recurrenceScope.headingUpdate', { item: itemLabel })
+          : action === 'unlink'
+            ? t('calendar.recurrenceScope.headingUnlink')
+            : t('calendar.recurrenceScope.headingUpdate', { item: itemLabel })
   const confirmButtonText =
     action === 'delete'
       ? t('calendar.recurrenceScope.confirmDelete')
       : action === 'complete' || action === 'reopen'
         ? t('calendar.recurrenceScope.confirmAction')
-        : t('calendar.common.saveChanges')
+        : action === 'unlink'
+          ? t('notes.events.removeLink')
+          : t('calendar.common.saveChanges')
 
   return (
     <div
@@ -131,7 +137,7 @@ function RecurrenceScopeModalContent({
               {headingText}
             </h4>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              {t('calendar.recurrenceScope.subtitle', { title: title || itemLabel })}{' '}
+              {t(action === 'unlink' ? 'calendar.recurrenceScope.subtitleUnlink' : 'calendar.recurrenceScope.subtitle', { title: title || itemLabel })}{' '}
               {isDelete ? t('calendar.recurrenceScope.chooseDelete') : t('calendar.recurrenceScope.chooseApply')}
             </p>
           </div>

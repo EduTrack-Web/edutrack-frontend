@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import '@/modules/notes/styles/noteTypography.css'
+import { linkedEventPath } from '@/modules/calendar/models/linkedOccurrences'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NoteAccessRequestBadge } from '@/modules/notes/components/NoteAccessRequestBadge'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
@@ -74,8 +75,8 @@ export function NoteEditorPage() {
 
   useEffect(() => {
     if (!vm.isReturningToEvent || !vm.returnEventId) return
-    navigate(`/calendar?linkedEventId=${encodeURIComponent(vm.returnEventId)}`)
-  }, [navigate, vm.isReturningToEvent, vm.returnEventId])
+    navigate(linkedEventPath(vm.returnEventId, vm.returnOccurrence))
+  }, [navigate, vm.isReturningToEvent, vm.returnEventId, vm.returnOccurrence])
 
   const stayOnNote = useCallback(() => {
     leaveAttemptRef.current += 1

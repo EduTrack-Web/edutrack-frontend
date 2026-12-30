@@ -39,6 +39,7 @@ import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { occurrenceStart } from '@/modules/calendar/models/linkedOccurrences'
 import { useRecurringConfirmation } from './useRecurringConfirmation'
 
 export type CalendarViewMode = 'day' | 'week' | 'month' | 'year' | 'list'
@@ -564,14 +565,15 @@ export function useCalendarViewModel() {
   }
 
   const handleOpenLinkedEvent = useCallback(
-    async (eventId: string, isWanted: () => boolean = () => true) => {
+    async (eventId: string, isWanted: () => boolean = () => true, occurrence: string | null = null) => {
       try {
         const response = await calendarApi.getEventById(eventId)
         if (!isWanted()) return
         const event = response.data.event
+        const start = occurrenceStart(event, occurrence)
         setEditingEvent(event)
-        setSelectedModalDate(new Date(event.startDate))
-        setCurrentDate(new Date(event.startDate))
+        setSelectedModalDate(start)
+        setCurrentDate(start)
         setIsEventModalOpen(true)
       } catch (error) {
         if (!isWanted()) return

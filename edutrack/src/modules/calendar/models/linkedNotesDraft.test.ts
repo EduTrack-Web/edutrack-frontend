@@ -7,6 +7,9 @@ import {
   stageAddCandidatesToDraft,
   stagePermissionInDraft,
   stageRemoveFromDraft,
+  stageScopedAdds,
+  toLinkedNote,
+  undoRemovalInDraft,
 } from '@/modules/calendar/models/linkedNotesDraft'
 import type { LinkedNote, NoteListItem } from '@/modules/notes/models/notes.types'
 
@@ -18,7 +21,8 @@ const savedNote: LinkedNote = {
   canManageEventPermission: true,
 }
 
-const candidateNote = (id: string, title: string): NoteListItem => ({
+const candidateNote = (id: string, title: string) => toLinkedNote(listItem(id, title))
+const listItem = (id: string, title: string): NoteListItem => ({
   id,
   title,
   preview: '',
@@ -86,5 +90,28 @@ describe('linkedNotesDraft', () => {
     draft = stageRemoveFromDraft(draft, 'note-2')
     expect(hasPendingLinkedNoteDraftChanges(draft)).toBe(false)
     expect(buildDisplayLinkedNotes([], draft)).toEqual([])
+  })
+
+  it('extends a link to more occurrences in one row and falls back to the saved link when undone', () => {
+    const saved = { ...savedNote, occurrences: [{ from: '2031-03-10', to: '2031-03-10' }] }
+    let draft = stageScopedAdds(EMPTY_LINKED_NOTES_DRAFT, [saved], 'view', 'all')
+    const rows = buildDisplayLinkedNotes([saved], draft)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ id: 'note-1', isPendingAdd: true, scope: 'all' })
+
+    draft = stageRemoveFromDraft(draft, 'note-1')
+    expect(buildDisplayLinkedNotes([saved], draft)[0]).toMatchObject({ isPendingAdd: false, isPendingRemoval: false })
+    expect(hasPendingLinkedNoteDraftChanges(draft)).toBe(false)
+  })
+
+  it('keeps the removal when a note is taken off the series and put back on one occurrence', () => {
+    let draft = stageRemoveFromDraft(EMPTY_LINKED_NOTES_DRAFT, 'note-1', 'all')
+    draft = stageScopedAdds(draft, [savedNote], 'view', 'this')
+    expect(draft.stagedRemovalIds).toEqual(['note-1'])
+    expect(draft.removalScopes).toEqual({ 'note-1': 'all' })
+    expect(buildDisplayLinkedNotes([savedNote], draft)).toHaveLength(1)
+    draft = undoRemovalInDraft(draft, 'note-1')
+    expect(draft.stagedRemovalIds).toEqual([])
+    expect(draft.removalScopes).toEqual({})
   })
 })

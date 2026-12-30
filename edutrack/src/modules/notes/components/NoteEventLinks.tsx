@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { describeOccurrences, linkedEventPath } from '@/modules/calendar/models/linkedOccurrences'
 import '@/modules/calendar/styles/calendarScrollbar.css'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { LinkedCalendarEvent, NoteEventSharePermission } from '@/modules/notes/models/notes.types'
@@ -78,6 +79,11 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
                   )}
                 </div>
                 <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-300">{formatEventRange(event, locale)}</p>
+                {Boolean(event.occurrences?.length) && (
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-300">
+                    {t('calendar.linkScope.label')}: {describeOccurrences(event.occurrences ?? [], t, locale)}
+                  </p>
+                )}
               </div>
               {canEdit && event.canManageEventPermission && (
                 <div className="text-[11px] text-slate-600 dark:text-slate-300">
@@ -97,7 +103,7 @@ export function NoteEventLinks({ noteId, canEdit, canManageAccess, onEntityMissi
                 <button
                   className="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-3 py-1 text-xs font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                   type="button"
-                  onClick={() => navigate(`/calendar?linkedEventId=${encodeURIComponent(event.id)}`)}
+                  onClick={() => navigate(linkedEventPath(event.id, event.occurrenceDate))}
                 >
                   {t('notes.events.details')}
                 </button>

@@ -27,6 +27,7 @@ import { EventRemindersSection } from './EventRemindersSection'
 import { EventTimeRecurrenceSection } from './EventTimeRecurrenceSection'
 import { EventCustomRecurrenceModal } from './EventCustomRecurrenceModal'
 import { CalendarEventLinkedNotes } from './CalendarEventLinkedNotes'
+import { useCalendarEventLinkedFolders } from '../../viewmodels/useCalendarEventLinkedFolders'
 import { useCalendarEventLinkedNotes } from '../../viewmodels/useCalendarEventLinkedNotes'
 import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
 import { TimeInput } from '@/shared/components/TimeInput'
@@ -63,22 +64,34 @@ export function EventModal(props: EventModalProps) {
   const { t, language } = useTranslation()
   const [formTouch, setFormTouch] = useState<{ eventId: string; touched: boolean }>({ eventId: '', touched: false })
   const baseEventId = resolveEventBaseId(initialEvent)
-  const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, {
+  const occurrence = initialEvent ? props.initialDate?.toISOString() ?? initialEvent.startDate : undefined
+  const isCopying = isOpen && !initialEvent && Boolean(duplicateSourceEvent)
+  const linkOptions = {
     staged: true,
-    copyFromEventId:
-      isOpen && !initialEvent && duplicateSourceEvent ? duplicateSourceEvent.id.split('__occ_')[0] : undefined,
-  })
+    occurrence,
+    isFirstOccurrence: props.isFirstOccurrence,
+    copyFromEventId: isCopying ? resolveEventBaseId(duplicateSourceEvent) : undefined,
+    copyFromOccurrence: isCopying ? props.initialDate?.toISOString() : undefined,
+  }
+  const linkedNotesVm = useCalendarEventLinkedNotes(baseEventId, linkOptions)
+  const linkedFoldersVm = useCalendarEventLinkedFolders(baseEventId, linkOptions)
+  const hasPendingLinks = linkedNotesVm.hasPendingChanges || linkedFoldersVm.hasPendingChanges
   const onClose = () => {
     setFormTouch({ eventId: '', touched: false })
     linkedNotesVm.resetDraft()
+    linkedFoldersVm.resetDraft()
     originalOnClose()
   }
   const vm = useEventModalViewModel({
     ...props,
     duplicateSourceEvent,
     duplicateTitlePrefix: t('calendar.event.duplicateTitlePrefix'),
-    hasPendingLinkedNotesChanges: linkedNotesVm.hasPendingChanges,
-    onCommitLinkedNotes: linkedNotesVm.commitChanges,
+    hasPendingLinkedNotesChanges: hasPendingLinks,
+    shouldCommitLinksFirst: linkedNotesVm.canScope,
+    onCommitLinkedNotes: async (eventId, isBeforeSave) => {
+      const areNotesSaved = await linkedNotesVm.commitChanges(eventId, isBeforeSave)
+      return await linkedFoldersVm.commitChanges(eventId, isBeforeSave) && areNotesSaved
+    },
     onClose,
   })
   const googleAccounts = useGoogleCalendarAccounts(isOpen)
@@ -259,7 +272,7 @@ export function EventModal(props: EventModalProps) {
           recurrenceLabel={vm.recurrenceFreq !== 'none' ? vm.getRecurrenceLabel() : undefined}
           removeLabel={vm.isGoogleLinked ? t('calendar.event.removeFromEduTrack') : t('calendar.event.deleteEventAction')}
         >
-          <CalendarEventLinkedNotes eventId={baseEventId} />
+          <CalendarEventLinkedNotes eventId={baseEventId} isFirstOccurrence={props.isFirstOccurrence} occurrence={occurrence} />
         </ReadOnlyEventDetailCard>
         {sharedActionModals}
       </>
@@ -1214,9 +1227,10 @@ export function EventModal(props: EventModalProps) {
           <CalendarEventLinkedNotes
             canCreateNote={vm.canModify}
             compact
-            confirmBeforeLeave={hasTouchedEventForm || Boolean(props.sourceMessage) || linkedNotesVm.hasPendingChanges}
+            confirmBeforeLeave={hasTouchedEventForm || Boolean(props.sourceMessage) || hasPendingLinks}
             controller={linkedNotesVm}
             eventId={baseEventId}
+            folderController={linkedFoldersVm}
             onSaveAndCreateNote={() => {
               revealFormError()
               return vm.saveAndReturnEventId()

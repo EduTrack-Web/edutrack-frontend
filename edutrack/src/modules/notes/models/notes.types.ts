@@ -65,8 +65,22 @@ export interface LinkedCalendarEvent {
   title: string
   startDate: string
   endDate: string
+  occurrences?: NoteLinkDayRange[]
+  occurrenceDate?: string
   eventPermission?: NoteEventSharePermission
   canManageEventPermission?: boolean
+}
+
+export type NoteLinkScope = 'this' | 'following' | 'all'
+
+export interface NoteLinkTarget {
+  scope: NoteLinkScope
+  occurrence: string
+}
+
+export interface NoteLinkDayRange {
+  from: string | null
+  to: string | null
 }
 
 export interface LinkedNote {
@@ -75,6 +89,7 @@ export interface LinkedNote {
   canEdit: boolean
   eventPermission?: NoteEventSharePermission
   canManageEventPermission?: boolean
+  occurrences?: NoteLinkDayRange[]
 }
 
 export interface TrashedNoteSummary extends NoteSummary {
@@ -117,6 +132,7 @@ export interface NoteLinkedFolder {
   name: string
   role: NoteAccessRole
   eventPermission: NoteEventSharePermission
+  occurrences?: NoteLinkDayRange[]
 }
 
 export interface NotePlacement {

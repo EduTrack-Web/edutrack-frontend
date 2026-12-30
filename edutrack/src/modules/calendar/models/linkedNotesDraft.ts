@@ -1,6 +1,7 @@
 import type {
   LinkedNote,
   NoteEventSharePermission,
+  NoteLinkScope,
   NoteListItem,
 } from '@/modules/notes/models/notes.types'
 
@@ -8,11 +9,17 @@ export interface DisplayLinkedNote extends LinkedNote {
   effectivePermission: NoteEventSharePermission
   isPendingAdd: boolean
   isPendingRemoval: boolean
+  scope?: NoteLinkScope | undefined
+}
+
+export interface StagedLink extends LinkedNote {
+  scope?: NoteLinkScope | undefined
 }
 
 export interface LinkedNotesDraftState {
-  stagedAdds: LinkedNote[]
+  stagedAdds: StagedLink[]
   stagedRemovalIds: string[]
+  removalScopes?: Record<string, NoteLinkScope>
   stagedPermissions: Record<string, NoteEventSharePermission>
 }
 
@@ -27,7 +34,8 @@ export const buildDisplayLinkedNotes = (
   draft: LinkedNotesDraftState,
 ): DisplayLinkedNote[] => {
   const removalSet = new Set(draft.stagedRemovalIds)
-  const savedRows: DisplayLinkedNote[] = savedNotes.map((note) => {
+  const addedIds = new Set(draft.stagedAdds.map((note) => note.id))
+  const savedRows: DisplayLinkedNote[] = savedNotes.filter((note) => !addedIds.has(note.id)).map((note) => {
     const basePerm = note.eventPermission ?? 'none'
     const overridePerm = draft.stagedPermissions[note.id]
     return {
@@ -51,10 +59,34 @@ export const hasPendingLinkedNoteDraftChanges = (draft: LinkedNotesDraftState): 
   draft.stagedRemovalIds.length > 0 ||
   Object.keys(draft.stagedPermissions).length > 0
 
+export const stageScopedAdds = (
+  draft: LinkedNotesDraftState,
+  links: readonly LinkedNote[],
+  permission: NoteEventSharePermission,
+  scope: NoteLinkScope,
+): LinkedNotesDraftState => {
+  const ids = new Set(links.map((link) => link.id))
+  return {
+    ...draft,
+    stagedAdds: [
+      ...draft.stagedAdds.filter((item) => !ids.has(item.id)),
+      ...links.map((link) => ({ ...link, eventPermission: permission, scope })),
+    ],
+    stagedPermissions: Object.fromEntries(Object.entries(draft.stagedPermissions).filter(([id]) => !ids.has(id))),
+  }
+}
+
+export const toLinkedNote = (note: NoteListItem): LinkedNote => ({
+  id: note.id,
+  title: note.title,
+  canEdit: note.access.canEdit,
+  canManageEventPermission: note.access.canManageAccess,
+})
+
 export const stageAddCandidatesToDraft = (
   draft: LinkedNotesDraftState,
   savedNotes: readonly LinkedNote[],
-  selectedCandidates: readonly NoteListItem[],
+  selectedCandidates: readonly LinkedNote[],
   permission: NoteEventSharePermission,
 ): LinkedNotesDraftState => {
   const existingSavedIds = new Set(savedNotes.map((item) => item.id))
@@ -66,11 +98,8 @@ export const stageAddCandidatesToDraft = (
       restoredIds.push(note.id)
     } else if (!draft.stagedAdds.some((item) => item.id === note.id)) {
       newAdds.push({
-        id: note.id,
-        title: note.title,
-        canEdit: note.access.canEdit,
+        ...note,
         eventPermission: permission,
-        canManageEventPermission: note.access.canManageAccess,
       })
     }
   }
@@ -86,6 +115,7 @@ export const stageAddCandidatesToDraft = (
   }
 
   return {
+    ...draft,
     stagedAdds: [...draft.stagedAdds, ...newAdds],
     stagedRemovalIds: draft.stagedRemovalIds.filter((id) => !restoredIds.includes(id)),
     stagedPermissions: nextPermissions,
@@ -95,6 +125,7 @@ export const stageAddCandidatesToDraft = (
 export const stageRemoveFromDraft = (
   draft: LinkedNotesDraftState,
   noteId: string,
+  scope?: NoteLinkScope,
 ): LinkedNotesDraftState => {
   if (draft.stagedAdds.some((item) => item.id === noteId)) {
     const nextPermissions = { ...draft.stagedPermissions }
@@ -109,7 +140,14 @@ export const stageRemoveFromDraft = (
   return {
     ...draft,
     stagedRemovalIds: [...draft.stagedRemovalIds, noteId],
+    ...(scope ? { removalScopes: { ...draft.removalScopes, [noteId]: scope } } : {}),
   }
+}
+
+export const undoRemovalInDraft = (draft: LinkedNotesDraftState, noteId: string): LinkedNotesDraftState => {
+  const removalScopes = { ...draft.removalScopes }
+  delete removalScopes[noteId]
+  return { ...draft, stagedRemovalIds: draft.stagedRemovalIds.filter((id) => id !== noteId), removalScopes }
 }
 
 export const stagePermissionInDraft = (

@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
+import { linkedEventPath, readOccurrence } from '@/modules/calendar/models/linkedOccurrences'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import {
   NOTE_AUTOSAVE_INTERVAL_MS,
@@ -90,6 +91,7 @@ export function useNoteEditorViewModel() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const requestedEventId = searchParams.get('returnEventId')
+  const returnOccurrence = readOccurrence(searchParams.get('returnOccurrence'))
   const candidateEventId = requestedEventId && /^[a-f\d]{24}$/i.test(requestedEventId) ? requestedEventId : null
   const [returnEventId, setReturnEventId] = useState<string | null>(null)
   const { user } = useAuth()
@@ -681,7 +683,7 @@ export function useNoteEditorViewModel() {
     return isSaved
   }
 
-  const goToNotes = () => navigate(returnEventId ? `/calendar?linkedEventId=${encodeURIComponent(returnEventId)}` : noteListPath())
+  const goToNotes = () => navigate(returnEventId ? linkedEventPath(returnEventId, returnOccurrence) : noteListPath())
 
   const saveAndReturnToEvent = async () => {
     if (await saveBeforeLeave()) setReturnAfterSave(true)
@@ -1018,6 +1020,7 @@ export function useNoteEditorViewModel() {
     saveAndReturnToEvent,
     isReturningToEvent: returnAfterSave,
     returnEventId,
+    returnOccurrence,
     requestAccess,
     updateCommentInput: (value: string) => {
       setCommentInput(value)

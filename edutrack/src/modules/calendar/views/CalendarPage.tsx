@@ -10,6 +10,7 @@ import type {
   VietnameseHolidayItem,
 } from '@/modules/calendar/models/calendar.types'
 import { nextFullHour, readEventMessage } from '@/modules/calendar/models/eventFromMessage'
+import { readOccurrence } from '@/modules/calendar/models/linkedOccurrences'
 import { toLocalDateKey } from '@/modules/calendar/models/lunarCalendar'
 import { CALENDAR_KEYS } from '@/modules/calendar/models/calendarI18nKeys'
 import { isRecurringCalendarEvent } from '@/modules/calendar/models/calendarHelpers'
@@ -94,6 +95,7 @@ export function CalendarPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { state: navigationState } = useLocation() as { state: unknown }
   const linkedEventId = searchParams.get('linkedEventId')
+  const linkedOccurrence = readOccurrence(searchParams.get('occurrence'))
   const shouldCreateEvent = searchParams.get('create') === '1'
   const openedLinkedEventIdRef = useRef<string | null>(null)
   const openedCreateEventRef = useRef(false)
@@ -106,6 +108,7 @@ export function CalendarPage() {
       const next = new URLSearchParams(current)
       next.delete('create')
       next.delete('linkedEventId')
+      next.delete('occurrence')
       return next
     }, { replace: true })
   }, [setSearchParams])
@@ -146,15 +149,16 @@ export function CalendarPage() {
     if (isCalendarLoading || openedLinkedEventIdRef.current === linkedEventId) return
     openedLinkedEventIdRef.current = linkedEventId
     const isWanted = () => openedLinkedEventIdRef.current === linkedEventId
-    void handleOpenLinkedEvent(linkedEventId, isWanted).finally(() => {
+    void handleOpenLinkedEvent(linkedEventId, isWanted, linkedOccurrence).finally(() => {
       if (!isWanted()) return
       setSearchParams((current) => {
         const next = new URLSearchParams(current)
         next.delete('linkedEventId')
+        next.delete('occurrence')
         return next
       }, { replace: true })
     })
-  }, [linkedEventId, isCalendarLoading, handleOpenLinkedEvent, setSearchParams])
+  }, [linkedEventId, linkedOccurrence, isCalendarLoading, handleOpenLinkedEvent, setSearchParams])
   const { language, t } = useTranslation()
   const locale = interfaceLocale(language)
   const allDayLabel = t(CALENDAR_KEYS.ALL_DAY)

@@ -1,44 +1,35 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 
+import type { DisplayLinkedNote } from '@/modules/calendar/models/linkedNotesDraft'
+import type { CalendarEventLinkedFoldersController } from '@/modules/calendar/viewmodels/useCalendarEventLinkedFolders'
+import { EventLinkRow } from '@/modules/calendar/views/components/EventLinkRow'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
-import type { NoteLinkedFolder } from '@/modules/notes/models/notes.types'
-import { notesApi } from '@/modules/notes/services/notesApi'
+import type { NoteLinkScope } from '@/modules/notes/models/notes.types'
 import { ApiError } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
 import { useToast } from '@/shared/viewmodels/useToast'
 
 interface CalendarEventLinkedFoldersProps {
-  eventId: string
-  canUnlink: boolean
+  vm: CalendarEventLinkedFoldersController
+  canManage: boolean
+  detailOf: (link: DisplayLinkedNote) => string | undefined
   onOpen: (path: string) => void
+  onAskScope: (link: DisplayLinkedNote, remove: (scope?: NoteLinkScope) => void) => void
 }
 
-export function CalendarEventLinkedFolders({ eventId, canUnlink, onOpen }: CalendarEventLinkedFoldersProps) {
+export function CalendarEventLinkedFolders({ vm, canManage, detailOf, onOpen, onAskScope }: CalendarEventLinkedFoldersProps) {
   const { t } = useTranslation()
   const { showToast } = useToast()
-  const [result, setResult] = useState<{ eventId: string; folders: NoteLinkedFolder[] } | null>(null)
-  const [folderToUnlink, setFolderToUnlink] = useState<NoteLinkedFolder | null>(null)
+  const [pending, setPending] = useState<{ folder: DisplayLinkedNote; scope?: NoteLinkScope | undefined } | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
-  const load = useCallback(() => {
-    if (!eventId) return () => undefined
-    let active = true
-    void notesApi.getEventFolders(eventId).then(
-      ({ data }) => { if (active) setResult({ eventId, folders: data.folders }) },
-      () => { if (active) setResult({ eventId, folders: [] }) },
-    )
-    return () => { active = false }
-  }, [eventId])
-  useEffect(() => load(), [load])
-
-  const unlink = async () => {
-    if (!folderToUnlink || isSaving) return
+  const unlinkNow = async () => {
+    if (!pending || isSaving) return
     setIsSaving(true)
     try {
-      await notesApi.unlinkFolderEvent(folderToUnlink.id, eventId)
-      setFolderToUnlink(null)
-      load()
+      await vm.removeNow(pending.folder.id, pending.scope)
+      setPending(null)
       showToast(t('notes.folderShare.unlinkedToast'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.folderShare.error'), 'error')
@@ -47,45 +38,43 @@ export function CalendarEventLinkedFolders({ eventId, canUnlink, onOpen }: Calen
     }
   }
 
-  const folders = result?.eventId === eventId ? result.folders : []
-  if (folders.length === 0) return null
+  const remove = (folder: DisplayLinkedNote) => {
+    if (folder.isPendingAdd) vm.stageRemove(folder.id)
+    else onAskScope(folder, (scope) => (vm.staged ? vm.stageRemove(folder.id, scope) : setPending({ folder, scope })))
+  }
+
+  if (vm.rows.length === 0) return null
 
   return (
     <>
       <ul aria-label={t('notes.folderShare.eventFoldersAria')} className="mt-1.5 space-y-1.5">
-        {folders.map((folder) => (
-          <li className="flex min-h-9 items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-1.5 text-xs dark:border-white/10 dark:bg-white/5" key={folder.id}>
-            <button
-              aria-label={t('notes.folders.openAria', { name: folder.name })}
-              className="flex min-w-0 flex-1 items-center gap-2 text-left font-medium text-slate-800 hover:text-blue-600 dark:text-white dark:hover:text-blue-300"
-              onClick={() => onOpen(`/notes?view=folders&folder=${folder.id}`)}
-              type="button"
-            >
-              <Icon className="size-3.5 shrink-0 text-slate-400" name="book" />
-              <span className="min-w-0 truncate">{t('notes.folderShare.eventFolder', { name: folder.name })}</span>
-            </button>
-            {(canUnlink || folder.role === 'owner') && (
-              <button
-                aria-label={t('notes.folderShare.unlinkFolderAria', { name: folder.name })}
-                className="grid size-7 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                onClick={() => setFolderToUnlink(folder)}
-                title={t('notes.folderShare.unlink')}
-                type="button"
-              >
-                <Icon className="size-3.5" name="close" />
-              </button>
-            )}
+        {vm.rows.map((folder) => (
+          <li key={folder.id}>
+            <EventLinkRow
+              canChangePermission={canManage && Boolean(folder.canManageEventPermission)}
+              canRemove={canManage || Boolean(folder.canManageEventPermission)}
+              detail={detailOf(folder)}
+              icon={<Icon className="size-3.5 shrink-0 text-slate-400" name="book" />}
+              link={folder}
+              onOpen={() => onOpen(`/notes?view=folders&folder=${folder.id}`)}
+              onPermissionChange={(permission) => void vm.changePermission(folder.id, permission)}
+              onRemove={() => remove(folder)}
+              onUndo={() => vm.undoRemove(folder.id)}
+              openLabel={t('notes.folders.openAria', { name: folder.title })}
+              removeLabel={t('notes.folderShare.unlinkFolderAria', { name: folder.title })}
+              title={t('notes.folderShare.eventFolder', { name: folder.title })}
+            />
           </li>
         ))}
       </ul>
-      {folderToUnlink && (
+      {pending && (
         <NoteConfirmDialog
           confirmLabel={t('notes.folderShare.unlink')}
-          description={t('notes.folderShare.confirmUnlinkFolder', { name: folderToUnlink.name })}
+          description={t('notes.folderShare.confirmUnlinkFolder', { name: pending.folder.title })}
           icon={<Icon className="size-4" name="close" />}
           isBusy={isSaving}
-          onCancel={() => { if (!isSaving) setFolderToUnlink(null) }}
-          onConfirm={() => void unlink()}
+          onCancel={() => { if (!isSaving) setPending(null) }}
+          onConfirm={() => void unlinkNow()}
           title={t('notes.folderShare.unlinkTitle')}
         />
       )}
