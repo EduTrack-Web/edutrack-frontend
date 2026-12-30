@@ -22,6 +22,7 @@ import {
   NOTE_TITLE_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
 import { shareButtonLabel } from '@/modules/notes/models/noteAccessRequests'
+import { NEW_NOTE_ROUTE_ID } from '@/modules/notes/models/newNote'
 import type { NotePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
 import { useNoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
@@ -45,7 +46,8 @@ export function NoteEditorPage() {
   const [requestedPermission, setRequestedPermission] = useState<NotePermission>('view')
   const [requestMessage, setRequestMessage] = useState('')
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    vm.hasUnsavedChanges && !vm.isReturningToEvent && currentLocation.pathname !== nextLocation.pathname)
+    vm.hasUnsavedChanges && !vm.isReturningToEvent && currentLocation.pathname !== nextLocation.pathname
+      && nextLocation.pathname !== `/notes/${vm.createdNoteId}`)
   const leaveAttemptRef = useRef(0)
   const [isLeaveSaving, setIsLeaveSaving] = useState(false)
   const [hasLeaveSaveFailed, setHasLeaveSaveFailed] = useState(false)
@@ -71,6 +73,12 @@ export function NoteEditorPage() {
     if (!vm.isReturningToEvent || !vm.returnEventId) return
     navigate(`/calendar?linkedEventId=${encodeURIComponent(vm.returnEventId)}`)
   }, [navigate, vm.isReturningToEvent, vm.returnEventId])
+
+  useEffect(() => {
+    if (!vm.createdNoteId || noteId !== NEW_NOTE_ROUTE_ID || vm.isReturningToEvent || blocker.state !== 'unblocked') return
+    const search = vm.returnEventId ? `?returnEventId=${encodeURIComponent(vm.returnEventId)}` : ''
+    navigate(`/notes/${vm.createdNoteId}${search}`, { replace: true })
+  }, [blocker.state, navigate, noteId, vm.createdNoteId, vm.isReturningToEvent, vm.returnEventId])
 
   const stayOnNote = useCallback(() => {
     leaveAttemptRef.current += 1
@@ -104,7 +112,7 @@ export function NoteEditorPage() {
   }, [blocker.state, stayOnNote])
 
   const statusText: Record<NoteSaveStatus, string> = {
-    idle: '',
+    idle: vm.isNewNote ? t('notes.editor.statusNew') : '',
     unsaved: t('notes.editor.statusUnsaved'),
     saving: t('notes.editor.statusSaving'),
     saved: t('notes.editor.statusSaved'),
@@ -211,7 +219,7 @@ export function NoteEditorPage() {
     )
   }
 
-  const canEdit = Boolean(vm.note?.access.canEdit)
+  const canEdit = vm.isNewNote || Boolean(vm.note?.access.canEdit)
   const canComment = Boolean(vm.note?.access.canComment)
   const otherViewers = vm.activeViewers.filter((viewer) => viewer.id !== vm.currentUserId)
 
@@ -300,7 +308,7 @@ export function NoteEditorPage() {
           {canEdit && vm.returnEventId && (
             <button
               className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
-              disabled={vm.saveStatus === 'saving'}
+              disabled={vm.saveStatus === 'saving' || vm.isBlankNewNote}
               onClick={() => void vm.saveAndReturnToEvent()}
               type="button"
             >
@@ -322,15 +330,17 @@ export function NoteEditorPage() {
             </button>
           )}
 
-          <NoteActionsMenu
-            isDuplicating={vm.isDuplicating}
-            isPinned={Boolean(vm.note?.isPinned)}
-            onDelete={vm.note?.access.role === 'owner' ? vm.openDeleteDialog : undefined}
-            onDuplicate={() => void vm.duplicateNote()}
-            onMoveToFolder={organizedNote ? () => void organizer.openMoveNote(organizedNote) : undefined}
-            onTags={() => void vm.openTagDialog()}
-            onTogglePin={organizedNote ? () => void organizer.togglePin(organizedNote) : undefined}
-          />
+          {vm.note && (
+            <NoteActionsMenu
+              isDuplicating={vm.isDuplicating}
+              isPinned={Boolean(vm.note.isPinned)}
+              onDelete={vm.note.access.role === 'owner' ? vm.openDeleteDialog : undefined}
+              onDuplicate={() => void vm.duplicateNote()}
+              onMoveToFolder={organizedNote ? () => void organizer.openMoveNote(organizedNote) : undefined}
+              onTags={() => void vm.openTagDialog()}
+              onTogglePin={organizedNote ? () => void organizer.togglePin(organizedNote) : undefined}
+            />
+          )}
         </div>
       </header>
 
@@ -358,7 +368,7 @@ export function NoteEditorPage() {
           )}
           <div className="mt-3">
             <NoteEditor
-              key={vm.note?.id}
+              key={vm.editorKey}
               initialContent={vm.content}
               syncedContent={vm.syncedContent}
               syncedVersion={vm.syncedVersion}
@@ -410,20 +420,22 @@ export function NoteEditorPage() {
             </section>
           )}
 
-          <NoteCommentsPanel
-            canComment={canComment}
-            comments={vm.comments}
-            deletingCommentId={vm.deletingCommentId}
-            fieldError={vm.commentFieldError}
-            focusToken={vm.commentFocusToken}
-            input={vm.commentInput}
-            isSubmitting={vm.isSubmittingComment}
-            onChangeInput={vm.updateCommentInput}
-            onClearQuote={vm.clearCommentQuote}
-            onDelete={(commentId) => void vm.removeComment(commentId)}
-            onSubmit={() => void vm.submitComment()}
-            pendingQuote={vm.commentQuote}
-          />
+          {vm.note && (
+            <NoteCommentsPanel
+              canComment={canComment}
+              comments={vm.comments}
+              deletingCommentId={vm.deletingCommentId}
+              fieldError={vm.commentFieldError}
+              focusToken={vm.commentFocusToken}
+              input={vm.commentInput}
+              isSubmitting={vm.isSubmittingComment}
+              onChangeInput={vm.updateCommentInput}
+              onClearQuote={vm.clearCommentQuote}
+              onDelete={(commentId) => void vm.removeComment(commentId)}
+              onSubmit={() => void vm.submitComment()}
+              pendingQuote={vm.commentQuote}
+            />
+          )}
         </aside>
       </div>
 
@@ -476,7 +488,9 @@ export function NoteEditorPage() {
               {t('notes.editor.unsavedTitle')}
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300" id="unsaved-note-description">
-              {t(hasLeaveSaveFailed ? 'notes.editor.leaveSaveFailed' : 'notes.editor.unsavedDescription')}
+              {t(!hasLeaveSaveFailed
+                ? 'notes.editor.unsavedDescription'
+                : vm.isNewNote ? 'notes.editor.leaveSaveFailedNew' : 'notes.editor.leaveSaveFailed')}
             </p>
             <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
               <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={stayOnNote} type="button">

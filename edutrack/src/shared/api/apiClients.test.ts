@@ -6,6 +6,7 @@ import { authApi } from '@/modules/auth/services/authApi'
 import { calendarApi } from '@/modules/calendar/services/calendarApi'
 import { chatApi } from '@/modules/chat/services/chatApi'
 import { dashboardApi } from '@/modules/dashboard/services/dashboardApi'
+import { createEmptyDraft } from '@/modules/notes/models/newNote'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { notificationApi } from '@/modules/notifications/services/notificationApi'
 import { API_BASE_URL, clearCsrfToken } from '@/shared/api/httpClient'
@@ -88,7 +89,7 @@ describe('Frontend typed REST API clients', () => {
     await dashboardApi.getActivityLog({ year: 2026, month: 12 })
 
     await notesApi.getNotes('ôn thi', ['t1', 't2'])
-    await notesApi.createNote()
+    await notesApi.createNote(createEmptyDraft())
     await notesApi.duplicateNote('n1', 'en')
     await notesApi.searchLinkableEvents('họp', '2026-12-01', '2026-12-31')
     await notesApi.getTrashedNotes()

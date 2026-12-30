@@ -16,6 +16,12 @@ import {
   type NoteBackground,
 } from '@/modules/notes/config/notes.config'
 import { getCollaboratorColor } from '@/modules/notes/models/collaboratorColor'
+import {
+  createEmptyDraft,
+  isBlankDraft,
+  NEW_NOTE_ROUTE_ID,
+  newNoteTargetFrom,
+} from '@/modules/notes/models/newNote'
 import { NoteAutosaveTracker, type NoteDraft } from '@/modules/notes/models/noteAutosave'
 import type {
   NoteCommentItem,
@@ -29,6 +35,7 @@ import type {
   NoteRemoteCursor,
   NoteTag,
 } from '@/modules/notes/models/notes.types'
+import { createNoteFromDraft } from '@/modules/notes/services/createNoteFromDraft'
 import { noteOfflineDraftStorage } from '@/modules/notes/services/noteOfflineDraftStorage'
 import { noteListPath } from '@/modules/notes/services/noteListLocation'
 import { notesApi } from '@/modules/notes/services/notesApi'
@@ -78,7 +85,10 @@ const fetchNoteEditorData = async (
 }
 
 export function useNoteEditorViewModel() {
-  const { noteId = '' } = useParams()
+  const { noteId: routeNoteId = '' } = useParams()
+  const [createdNoteId, setCreatedNoteId] = useState('')
+  const noteId = routeNoteId === NEW_NOTE_ROUTE_ID ? createdNoteId : routeNoteId
+  const isNewNote = routeNoteId === NEW_NOTE_ROUTE_ID && !createdNoteId
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const requestedEventId = searchParams.get('returnEventId')
@@ -135,6 +145,9 @@ export function useNoteEditorViewModel() {
   const autosaveRef = useRef(new NoteAutosaveTracker())
   const lastErrorSnapshotRef = useRef<string | null>(null)
   const latestServerVersionRef = useRef(0)
+  const isNewNoteReadyRef = useRef(false)
+  const skipLoadNoteIdRef = useRef('')
+  const createdNoteIdRef = useRef('')
   const retryPausedRef = useRef(false)
   const restoredOfflineDraftRef = useRef(false)
   const inFlightSavePromiseRef = useRef<Promise<boolean> | null>(null)
@@ -144,11 +157,12 @@ export function useNoteEditorViewModel() {
   const cursorThrottleTimerRef = useRef<number | null>(null)
   const pendingCursorRef = useRef<{ from: number; to: number } | null>(null)
 
-  const canEdit = Boolean(note?.access.canEdit)
+  const canEdit = isNewNote || Boolean(note?.access.canEdit)
   const canComment = Boolean(note?.access.canComment)
   const canManageAccess = Boolean(note?.access.canManageAccess)
   const hasLoadedNote = Boolean(note)
   const currentUserId = user?.id ?? ''
+  const draftId = noteId || (isNewNote && currentUserId ? `new-${currentUserId}` : '')
   const isOwner = note?.access.role === 'owner'
 
   const applyLoadedNote = useCallback((
@@ -233,6 +247,33 @@ export function useNoteEditorViewModel() {
   }, [applyLoadedNote, candidateEventId, noteId, showToast, t])
 
   useEffect(() => {
+    if (!isNewNote) return undefined
+    let active = true
+    Promise.resolve().then(() => {
+      if (!active || isNewNoteReadyRef.current) return
+      isNewNoteReadyRef.current = true
+      const emptyDraft = createEmptyDraft()
+      const storedDraft = noteOfflineDraftStorage.read(draftId)
+      const draft = storedDraft && !isBlankDraft(storedDraft) ? storedDraft : emptyDraft
+      autosaveRef.current.initialize(emptyDraft)
+      setReturnEventId(candidateEventId)
+      setTitle(draft.title)
+      setContent(draft.content)
+      setBackground(draft.background)
+      if (draft !== emptyDraft) {
+        restoredOfflineDraftRef.current = true
+        autosaveRef.current.change(draft)
+        setSaveStatus(isBrowserOnline() ? 'unsaved' : 'offline')
+        showToast(t('notes.editor.offlineRestoredToast'), 'warning')
+      }
+      setIsLoading(false)
+    })
+    return () => { active = false }
+  }, [candidateEventId, draftId, isNewNote, showToast, t])
+
+  useEffect(() => {
+    if (isNewNote || (noteId && skipLoadNoteIdRef.current === noteId)) return undefined
+    skipLoadNoteIdRef.current = ''
     let active = true
     if (!noteId) {
       Promise.resolve().then(() => {
@@ -266,7 +307,7 @@ export function useNoteEditorViewModel() {
       })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }
-  }, [applyLoadedNote, candidateEventId, noteId, showToast, t])
+  }, [applyLoadedNote, candidateEventId, isNewNote, noteId, showToast, t])
 
   const applyPlacement = useCallback((targetNoteId: string, placement: NotePlacement) => {
     setNote((current) => (current?.id === targetNoteId ? { ...current, ...placement } : current))
@@ -292,20 +333,26 @@ export function useNoteEditorViewModel() {
   const markChanged = useCallback((nextDraft: NoteDraft) => {
     if (!canEdit) return
     retryPausedRef.current = false
-    const hasPendingChanges = autosaveRef.current.change(nextDraft)
     lastErrorSnapshotRef.current = null
+    if (isNewNote && isBlankDraft(nextDraft)) {
+      autosaveRef.current.initialize(nextDraft)
+      noteOfflineDraftStorage.clear(draftId)
+      setSaveStatus('idle')
+      return
+    }
+    const hasPendingChanges = autosaveRef.current.change(nextDraft)
     if (!hasPendingChanges) {
-      noteOfflineDraftStorage.clear(noteId)
+      noteOfflineDraftStorage.clear(draftId)
       setSaveStatus('saved')
       return
     }
     if (!isBrowserOnline()) {
-      noteOfflineDraftStorage.write(noteId, nextDraft)
+      noteOfflineDraftStorage.write(draftId, nextDraft)
       setSaveStatus('offline')
       return
     }
     setSaveStatus('unsaved')
-  }, [canEdit, noteId])
+  }, [canEdit, draftId, isNewNote])
 
   const initializeEditorContent = useCallback((value: NoteContentNode) => {
     const currentDraft = autosaveRef.current.currentDraft
@@ -321,8 +368,8 @@ export function useNoteEditorViewModel() {
     autosaveRef.current.initialize(editorDraft)
     setContent(value)
     lastErrorSnapshotRef.current = null
-    setSaveStatus('saved')
-  }, [])
+    setSaveStatus(isNewNote ? 'idle' : 'saved')
+  }, [isNewNote])
 
   const updateTitle = (value: string) => {
     setTitle(value)
@@ -352,7 +399,7 @@ export function useNoteEditorViewModel() {
   }
 
   const save = useCallback(async (force = false): Promise<boolean> => {
-    if (!noteId) return false
+    if (!noteId && !isNewNote) return false
     if (!canEdit) return true
     if (!force && retryPausedRef.current) return false
 
@@ -367,7 +414,7 @@ export function useNoteEditorViewModel() {
       const pendingDraft = autosaveRef.current.currentDraft
       if (!isBrowserOnline()) {
         if (pendingDraft && autosaveRef.current.hasPendingChanges) {
-          noteOfflineDraftStorage.write(noteId, pendingDraft)
+          noteOfflineDraftStorage.write(createdNoteIdRef.current || draftId, pendingDraft)
           setSaveStatus('offline')
           return false
         }
@@ -380,16 +427,20 @@ export function useNoteEditorViewModel() {
       const runSave = async (): Promise<boolean> => {
         setSaveStatus('saving')
         try {
-          const result = await notesApi.updateNote(noteId, attempt.draft)
+          const savedNoteId = noteId || createdNoteIdRef.current
+          const created = !savedNoteId
+            ? await createNoteFromDraft(attempt.draft, newNoteTargetFrom(searchParams, candidateEventId))
+            : null
+          const savedNote = created?.note ?? (await notesApi.updateNote(savedNoteId, attempt.draft)).data.note
           const savedDraft: NoteDraft = {
-            title: toEditableNoteTitle(result.data.note.title),
-            content: result.data.note.content,
-            background: result.data.note.background,
+            title: toEditableNoteTitle(savedNote.title),
+            content: savedNote.content,
+            background: savedNote.background,
           }
-          latestServerVersionRef.current = result.data.note.version
+          latestServerVersionRef.current = savedNote.version
           const isFullySaved = autosaveRef.current.completeSave(attempt, savedDraft)
           if (isFullySaved) {
-            noteOfflineDraftStorage.clear(noteId)
+            noteOfflineDraftStorage.clear(createdNoteIdRef.current || draftId)
             setTitle(savedDraft.title)
             setContent(savedDraft.content)
             setBackground(savedDraft.background)
@@ -397,12 +448,28 @@ export function useNoteEditorViewModel() {
           } else {
             setSaveStatus('unsaved')
           }
-          setNote((current) => ({
-            ...result.data.note,
+          setNote((current) => (created ? savedNote : {
+            ...savedNote,
             pendingAccessRequestCount: current?.pendingAccessRequestCount,
             isPinned: current?.isPinned,
             folderId: current?.folderId,
           }))
+          if (created) {
+            noteOfflineDraftStorage.clear(draftId)
+            createdNoteIdRef.current = savedNote.id
+            skipLoadNoteIdRef.current = savedNote.id
+            setCreatedNoteId(savedNote.id)
+            if (created.lostTarget) {
+              if (created.lostTarget === 'event') setReturnEventId(null)
+              showToast(t(created.lostTarget === 'event' ? 'notes.vm.newNoteEventLost' : 'notes.vm.newNoteFolderLost'), 'warning')
+            }
+            if (savedNote.isPinned === undefined) {
+              void notesApi.getNote(savedNote.id).then(({ data }) => {
+                const { isPinned, folderId } = data.note
+                setNote((current) => (current?.id === savedNote.id ? { ...current, isPinned, folderId } : current))
+              }).catch(() => undefined)
+            }
+          }
           lastErrorSnapshotRef.current = null
           retryPausedRef.current = false
           return isFullySaved
@@ -411,7 +478,7 @@ export function useNoteEditorViewModel() {
           const hasPendingChanges = autosaveRef.current.hasPendingChanges
           if (!isBrowserOnline()) {
             if (autosaveRef.current.currentDraft) {
-              noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+              noteOfflineDraftStorage.write(createdNoteIdRef.current || draftId, autosaveRef.current.currentDraft)
             }
             setSaveStatus(hasPendingChanges ? 'offline' : 'saved')
             return !hasPendingChanges
@@ -420,14 +487,14 @@ export function useNoteEditorViewModel() {
             retryPausedRef.current = true
           }
           if (hasPendingChanges && autosaveRef.current.currentDraft) {
-            noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+            noteOfflineDraftStorage.write(createdNoteIdRef.current || draftId, autosaveRef.current.currentDraft)
           }
           setSaveStatus(hasPendingChanges ? 'error' : 'saved')
           if (hasPendingChanges && lastErrorSnapshotRef.current !== attempt.snapshot) {
             showToast(error instanceof ApiError ? error.message : t('notes.vm.saveRetryError'), 'error')
             lastErrorSnapshotRef.current = attempt.snapshot
           }
-          if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+          if (!isNewNote && error instanceof ApiError && (error.status === 403 || error.status === 404)) {
             void loadNote()
           }
           return !hasPendingChanges
@@ -449,22 +516,22 @@ export function useNoteEditorViewModel() {
       }
       return ok
     }
-  }, [canEdit, loadNote, noteId, showToast, t])
+  }, [candidateEventId, canEdit, draftId, isNewNote, loadNote, noteId, searchParams, showToast, t])
 
   const hasOtherViewers = activeViewers.some((viewer) => viewer.id !== currentUserId)
 
   useEffect(() => {
-    if (!canEdit || !noteId) return undefined
-    const intervalMs = hasOtherViewers ? 1_200 : NOTE_AUTOSAVE_INTERVAL_MS
+    if (!canEdit || !draftId) return undefined
+    const intervalMs = hasOtherViewers || isNewNote ? 1_200 : NOTE_AUTOSAVE_INTERVAL_MS
     const timer = window.setInterval(() => { void save() }, intervalMs)
     return () => window.clearInterval(timer)
-  }, [canEdit, hasOtherViewers, noteId, save])
+  }, [canEdit, draftId, hasOtherViewers, isNewNote, save])
 
   useEffect(() => {
-    if (!canEdit || !noteId) return undefined
+    if (!canEdit || !draftId) return undefined
     const handleOffline = () => {
       if (autosaveRef.current.hasPendingChanges && autosaveRef.current.currentDraft) {
-        noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+        noteOfflineDraftStorage.write(draftId, autosaveRef.current.currentDraft)
         setSaveStatus('offline')
       }
     }
@@ -479,7 +546,7 @@ export function useNoteEditorViewModel() {
       window.removeEventListener('offline', handleOffline)
       window.removeEventListener('online', handleOnline)
     }
-  }, [canEdit, noteId, save])
+  }, [canEdit, draftId, save])
 
   const emitCursorSelection = useCallback((selection: { from: number; to: number }) => {
     if (!noteId) return
@@ -634,8 +701,8 @@ export function useNoteEditorViewModel() {
     const isSaved = await Promise.race([save(true), timedOut])
     window.clearTimeout(timer)
     const draft = autosaveRef.current.currentDraft
-    if (!isSaved && noteId && draft && autosaveRef.current.hasPendingChanges) {
-      noteOfflineDraftStorage.write(noteId, draft)
+    if (!isSaved && draftId && draft && autosaveRef.current.hasPendingChanges) {
+      noteOfflineDraftStorage.write(createdNoteIdRef.current || draftId, draft)
     }
     return isSaved
   }
@@ -650,15 +717,15 @@ export function useNoteEditorViewModel() {
   useEffect(() => {
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
       if (!autosaveRef.current.hasPendingChanges) return
-      if (noteId && autosaveRef.current.currentDraft && !isBrowserOnline()) {
-        noteOfflineDraftStorage.write(noteId, autosaveRef.current.currentDraft)
+      if (draftId && autosaveRef.current.currentDraft && !isBrowserOnline()) {
+        noteOfflineDraftStorage.write(draftId, autosaveRef.current.currentDraft)
       }
       event.preventDefault()
       event.returnValue = ''
     }
     window.addEventListener('beforeunload', warnBeforeUnload)
     return () => window.removeEventListener('beforeunload', warnBeforeUnload)
-  }, [noteId])
+  }, [draftId])
 
   const requestAccess = async (requestedPermission?: NotePermission, message = '') => {
     if (!noteId || isRequestingAccess) return
@@ -898,6 +965,10 @@ export function useNoteEditorViewModel() {
   }
 
   return {
+    isNewNote,
+    createdNoteId,
+    isBlankNewNote: isNewNote && saveStatus === 'idle',
+    editorKey: note && note.id !== createdNoteId ? note.id : NEW_NOTE_ROUTE_ID,
     applyPlacement,
     setPendingAccessRequestCount,
     note,

@@ -7,8 +7,8 @@ import {
 } from '@/modules/calendar/viewmodels/useCalendarEventLinkedNotes'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { resolveNoteDisplayTitle } from '@/modules/notes/config/notes.config'
+import { newNotePath } from '@/modules/notes/models/newNote'
 import type { NoteEventSharePermission } from '@/modules/notes/models/notes.types'
-import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
@@ -110,9 +110,8 @@ function CalendarEventLinkedNotesView({
         setIsCreating(false)
         return
       }
-      const result = await notesApi.createLinkedNote(targetEventId, permission)
       setCreatePromptOpen(false)
-      navigate(`/notes/${result.data.note.id}?returnEventId=${encodeURIComponent(targetEventId)}`)
+      navigate(newNotePath({ eventId: targetEventId, eventPermission: permission }))
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.events.loadError'), 'error')
       setIsCreating(false)

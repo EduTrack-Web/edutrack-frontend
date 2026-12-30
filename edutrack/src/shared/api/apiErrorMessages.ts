@@ -174,6 +174,7 @@ export const API_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   NOTE_COMMENT_NOT_FOUND: 'Comment not found.',
   NOTE_DUPLICATE_IMAGE_FAILED: 'The note images could not be copied.',
   NOTE_EDIT_FORBIDDEN: 'You do not have permission to edit this note.',
+  NOTE_EMPTY: 'Enter a title or some content for the note.',
   NOTE_EVENT_ALREADY_LINKED: 'This note is already linked to the event.',
   NOTE_EVENT_LINK_NOT_FOUND: 'The link no longer exists.',
   NOTE_FOLDER_LIMIT_REACHED: 'You have reached the maximum number of folders.',

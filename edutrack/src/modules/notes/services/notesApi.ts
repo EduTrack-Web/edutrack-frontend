@@ -1,6 +1,7 @@
 import { shrinkImage } from '@/shared/media/shrinkImage'
 import { request } from '@/shared/api/httpClient'
 import type { ApiSuccess } from '@/modules/auth/models/AuthUser'
+import type { NoteDraft } from '@/modules/notes/models/noteAutosave'
 import type {
   NoteAccessRequestItem,
   NoteCommentItem,
@@ -34,10 +35,10 @@ export const notesApi = {
       defaultView?: NoteListView
     }>>(`/notes${suffix}`)
   },
-  createNote: (folderId: string | null = null) =>
+  createNote: (draft: NoteDraft, folderId?: string | null) =>
     request<ApiSuccess<{ note: NoteDetail }>>('/notes', {
       method: 'POST',
-      ...(folderId ? { body: JSON.stringify({ folderId }) } : {}),
+      body: JSON.stringify({ ...draft, ...(folderId ? { folderId } : {}) }),
     }),
   updatePlacement: (noteId: string, placement: Partial<NotePlacement>) =>
     request<ApiSuccess<{ placement: NotePlacement }>>(`/notes/${noteId}/placement`, {
@@ -79,12 +80,12 @@ export const notesApi = {
     request<ApiSuccess<{ events: LinkedCalendarEvent[] }>>(`/notes/${noteId}/events`),
   getLinkedNotes: (eventId: string) =>
     request<ApiSuccess<{ notes: LinkedNote[] }>>(`/notes/events/${eventId}/linked-notes`),
-  createLinkedNote: (eventId: string, eventPermission: NoteEventSharePermission = 'view') =>
+  createLinkedNote: (eventId: string, eventPermission: NoteEventSharePermission = 'view', draft?: NoteDraft) =>
     request<ApiSuccess<{ note: NoteDetail & { eventPermission: NoteEventSharePermission } }>>(
       `/notes/events/${eventId}/linked-notes`,
       {
         method: 'POST',
-        body: JSON.stringify({ eventPermission }),
+        body: JSON.stringify({ eventPermission, ...draft }),
       },
     ),
   linkEvent: (noteId: string, eventId: string, eventPermission?: NoteEventSharePermission) =>

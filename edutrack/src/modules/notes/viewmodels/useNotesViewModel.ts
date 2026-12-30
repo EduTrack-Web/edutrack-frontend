@@ -11,6 +11,7 @@ import {
   NOTE_TAG_NAME_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
 import type { NoteFolder, NoteListItem, NoteListView, NotePlacement, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
+import { newNotePath } from '@/modules/notes/models/newNote'
 import { getNotesColumnCountForWidth, sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
 import { childFolders, groupNotesByTags, notesInFolder, sortPinnedFirst } from '@/modules/notes/models/noteOrganizer'
 import { rememberNoteListSearch } from '@/modules/notes/services/noteListLocation'
@@ -42,7 +43,6 @@ export function useNotesViewModel() {
   const [columnCount, setColumnCount] = useState(getInitialColumnCount)
   const [measuredCardHeights, setMeasuredCardHeights] = useState<Record<string, number>>({})
   const [isLoading, setIsLoading] = useState(true)
-  const [isCreating, setIsCreating] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busyNoteId, setBusyNoteId] = useState<string | null>(null)
   const [noteToTrash, setNoteToTrash] = useState<NoteSummary | null>(null)
@@ -200,19 +200,6 @@ export function useNotesViewModel() {
       showToast(error instanceof ApiError ? error.message : t('notes.view.defaultError'), 'error')
     } finally {
       setIsSavingDefaultView(false)
-    }
-  }
-
-  const createNote = async () => {
-    if (isCreating) return
-    setIsCreating(true)
-    try {
-      const result = await notesApi.createNote(isBrowsingFolders ? currentFolderId : null)
-      navigate(`/notes/${result.data.note.id}`)
-    } catch (error) {
-      if (error instanceof ApiError && error.code === 'NOTE_FOLDER_NOT_FOUND') setReloadToken((current) => current + 1)
-      showToast(error instanceof ApiError ? error.message : t('notes.vm.createError'), 'error')
-      setIsCreating(false)
     }
   }
 
@@ -412,7 +399,6 @@ export function useNotesViewModel() {
     reportCardHeights,
     setPendingAccessRequestCount,
     isLoading,
-    isCreating,
     loadFailed,
     busyNoteId,
     noteToTrash,
@@ -432,7 +418,7 @@ export function useNotesViewModel() {
     filterTagIds,
     isSearching,
     hasSearchFilters,
-    createNote,
+    createNote: () => navigate(newNotePath({ folderId: isBrowsingFolders ? currentFolderId : null })),
     duplicateNote,
     moveToTrash,
     requestMoveToTrash: (note: NoteSummary) => setNoteToTrash(note),
