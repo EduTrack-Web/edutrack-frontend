@@ -16,7 +16,7 @@ function LoadingScreen() {
   const { t } = useTranslation()
 
   return (
-    <div className="grid min-h-screen place-items-center">
+    <div className="grid min-h-dvh place-items-center">
       <div className="glass-panel rounded-3xl px-6 py-4 text-sm font-bold text-palette-950 dark:text-white">
         {t('common.guard.restoringSession')}
       </div>

@@ -10,10 +10,9 @@ export function PublicLayout() {
   const { pathname } = useLocation()
   const { t } = useTranslation()
   const onLogin = pathname === '/login'
-  const hasOwnFooter = pathname === '/' || pathname === '/privacy-policy' || pathname === '/terms'
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-dvh flex-col">
       <header className="glass-header fixed inset-x-3 top-3 z-40 flex min-h-16 items-center rounded-[22px] px-4 sm:px-6">
         <Logo hideTextOnMobile />
         <div className="ml-auto flex items-center gap-2">
@@ -31,8 +30,8 @@ export function PublicLayout() {
           )}
         </div>
       </header>
-      <main className={`pt-24 ${hasOwnFooter ? 'min-h-screen' : ''}`}><Outlet /></main>
-      {!hasOwnFooter && <Footer />}
+      <main className="flex-1 pt-24"><Outlet /></main>
+      <Footer />
     </div>
   )
 }

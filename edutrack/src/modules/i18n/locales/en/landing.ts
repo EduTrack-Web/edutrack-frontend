@@ -83,11 +83,4 @@ export const landingEn: Record<keyof typeof landingVi, string> = {
     'Sign up with email or Google to access Calendar, Notes, Chat, and Overview across desktop and mobile.',
   'landing.ctaBannerButton': 'Create free account',
 
-  'landing.footerTagline': 'Study scheduling, connected notes, and group collaboration workspace.',
-  'landing.footerNavAria': 'Footer navigation',
-  'landing.footerFeatures': 'Modules',
-  'landing.footerWorkflow': 'Workflow',
-  'landing.footerLogin': 'Sign in',
-  'landing.footerRegister': 'Sign up',
-  'landing.footerCopyright': '© 2026 EduTrack.',
 }

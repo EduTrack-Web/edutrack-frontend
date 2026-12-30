@@ -74,7 +74,7 @@ body::-webkit-scrollbar,
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
+  min-height: 100dvh;
   background:
     radial-gradient(circle at 8% 10%, rgb(193 232 255 / 0.45), transparent 28rem),
     radial-gradient(circle at 92% 18%, rgb(125 160 202 / 0.2), transparent 30rem),
