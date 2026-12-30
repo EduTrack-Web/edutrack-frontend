@@ -120,6 +120,26 @@ describe('chatSharedEventConflict', () => {
     expect(hints['tok-rec']?.conflictTitles).toEqual(['Học nhóm hàng tuần'])
   })
 
+  it.each([
+    ['2026-12-20T13:00:00.000Z', '2026-12-20T15:00:00.000Z', 'conflict'],
+    ['2026-12-20T14:00:00.000Z', '2026-12-20T15:00:00.000Z', 'free'],
+    ['2026-12-20T09:00:00.000Z', '2026-12-20T11:00:00.000Z', 'free'],
+    ['2026-12-21T13:00:00.000Z', '2026-12-21T15:00:00.000Z', 'free'],
+  ])('checks a weekly 11:00-14:00 shift against %s - %s: %s', (startDate, endDate, status) => {
+    const shift = makeOwnEvent({
+      title: 'Ca làm',
+      startDate: '2026-12-06T11:00:00.000Z',
+      endDate: '2026-12-06T14:00:00.000Z',
+      recurrence: { frequency: 'weekly', interval: 1 },
+    })
+    const hints = computeSharedEventConflictHints(
+      new Map([['tok', makeSharedPreview({ startDate, endDate })]]),
+      [shift],
+      Date.parse('2026-12-19T00:00:00.000Z'),
+    )
+    expect(hints.tok?.status).toBe(status)
+  })
+
   it('detects conflict when an earlier-starting event (11:00-14:00) overlaps a shared event (13:00-14:00) and preserves viewerStatus', () => {
     const nowMs = Date.parse('2026-12-16T08:00:00.000Z')
     const previews = new Map<string, SharedEventPreview | 'unavailable'>([
