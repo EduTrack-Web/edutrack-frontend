@@ -161,6 +161,8 @@ export const chatVi = {
   'chat.addFriend.placeholder': 'Nhập username hoặc email...',
   'chat.addFriend.emptyPrompt': 'Nhập username hoặc email của người muốn kết bạn rồi nhấn Tìm kiếm.',
   'chat.addFriend.emptyNotFound': 'Không tìm thấy tài khoản phù hợp hoặc người dùng hạn chế tìm kiếm.',
+  'chat.conversationMenu.title': 'Tùy chọn',
+  'chat.conversationMenu.aria': 'Tùy chọn cuộc trò chuyện: {name}',
   'chat.clearHistory.directAction': 'Xóa cuộc trò chuyện',
   'chat.clearHistory.groupAction': 'Xóa lịch sử trò chuyện',
   'chat.clearHistory.directTitle': 'Xóa cuộc trò chuyện “{name}”?',

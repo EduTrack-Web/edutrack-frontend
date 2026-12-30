@@ -163,6 +163,8 @@ export const chatEn: Record<keyof typeof chatVi, string> = {
   'chat.addFriend.placeholder': 'Enter username or email...',
   'chat.addFriend.emptyPrompt': 'Enter the username or email of the person you want to add, then click Search.',
   'chat.addFriend.emptyNotFound': 'No matching account found or search is restricted by this user.',
+  'chat.conversationMenu.title': 'Options',
+  'chat.conversationMenu.aria': 'Conversation options: {name}',
   'chat.clearHistory.directAction': 'Delete conversation',
   'chat.clearHistory.groupAction': 'Clear chat history',
   'chat.clearHistory.directTitle': 'Delete the conversation “{name}”?',

@@ -682,6 +682,16 @@ body:has(.calendar-undo-bar) .toast-stack-bottom { bottom: 4.75rem; }
   .note-editor-content { min-height: 28rem; padding: 1.5rem; }
 }
 
+@media (hover: hover) {
+  .chat-row:not(:hover) > .chat-row-menu:not(:focus-visible, [aria-expanded='true']) { opacity: 0; pointer-events: none; }
+  .chat-row:is(:hover, :has(> .chat-row-menu:is(:focus-visible, [aria-expanded='true']))) time { visibility: hidden; }
+}
+
+@media (hover: none) {
+  .chat-row > a { padding-right: 3.25rem; }
+  .chat-row > .chat-row-menu { top: 50%; width: 2.75rem; height: 2.75rem; transform: translateY(-50%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
