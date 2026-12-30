@@ -27,9 +27,8 @@ function FolderPickerDialog({ vm }: { vm: NoteOrganizer }) {
   const { picker } = vm
   if (!picker) return null
   const isMovingFolder = picker.kind === 'folder'
-  const currentId = picker.kind === 'folder' ? picker.folder.parentId : picker.note.folderId ?? null
   const isAllowed = (folderId: string | null) =>
-    picker.kind === 'note' || canMoveFolderTo(vm.folders, picker.folder.id, folderId)
+    picker.kind !== 'folder' || canMoveFolderTo(vm.folders, picker.folder.id, folderId)
   const option = (folderId: string | null, name: string, depth: number) => {
     const selected = vm.destinationId === folderId
     return (
@@ -52,7 +51,9 @@ function FolderPickerDialog({ vm }: { vm: NoteOrganizer }) {
   return (
     <DialogFrame labelledBy="note-folder-picker-title" onClose={vm.closePicker}>
       <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="note-folder-picker-title">
-        {t(isMovingFolder ? 'notes.folders.moveFolderTitle' : 'notes.folders.moveNoteTitle')}
+        {picker.kind === 'notes'
+          ? t('notes.folders.moveNotesTitle', { count: picker.notes.length })
+          : t(isMovingFolder ? 'notes.folders.moveFolderTitle' : 'notes.folders.moveNoteTitle')}
       </h2>
       {vm.isLoadingFolders ? (
         <div className="mt-4 h-32 animate-pulse rounded-2xl bg-palette-100/80 dark:bg-white/5" />
@@ -78,7 +79,7 @@ function FolderPickerDialog({ vm }: { vm: NoteOrganizer }) {
         <button className={secondaryButton} disabled={vm.isSaving} onClick={vm.closePicker} type="button">{t('notes.confirm.cancel')}</button>
         <button
           className={primaryButton}
-          disabled={vm.isSaving || vm.isLoadingFolders || vm.destinationId === currentId || !isAllowed(vm.destinationId)}
+          disabled={vm.isSaving || vm.isLoadingFolders || vm.destinationId === vm.pickerCurrentId || !isAllowed(vm.destinationId)}
           onClick={() => void vm.submitMove()}
           type="button"
         >

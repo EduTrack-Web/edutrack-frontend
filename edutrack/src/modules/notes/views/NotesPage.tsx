@@ -8,6 +8,7 @@ import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
 import { NoteFolderBrowser } from '@/modules/notes/components/NoteFolderBrowser'
 import { NoteMasonry } from '@/modules/notes/components/NoteMasonry'
 import { NoteOrganizerDialogs } from '@/modules/notes/components/NoteOrganizerDialogs'
+import { NoteSelectionBar } from '@/modules/notes/components/NoteSelectionBar'
 import { NoteTagDialog } from '@/modules/notes/components/NoteTagDialog'
 import { NoteTagGroups } from '@/modules/notes/components/NoteTagGroups'
 import { NoteTagFilterDropdown } from '@/modules/notes/components/NoteTagFilterDropdown'
@@ -95,12 +96,15 @@ export function NotesPage() {
       cardRef={vm.view === 'tags' ? undefined : (element) => registerNoteCardRef(note.id, element)}
       folderName={vm.folderNameOf(note)}
       isDuplicating={vm.busyNoteId === note.id}
+      isSelected={vm.selection.isSelected(note.id)}
+      isSelecting={vm.selection.isSelecting}
       key={note.id}
       note={note}
       onDelete={vm.requestMoveToTrash}
       onDuplicate={(noteId) => void vm.duplicateNote(noteId)}
       onMoveToFolder={vm.canOrganize ? (target) => void vm.organizer.openMoveNote(target) : undefined}
       onOpen={vm.openNote}
+      onSelect={vm.canOrganize ? vm.selection.select : undefined}
       onShare={(target) => void shareVm.open(target)}
       onTags={(noteId) => void vm.openTagDialog(noteId)}
       onTogglePin={vm.canOrganize ? (target) => void vm.organizer.togglePin(target) : undefined}
@@ -114,6 +118,19 @@ export function NotesPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="min-w-0 truncate text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white" id="notes-page-title">{t('notes.list.title')}</h1>
           <div className="flex shrink-0 items-center gap-2">
+            {vm.selection.isEnabled && vm.notes.length > 0 && (
+              <button
+                aria-label={t('notes.select.start')}
+                aria-pressed={vm.selection.isSelecting}
+                className={`inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl border bg-white/80 p-0 text-sm font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto sm:px-4 sm:py-2 ${vm.selection.isSelecting ? 'border-palette-700 dark:border-palette-200' : 'border-slate-300 dark:border-white/15'}`}
+                onClick={vm.selection.isSelecting ? vm.selection.stop : vm.selection.start}
+                title={t('notes.select.start')}
+                type="button"
+              >
+                <NoteActionIcon name="select" />
+                <span className="hidden sm:inline">{t('notes.select.start')}</span>
+              </button>
+            )}
             <button aria-label={t('notes.list.trash')} className="inline-flex size-10 min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 p-0 text-sm font-semibold whitespace-nowrap text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto sm:px-4 sm:py-2" onClick={vm.openTrash} type="button">
               <NoteActionIcon name="trash" />
               <span className="hidden sm:inline">{t('notes.list.trash')}</span>
@@ -178,7 +195,7 @@ export function NotesPage() {
         ) : (
           <>
             {vm.isBrowsingFolders && (
-              <NoteFolderBrowser currentFolderId={vm.currentFolderId} notes={vm.notes} onOpenFolder={vm.openFolder} organizer={vm.organizer} />
+              <NoteFolderBrowser currentFolderId={vm.currentFolderId} notes={vm.notes} onOpenFolder={vm.openFolder} onSortChange={vm.setFolderSort} organizer={vm.organizer} sort={vm.folderSort} />
             )}
             {vm.view === 'tags' ? (
               <NoteTagGroups groups={vm.tagGroups} renderCard={renderCard} />
@@ -200,6 +217,10 @@ export function NotesPage() {
           </>
         )}
       </section>
+
+      {vm.selection.isSelecting && (
+        <NoteSelectionBar onMove={() => void vm.organizer.openMoveNotes(vm.selection.selectedNotes)} selection={vm.selection} />
+      )}
 
       {vm.noteToTrash && (
         <NoteConfirmDialog

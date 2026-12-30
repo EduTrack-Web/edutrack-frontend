@@ -1,4 +1,4 @@
-import { NOTE_FOLDER_MAX_DEPTH } from '@/modules/notes/config/notes.config'
+import { NOTE_FOLDER_MAX_DEPTH, toEditableNoteTitle } from '@/modules/notes/config/notes.config'
 import type { NoteFolder, NoteListItem, NoteTag } from '@/modules/notes/models/notes.types'
 
 export interface NoteTagGroup {
@@ -17,6 +17,30 @@ const compareNames = (left: string, right: string, locale: string): number =>
 
 export const sortPinnedFirst = <T extends { isPinned?: boolean | undefined }>(notes: readonly T[]): T[] =>
   [...notes].sort((left, right) => Number(Boolean(right.isPinned)) - Number(Boolean(left.isPinned)))
+
+export type NoteFolderSort = 'updated' | 'az' | 'za'
+
+export const NOTE_FOLDER_SORTS: readonly NoteFolderSort[] = ['updated', 'az', 'za']
+
+export const sortFolderNotes = <T extends { title: string; isPinned?: boolean | undefined }>(
+  notes: readonly T[],
+  sort: NoteFolderSort,
+  locale: string,
+): T[] => {
+  if (sort === 'updated') return sortPinnedFirst(notes)
+  return sortPinnedFirst([...notes].sort((left, right) => {
+    const [leftTitle, rightTitle] = [toEditableNoteTitle(left.title), toEditableNoteTitle(right.title)]
+    if (!leftTitle || !rightTitle) return Number(!leftTitle) - Number(!rightTitle)
+    return sort === 'az' ? compareNames(leftTitle, rightTitle, locale) : compareNames(rightTitle, leftTitle, locale)
+  }))
+}
+
+export const rangeBetween = (ids: readonly string[], fromId: string | null, toId: string): string[] => {
+  const to = ids.indexOf(toId)
+  const from = fromId === null ? to : ids.indexOf(fromId)
+  if (to < 0) return []
+  return from < 0 ? [toId] : ids.slice(Math.min(from, to), Math.max(from, to) + 1)
+}
 
 export const groupNotesByTags = (notes: readonly NoteListItem[], locale: string): NoteTagGroup[] => {
   const groups = new Map<string, NoteTagGroup>()

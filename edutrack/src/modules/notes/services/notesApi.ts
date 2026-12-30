@@ -45,6 +45,11 @@ export const notesApi = {
       method: 'PATCH',
       body: JSON.stringify(placement),
     }),
+  moveNotes: (noteIds: string[], folderId: string | null) =>
+    request<ApiSuccess<{ noteIds: string[]; folderId: string | null }>>('/notes/placements', {
+      method: 'PATCH',
+      body: JSON.stringify({ noteIds, folderId }),
+    }),
   setDefaultView: (defaultView: NoteListView) =>
     request<ApiSuccess<{ defaultView: NoteListView }>>('/notes/preferences', {
       method: 'PUT',

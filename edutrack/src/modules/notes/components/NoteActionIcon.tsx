@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-type NoteActionIconName = 'trash' | 'restore' | 'moreVertical' | 'duplicate' | 'tag' | 'share' | 'users' | 'search' | 'close' | 'edit' | 'comment' | 'pin' | 'unpin' | 'folder' | 'folderPlus' | 'folderMove' | 'grid' | 'chevronLeft' | 'chevronRight'
+type NoteActionIconName = 'trash' | 'restore' | 'moreVertical' | 'duplicate' | 'tag' | 'share' | 'users' | 'search' | 'close' | 'edit' | 'comment' | 'pin' | 'unpin' | 'select' | 'folder' | 'folderPlus' | 'folderMove' | 'grid' | 'chevronLeft' | 'chevronRight'
 
 const paths: Record<NoteActionIconName, ReactNode> = {
   trash: <><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 11v6m4-6v6" /></>,
@@ -15,6 +15,7 @@ const paths: Record<NoteActionIconName, ReactNode> = {
   edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" /></>,
   pin: <path d="M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6Zm3 12v6" />,
   unpin: <path d="M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6Zm3 12v6M4 4l16 16" />,
+  select: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="m8 12 3 3 5-6" /></>,
   folder: <path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z" />,
   folderPlus: <path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Zm9 5v5m-2.5-2.5h5" />,
   folderMove: <path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Zm5 7.5h7m-2.5-2.5 2.5 2.5-2.5 2.5" />,

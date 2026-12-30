@@ -13,10 +13,19 @@ import {
 import type { NoteFolder, NoteListItem, NoteListView, NotePlacement, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
 import { newNotePath } from '@/modules/notes/models/newNote'
 import { getNotesColumnCountForWidth, sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
-import { childFolders, groupNotesByTags, notesInFolder, sortPinnedFirst } from '@/modules/notes/models/noteOrganizer'
+import {
+  childFolders,
+  groupNotesByTags,
+  NOTE_FOLDER_SORTS,
+  notesInFolder,
+  sortFolderNotes,
+  sortPinnedFirst,
+  type NoteFolderSort,
+} from '@/modules/notes/models/noteOrganizer'
 import { rememberNoteListSearch } from '@/modules/notes/services/noteListLocation'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { useNoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
+import { useNoteSelection } from '@/modules/notes/viewmodels/useNoteSelection'
 import { NOTIFICATIONS_REFRESH_EVENT } from '@/modules/notifications/services/notificationEvents'
 
 const getInitialColumnCount = (): number => {
@@ -71,12 +80,17 @@ export function useNotesViewModel() {
   const applyPlacement = useCallback((noteId: string, placement: NotePlacement) => {
     setNotes((current) => current.map((note) => (note.id === noteId ? { ...note, ...placement } : note)))
   }, [])
+  const stopSelectingRef = useRef<() => void>(() => undefined)
   const organizer = useNoteOrganizer({
     onPlacementChange: applyPlacement,
     onFolderDeleted: (folder: NoteFolder) => setNotes((current) => current.map((note) => (
       note.folderId === folder.id ? { ...note, folderId: folder.parentId } : note
     ))),
     onFolderMissing: () => setReloadToken((current) => current + 1),
+    onNotesMoved: (skippedCount) => {
+      stopSelectingRef.current()
+      if (skippedCount > 0) setReloadToken((current) => current + 1)
+    },
   })
   const { folders, setFolders } = organizer
 
@@ -162,6 +176,7 @@ export function useNotesViewModel() {
     ? requestedFolderId
     : null
   const isBrowsingFolders = view === 'folders' && !hasSearchFilters
+  const folderSort = NOTE_FOLDER_SORTS.find((sort) => sort === searchParams.get('sort')) ?? 'updated'
 
   useEffect(() => {
     const search = searchParams.toString()
@@ -176,7 +191,7 @@ export function useNotesViewModel() {
     if (view === 'tags') return []
     if (hasKeyword) return [{ key: 'results', notes }]
     if (isBrowsingFolders) {
-      return [{ key: 'folder', notes: sortPinnedFirst(notesInFolder(notes, folders, currentFolderId)) }]
+      return [{ key: 'folder', notes: sortFolderNotes(notesInFolder(notes, folders, currentFolderId), folderSort, locale) }]
     }
     const pinned = notes.filter((note) => note.isPinned)
     if (pinned.length === 0) return [{ key: 'others', notes }]
@@ -185,7 +200,14 @@ export function useNotesViewModel() {
       { key: 'pinned', title: t('notes.pin.pinned'), notes: pinned },
       ...(others.length > 0 ? [{ key: 'others', title: t('notes.pin.others'), notes: others }] : []),
     ]
-  }, [currentFolderId, folders, hasKeyword, isBrowsingFolders, notes, t, view])
+  }, [currentFolderId, folderSort, folders, hasKeyword, isBrowsingFolders, locale, notes, t, view])
+  const visibleNotes = useMemo(
+    () => (view === 'tags' ? tagGroups : sections).flatMap((group) => group.notes),
+    [sections, tagGroups, view],
+  )
+  const selection = useNoteSelection(visibleNotes, `${view}/${currentFolderId ?? ''}`, canOrganize)
+  const { stop: stopSelecting } = selection
+  useEffect(() => { stopSelectingRef.current = stopSelecting }, [stopSelecting])
   const isCurrentFolderEmpty = isBrowsingFolders
     && sections.every((section) => section.notes.length === 0)
     && childFolders(folders, currentFolderId, locale).length === 0
@@ -391,7 +413,20 @@ export function useNotesViewModel() {
     isCurrentFolderEmpty,
     currentFolderId,
     openFolder: (folderId: string | null) =>
-      setSearchParams({ view: 'folders', ...(folderId ? { folder: folderId } : {}) }),
+      setSearchParams({
+        view: 'folders',
+        ...(folderId ? { folder: folderId } : {}),
+        ...(folderSort === 'updated' ? {} : { sort: folderSort }),
+      }),
+    selection,
+    folderSort,
+    setFolderSort: (sort: NoteFolderSort) => setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('view', 'folders')
+      if (sort === 'updated') next.delete('sort')
+      else next.set('sort', sort)
+      return next
+    }, { replace: true }),
     folderNameOf: (note: NoteListItem) => (
       view === 'folders' && hasSearchFilters ? folders.find((folder) => folder.id === note.folderId)?.name : undefined
     ),

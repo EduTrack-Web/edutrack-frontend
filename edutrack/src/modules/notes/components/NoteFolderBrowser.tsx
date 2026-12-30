@@ -4,19 +4,29 @@ import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NOTE_FOLDER_MAX_DEPTH } from '@/modules/notes/config/notes.config'
-import { canAddFolderInside, childFolders, folderPath, notesInFolder } from '@/modules/notes/models/noteOrganizer'
+import {
+  canAddFolderInside,
+  childFolders,
+  folderPath,
+  NOTE_FOLDER_SORTS,
+  notesInFolder,
+  type NoteFolderSort,
+} from '@/modules/notes/models/noteOrganizer'
 import type { NoteFolder, NoteListItem } from '@/modules/notes/models/notes.types'
 import type { NoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
 import { AnchoredPopover } from '@/shared/components/AnchoredPopover'
+import { ThemeSelect } from '@/shared/components/ThemeSelect'
 
 interface NoteFolderBrowserProps {
   currentFolderId: string | null
   notes: NoteListItem[]
   onOpenFolder: (folderId: string | null) => void
   organizer: NoteOrganizer
+  sort: NoteFolderSort
+  onSortChange: (sort: NoteFolderSort) => void
 }
 
-function FolderCard({ folder, notes, onOpenFolder, organizer }: Omit<NoteFolderBrowserProps, 'currentFolderId'> & { folder: NoteFolder }) {
+function FolderCard({ folder, notes, onOpenFolder, organizer }: Pick<NoteFolderBrowserProps, 'notes' | 'onOpenFolder' | 'organizer'> & { folder: NoteFolder }) {
   const { language, t } = useTranslation()
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -50,10 +60,11 @@ function FolderCard({ folder, notes, onOpenFolder, organizer }: Omit<NoteFolderB
   )
 }
 
-export function NoteFolderBrowser({ currentFolderId, notes, onOpenFolder, organizer }: NoteFolderBrowserProps) {
+export function NoteFolderBrowser({ currentFolderId, notes, onOpenFolder, organizer, sort, onSortChange }: NoteFolderBrowserProps) {
   const { language, t } = useTranslation()
   const path = folderPath(organizer.folders, currentFolderId)
-  const children = childFolders(organizer.folders, currentFolderId, interfaceLocale(language))
+  const sortedByName = childFolders(organizer.folders, currentFolderId, interfaceLocale(language))
+  const children = sort === 'za' ? sortedByName.reverse() : sortedByName
   const canAdd = canAddFolderInside(organizer.folders, currentFolderId)
   const crumb = 'min-h-9 max-w-44 truncate rounded-lg px-1.5 text-sm font-bold'
   return (
@@ -72,17 +83,26 @@ export function NoteFolderBrowser({ currentFolderId, notes, onOpenFolder, organi
             )
           })}
         </nav>
-        <button
-          aria-label={t('notes.folders.create')}
-          className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border border-slate-300 bg-white/80 px-3 text-sm font-semibold text-slate-700 transition enabled:hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:enabled:hover:bg-white/10"
-          disabled={!canAdd}
-          onClick={() => organizer.openCreateFolder(currentFolderId)}
-          title={canAdd ? undefined : t('notes.folders.depthLimit', { max: NOTE_FOLDER_MAX_DEPTH })}
-          type="button"
-        >
-          <NoteActionIcon name="folderPlus" />
-          <span className="hidden sm:inline">{t('notes.folders.create')}</span>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeSelect<NoteFolderSort>
+            ariaLabel={t('notes.folders.sortAria')}
+            className="min-h-9 !rounded-xl"
+            onChange={onSortChange}
+            options={NOTE_FOLDER_SORTS.map((value) => ({ value, label: t(`notes.folders.sort.${value}`) }))}
+            value={sort}
+          />
+          <button
+            aria-label={t('notes.folders.create')}
+            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-xl border border-slate-300 bg-white/80 px-3 text-sm font-semibold text-slate-700 transition enabled:hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:enabled:hover:bg-white/10"
+            disabled={!canAdd}
+            onClick={() => organizer.openCreateFolder(currentFolderId)}
+            title={canAdd ? undefined : t('notes.folders.depthLimit', { max: NOTE_FOLDER_MAX_DEPTH })}
+            type="button"
+          >
+            <NoteActionIcon name="folderPlus" />
+            <span className="hidden sm:inline">{t('notes.folders.create')}</span>
+          </button>
+        </div>
       </div>
       {children.length > 0 && (
         <ul aria-label={t('notes.folders.listAria')} className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2.5">

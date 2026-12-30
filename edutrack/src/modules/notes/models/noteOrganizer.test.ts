@@ -10,6 +10,8 @@ import {
   notesInFolder,
   repairFolderParents,
   sortPinnedFirst,
+  rangeBetween,
+  sortFolderNotes,
 } from '@/modules/notes/models/noteOrganizer'
 import type { NoteFolder, NoteListItem, NoteTag } from '@/modules/notes/models/notes.types'
 
@@ -82,5 +84,32 @@ describe('note folders', () => {
     const notes = [note('in', [], { folderId: '1' }), note('lost', [], { folderId: 'gone' }), note('free')]
     expect(ids(notesInFolder(notes, chain, '1'))).toEqual(['in'])
     expect(ids(notesInFolder(notes, chain, null))).toEqual(['lost', 'free'])
+  })
+})
+
+describe('sắp xếp và chọn dãy ghi chú trong danh mục', () => {
+  const notes = [
+    { id: '1', title: 'Bài 10' },
+    { id: '2', title: 'Ghi chú không tiêu đề' },
+    { id: '3', title: 'bài 2' },
+    { id: '4', title: 'Ánh sáng' },
+    { id: '5', title: 'Đạo hàm', isPinned: true },
+  ]
+  const ids = (sort: 'updated' | 'az' | 'za') => sortFolderNotes(notes, sort, 'vi').map((note) => note.id)
+
+  it('giữ ghim ở đầu, xếp theo tiếng Việt và số, ghi chú không tên luôn ở cuối', () => {
+    expect(ids('updated')).toEqual(['5', '1', '2', '3', '4'])
+    expect(ids('az')).toEqual(['5', '4', '3', '1', '2'])
+    expect(ids('za')).toEqual(['5', '1', '3', '4', '2'])
+    expect(notes[0]?.id).toBe('1')
+  })
+
+  it('chọn dãy theo cả hai chiều và bỏ qua mốc đã biến mất', () => {
+    const order = ['a', 'b', 'c', 'd']
+    expect(rangeBetween(order, 'b', 'd')).toEqual(['b', 'c', 'd'])
+    expect(rangeBetween(order, 'd', 'b')).toEqual(['b', 'c', 'd'])
+    expect(rangeBetween(order, null, 'c')).toEqual(['c'])
+    expect(rangeBetween(order, 'x', 'c')).toEqual(['c'])
+    expect(rangeBetween(order, 'a', 'x')).toEqual([])
   })
 })

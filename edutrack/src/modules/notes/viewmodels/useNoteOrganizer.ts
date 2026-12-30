@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { NOTE_BULK_MOVE_MAX_COUNT } from '@/modules/notes/config/notes.config'
 import { repairFolderParents } from '@/modules/notes/models/noteOrganizer'
 import type { NoteFolder, NotePlacement, NoteSummary } from '@/modules/notes/models/notes.types'
 import { notesApi } from '@/modules/notes/services/notesApi'
@@ -8,12 +9,13 @@ import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 
 export type FolderNameDialog = { mode: 'create'; parentId: string | null } | { mode: 'rename'; folder: NoteFolder }
-export type FolderPicker = { kind: 'note'; note: NoteSummary } | { kind: 'folder'; folder: NoteFolder }
+export type FolderPicker = { kind: 'note'; note: NoteSummary } | { kind: 'notes'; notes: NoteSummary[] } | { kind: 'folder'; folder: NoteFolder }
 
 interface NoteOrganizerOptions {
   onPlacementChange: (noteId: string, placement: NotePlacement) => void
   onFolderDeleted?: (folder: NoteFolder) => void
   onFolderMissing?: () => void
+  onNotesMoved?: (skippedCount: number) => void
 }
 
 const placementOf = (note: NoteSummary): NotePlacement => ({
@@ -21,7 +23,14 @@ const placementOf = (note: NoteSummary): NotePlacement => ({
   folderId: note.folderId ?? null,
 })
 
-export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderMissing }: NoteOrganizerOptions) {
+const currentFolderOf = (picker: FolderPicker): string | null | undefined => {
+  if (picker.kind === 'folder') return picker.folder.parentId
+  if (picker.kind === 'note') return picker.note.folderId ?? null
+  const folderIds = new Set(picker.notes.map((note) => note.folderId ?? null))
+  return folderIds.size === 1 ? [...folderIds][0] : undefined
+}
+
+export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderMissing, onNotesMoved }: NoteOrganizerOptions) {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const [folders, setFolderState] = useState<NoteFolder[]>([])
@@ -67,7 +76,7 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
 
   const openPicker = async (next: FolderPicker) => {
     setPicker(next)
-    setDestinationId(next.kind === 'note' ? next.note.folderId ?? null : next.folder.parentId)
+    setDestinationId(currentFolderOf(next) ?? null)
     setIsLoadingFolders(true)
     try {
       setFolders((await notesApi.getFolders()).data.folders)
@@ -122,6 +131,24 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
         showToast(destination
           ? t('notes.folders.noteMovedToast', { name: destination.name })
           : t('notes.folders.noteRemovedToast'), 'success')
+      } else if (picker.kind === 'notes') {
+        const noteIds = picker.notes.map((note) => note.id)
+        const movedIds = new Set<string>()
+        for (let start = 0; start < noteIds.length; start += NOTE_BULK_MOVE_MAX_COUNT) {
+          const { data } = await notesApi.moveNotes(noteIds.slice(start, start + NOTE_BULK_MOVE_MAX_COUNT), destinationId)
+          for (const id of data.noteIds) movedIds.add(id)
+        }
+        for (const note of picker.notes) {
+          if (movedIds.has(note.id)) onPlacementChange(note.id, { isPinned: Boolean(note.isPinned), folderId: destinationId })
+        }
+        const destination = folders.find((folder) => folder.id === destinationId)
+        const skippedCount = noteIds.length - movedIds.size
+        const movedText = destination
+          ? t('notes.folders.notesMovedToast', { count: movedIds.size, name: destination.name })
+          : t('notes.folders.notesRemovedToast', { count: movedIds.size })
+        if (movedIds.size > 0) showToast(movedText, 'success')
+        if (skippedCount > 0) showToast(t('notes.folders.notesSkippedToast', { count: skippedCount }), 'warning')
+        onNotesMoved?.(skippedCount)
       } else {
         const { folder: saved } = (await notesApi.updateFolder(picker.folder.id, { parentId: destinationId })).data
         setFolderState((current) => repairFolderParents(current.map((folder) => (folder.id === saved.id ? saved : folder))))
@@ -167,9 +194,11 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
     closeNameDialog: () => { if (!isSaving) setNameDialog(null) },
     submitName,
     picker,
+    pickerCurrentId: picker ? currentFolderOf(picker) : null,
     destinationId,
     setDestinationId,
     isLoadingFolders,
+    openMoveNotes: (notes: NoteSummary[]) => openPicker({ kind: 'notes', notes }),
     openMoveNote: (note: NoteSummary) => openPicker({ kind: 'note', note }),
     openMoveFolder: (folder: NoteFolder) => openPicker({ kind: 'folder', folder }),
     closePicker: () => { if (!isSaving) setPicker(null) },
