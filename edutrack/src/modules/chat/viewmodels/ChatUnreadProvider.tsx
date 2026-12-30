@@ -235,9 +235,11 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
     }
 
     socket.on('connect', handleConnect)
-    socket.on('notification:created', requestNotificationsRefresh)
+    const refreshNotifications = () => requestNotificationsRefresh()
+    socket.on('notification:created', refreshNotifications)
+    socket.on('notification:changed', refreshNotifications)
     socket.on('chat:requests-changed', handleRequestsChanged)
-    socket.on('chat:group-invitation-received', requestNotificationsRefresh)
+    socket.on('chat:group-invitation-received', refreshNotifications)
     socket.on('chat:conversation-updated', handleConversationUpdated)
     socket.on('chat:conversation-read', handleConversationRead)
     socket.on('chat:conversation-cleared', handleConversationCleared)
@@ -248,9 +250,10 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
       active = false
       setUnseenRequestCount(0)
       socket.off('connect', handleConnect)
-      socket.off('notification:created', requestNotificationsRefresh)
+      socket.off('notification:created', refreshNotifications)
+      socket.off('notification:changed', refreshNotifications)
       socket.off('chat:requests-changed', handleRequestsChanged)
-      socket.off('chat:group-invitation-received', requestNotificationsRefresh)
+      socket.off('chat:group-invitation-received', refreshNotifications)
       socket.off('chat:conversation-updated', handleConversationUpdated)
       socket.off('chat:conversation-read', handleConversationRead)
       socket.off('chat:conversation-cleared', handleConversationCleared)

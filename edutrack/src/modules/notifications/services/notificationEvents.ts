@@ -1,5 +1,7 @@
 export const NOTIFICATIONS_REFRESH_EVENT = 'edutrack-notifications-refresh'
 
-export const requestNotificationsRefresh = (): void => {
-  window.dispatchEvent(new CustomEvent(NOTIFICATIONS_REFRESH_EVENT))
+export type NotificationsRefreshSource = 'bell' | 'page'
+
+export const requestNotificationsRefresh = (source?: NotificationsRefreshSource): void => {
+  window.dispatchEvent(new CustomEvent(NOTIFICATIONS_REFRESH_EVENT, { detail: source }))
 }

@@ -29,6 +29,7 @@ interface SocketAcknowledgement {
 
 interface ServerToClientEvents {
   'notification:created': () => void
+  'notification:changed': () => void
   'chat:message-created': (message: ChatMessage) => void
   'chat:message-updated': (payload: ChatMessageUpdatedEvent) => void
   'chat:message-reaction-updated': (payload: ChatMessageReactionUpdatedEvent) => void

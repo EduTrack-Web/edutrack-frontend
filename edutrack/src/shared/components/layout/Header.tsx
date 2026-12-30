@@ -7,6 +7,8 @@ import {
   formatNotificationTimeAgo,
   localizeNotification,
 } from '@/modules/notifications/models/notificationI18n'
+import { NotificationReplyActions } from '@/modules/notifications/components/NotificationReplyActions'
+import { notificationIcon, notificationTarget } from '@/modules/notifications/models/notificationHistory'
 import { useNotifications } from '@/modules/notifications/viewmodels/useNotifications'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -29,7 +31,7 @@ interface HeaderProps {
 export function Header({ onOpenSidebar }: HeaderProps) {
   const { user, logout } = useAuth()
   const { language, t } = useTranslation()
-  const { notifications, unreadCount, refresh, markAsRead, markAllAsRead, respondInvitation, respondJoinRequest } =
+  const { notifications, unreadCount, refresh, markAsRead, markAllAsRead, replyTo } =
     useNotifications()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -153,7 +155,6 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                     </div>
                   ) : (
                     notifications.map((item) => {
-                      const isCalendarNotif = item.type.startsWith('event_') || Boolean(item.eventId)
                       const isPriorityMention = item.type === 'chat_mention' || item.metadata?.priority === 'high'
                       const localized = localizeNotification(item, language, t)
                       return (
@@ -166,14 +167,9 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                           onClick={() => {
                             if (!item.isRead) void markAsRead(item.id)
                             setNotifOpen(false)
-                            if ((item.type === 'event_invitation' || item.type === 'event_join_request') && item.eventId) {
-                              navigate(`/calendar?linkedEventId=${encodeURIComponent(item.eventId)}`)
-                            } else if (item.link) {
-                              navigate(item.link)
-                            } else if (isCalendarNotif) {
-                              navigate('/calendar')
-                              window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
-                            }
+                            const target = notificationTarget(item)
+                            if (target) navigate(target)
+                            if (target === '/calendar' && !item.link) window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
                           }}
                         >
                           <div className="flex items-start gap-2.5">
@@ -183,9 +179,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                               }`}>
                               <Icon
                                 className="size-3.5"
-                                name={item.type === 'event_invitation' || item.type === 'friend_request'
-                                  ? 'account'
-                                  : item.type === 'chat_mention' || item.type === 'group_invitation' ? 'chat' : 'clock'}
+                                name={notificationIcon(item)}
                               />
                             </span>
                             <div className="min-w-0 flex-1">
@@ -211,95 +205,20 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                             )}
                           </div>
 
-                          {item.type === 'event_invitation' && item.eventId && (
-                            <div className="ml-9 flex items-center gap-2 pt-1">
-                              {item.metadata?.status === 'accepted' ? (
-                                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                  {t('header.notifications.invitationAccepted')}
-                                </span>
-                              ) : item.metadata?.status === 'declined' ? (
-                                <span className="text-[11px] font-bold text-rose-500">
-                                  {t('header.notifications.invitationDeclined')}
-                                </span>
-                              ) : (
-                                <>
-                                  <button
-                                    className="rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-palette-950 active:scale-95 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      void respondInvitation(item.id, item.eventId!, 'accepted')
-                                    }}
-                                  >
-                                    {t('header.notifications.accept')}
-                                  </button>
-                                  <button
-                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-palette-900 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/15"
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      void respondInvitation(item.id, item.eventId!, 'declined')
-                                    }}
-                                  >
-                                    {t('header.notifications.decline')}
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          )}
-
-                          {item.type === 'event_join_request' && item.eventId && typeof item.metadata?.requestId === 'string' && (
-                            <div className="ml-9 flex items-center gap-2 pt-1">
-                              {item.metadata?.status === 'approved' ? (
-                                <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                                  {t('header.notifications.joinApproved')}
-                                </span>
-                              ) : item.metadata?.status === 'rejected' ? (
-                                <span className="text-[11px] font-bold text-rose-500">
-                                  {t('header.notifications.joinRejected')}
-                                </span>
-                              ) : (
-                                <>
-                                  <button
-                                    className="rounded-lg bg-palette-900 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-palette-950 active:scale-95 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      void respondJoinRequest(
-                                        item.id,
-                                        item.eventId!,
-                                        String(item.metadata!.requestId),
-                                        'approved',
-                                      )
-                                    }}
-                                  >
-                                    {t('header.notifications.approve')}
-                                  </button>
-                                  <button
-                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-palette-900 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/15"
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      void respondJoinRequest(
-                                        item.id,
-                                        item.eventId!,
-                                        String(item.metadata!.requestId),
-                                        'rejected',
-                                      )
-                                    }}
-                                  >
-                                    {t('header.notifications.reject')}
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          )}
+                          <NotificationReplyActions className="ml-9" item={item} onReply={(target, isAccepted) => void replyTo(target, isAccepted)} />
                         </div>
                       )
                     }))}
                 </div>
 
-                <div className="mt-2 border-t border-palette-200/70 pt-2 text-center dark:border-white/10">
+                <div className="mt-2 flex flex-col items-center gap-1.5 border-t border-palette-200/70 pt-2 dark:border-white/10">
+                  <Link
+                    className="text-xs font-bold text-palette-700 hover:underline dark:text-palette-200"
+                    to="/notifications"
+                    onClick={() => setNotifOpen(false)}
+                  >
+                    {t('header.notifications.viewAll')}
+                  </Link>
                   <Link
                     className="text-xs font-bold text-palette-700 hover:underline dark:text-palette-200"
                     to="/calendar"
