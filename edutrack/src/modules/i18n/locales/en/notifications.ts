@@ -10,7 +10,6 @@ export const notificationsEn: Record<keyof typeof notificationsVi, string> = {
   'header.notifications.markAllRead': 'Mark all as read',
   'header.notifications.empty': 'You have no notifications right now.',
   'header.notifications.viewAll': 'View all notifications →',
-  'header.notifications.viewAllCalendar': 'View all reminders on calendar →',
   'header.notifications.invitationAccepted': '✓ Invitation accepted',
   'header.notifications.invitationDeclined': '✕ Invitation declined',
   'header.notifications.accept': 'Join',

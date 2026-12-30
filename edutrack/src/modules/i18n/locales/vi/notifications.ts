@@ -8,7 +8,6 @@ export const notificationsVi = {
   'header.notifications.markAllRead': 'Đánh dấu đã đọc',
   'header.notifications.empty': 'Hiện tại bạn không có thông báo nào.',
   'header.notifications.viewAll': 'Xem tất cả thông báo →',
-  'header.notifications.viewAllCalendar': 'Xem tất cả lời nhắc trên lịch →',
   'header.notifications.invitationAccepted': '✓ Đã chấp nhận tham gia',
   'header.notifications.invitationDeclined': '✕ Đã từ chối lời mời',
   'header.notifications.accept': 'Tham gia',

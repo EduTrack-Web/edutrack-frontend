@@ -211,20 +211,13 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                     }))}
                 </div>
 
-                <div className="mt-2 flex flex-col items-center gap-1.5 border-t border-palette-200/70 pt-2 dark:border-white/10">
+                <div className="mt-2 flex justify-center border-t border-palette-200/70 pt-2 dark:border-white/10">
                   <Link
                     className="text-xs font-bold text-palette-700 hover:underline dark:text-palette-200"
                     to="/notifications"
                     onClick={() => setNotifOpen(false)}
                   >
                     {t('header.notifications.viewAll')}
-                  </Link>
-                  <Link
-                    className="text-xs font-bold text-palette-700 hover:underline dark:text-palette-200"
-                    to="/calendar"
-                    onClick={() => setNotifOpen(false)}
-                  >
-                    {t('header.notifications.viewAllCalendar')}
                   </Link>
                 </div>
               </div>
