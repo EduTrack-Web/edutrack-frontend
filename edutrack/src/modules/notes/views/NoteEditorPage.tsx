@@ -3,7 +3,6 @@ import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-route
 
 import '@/modules/notes/styles/noteTypography.css'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-import { EditorToolbarIcon } from '@/modules/notes/components/EditorToolbarIcon'
 import { NoteAccessRequestBadge } from '@/modules/notes/components/NoteAccessRequestBadge'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteActionsMenu } from '@/modules/notes/components/NoteActionsMenu'
@@ -213,6 +212,7 @@ export function NoteEditorPage() {
 
   const canEdit = Boolean(vm.note?.access.canEdit)
   const canComment = Boolean(vm.note?.access.canComment)
+  const returnLabel = t(canEdit ? 'notes.events.saveAndReturn' : 'notes.events.returnEvent')
   const otherViewers = vm.activeViewers.filter((viewer) => viewer.id !== vm.currentUserId)
 
   return (
@@ -220,14 +220,14 @@ export function NoteEditorPage() {
       <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-palette-200/80 bg-white/70 px-3 py-2 shadow-2xs dark:border-white/10 dark:bg-white/5">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
-            aria-label={vm.returnEventId ? t('notes.events.returnEvent') : t('notes.editor.backToListAria')}
+            aria-label={vm.returnEventId ? returnLabel : t('notes.editor.backToListAria')}
             className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 bg-white/80 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
-            onClick={vm.goToNotes}
+            onClick={vm.returnEventId && canEdit ? () => void vm.saveAndReturnToEvent() : vm.goToNotes}
             type="button"
           >
             <Icon className="size-4 shrink-0 rotate-180" name="arrowRight" />
-            <span className="hidden whitespace-nowrap sm:inline">
-              {vm.returnEventId ? t('notes.events.returnEvent') : t('notes.editor.backToList')}
+            <span className={`whitespace-nowrap ${vm.returnEventId ? '' : 'hidden sm:inline'}`}>
+              {vm.returnEventId ? returnLabel : t('notes.editor.backToList')}
             </span>
           </button>
           <span
@@ -242,6 +242,15 @@ export function NoteEditorPage() {
           >
             {canEdit ? statusText[vm.saveStatus] : readOnlyRoleLabel}
           </span>
+          {canEdit && vm.saveStatus === 'error' && (
+            <button
+              className="shrink-0 text-xs font-bold text-palette-900 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-palette-200"
+              onClick={() => void vm.saveNow()}
+              type="button"
+            >
+              {t('notes.editor.retry')}
+            </button>
+          )}
           {otherViewers.length > 0 && vm.saveStatus === 'saved' && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
               <span className="size-1.5 rounded-full bg-emerald-500" />
@@ -294,18 +303,6 @@ export function NoteEditorPage() {
                 : vm.hasRequestedAccess
                   ? t('notes.access.requestedDone')
                   : t('notes.access.requestEdit')}
-            </button>
-          )}
-
-          {canEdit && (
-            <button
-              className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
-              disabled={vm.saveStatus === 'saving' || (!vm.returnEventId && !vm.hasUnsavedChanges)}
-              onClick={() => void (vm.returnEventId ? vm.saveAndReturnToEvent() : vm.saveNow())}
-              type="button"
-            >
-              <EditorToolbarIcon name="save" />
-              <span>{t(vm.returnEventId ? 'notes.events.saveAndReturn' : 'notes.editor.save')}</span>
             </button>
           )}
 

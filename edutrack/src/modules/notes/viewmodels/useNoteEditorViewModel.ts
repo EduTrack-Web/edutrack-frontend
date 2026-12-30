@@ -664,11 +664,11 @@ export function useNoteEditorViewModel() {
     return isSaved
   }
 
+  const goToNotes = () => navigate(returnEventId ? `/calendar?linkedEventId=${encodeURIComponent(returnEventId)}` : noteListPath())
+
   const saveAndReturnToEvent = async () => {
-    if (!returnEventId) return
-    if (await save(true)) {
-      setReturnAfterSave(true)
-    }
+    if (await saveBeforeLeave()) setReturnAfterSave(true)
+    else goToNotes()
   }
 
   useEffect(() => {
@@ -1016,7 +1016,7 @@ export function useNoteEditorViewModel() {
     duplicateNote,
     uploadImage,
     retry: loadNote,
-    goToNotes: () => navigate(returnEventId ? `/calendar?linkedEventId=${encodeURIComponent(returnEventId)}` : noteListPath()),
+    goToNotes,
     goToNotesList: () => navigate(noteListPath()),
   }
 }

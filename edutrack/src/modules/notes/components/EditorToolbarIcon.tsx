@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type EditorToolbarIconName = 'bold' | 'italic' | 'underline' | 'bulletList' | 'orderedList' | 'taskList' | 'image' | 'textColor' | 'chevronDown' | 'save'
+export type EditorToolbarIconName = 'bold' | 'italic' | 'underline' | 'bulletList' | 'orderedList' | 'taskList' | 'image' | 'textColor' | 'chevronDown'
 
 const paths: Record<EditorToolbarIconName, ReactNode> = {
   bold: <><path d="M8 5h5a3.5 3.5 0 0 1 0 7H8V5Z" /><path d="M8 12h6a3.5 3.5 0 0 1 0 7H8v-7Z" /></>,
@@ -12,7 +12,6 @@ const paths: Record<EditorToolbarIconName, ReactNode> = {
   image: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m4 17 5-5 3 3 2-2 6 6" /></>,
   textColor: <><path d="m6 17 5-12h2l5 12M8 13h8M5 21h14" /></>,
   chevronDown: <path d="m7 9 5 5 5-5" />,
-  save: <><path d="M5 3h12l2 2v16H5V3Z" /><path d="M8 3v6h8V3M8 21v-7h8v7" /></>,
 }
 
 export function EditorToolbarIcon({ name, className = 'size-5' }: { name: EditorToolbarIconName; className?: string }) {
