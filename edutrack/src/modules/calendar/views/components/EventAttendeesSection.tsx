@@ -232,10 +232,10 @@ export function EventAttendeesSection({
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {vm.guests.map((g) => (
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200"
+                    className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200"
                     key={g.email}
                   >
-                    <span>{g.email}</span>
+                    <span className="min-w-0 break-all">{g.email}</span>
                     {g.status === 'accepted' ? (
                       <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                         {t('calendar.event.guestAccepted')}
