@@ -20,6 +20,7 @@ import { getCollaboratorColor } from '@/modules/notes/models/collaboratorColor'
 import { NoteAutosaveTracker, type NoteDraft } from '@/modules/notes/models/noteAutosave'
 import { NOTE_CONTENT_FORMAT } from '@/modules/notes/models/noteContentFormat'
 import type {
+  NoteCommentAnchor,
   NoteCommentItem,
   NoteContentNode,
   NoteDetail,
@@ -135,6 +136,7 @@ export function useNoteEditorViewModel() {
   const [comments, setComments] = useState<NoteCommentItem[]>([])
   const [commentInput, setCommentInput] = useState('')
   const [commentQuote, setCommentQuote] = useState('')
+  const [commentAnchor, setCommentAnchor] = useState<NoteCommentAnchor | null>(null)
   const [commentFocusToken, setCommentFocusToken] = useState(0)
   const [commentFieldError, setCommentFieldError] = useState<string | null>(null)
   const [isSubmittingComment, setIsSubmittingComment] = useState(false)
@@ -713,17 +715,23 @@ export function useNoteEditorViewModel() {
     }
   }
 
-  const submitComment = async () => {
-    if (!noteId || !canComment || isSubmittingComment) return
+  const clearCommentQuote = useCallback(() => {
+    setCommentQuote('')
+    setCommentAnchor(null)
+    setCommentFieldError(null)
+  }, [])
+
+  const submitComment = async (): Promise<NoteCommentItem | null> => {
+    if (!noteId || !canComment || isSubmittingComment) return null
     const trimmed = commentInput.trim()
     if (!trimmed) {
       setCommentFieldError(t('notes.comments.emptyError'))
-      return
+      return null
     }
     setIsSubmittingComment(true)
     setCommentFieldError(null)
     try {
-      const result = await notesApi.createComment(noteId, trimmed, commentQuote)
+      const result = await notesApi.createComment(noteId, trimmed, commentQuote, commentAnchor)
       setComments((current) => (
         current.some((item) => item.id === result.data.comment.id)
           ? current
@@ -731,12 +739,15 @@ export function useNoteEditorViewModel() {
       ))
       setCommentInput('')
       setCommentQuote('')
+      setCommentAnchor(null)
+      return result.data.comment
     } catch (error) {
       if (error instanceof ApiError && (error.fieldErrors?.content || error.fieldErrors?.quote)) {
         setCommentFieldError(error.fieldErrors.content ?? error.fieldErrors.quote ?? null)
       } else {
         showToast(error instanceof ApiError ? error.message : t('notes.vm.commentSendError'), 'error')
       }
+      return null
     } finally {
       setIsSubmittingComment(false)
     }
@@ -1012,12 +1023,13 @@ export function useNoteEditorViewModel() {
       setCommentInput(value)
       setCommentFieldError(null)
     },
-    selectCommentQuote: (quote: string) => {
+    selectCommentQuote: (quote: string, anchor: NoteCommentAnchor) => {
       setCommentQuote(quote)
+      setCommentAnchor(anchor)
       setCommentFieldError(null)
       setCommentFocusToken((current) => current + 1)
     },
-    clearCommentQuote: () => setCommentQuote(''),
+    clearCommentQuote,
     submitComment,
     removeComment,
     openDeleteDialog: () => setIsDeleteDialogOpen(true),

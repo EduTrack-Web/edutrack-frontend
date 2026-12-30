@@ -5,6 +5,7 @@ import { NOTE_CONTENT_FORMAT } from '@/modules/notes/models/noteContentFormat'
 import type {
   BlankNote,
   NoteAccessRequestItem,
+  NoteCommentAnchor,
   NoteCommentItem,
   NoteDetail,
   LinkedCalendarEvent,
@@ -205,12 +206,12 @@ export const notesApi = {
     request<ApiSuccess<Record<string, never>>>(`/notes/${noteId}/collaborators/${userId}`, { method: 'DELETE' }),
   getComments: (noteId: string) =>
     request<ApiSuccess<{ comments: NoteCommentItem[] }>>(`/notes/${noteId}/comments`),
-  createComment: (noteId: string, content: string, quote?: string) =>
+  createComment: (noteId: string, content: string, quote?: string, anchor?: NoteCommentAnchor | null) =>
     request<ApiSuccess<{ comment: NoteCommentItem }>>(`/notes/${noteId}/comments`, {
       method: 'POST',
       body: JSON.stringify({
         content,
-        ...(quote?.trim() ? { quote: quote.trim() } : {}),
+        ...(quote?.trim() ? { quote: quote.trim(), ...(anchor ? { anchor } : {}) } : {}),
       }),
     }),
   deleteComment: (noteId: string, commentId: string) =>

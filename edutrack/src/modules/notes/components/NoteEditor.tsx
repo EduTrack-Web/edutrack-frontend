@@ -6,14 +6,25 @@ import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteBlockTools } from '@/modules/notes/components/NoteBlockTools'
 import { NoteEditorToolbar } from '@/modules/notes/components/NoteEditorToolbar'
 import { applySyncedContent, insertNoteFiles, saveNoteFormula } from '@/modules/notes/components/noteEditorCommands'
+import {
+  NoteCommentsExtension,
+  quoteRange,
+  readRangeText,
+  readSelectedRange,
+  setNoteCommentDraft,
+  setNoteComments,
+} from '@/modules/notes/components/noteCommentsExtension'
 import { createNoteExtensions } from '@/modules/notes/components/noteExtensions'
 import { NoteFormulaDialog, type NoteFormulaDraft } from '@/modules/notes/components/NoteFormulaDialog'
 import {
   RemoteCursorsExtension,
   remoteCursorsPluginKey,
 } from '@/modules/notes/components/remoteCursorsExtension'
+import type { NoteTextRange } from '@/modules/notes/models/noteCommentAnchor'
 import { compactNoteContent, NOTE_TABLE_MAX_COLUMNS, NOTE_TABLE_MAX_ROWS } from '@/modules/notes/models/noteContentFormat'
 import type {
+  NoteCommentAnchor,
+  NoteCommentItem,
   NoteContentNode,
   NoteFileInfo,
   NoteImageUploadResult,
@@ -36,13 +47,16 @@ interface NoteEditorProps {
   onCursorChange?: (selection: { from: number; to: number }) => void
   editable?: boolean
   canComment?: boolean
-  onCommentSelection?: (quote: string) => void
+  comments?: NoteCommentItem[]
+  hasCommentDraft?: boolean
+  onCommentSelection?: (quote: string, anchor: NoteCommentAnchor) => void
+  onEditorChange?: (editor: Editor | null) => void
 }
 
-const NOTE_COMMENT_QUOTE_MAX_LENGTH = 300
+const NO_COMMENTS: NoteCommentItem[] = []
 
 interface SelectionCommentAction {
-  quote: string
+  range: NoteTextRange
   top: number
   left: number
 }
@@ -81,6 +95,9 @@ export function NoteEditor({
   onCursorChange,
   editable = true,
   canComment = false,
+  comments = NO_COMMENTS,
+  hasCommentDraft = false,
+  onEditorChange,
   onCommentSelection,
 }: NoteEditorProps) {
   const { t } = useTranslation()
@@ -97,7 +114,7 @@ export function NoteEditor({
     onCursorChangeRef.current = onCursorChange
   }, [onCursorChange])
 
-  const syncSelectionAction = useCallback((explicitQuote?: string) => {
+  const syncSelectionAction = useCallback((target: Editor) => {
     if (!canComment) {
       setSelectionAction(null)
       return
@@ -113,11 +130,8 @@ export function NoteEditor({
       setSelectionAction(null)
       return
     }
-    const quote = (explicitQuote ?? domSelection.toString())
-      .replace(/\s+/gu, ' ')
-      .trim()
-      .slice(0, NOTE_COMMENT_QUOTE_MAX_LENGTH)
-    if (!quote) {
+    const range = readSelectedRange(target)
+    if (!range || !readRangeText(target, range)) {
       setSelectionAction(null)
       return
     }
@@ -126,7 +140,7 @@ export function NoteEditor({
       setSelectionAction(null)
       return
     }
-    setSelectionAction({ quote, ...position })
+    setSelectionAction({ range, ...position })
   }, [canComment])
 
   const insertFiles = (target: Editor, files: File[], position?: number) => insertNoteFiles(target, files, {
@@ -152,6 +166,7 @@ export function NoteEditor({
         onTableTooLarge: () => showToast(t('notes.tableTools.tooLarge', { rows: NOTE_TABLE_MAX_ROWS, columns: NOTE_TABLE_MAX_COLUMNS }), 'warning'),
       }),
       RemoteCursorsExtension,
+      NoteCommentsExtension,
     ],
     content: initialContent,
     enableContentCheck: true,
@@ -192,8 +207,7 @@ export function NoteEditor({
         setSelectionAction(null)
         return
       }
-      const excerpt = currentEditor.state.doc.textBetween(from, to, ' ')
-      syncSelectionAction(excerpt)
+      syncSelectionAction(currentEditor)
     },
   })
 
@@ -202,8 +216,8 @@ export function NoteEditor({
   }, [editable, editor, isContentBroken])
 
   useEffect(() => {
-    if (!canComment) return undefined
-    const handleSelectionChange = () => syncSelectionAction()
+    if (!canComment || !editor) return undefined
+    const handleSelectionChange = () => { if (!editor.isDestroyed) syncSelectionAction(editor) }
     const handlePointerDown = (event: PointerEvent) => {
       if (!editorContainerRef.current?.contains(event.target as Node)) {
         setSelectionAction(null)
@@ -215,7 +229,16 @@ export function NoteEditor({
       document.removeEventListener('selectionchange', handleSelectionChange)
       document.removeEventListener('pointerdown', handlePointerDown)
     }
-  }, [canComment, syncSelectionAction])
+  }, [canComment, editor, syncSelectionAction])
+
+  useEffect(() => {
+    onEditorChange?.(editor)
+    return () => onEditorChange?.(null)
+  }, [editor, onEditorChange])
+
+  useEffect(() => { if (editor) setNoteComments(editor, comments) }, [comments, editor])
+
+  useEffect(() => { if (editor && !hasCommentDraft) setNoteCommentDraft(editor, null) }, [editor, hasCommentDraft])
 
   useEffect(() => {
     if (!editor || !syncedContent || syncedVersion <= lastAppliedSyncRef.current) return
@@ -250,7 +273,10 @@ export function NoteEditor({
             aria-label={t('notes.comments.quoteAction')}
             className="absolute z-20 grid size-9 place-items-center rounded-full border border-palette-200/90 bg-white text-palette-800 shadow-lg transition hover:scale-105 hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:border-white/20 dark:bg-[#0d182b] dark:text-palette-100 dark:hover:bg-[#15243d]"
             onClick={() => {
-              onCommentSelection(selectionAction.quote)
+              const selected = quoteRange(editor, selectionAction.range)
+              if (!selected) return
+              setNoteCommentDraft(editor, selectionAction.range)
+              onCommentSelection(selected.quote, selected.anchor)
               setSelectionAction(null)
             }}
             onMouseDown={(event) => event.preventDefault()}

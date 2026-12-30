@@ -614,6 +614,8 @@ body:has(.calendar-undo-bar) .toast-stack-bottom { bottom: 4.75rem; }
 .dark .note-editor-content a:not(:where(.note-light *)) { color: #8fc7ff; }
 .note-editor-content mark, .note-preview mark { border-radius: 0.2rem; color: #021024; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .note-editor-content span[style*='color'] > mark { color: inherit; }
+.note-comment-mark { border-bottom: 2px solid rgb(234 179 8 / 0.75); background: rgb(250 204 21 / 0.22); cursor: pointer; transition: background-color 150ms ease; }
+.note-comment-mark.is-active { background: rgb(250 204 21 / 0.5); }
 .note-editor-content blockquote { margin: 0.75rem 0; border-left: 3px solid rgb(84 131 179 / 0.7); padding-left: 0.85rem; }
 .note-editor-content pre { margin: 0.75rem 0; overflow-x: auto; border-radius: 0.75rem; padding: 0.75rem 0.9rem; background: rgb(2 16 36 / 0.06); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.875em; white-space: pre; }
 .dark .note-editor-content pre:not(:where(.note-light *)) { background: rgb(255 255 255 / 0.08); }

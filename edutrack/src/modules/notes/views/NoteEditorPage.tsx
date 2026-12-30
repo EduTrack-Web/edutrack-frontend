@@ -1,3 +1,4 @@
+import type { Editor } from '@tiptap/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
@@ -43,6 +44,7 @@ export function NoteEditorPage() {
   const handledShareLinkRef = useRef(false)
   const [requestedPermission, setRequestedPermission] = useState<NotePermission>('view')
   const [requestMessage, setRequestMessage] = useState('')
+  const [noteEditor, setNoteEditor] = useState<Editor | null>(null)
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     vm.hasUnsavedChanges && !vm.isReturningToEvent && currentLocation.pathname !== nextLocation.pathname)
   const leaveAttemptRef = useRef(0)
@@ -364,6 +366,9 @@ export function NoteEditorPage() {
               remoteCursors={vm.remoteCursors}
               editable={canEdit}
               canComment={canComment}
+              comments={vm.comments}
+              hasCommentDraft={Boolean(vm.commentQuote)}
+              onEditorChange={setNoteEditor}
               isUploadingImage={vm.isUploadingImage}
               onChange={vm.updateContent}
               onCommentSelection={vm.selectCommentQuote}
@@ -394,12 +399,12 @@ export function NoteEditorPage() {
               <h2 className="text-sm font-semibold text-palette-900 dark:text-white" id="note-background-title">
                 {t('notes.editor.backgroundTitle')}
               </h2>
-              <div className="mt-2.5 flex flex-wrap gap-2" aria-label={t('notes.editor.backgroundAria')} role="group">
+              <div className="mt-2.5 flex flex-wrap gap-2 lg:gap-1.5" aria-label={t('notes.editor.backgroundAria')} role="group">
                 {NOTE_BACKGROUND_OPTIONS.map((option) => (
                   <button
                     aria-label={t(option.labelKey)}
                     aria-pressed={vm.background === option.value}
-                    className={`size-9 rounded-full border-2 [background-origin:border-box] shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-slate-300/80 dark:border-white/20'}`}
+                    className={`size-9 rounded-full border-2 lg:size-7 [background-origin:border-box] shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-slate-300/80 dark:border-white/20'}`}
                     key={option.value}
                     onClick={() => vm.updateBackground(option.value)}
                     title={t(option.labelKey)}
@@ -414,6 +419,7 @@ export function NoteEditorPage() {
             canComment={canComment}
             comments={vm.comments}
             deletingCommentId={vm.deletingCommentId}
+            editor={noteEditor}
             fieldError={vm.commentFieldError}
             focusToken={vm.commentFocusToken}
             input={vm.commentInput}
@@ -421,7 +427,8 @@ export function NoteEditorPage() {
             onChangeInput={vm.updateCommentInput}
             onClearQuote={vm.clearCommentQuote}
             onDelete={(commentId) => void vm.removeComment(commentId)}
-            onSubmit={() => void vm.submitComment()}
+            onSelectQuote={vm.selectCommentQuote}
+            onSubmit={vm.submitComment}
             pendingQuote={vm.commentQuote}
           />
         </aside>
