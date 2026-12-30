@@ -12,6 +12,7 @@ export const resolveNoteDisplayTitle = (
   untitledLabel: string,
 ): string => (!value || value === NOTE_DEFAULT_TITLE ? untitledLabel : value)
 export const NOTE_AUTOSAVE_INTERVAL_MS = 5_000
+export const NOTE_LEAVE_SAVE_TIMEOUT_MS = 10_000
 export const NOTE_TAG_NAME_MAX_LENGTH = 50
 export const NOTE_TAG_MAX_PER_NOTE = 10
 

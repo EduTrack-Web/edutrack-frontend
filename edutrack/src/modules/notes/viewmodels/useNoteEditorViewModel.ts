@@ -7,6 +7,7 @@ import { useLanguage } from '@/modules/i18n/viewmodels/useLanguage'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import {
   NOTE_AUTOSAVE_INTERVAL_MS,
+  NOTE_LEAVE_SAVE_TIMEOUT_MS,
   NOTE_TAG_COLOR_OPTIONS,
   NOTE_TAG_MAX_PER_NOTE,
   NOTE_TAG_NAME_MAX_LENGTH,
@@ -617,6 +618,20 @@ export function useNoteEditorViewModel() {
     }
   }, [currentUserId, hasLoadedNote, isOwner, noteId])
 
+  const saveBeforeLeave = async (): Promise<boolean> => {
+    let timer = 0
+    const timedOut = new Promise<boolean>((resolve) => {
+      timer = window.setTimeout(() => resolve(false), NOTE_LEAVE_SAVE_TIMEOUT_MS)
+    })
+    const isSaved = await Promise.race([save(true), timedOut])
+    window.clearTimeout(timer)
+    const draft = autosaveRef.current.currentDraft
+    if (!isSaved && noteId && draft && autosaveRef.current.hasPendingChanges) {
+      noteOfflineDraftStorage.write(noteId, draft)
+    }
+    return isSaved
+  }
+
   const saveAndReturnToEvent = async () => {
     if (!returnEventId) return
     if (await save(true)) {
@@ -922,7 +937,7 @@ export function useNoteEditorViewModel() {
     updateContent,
     initializeEditorContent,
     updateBackground,
-    saveNow: () => save(true),
+    saveBeforeLeave,
     saveAndReturnToEvent,
     isReturningToEvent: returnAfterSave,
     returnEventId,

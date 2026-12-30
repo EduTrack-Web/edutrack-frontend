@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import '@/modules/notes/styles/noteTypography.css'
@@ -42,6 +42,9 @@ export function NoteEditorPage() {
   const [requestMessage, setRequestMessage] = useState('')
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     vm.hasUnsavedChanges && !vm.isReturningToEvent && currentLocation.pathname !== nextLocation.pathname)
+  const leaveAttemptRef = useRef(0)
+  const [isLeaveSaving, setIsLeaveSaving] = useState(false)
+  const [hasLeaveSaveFailed, setHasLeaveSaveFailed] = useState(false)
   const backgroundOption = getNoteBackgroundOption(vm.background)
   const shouldOpenShare = searchParams.get('share') === '1'
 
@@ -65,14 +68,36 @@ export function NoteEditorPage() {
     navigate(`/calendar?linkedEventId=${encodeURIComponent(vm.returnEventId)}`)
   }, [navigate, vm.isReturningToEvent, vm.returnEventId])
 
+  const stayOnNote = useCallback(() => {
+    leaveAttemptRef.current += 1
+    setIsLeaveSaving(false)
+    setHasLeaveSaveFailed(false)
+    blocker.reset?.()
+  }, [blocker])
+
+  const saveAndLeave = async () => {
+    if (hasLeaveSaveFailed) {
+      setHasLeaveSaveFailed(false)
+      blocker.proceed?.()
+      return
+    }
+    const attempt = ++leaveAttemptRef.current
+    setIsLeaveSaving(true)
+    const isSaved = await vm.saveBeforeLeave()
+    if (leaveAttemptRef.current !== attempt) return
+    setIsLeaveSaving(false)
+    if (isSaved) blocker.proceed?.()
+    else setHasLeaveSaveFailed(true)
+  }
+
   useEffect(() => {
     if (blocker.state !== 'blocked') return undefined
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') blocker.reset()
+      if (event.key === 'Escape') stayOnNote()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [blocker])
+  }, [blocker.state, stayOnNote])
 
   const statusText: Record<NoteSaveStatus, string> = {
     idle: '',
@@ -268,15 +293,15 @@ export function NoteEditorPage() {
             </button>
           )}
 
-          {canEdit && (
+          {canEdit && vm.returnEventId && (
             <button
               className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
-              disabled={vm.saveStatus === 'saving' || (!vm.returnEventId && !vm.hasUnsavedChanges)}
-              onClick={() => void (vm.returnEventId ? vm.saveAndReturnToEvent() : vm.saveNow())}
+              disabled={vm.saveStatus === 'saving'}
+              onClick={() => void vm.saveAndReturnToEvent()}
               type="button"
             >
               <EditorToolbarIcon name="save" />
-              <span>{vm.returnEventId ? t('notes.events.saveAndReturn') : t('notes.editor.save')}</span>
+              <span>{t('notes.events.saveAndReturn')}</span>
             </button>
           )}
 
@@ -437,20 +462,27 @@ export function NoteEditorPage() {
       <NoteShareDialog vm={shareVm} />
 
       {blocker.state === 'blocked' && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" role="presentation" onMouseDown={() => blocker.reset()}>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" role="presentation" onMouseDown={stayOnNote}>
           <section aria-describedby="unsaved-note-description" aria-labelledby="unsaved-note-title" aria-modal="true" className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
             <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="unsaved-note-title">
               {t('notes.editor.unsavedTitle')}
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300" id="unsaved-note-description">
-              {t('notes.editor.unsavedDescription')}
+              {t(hasLeaveSaveFailed ? 'notes.editor.leaveSaveFailed' : 'notes.editor.unsavedDescription')}
             </p>
             <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
-              <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={() => blocker.reset()} type="button">
+              <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={stayOnNote} type="button">
                 {t('notes.editor.stay')}
               </button>
-              <button className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" onClick={() => blocker.proceed()} type="button">
-                {t('notes.editor.leave')}
+              <button
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 disabled:cursor-wait disabled:opacity-60"
+                disabled={isLeaveSaving}
+                onClick={() => void saveAndLeave()}
+                type="button"
+              >
+                {isLeaveSaving
+                  ? t('notes.editor.statusSaving')
+                  : t(hasLeaveSaveFailed ? 'notes.editor.leave' : 'notes.editor.save')}
               </button>
             </div>
           </section>
