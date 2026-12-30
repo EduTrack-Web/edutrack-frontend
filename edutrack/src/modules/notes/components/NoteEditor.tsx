@@ -21,7 +21,13 @@ import {
   remoteCursorsPluginKey,
 } from '@/modules/notes/components/remoteCursorsExtension'
 import type { NoteTextRange } from '@/modules/notes/models/noteCommentAnchor'
-import { compactNoteContent, NOTE_TABLE_MAX_COLUMNS, NOTE_TABLE_MAX_ROWS } from '@/modules/notes/models/noteContentFormat'
+import {
+  compactNoteContent,
+  NOTE_FORMULA_MAX_LENGTH,
+  NOTE_TABLE_MAX_COLUMNS,
+  NOTE_TABLE_MAX_ROWS,
+} from '@/modules/notes/models/noteContentFormat'
+import { unwrapLatex } from '@/modules/notes/models/noteLatex'
 import type {
   NoteCommentAnchor,
   NoteCommentItem,
@@ -76,6 +82,13 @@ const resolveSelectionPosition = (container: HTMLElement): { top: number; left: 
     Math.max(8, containerRect.width - 44),
   )
   return { top: Math.max(6, top), left }
+}
+
+const formulaFromSelection = (editor: Editor): NoteFormulaDraft => {
+  const { from, to } = editor.state.selection
+  const { latex, isBlock } = unwrapLatex(editor.state.doc.textBetween(from, to, '\n'))
+  const isFormula = isBlock !== undefined || latex.includes('\\')
+  return isFormula && latex.length <= NOTE_FORMULA_MAX_LENGTH ? { latex, isBlock: isBlock ?? false } : { latex: '', isBlock: false }
 }
 
 const readContent = (editor: Editor): NoteContentNode => compactNoteContent(editor.getJSON() as NoteContentNode)
@@ -263,7 +276,7 @@ export function NoteEditor({
           isRich={isRich}
           isUploading={isUploadingImage}
           onInsertFiles={(files) => void insertFiles(editor, files)}
-          onInsertFormula={() => setFormulaDraft({ latex: '', isBlock: false })}
+          onInsertFormula={() => setFormulaDraft(formulaFromSelection(editor))}
         />
       )}
       {isContentBroken && <p className="m-3 text-sm font-semibold text-red-600 dark:text-red-300" role="alert">{t('notes.toolbar.incompatibleContent')}</p>}
