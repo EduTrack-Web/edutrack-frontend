@@ -1,6 +1,8 @@
 import { Selection } from '@tiptap/pm/state'
+import { isInTable, selectedRect } from '@tiptap/pm/tables'
 import type { Editor } from '@tiptap/react'
 
+import { FORMULA_INSERTED } from '@/modules/notes/components/noteExtensions'
 import type { NoteContentNode, NoteFileInfo, NoteImageUploadResult } from '@/modules/notes/models/notes.types'
 
 type NoteFormulaType = 'mathInline' | 'mathBlock'
@@ -86,12 +88,31 @@ export const applySyncedContent = (editor: Editor, content: NoteContentNode): bo
   }
 }
 
+export type NoteCellScope = 'cell' | 'row' | 'column' | 'table'
+
+export const setNoteCellBackground = (editor: Editor, background: string | null, scope: NoteCellScope): void => {
+  const { state } = editor
+  if (!isInTable(state)) return
+  const { map, table, tableStart, ...rect } = selectedRect(state)
+  const { tr } = state
+  const area = {
+    left: scope === 'row' || scope === 'table' ? 0 : rect.left,
+    right: scope === 'row' || scope === 'table' ? map.width : rect.right,
+    top: scope === 'column' || scope === 'table' ? 0 : rect.top,
+    bottom: scope === 'column' || scope === 'table' ? map.height : rect.bottom,
+  }
+  for (const position of map.cellsInRect(area)) {
+    tr.setNodeMarkup(tableStart + position, undefined, { ...table.nodeAt(position)?.attrs, background })
+  }
+  editor.view.dispatch(tr)
+}
+
 export const saveNoteFormula = (
   editor: Editor,
   { latex, type, original }: { latex: string; type: NoteFormulaType; original?: { position: number; latex: string } },
 ): void => {
   if (!original) {
-    editor.chain().focus().insertContent({ type, attrs: { latex } }).run()
+    editor.chain().focus().insertContent({ type, attrs: { latex } }).setMeta(FORMULA_INSERTED, true).run()
     return
   }
   let position = -1

@@ -10,7 +10,7 @@ const LINK_MAX_LENGTH = 2_048
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:']
 const EXTENDED_TYPES = new Set(['blockquote', 'codeBlock', 'horizontalRule', 'table', 'noteFile', 'mathInline', 'mathBlock'])
 const EXTENDED_MARKS = new Set(['strike', 'highlight', 'link'])
-const EXTENDED_ATTRS = ['textAlign', 'indent', 'align']
+const EXTENDED_ATTRS = ['textAlign', 'indent', 'align', 'background']
 
 export const usesExtendedContent = (node: NoteContentNode): boolean =>
   EXTENDED_TYPES.has(node.type)

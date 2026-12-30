@@ -1,7 +1,7 @@
 import { useEditorState, type Editor } from '@tiptap/react'
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, CodeXml, Highlighter, IndentDecrease, IndentIncrease,
-  Link2, Minus, Paperclip, Plus, Quote, Redo2, Sigma, Strikethrough, Table, Undo2, type LucideIcon,
+  Link2, Minus, Paperclip, Plus, Quote, Redo2, Sigma, Table, Undo2, type LucideIcon,
 } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 
@@ -176,7 +176,7 @@ export function NoteEditorToolbar({ editor, isRich, isUploading, onInsertFiles, 
   })
 
   const focusEditor = () => { editor.commands.focus() }
-  const textColor = typeof state.textColor === 'string' ? state.textColor : '#052659'
+  const textColor = typeof state.textColor === 'string' ? state.textColor : null
   const applyTextStyle = (value: TextStyleValue) => {
     if (value === 'paragraph') editor.chain().focus().setParagraph().run()
     else editor.chain().focus().setHeading({ level: Number(value.slice(1)) as 1 | 2 | 3 }).run()
@@ -220,10 +220,10 @@ export function NoteEditorToolbar({ editor, isRich, isUploading, onInsertFiles, 
         className={`${controlClass()} relative`}
         onChange={(color) => editor.chain().setColor(color).run()}
         onEscape={() => editor.commands.focus()}
-        value={textColor}
+        value={textColor ?? '#052659'}
       >
         <EditorToolbarIcon name="textColor" />
-        <span className="absolute inset-x-3 bottom-1.5 h-1 rounded-full" style={{ backgroundColor: textColor }} />
+        <span className="absolute inset-x-3 bottom-1.5 h-1 rounded-full bg-current" style={textColor ? { backgroundColor: textColor } : undefined} />
       </ColorPickerButton>
       {isRich && (
         <ToolPopover active={Boolean(state.highlight)} icon={<Highlighter aria-hidden="true" className="size-4.5" />} label={t('notes.toolbar.highlight')} onEscape={focusEditor} width={196}>
@@ -252,7 +252,7 @@ export function NoteEditorToolbar({ editor, isRich, isUploading, onInsertFiles, 
       {legacyTool('underline', t('notes.toolbar.underline'), state.underline, () => editor.chain().focus().toggleUnderline().run())}
       {isRich && (
         <>
-          <ToolButton active={state.strike} label={t('notes.toolbar.strike')} onClick={() => editor.chain().focus().toggleStrike().run()}><Strikethrough aria-hidden="true" className="size-4.5" /></ToolButton>
+          {legacyTool('strike', t('notes.toolbar.strike'), state.strike, () => editor.chain().focus().toggleStrike().run())}
           <ToolPopover active={state.link} disabled={state.codeBlock} icon={<Link2 aria-hidden="true" className="size-4.5" />} label={t('notes.toolbar.link')} onEscape={focusEditor} width={300}>
             {(close) => <LinkForm editor={editor} onDone={close} />}
           </ToolPopover>

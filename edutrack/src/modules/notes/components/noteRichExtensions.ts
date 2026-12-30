@@ -17,6 +17,7 @@ import {
   NOTE_TABLE_MAX_COLUMNS,
   NOTE_TABLE_MAX_ROWS,
 } from '@/modules/notes/models/noteContentFormat'
+import { needsLightText } from '@/modules/notes/models/tagColor'
 
 export type NoteTextAlign = 'left' | 'center' | 'right' | 'justify'
 
@@ -116,6 +117,13 @@ const cellAttributes = () => ({
       const isValid = widths.length === spanOf(element, 'colspan', NOTE_TABLE_MAX_COLUMNS) && widths.every((width) => width > 0 && width <= 5_000)
       return isValid ? widths : null
     },
+  },
+  background: {
+    default: null,
+    parseHTML: (element: HTMLElement) => toHexColor(element.style.backgroundColor),
+    renderHTML: ({ background }: { background?: string | null }) => (background
+      ? { style: `background-color: ${background}`, 'data-cell-tone': needsLightText(background) ? 'dark' : 'light' }
+      : {}),
   },
 })
 

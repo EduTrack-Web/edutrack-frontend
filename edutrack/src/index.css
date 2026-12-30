@@ -658,6 +658,23 @@ body:has(.calendar-undo-bar) .toast-stack-bottom { bottom: 4.75rem; }
 .note-editor-content strong { font-weight: 800; }
 .note-editor-content em { font-style: italic; }
 .dark .note-editor-content:not(:where(.note-light *)) { color: #e3f5ff; }
+:is(.note-editor-content, .note-preview) [data-cell-tone='light'] { color: #021024; }
+:is(.note-editor-content, .note-preview) [data-cell-tone='dark'] { color: #f3f9ff; }
+.note-editor-content [data-cell-tone='light'] a:not(:where(.note-light *)) { color: #1d5fa8; }
+.note-editor-content [data-cell-tone='dark'] a:not(:where(.note-light *)) { color: #a9d6ff; }
+/* Màu chữ đã lưu giữ nguyên, chỉ chỉnh độ sáng khi hiển thị để luôn đọc được trên nền */
+@supports (color: oklch(from red l c h)) {
+  :is(.note-editor-content, .note-preview) [style*='--note-color'] {
+    --note-on-light: oklch(from var(--note-color) min(l, calc(1.17 - 0.667 * l)) c h);
+    --note-on-dark: oklch(from var(--note-color) max(l, calc(0.95 - 0.25 * l)) c h);
+    color: var(--note-on-light) !important;
+  }
+  .dark :is(.note-editor-content, .note-preview) [style*='--note-color']:not(:where(.note-light *)) { color: var(--note-on-dark) !important; }
+  :is(.note-editor-content, .note-preview) [data-cell-tone='light'] [style*='--note-color'][style] { color: var(--note-on-light) !important; }
+  :is(.note-editor-content, .note-preview) [data-cell-tone='dark'] [style*='--note-color'][style] { color: var(--note-on-dark) !important; }
+  :is(.note-editor-content, .note-preview) [style*='--note-color'][style][style] > mark { color: var(--note-on-light); }
+  :is(.note-editor-content, .note-preview) mark [style*='--note-color'][style][style] { color: var(--note-on-light) !important; }
+}
 
 .note-preview { position: relative; max-height: 6.75rem; overflow: hidden; line-height: 1.35rem; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }
 .note-preview p { margin: 0.15rem 0; }

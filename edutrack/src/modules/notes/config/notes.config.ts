@@ -46,6 +46,11 @@ export const NOTE_TAG_COLOR_OPTIONS = [
   '#9e9e9e',
 ] as const
 
+export const NOTE_CELL_COLOR_OPTIONS = [
+  '#e4f3ff', '#e2f4ef', '#fff4c7', '#ffe8ed', '#eee9ff', '#e5e7eb',
+  '#1f3864', '#2e75b6', '#2f7d5b', '#c65911', '#b3261e', '#5b3f9e',
+] as const
+
 export const NOTE_IMAGE_MAX_SIZE_MB = 10
 export const NOTE_IMAGE_MAX_SIZE_BYTES = NOTE_IMAGE_MAX_SIZE_MB * 1024 * 1024
 export const NOTE_IMAGE_ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const

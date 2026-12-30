@@ -3,7 +3,10 @@ import { AlignCenter, AlignLeft, AlignRight, Ellipsis, Trash2 } from 'lucide-rea
 import { useEffect, useRef, useState, type RefObject } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { setNoteCellBackground, type NoteCellScope } from '@/modules/notes/components/noteEditorCommands'
+import { NOTE_CELL_COLOR_OPTIONS } from '@/modules/notes/config/notes.config'
 import { AnchoredPopover } from '@/shared/components/AnchoredPopover'
+import { ColorPanel } from '@/shared/components/ColorPickerButton'
 
 interface ToolAnchor {
   kind: 'image' | 'table'
@@ -20,6 +23,8 @@ const IMAGE_ALIGNMENTS = [
   { value: 'center', icon: AlignCenter },
   { value: 'right', icon: AlignRight },
 ] as const
+
+const CELL_SCOPES: readonly NoteCellScope[] = ['cell', 'row', 'column', 'table']
 
 const measure = (editor: Editor, container: HTMLElement): ToolAnchor | null => {
   if (!editor.isEditable || !editor.isFocused) return null
@@ -48,11 +53,64 @@ const measure = (editor: Editor, container: HTMLElement): ToolAnchor | null => {
 const toolbarClass = 'absolute z-20 rounded-xl border border-palette-200/90 bg-white text-palette-900 shadow-lg dark:border-white/20 dark:bg-[#0d182b] dark:text-palette-100'
 const imageButtonClass = 'grid h-9 min-w-9 place-items-center rounded-lg px-1 text-[11px] font-bold transition hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-palette-700 aria-pressed:bg-palette-100 dark:hover:bg-white/15 dark:aria-pressed:bg-white/20'
 
+function CellColorTools({ editor }: { editor: Editor }) {
+  const { t } = useTranslation()
+  const [scope, setScope] = useState<NoteCellScope>('cell')
+  const [isCustom, setIsCustom] = useState(false)
+  const cell = { ...editor.getAttributes('tableCell'), ...editor.getAttributes('tableHeader') } as { background?: string | null }
+  const [current, setCurrent] = useState(cell.background ?? null)
+  const apply = (color: string | null) => {
+    setNoteCellBackground(editor, color, scope)
+    setCurrent(color)
+  }
+  const textButton = 'min-h-9 flex-1 rounded-lg px-2 text-xs font-semibold transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 aria-expanded:bg-slate-100 dark:hover:bg-white/10 dark:aria-expanded:bg-white/10'
+
+  return (
+    <div className="mb-2 border-b border-slate-200 pb-2 dark:border-white/10">
+      <p className="px-1 text-xs font-bold text-slate-600 dark:text-slate-300">{t('notes.tableTools.background')}</p>
+      <div aria-label={t('notes.tableTools.scopeAria')} className="mt-1.5 grid grid-cols-4 gap-0.5 rounded-xl bg-slate-100 p-0.5 dark:bg-white/10" role="group">
+        {CELL_SCOPES.map((value) => (
+          <button
+            aria-pressed={scope === value}
+            className="min-h-8 rounded-[10px] text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-palette-700 aria-pressed:bg-white aria-pressed:shadow-sm dark:aria-pressed:bg-white/20"
+            key={value}
+            onClick={() => setScope(value)}
+            type="button"
+          >
+            {t(`notes.tableTools.scope.${value}`)}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 grid grid-cols-6 gap-1.5">
+        {NOTE_CELL_COLOR_OPTIONS.map((color, index) => (
+          <button
+            aria-label={t('notes.tableTools.backgroundColor', { index: index + 1 })}
+            aria-pressed={current === color}
+            className={`aspect-square rounded-full border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${current === color ? 'border-palette-900 dark:border-palette-200' : 'border-slate-300 dark:border-white/20'}`}
+            key={color}
+            onClick={() => apply(color)}
+            style={{ backgroundColor: color }}
+            type="button"
+          />
+        ))}
+      </div>
+      <div className="mt-1.5 flex gap-1">
+        <button className={textButton} onClick={() => apply(null)} type="button">{t('notes.tableTools.backgroundNone')}</button>
+        <button aria-expanded={isCustom} className={textButton} onClick={() => setIsCustom((value) => !value)} type="button">{t('notes.tableTools.backgroundCustom')}</button>
+      </div>
+      {isCustom && <div className="mt-1.5 px-1"><ColorPanel onChange={apply} value={current ?? NOTE_CELL_COLOR_OPTIONS[0]} /></div>}
+    </div>
+  )
+}
+
 export function NoteBlockTools({ editor, containerRef }: { editor: Editor; containerRef: RefObject<HTMLDivElement | null> }) {
   const { t } = useTranslation()
   const [anchor, setAnchor] = useState<ToolAnchor | null>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const isMenuOpenRef = useRef(false)
+
+  useEffect(() => { isMenuOpenRef.current = isMenuOpen }, [isMenuOpen])
 
   useEffect(() => {
     const container = containerRef.current
@@ -63,6 +121,7 @@ export function NoteBlockTools({ editor, containerRef }: { editor: Editor; conta
       frame = window.requestAnimationFrame(() => {
         if (editor.isDestroyed) return
         const next = measure(editor, container)
+        if (!next && isMenuOpenRef.current && !editor.isFocused) return
         setAnchor((current) => (
           current?.kind === next?.kind && current?.top === next?.top && current?.left === next?.left ? current : next
         ))
@@ -124,6 +183,11 @@ export function NoteBlockTools({ editor, containerRef }: { editor: Editor; conta
     action()
     setIsMenuOpen(false)
   }
+  const closeMenu = (byEscape: boolean) => {
+    setIsMenuOpen(false)
+    if (byEscape) editor.commands.focus()
+    else if (!editor.isFocused) setAnchor(null)
+  }
   const actions = [
     { label: t('notes.tableTools.rowAbove'), run: () => editor.commands.addRowBefore() },
     { label: t('notes.tableTools.rowBelow'), run: () => editor.commands.addRowAfter() },
@@ -152,8 +216,9 @@ export function NoteBlockTools({ editor, containerRef }: { editor: Editor; conta
         <Ellipsis aria-hidden="true" className="size-4" />
       </button>
       {isMenuOpen && (
-        <AnchoredPopover anchorRef={menuButtonRef} ariaLabel={t('notes.tableTools.aria')} onClose={() => setIsMenuOpen(false)} width={232}>
-          <div onMouseDown={(event) => event.preventDefault()}>
+        <AnchoredPopover anchorRef={menuButtonRef} ariaLabel={t('notes.tableTools.aria')} onClose={closeMenu} width={256}>
+          <div onMouseDown={(event) => { if (!(event.target instanceof HTMLInputElement)) event.preventDefault() }}>
+            <CellColorTools editor={editor} />
             {actions.map(({ label, run: action, disabled, danger }) => (
               <button
                 className={`flex min-h-9 w-full items-center rounded-lg px-2.5 text-left text-sm font-semibold transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-white/10 ${danger ? 'text-rose-600 dark:text-rose-300' : ''}`}

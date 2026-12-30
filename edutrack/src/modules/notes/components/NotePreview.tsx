@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import { NoteFormula } from '@/modules/notes/components/NoteFormula'
 import type { NoteContentMark, NoteContentNode } from '@/modules/notes/models/notes.types'
+import { needsLightText } from '@/modules/notes/models/tagColor'
 
 const renderMarks = (text: string, marks: NoteContentMark[] = []): ReactNode =>
   marks.reduce<ReactNode>((content, mark, index) => {
@@ -15,7 +16,7 @@ const renderMarks = (text: string, marks: NoteContentMark[] = []): ReactNode =>
       return <mark key={index} style={{ backgroundColor: mark.attrs.color }}>{content}</mark>
     }
     if (mark.type === 'textStyle' && typeof mark.attrs?.color === 'string') {
-      return <span key={index} style={{ color: mark.attrs.color }}>{content}</span>
+      return <span key={index} style={{ color: mark.attrs.color, '--note-color': mark.attrs.color } as CSSProperties}>{content}</span>
     }
     return content
   }, text)
@@ -29,7 +30,14 @@ const blockStyle = (node: NoteContentNode): CSSProperties | undefined => {
   }
 }
 
-const cellSpan = (node: NoteContentNode) => ({ colSpan: Number(node.attrs?.colspan) || 1, rowSpan: Number(node.attrs?.rowspan) || 1 })
+const cellProps = (node: NoteContentNode) => {
+  const { colspan, rowspan, background } = node.attrs ?? {}
+  return {
+    colSpan: Number(colspan) || 1,
+    rowSpan: Number(rowspan) || 1,
+    ...(typeof background === 'string' ? { style: { backgroundColor: background }, 'data-cell-tone': needsLightText(background) ? 'dark' : 'light' } : {}),
+  }
+}
 
 const renderNodes = (nodes: NoteContentNode[] = []): ReactNode[] =>
   nodes.map((node, index) => {
@@ -70,9 +78,9 @@ const renderNodes = (nodes: NoteContentNode[] = []): ReactNode[] =>
       case 'tableRow':
         return <tr key={index}>{children}</tr>
       case 'tableHeader':
-        return <th key={index} {...cellSpan(node)}>{children}</th>
+        return <th key={index} {...cellProps(node)}>{children}</th>
       case 'tableCell':
-        return <td key={index} {...cellSpan(node)}>{children}</td>
+        return <td key={index} {...cellProps(node)}>{children}</td>
       case 'mathInline':
       case 'mathBlock':
         return <NoteFormula isBlock={node.type === 'mathBlock'} key={index} latex={String(node.attrs?.latex ?? '')} />

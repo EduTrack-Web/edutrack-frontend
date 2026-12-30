@@ -3,10 +3,10 @@ import { Image } from '@tiptap/extension-image'
 import { ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list'
 import { Color, TextStyle } from '@tiptap/extension-text-style'
 import { Fragment, Slice, type Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { Plugin } from '@tiptap/pm/state'
+import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 
-import { normalizePastedHtml, toHexColor } from '@/modules/notes/components/noteClipboard'
+import { allowsFormulaBlock, latexTextToSlice, normalizePastedHtml, toHexColor } from '@/modules/notes/components/noteClipboard'
 import { createNoteRichExtensions, type NoteRichExtensionOptions } from '@/modules/notes/components/noteRichExtensions'
 
 // Schema phải khớp note-content.validation.ts ở máy chủ, nếu lệch thì lưu bị 422.
@@ -28,7 +28,7 @@ const NoteColor = Color.extend({
         color: {
           default: null,
           parseHTML: (element) => toHexColor(element.style.color),
-          renderHTML: (attributes) => (attributes.color ? { style: `color: ${attributes.color}` } : {}),
+          renderHTML: (attributes) => (attributes.color ? { style: `color: ${attributes.color}; --note-color: ${attributes.color}` } : {}),
         },
       },
     }]
@@ -149,6 +149,8 @@ const NoteRichImage = NoteImage.extend({
   },
 })
 
+export const FORMULA_INSERTED = 'noteFormulaInserted'
+
 interface NoteClipboardOptions {
   isRich: boolean
   onImageSkipped: () => void
@@ -213,8 +215,21 @@ const NoteClipboard = Extension.create<NoteClipboardOptions, {
         init: (_config, state) => remember(state.doc),
         apply: (transaction) => { if (transaction.docChanged) remember(transaction.doc) },
       },
+      // Công thức vừa chèn không được giữ trạng thái đang chọn, nếu không gõ tiếp sẽ xóa mất nó
+      appendTransaction: (transactions, _oldState, state) => {
+        const isInserting = transactions.some((transaction) => {
+          const root = (transaction.getMeta('appendedTransaction') as typeof transaction | undefined) ?? transaction
+          return root.getMeta('uiEvent') === 'paste' || root.getMeta(FORMULA_INSERTED) === true
+        })
+        const { selection, tr } = state
+        if (!isInserting || !(selection instanceof NodeSelection) || selection.node.type.name !== 'mathBlock') return null
+        const next = tr.doc.resolve(selection.to)
+        return next.nodeAfter?.isTextblock ? tr.setSelection(TextSelection.create(tr.doc, selection.to + 1)) : null
+      },
       props: {
-        transformPastedHTML: (html) => normalizePastedHtml(html, options.isRich),
+        transformPastedHTML: (html, view) => normalizePastedHtml(html, options.isRich, allowsFormulaBlock(view.state.selection.$from)),
+        // Dán bằng Ctrl+Shift+V vẫn giữ nguyên chữ LaTeX; kiểu trả về của ProseMirror không ghi nhận null
+        clipboardTextParser: (text, $context, plain) => (options.isRich && !plain ? latexTextToSlice(text, $context) : null) as Slice,
         handlePaste: (view, event) => {
           const files = [...event.clipboardData?.files ?? []]
           if (!view.editable || files.length === 0 || !isImageOnlyHtml(event.clipboardData?.getData('text/html') ?? '')) return false
