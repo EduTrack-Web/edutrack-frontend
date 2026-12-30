@@ -52,7 +52,7 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
                 />
                 <button
                   aria-label={t('chat.createGroup.selectAvatarAria')}
-                  className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-600 transition hover:border-palette-700 hover:bg-palette-50 hover:text-palette-900 dark:border-[#213352] dark:bg-[#111d33] dark:text-white/75 dark:hover:border-palette-500"
+                  className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-600 transition hover:border-palette-700 hover:bg-palette-50 dark:hover:bg-white/15 hover:text-palette-900 dark:hover:text-white dark:border-[#213352] dark:bg-[#111d33] dark:text-white/75 dark:hover:border-palette-500"
                   disabled={vm.isSubmitting}
                   onClick={() => avatarInputRef.current?.click()}
                   title={t('chat.createGroup.selectAvatarAria')}

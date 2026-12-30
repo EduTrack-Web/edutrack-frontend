@@ -395,7 +395,7 @@ function ChatMessagesPanel({
         >
           {hasOlderMessages && (
             <div className="flex justify-center">
-              <button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">
+              <button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm transition hover:bg-slate-50 dark:hover:bg-white/15 disabled:opacity-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">
                 {isLoadingOlder ? t('chat.common.loading') : t('chat.groupPage.loadOlder')}
               </button>
             </div>

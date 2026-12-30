@@ -142,7 +142,7 @@ export function EventCustomRecurrenceModal({
                     className={`size-8 rounded-full text-xs font-bold transition-all ${
                       isSelected
                         ? 'bg-palette-900 text-white shadow-xs dark:bg-palette-200 dark:text-palette-950'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:hover:bg-white/15 dark:bg-white/10 dark:text-slate-300'
                     }`}
                     key={btn.day}
                     onClick={() => onToggleDay(btn.day)}

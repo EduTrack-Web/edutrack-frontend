@@ -158,7 +158,7 @@ export function EventShareModal({
                     <label
                       className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition ${checked
                         ? 'border-blue-500 bg-blue-50/60 dark:border-blue-500/60 dark:bg-blue-950/30'
-                        : 'border-slate-200/70 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-white/5'
+                        : 'border-slate-200/70 bg-white hover:bg-slate-50 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5'
                         }`}
                       key={target.key}
                     >

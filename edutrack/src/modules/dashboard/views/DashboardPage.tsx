@@ -814,7 +814,7 @@ export function DashboardPage() {
                 className={`h-8 rounded-lg px-2.5 text-xs font-bold transition ${
                   vm.chartMode === 'calendar'
                     ? 'bg-palette-900 text-white dark:bg-palette-200 dark:text-palette-950'
-                    : 'text-slate-600 hover:text-palette-900 dark:text-slate-300'
+                    : 'text-slate-600 hover:text-palette-900 dark:hover:text-white dark:text-slate-300'
                 }`}
               >
                 {t('dashboard.charts.modeCalendar')}
@@ -827,7 +827,7 @@ export function DashboardPage() {
                 className={`h-8 rounded-lg px-2.5 text-xs font-bold transition ${
                   vm.chartMode === 'messages'
                     ? 'bg-palette-900 text-white dark:bg-palette-200 dark:text-palette-950'
-                    : 'text-slate-600 hover:text-palette-900 dark:text-slate-300'
+                    : 'text-slate-600 hover:text-palette-900 dark:hover:text-white dark:text-slate-300'
                 }`}
               >
                 {t('dashboard.charts.modeMessages')}
