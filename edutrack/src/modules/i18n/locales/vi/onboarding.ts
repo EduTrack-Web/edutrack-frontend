@@ -1,5 +1,4 @@
 export const onboardingVi = {
-  'onboarding.headerSubtitle': 'Hoàn thiện hồ sơ người dùng',
   'onboarding.logoutTitle': 'Đăng xuất và quay về trang đăng nhập',
   'onboarding.logout': 'Đăng xuất',
   'onboarding.skipAll': 'Bỏ qua & Vào trang chủ',
