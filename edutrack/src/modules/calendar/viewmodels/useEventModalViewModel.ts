@@ -73,7 +73,8 @@ interface UseEventModalViewModelProps {
   hasPendingLinkedNotesChanges?: boolean
   onCommitLinkedNotes?: (savedEventId: string) => Promise<boolean>
   onClose: () => void
-  onSaved: () => void
+  onSaved: () => void | Promise<void>
+  onRemoved: (eventId: string) => void
   onOpenCreateCategory?: () => void
 }
 
@@ -140,6 +141,7 @@ export function useEventModalViewModel({
   onCommitLinkedNotes,
   onClose,
   onSaved,
+  onRemoved,
 }: UseEventModalViewModelProps) {
   const { confirmation, confirmRecurring } = useRecurringConfirmation()
   const { user } = useAuth()
@@ -939,8 +941,8 @@ export function useEventModalViewModel({
   }
 
   const handleConfirmLeaveEvent = async () => {
-    setShowLeaveConfirm(false)
     await handleLeaveEvent()
+    setShowLeaveConfirm(false)
   }
 
   const handleRespondInvite = async (status: 'accepted' | 'declined') => {
@@ -973,8 +975,7 @@ export function useEventModalViewModel({
       setIsDeleting(true)
       const realEventId = resolveEventBaseId(initialEvent)
       await calendarApi.leaveEvent(realEventId)
-      onSaved()
-      window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
+      await onSaved()
       onClose()
     } catch (err) {
       setGeneralError(err instanceof Error ? err.message : t('calendar.vm.leaveEventError'))
@@ -1565,18 +1566,20 @@ export function useEventModalViewModel({
       const realEventId = resolveEventBaseId(initialEvent)
       const targetDate = initialDate?.toISOString() ?? initialEvent.startDate
 
-      if (isRecurring) {
-        await calendarApi.deleteEvent(
-          realEventId,
-          mode ?? deleteRecurringMode,
-          targetDate,
-          googleDeleteScope,
-        )
-      } else {
-        await calendarApi.deleteEvent(realEventId, 'all', undefined, googleDeleteScope)
-      }
+      const deleteMode = isRecurring ? mode ?? deleteRecurringMode : 'all'
+      await calendarApi.deleteEvent(
+        realEventId,
+        deleteMode,
+        isRecurring ? targetDate : undefined,
+        googleDeleteScope,
+      )
 
-      onSaved()
+      if (deleteMode === 'all') {
+        onRemoved(realEventId)
+        void onSaved()
+      } else {
+        await onSaved()
+      }
       onClose()
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }

@@ -4,6 +4,7 @@ import { findGoogleAccount } from '@/modules/calendar/models/googleAccounts'
 import { useGoogleCalendarAccounts } from '@/modules/calendar/viewmodels/useGoogleCalendarAccounts'
 import { GoogleAccountAvatar } from '@/modules/calendar/views/components/GoogleAccountAvatar'
 import { useEffect, useRef, useState } from 'react'
+import { focusFirstFormError } from '@/shared/utils/formErrorFocus'
 import { Copy } from 'lucide-react'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { Icon } from '../../../../shared/components/Icon'
@@ -29,6 +30,11 @@ import { useCalendarEventLinkedNotes } from '../../viewmodels/useCalendarEventLi
 import { LocalizedDateInput } from '@/shared/components/LocalizedDateInput'
 import { TimeInput } from '@/shared/components/TimeInput'
 
+const VISIBLE_ERROR_FIELDS = new Set([
+  'title', 'startDate', 'endDate', 'recurrence', 'deadline', 'reminders', 'checklist',
+  'location', 'onlineMeetingUrl', 'submissionUrl', 'description',
+])
+
 interface EventModalProps {
   isOpen: boolean
   initialEvent?: CalendarEvent | null
@@ -37,7 +43,8 @@ interface EventModalProps {
   isFirstOccurrence?: boolean
   categories: CalendarCategory[]
   onClose: () => void
-  onSaved: () => void
+  onSaved: () => void | Promise<void>
+  onRemoved: (eventId: string) => void
   onOpenCreateCategory?: () => void
   onDuplicate?: (event: CalendarEvent) => void
 }
@@ -84,6 +91,10 @@ export function EventModal(props: EventModalProps) {
   const hasTouchedEventForm = formTouch.eventId === formEventId && formTouch.touched
   const markEventFormTouched = () => setFormTouch({ eventId: formEventId, touched: true })
   const titleInputRef = useRef<HTMLInputElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const revealFormError = () => {
+    if (formRef.current) focusFirstFormError(formRef.current)
+  }
   const calendarDropdownRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -120,6 +131,7 @@ export function EventModal(props: EventModalProps) {
       !props.initialDate ||
       props.initialDate.toDateString() === new Date(initialEvent.startDate).toDateString() ||
       props.initialDate.getTime() <= new Date(initialEvent.startDate).getTime())
+  const hiddenFieldError = Object.entries(vm.errors).find(([field, message]) => message && !VISIBLE_ERROR_FIELDS.has(field))?.[1]
   const isReadOnlyDetail = Boolean(isEditing && initialEvent && !vm.canModify && !vm.canInviteOthers)
   const googleSource = initialEvent?.googleSource
   const people = googleSource ? resolveGooglePeople(googleSource) : null
@@ -301,6 +313,7 @@ export function EventModal(props: EventModalProps) {
         </div>
 
         <form
+          ref={formRef}
           className="gcal-scrollbar flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
           noValidate
           onChangeCapture={markEventFormTouched}
@@ -326,9 +339,13 @@ export function EventModal(props: EventModalProps) {
             </div>
           )}
 
-          {vm.generalError && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
-              {vm.generalError}
+          {(vm.generalError || hiddenFieldError) && (
+            <div
+              className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-600 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300"
+              data-form-error
+              role="alert"
+            >
+              {vm.generalError || hiddenFieldError}
             </div>
           )}
 
@@ -548,6 +565,7 @@ export function EventModal(props: EventModalProps) {
                   {vm.hasDeadline ? (
                     <div className="flex items-center gap-2 text-xs">
                       <LocalizedDateInput
+                        aria-invalid={Boolean(vm.errors.deadline)}
                         aria-label={t('calendar.event.deadlineDateAria')}
                         className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 focus-within:border-palette-700 dark:focus-within:border-palette-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
                         disabled={!vm.canModify}
@@ -583,7 +601,7 @@ export function EventModal(props: EventModalProps) {
                     </p>
                   )}
                   {vm.errors.deadline && (
-                    <p className="text-xs font-semibold text-rose-500">{vm.errors.deadline}</p>
+                    <p className="text-xs font-semibold text-rose-500" data-form-error>{vm.errors.deadline}</p>
                   )}
                 </div>
               )}
@@ -688,7 +706,7 @@ export function EventModal(props: EventModalProps) {
                     {t('calendar.event.checklistTitle')}
                   </span>
                   {vm.errors.checklist && (
-                    <p className="text-xs font-semibold text-rose-500">{vm.errors.checklist}</p>
+                    <p className="text-xs font-semibold text-rose-500" id="checklist-error">{vm.errors.checklist}</p>
                   )}
 
                   {vm.checklist.length > 0 && (
@@ -1168,14 +1186,24 @@ export function EventModal(props: EventModalProps) {
             <span className="mt-1 grid size-8 shrink-0 place-items-center text-slate-400">
               <Icon className="size-4.5" name="notes" />
             </span>
-            <textarea
-              className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-800 outline-hidden transition-all focus:border-blue-600 focus:bg-white dark:focus:bg-[#071c3d] dark:border-white/10 dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default"
-              disabled={!vm.canModify}
-              onChange={(e) => vm.setDescription(e.target.value)}
-              placeholder={t('calendar.event.descriptionPlaceholder')}
-              rows={3}
-              value={vm.description}
-            />
+            <div className="min-w-0 flex-1">
+              <textarea
+                aria-describedby={vm.errors.description ? 'event-description-error' : undefined}
+                aria-invalid={Boolean(vm.errors.description)}
+                className={`w-full rounded-xl border bg-slate-50/70 p-3 text-xs text-slate-800 outline-hidden transition-all focus:bg-white dark:focus:bg-[#071c3d] dark:bg-white/5 dark:text-white disabled:opacity-75 disabled:cursor-default ${vm.errors.description
+                  ? 'border-rose-500 focus:border-rose-500'
+                  : 'border-slate-200 focus:border-blue-600 dark:border-white/10'
+                  }`}
+                disabled={!vm.canModify}
+                onChange={(e) => vm.setDescription(e.target.value)}
+                placeholder={t('calendar.event.descriptionPlaceholder')}
+                rows={3}
+                value={vm.description}
+              />
+              {vm.errors.description && (
+                <p className="mt-1 text-xs font-semibold text-rose-500" id="event-description-error">{vm.errors.description}</p>
+              )}
+            </div>
           </div>
 
           <CalendarEventLinkedNotes
@@ -1184,7 +1212,10 @@ export function EventModal(props: EventModalProps) {
             confirmBeforeLeave={hasTouchedEventForm || linkedNotesVm.hasPendingChanges}
             controller={linkedNotesVm}
             eventId={baseEventId}
-            onSaveAndCreateNote={vm.saveAndReturnEventId}
+            onSaveAndCreateNote={() => {
+              revealFormError()
+              return vm.saveAndReturnEventId()
+            }}
           />
         </form >
 
@@ -1272,7 +1303,10 @@ export function EventModal(props: EventModalProps) {
               <button
                 className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 transition-colors"
                 disabled={vm.isSubmitting}
-                onClick={vm.handleSubmit}
+                onClick={(event) => {
+                  void vm.handleSubmit(event)
+                  revealFormError()
+                }}
                 type="button"
               >
                 {vm.isSubmitting
@@ -1315,7 +1349,7 @@ export function EventModal(props: EventModalProps) {
           event={initialEvent ?? null}
           isOpen={isShareModalOpen}
           onClose={() => setIsShareModalOpen(false)}
-          onUpdated={props.onSaved}
+          onUpdated={() => void props.onSaved()}
         />
 
         <RecurrenceScopeModal
@@ -1325,7 +1359,10 @@ export function EventModal(props: EventModalProps) {
           isOpen={vm.showEditScopeModal}
           isSubmitting={vm.isSubmitting}
           onCancel={vm.handleCancelEditScope}
-          onConfirm={(mode) => void vm.handleConfirmEditScope(mode)}
+          onConfirm={(mode) => {
+            void vm.handleConfirmEditScope(mode)
+            revealFormError()
+          }}
           targetDate={props.initialDate ?? (initialEvent ? new Date(initialEvent.startDate) : new Date())}
           title={vm.title}
         />

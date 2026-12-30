@@ -150,6 +150,7 @@ export function CalendarPage() {
   const [pendingToggleTask, setPendingToggleTask] = useState<CalendarEvent | null>(null)
   const [isTogglingTask, setIsTogglingTask] = useState(false)
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null)
+  const [isDeletingCategory, setIsDeletingCategory] = useState(false)
   const [icsCategory, setIcsCategory] = useState<CalendarCategory | null>(null)
 
   const drag = useCalendarDragAndResize({
@@ -752,7 +753,8 @@ export function CalendarPage() {
             onClose={vm.handleCloseEventModal}
             onDuplicate={vm.handleDuplicateEvent}
             onOpenCreateCategory={vm.handleOpenCreateCategory}
-            onSaved={() => void vm.refreshData(true)}
+            onRemoved={vm.removeEventFromView}
+            onSaved={() => vm.refreshData(true)}
           />
         )}
 
@@ -761,7 +763,7 @@ export function CalendarPage() {
             initialCategory={vm.editingCategory}
             isOpen={vm.isCategoryModalOpen}
             onClose={() => vm.setIsCategoryModalOpen(false)}
-            onSaved={() => void vm.refreshData(true)}
+            onSaved={() => vm.refreshData(true)}
           />
         )}
 
@@ -777,7 +779,7 @@ export function CalendarPage() {
 
       <CalendarConfirmDialog
         cancelLabel={t('calendar.common.cancel')}
-        confirmLabel={t('calendar.page.deleteCategoryConfirm')}
+        confirmLabel={isDeletingCategory ? t('calendar.event.deleting') : t('calendar.page.deleteCategoryConfirm')}
         description={
           <>
             <p>
@@ -794,12 +796,14 @@ export function CalendarPage() {
         }
         iconName="trash"
         isOpen={Boolean(categoryToDelete)}
+        isSubmitting={isDeletingCategory}
         onCancel={() => setCategoryToDelete(null)}
         onConfirm={async () => {
           if (!categoryToDelete) return
-          const id = categoryToDelete
+          setIsDeletingCategory(true)
+          await vm.handleDeleteCategory(categoryToDelete)
+          setIsDeletingCategory(false)
           setCategoryToDelete(null)
-          await vm.handleDeleteCategory(id)
         }}
         title={t('calendar.page.deleteCategoryTitle')}
       />

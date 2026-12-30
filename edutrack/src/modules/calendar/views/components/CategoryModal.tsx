@@ -13,7 +13,7 @@ interface CategoryModalProps {
   isOpen: boolean
   initialCategory?: CalendarCategory | null
   onClose: () => void
-  onSaved: () => void
+  onSaved: () => void | Promise<void>
 }
 
 export function CategoryModal({
@@ -132,9 +132,13 @@ export function CategoryModal({
 
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
           <div className="flex-1 space-y-7 overflow-y-auto px-6 py-5">
-            {generalError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
-                {generalError}
+            {(generalError || errors.color || errors.description) && (
+              <div
+                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300"
+                data-form-error
+                role="alert"
+              >
+                {generalError || errors.color || errors.description}
               </div>
             )}
 
@@ -425,6 +429,9 @@ export function CategoryModal({
                     </div>
                   ))}
                 </div>
+              )}
+              {errors.settings && (
+                <p className="text-xs font-semibold text-rose-500" data-form-error>{errors.settings}</p>
               )}
             </section>
 

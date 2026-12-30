@@ -111,6 +111,9 @@ export function useCalendarViewModel() {
   const [selectingCalendarsIntegrationId, setSelectingCalendarsIntegrationId] = useState<string | null>(null)
   const [unlinkingIntegration, setUnlinkingIntegration] = useState<GoogleCalendarIntegrationStatus | null>(null)
   const lastAutoSyncTriggerRef = useRef(0)
+  const latestFetchRef = useRef(0)
+  const appliedFetchRef = useRef(0)
+  const deletedEventIdsRef = useRef(new Set<string>())
   const [calendarPreferences, setCalendarPreferences] = useState<CalendarPreferences>(
     DEFAULT_CALENDAR_PREFERENCES,
   )
@@ -209,6 +212,7 @@ export function useCalendarViewModel() {
   }, [calendarPreferences])
 
   const fetchData = useCallback(async (isSilent = false) => {
+    const fetchOrder = ++latestFetchRef.current
     try {
       if (!isSilent) {
         setIsLoading(true)
@@ -227,6 +231,9 @@ export function useCalendarViewModel() {
         googleIntegrationsRequest,
       ])
 
+      if (fetchOrder < appliedFetchRef.current) return
+      appliedFetchRef.current = fetchOrder
+
       const fetchedCats = catRes.data?.categories ?? []
       setCategories(fetchedCats)
 
@@ -235,7 +242,7 @@ export function useCalendarViewModel() {
       setSelectedCategoryIds((prev) => mergeSelectedCategoryIds(prev, knownIds, fetchedCats))
 
       if (evRes.data?.events) {
-        setEvents(evRes.data.events)
+        setEvents(evRes.data.events.filter((event) => !deletedEventIdsRef.current.has(event.id)))
       }
       if (preferenceRes?.data?.preferences) {
         setCalendarPreferences({
@@ -471,10 +478,17 @@ export function useCalendarViewModel() {
       await calendarApi.deleteCategory(categoryId)
       setSelectedCategoryIds((prev) => prev.filter((id) => id !== categoryId))
       setCategories((prev) => prev.filter((c) => c.id !== categoryId))
-      fetchData(true)
+      await fetchData(true)
     } catch (err) {
       console.error('Lỗi khi xóa lịch:', err)
+      showToast(err instanceof ApiError ? err.message : t('calendar.category.errDelete'), 'error')
     }
+  }
+
+  const removeEventFromView = (eventId: string) => {
+    const baseId = resolveBaseEventId(eventId)
+    deletedEventIdsRef.current.add(baseId)
+    setEvents((prev) => prev.filter((event) => event.id !== baseId))
   }
 
   const handleToday = () => setCurrentDate(new Date())
@@ -664,8 +678,8 @@ export function useCalendarViewModel() {
           )
         }
       } else {
-        setEvents((prev) => prev.filter((e) => e.id !== baseId))
         await calendarApi.deleteEvent(baseId, mode, date, googleDeleteScope)
+        removeEventFromView(baseId)
         if (googleDeleteScope === 'both') {
           await fetchData(true)
         } else if (targetEvent && !googleDeleteScope && (!targetEvent.recurrence || targetEvent.recurrence.frequency === 'none')) {
@@ -1499,5 +1513,6 @@ export function useCalendarViewModel() {
     handleMoveEvent,
     handleUpdateCalendarPreferences,
     refreshData: fetchData,
+    removeEventFromView,
   }
 }

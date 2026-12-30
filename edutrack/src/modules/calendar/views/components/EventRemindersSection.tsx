@@ -93,7 +93,7 @@ export function EventRemindersSection({
             {t('calendar.event.addReminderButton')}
           </button>
         )}
-        {error && <p className="text-xs font-semibold text-rose-500">{error}</p>}
+        {error && <p className="text-xs font-semibold text-rose-500" data-form-error>{error}</p>}
       </div>
     </div>
   )

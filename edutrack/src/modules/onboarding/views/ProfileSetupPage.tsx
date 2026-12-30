@@ -1,4 +1,5 @@
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { focusFirstFormError } from '@/shared/utils/formErrorFocus'
 import { Icon } from '@/shared/components/Icon'
 import {
   USER_ROLE_DEFINITIONS,
@@ -489,7 +490,7 @@ export function ProfileSetupPage() {
           )}
 
           {generalError && (
-            <div className="mt-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300 animate-in fade-in duration-150">
+            <div data-form-error role="alert" className="mt-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300 animate-in fade-in duration-150">
               <Icon className="size-4 shrink-0" name="error" />
               <span>{generalError}</span>
             </div>
@@ -525,7 +526,10 @@ export function ProfileSetupPage() {
               <button
                 className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
                 disabled={isSubmitting || isAdvancingStep}
-                onClick={() => void handleNext()}
+                onClick={() => {
+                  void handleNext()
+                  focusFirstFormError(document.body)
+                }}
                 type="button"
               >
                 {isSubmitting ? (
