@@ -7,7 +7,7 @@ import {
   type CalendarEventLinkedNotesController,
   type DisplayLinkedNote,
 } from '@/modules/calendar/viewmodels/useCalendarEventLinkedNotes'
-import { coversOneDay, describeOccurrences, noteFromEventQuery, rangesOfScope } from '@/modules/calendar/models/linkedOccurrences'
+import { coversOneDay, describeOccurrences, noteFromEventQuery } from '@/modules/calendar/models/linkedOccurrences'
 import {
   useCalendarEventLinkedFolders,
   type CalendarEventLinkedFoldersController,
@@ -34,7 +34,7 @@ interface CalendarEventLinkedNotesBaseProps {
   canCreateNote?: boolean
   compact?: boolean
   confirmBeforeLeave?: boolean
-  onSaveAndCreateNote?: () => Promise<string | null>
+  onSaveAndCreateNote?: (scope?: NoteLinkScope) => Promise<string | null>
 }
 
 interface CalendarEventLinkedNotesProps extends CalendarEventLinkedNotesBaseProps {
@@ -81,10 +81,8 @@ function CalendarEventLinkedNotesView({
   const returnQuery = noteFromEventQuery(eventId, occurrence)
   const mustSaveFirst = Boolean(onSaveAndCreateNote) && (!eventId || confirmBeforeLeave)
 
-  const detailOf = (link: DisplayLinkedNote): string | undefined => {
-    const ranges = link.scope && occurrence ? rangesOfScope(link.scope, occurrence) : link.occurrences
-    return occurrence && ranges ? describeOccurrences(ranges, t, locale) : undefined
-  }
+  const detailOf = (link: DisplayLinkedNote): string | undefined =>
+    occurrence && link.occurrences?.length ? describeOccurrences(link.occurrences, t, locale) : undefined
 
   const askScope = (link: DisplayLinkedNote, remove: (scope?: NoteLinkScope) => void) => {
     if (!occurrence || coversOneDay(link.occurrences)) remove()
@@ -138,7 +136,7 @@ function CalendarEventLinkedNotesView({
     try {
       let targetEventId = eventId
       if (onSaveAndCreateNote && mustSaveFirst) {
-        const savedId = await onSaveAndCreateNote()
+        const savedId = await onSaveAndCreateNote(occurrence ? newNoteScope : undefined)
         if (!savedId) {
           setCreatePromptOpen(false)
           setIsCreating(false)
@@ -150,7 +148,7 @@ function CalendarEventLinkedNotesView({
         setIsCreating(false)
         return
       }
-      const target = occurrence ? { scope: newNoteScope, occurrence } : undefined
+      const target = occurrence && targetEventId === eventId ? { scope: newNoteScope, occurrence } : undefined
       let noteId = blankNoteId
       if (noteId) {
         await notesApi.linkEvent(noteId, targetEventId, permission, target).catch((error: unknown) => {
@@ -242,10 +240,7 @@ function CalendarEventLinkedNotesView({
           link={note}
           onOpen={() => handleOpenNote(note.id)}
           onPermissionChange={(permission) => void vm.changePermission(note.id, permission)}
-          onRemove={() => {
-            if (note.isPendingAdd) vm.stageRemove(note.id)
-            else askScope({ ...note, title: displayTitle }, (scope) => vm.stageRemove(note.id, scope))
-          }}
+          onRemove={() => vm.stageRemove(note.id)}
           onUndo={() => vm.undoRemove(note.id)}
           openLabel={`${t('notes.events.openNote')}: ${displayTitle}`}
           removeLabel={`${t('notes.events.removeLink')}: ${displayTitle}`}
@@ -266,7 +261,7 @@ function CalendarEventLinkedNotesView({
         aria-haspopup="menu"
         aria-label={t('notes.events.createNote')}
         className="inline-flex min-h-8 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
-        disabled={isPreparingNote}
+        disabled={isPreparingNote || vm.isLoading || folders.isLoading || vm.hasError}
         onClick={() => setActionMenuOpen((open) => !open)}
         type="button"
       >
@@ -298,7 +293,8 @@ function CalendarEventLinkedNotesView({
             <span>{t('notes.events.chooseExistingNote')}</span>
           </button>
           <button
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/10 disabled:opacity-50"
+            disabled={folders.hasError}
             onClick={handleChooseFolderClick}
             role="menuitem"
             type="button"
@@ -334,7 +330,7 @@ function CalendarEventLinkedNotesView({
           {compact ? (
             <button
               aria-expanded={isExpanded}
-              className="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg text-left text-xs font-medium text-slate-800 transition-colors hover:text-slate-950 dark:text-white"
+              className="flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-lg text-left text-xs font-medium text-slate-800 dark:text-white"
               onClick={() => setIsExpanded((value) => !value)}
               type="button"
             >
@@ -378,13 +374,6 @@ function CalendarEventLinkedNotesView({
 
       {vm.picker.isOpen && (
         <EventLinkPicker
-          choices={{
-            permission: vm.picker.permission,
-            onPermissionChange: vm.picker.setPermission,
-            scope: occurrence ? vm.picker.scope : undefined,
-            onScopeChange: vm.picker.setScope,
-            isFirstOccurrence: vm.isFirstOccurrence,
-          }}
           confirmLabel={t('notes.events.confirmLinkNote')}
           emptyText={t('notes.events.noLinkableNotes')}
           isLoading={vm.picker.isLoading}
@@ -397,8 +386,10 @@ function CalendarEventLinkedNotesView({
           onConfirm={() => {
             if (vm.picker.confirm()) setIsExpanded(true)
           }}
+          onPermissionChange={vm.picker.setPermission}
           onQueryChange={vm.picker.setQuery}
           onToggle={vm.picker.toggle}
+          permission={vm.picker.permission}
           query={vm.picker.query}
           searchLabel={t('notes.events.searchNotes')}
           searchPlaceholder={t('notes.events.searchNotesPlaceholder')}
@@ -409,21 +400,16 @@ function CalendarEventLinkedNotesView({
 
       {folders.picker.isOpen && (
         <EventLinkPicker
-          choices={{
-            permission: folders.picker.permission,
-            onPermissionChange: folders.picker.setPermission,
-            scope: folders.occurrence ? folders.picker.scope : undefined,
-            onScopeChange: folders.picker.setScope,
-            isFirstOccurrence: folders.isFirstOccurrence,
-          }}
           confirmLabel={t('notes.events.confirmLinkFolder')}
           emptyText={t('notes.events.noLinkableFolders')}
           isLoading={folders.picker.isLoading}
           items={folders.picker.candidates.map(({ id, title, parents }) => ({ id, title, detail: parents }))}
           onClose={folders.picker.close}
           onConfirm={folders.picker.confirm}
+          onPermissionChange={folders.picker.setPermission}
           onQueryChange={folders.picker.setQuery}
           onToggle={folders.picker.toggle}
+          permission={folders.picker.permission}
           query={folders.picker.query}
           searchLabel={t('notes.events.searchFolders')}
           searchPlaceholder={t('notes.events.searchFoldersPlaceholder')}
@@ -473,11 +459,11 @@ function CalendarEventLinkedNotesView({
             )}
             <EventLinkChoices
               disabled={isPreparingNote}
-              isFirstOccurrence={vm.isFirstOccurrence}
               onPermissionChange={setNewNotePermission}
-              onScopeChange={setNewNoteScope}
               permission={newNotePermission}
-              scope={occurrence ? newNoteScope : undefined}
+              scopeChoice={occurrence
+                ? { value: newNoteScope, onChange: setNewNoteScope, isFirstOccurrence: vm.isFirstOccurrence }
+                : undefined}
             />
             <div className="flex items-center justify-end gap-2 pt-1">
               <button

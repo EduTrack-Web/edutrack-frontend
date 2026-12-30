@@ -40,15 +40,20 @@ export function EventLinkRow({
 }: EventLinkRowProps) {
   const { t } = useTranslation()
   const permissionOptions = usePermissionOptions()
+  const status = link.isPendingAdd
+    ? t('notes.events.pendingAddBadge')
+    : link.isPendingRemoval ? t('notes.events.pendingRemoveBadge') : undefined
 
   return (
     <div
-      className={`flex min-h-9 w-full flex-col gap-1.5 rounded-xl border px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 text-xs transition-colors ${
+      className={`flex min-h-9 w-full rounded-xl border px-3 py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2 border-slate-200/80 bg-white text-xs transition-colors dark:border-white/10 dark:bg-white/5 ${
         link.isPendingRemoval
-          ? 'border-rose-200/80 bg-rose-50/60 opacity-75 dark:border-rose-900/40 dark:bg-rose-950/20'
-          : 'border-slate-200/80 bg-white dark:border-white/10 dark:bg-white/5'
+          ? 'items-center justify-between gap-2'
+          : `flex-col gap-1.5 ${link.isPendingAdd ? 'border-dashed' : ''}`
       }`}
+      title={status}
     >
+      {status && <span className="sr-only">{status}</span>}
       <button
         aria-label={openLabel}
         className="flex min-w-0 items-center gap-2 text-left sm:flex-1 hover:text-blue-600 focus-visible:outline-2 focus-visible:outline-blue-600 dark:hover:text-blue-300"
@@ -60,26 +65,14 @@ export function EventLinkRow({
           <span
             className={`block truncate font-medium ${
               link.isPendingRemoval
-                ? 'text-slate-500 line-through dark:text-slate-400'
+                ? 'text-slate-500 italic line-through dark:text-slate-400'
                 : 'text-slate-800 dark:text-white'
             }`}
           >
             {title}
           </span>
-          {(detail || link.isPendingAdd || link.isPendingRemoval) && (
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-              {detail}
-              {link.isPendingAdd && (
-                <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                  {t('notes.events.pendingAddBadge')}
-                </span>
-              )}
-              {link.isPendingRemoval && (
-                <span className="shrink-0 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-                  {t('notes.events.pendingRemoveBadge')}
-                </span>
-              )}
-            </span>
+          {detail && !link.isPendingRemoval && (
+            <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{detail}</span>
           )}
         </span>
       </button>
@@ -95,14 +88,14 @@ export function EventLinkRow({
             size="compact"
             value={link.effectivePermission}
           />
-        ) : roleLabel ? (
+        ) : roleLabel && !link.isPendingRemoval ? (
           <span className="text-[11px] text-slate-500 dark:text-slate-400">{roleLabel}</span>
         ) : null}
 
         {canRemove && (
           link.isPendingRemoval ? (
             <button
-              className="rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
+              className="rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-50 dark:text-blue-200 dark:hover:bg-white/10"
               onClick={onUndo}
               type="button"
             >

@@ -2,7 +2,7 @@ import type { CalendarEvent } from '@/modules/calendar/models/calendar.types'
 import { toLocalDateKey } from '@/modules/calendar/models/lunarCalendar'
 import { expandAllRecurringEvents } from '@/modules/calendar/utils/recurrenceExpander'
 import type { TranslationKey } from '@/modules/i18n/services/translator'
-import type { NoteLinkDayRange, NoteLinkScope } from '@/modules/notes/models/notes.types'
+import type { NoteLinkDayRange } from '@/modules/notes/models/notes.types'
 
 type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string
 
@@ -24,12 +24,6 @@ export const occurrenceStart = (event: CalendarEvent, occurrence: string | null 
   const found = expandAllRecurringEvents([event], from, to)
     .find((item) => toLocalDateKey(new Date(item.startDate)) === toLocalDateKey(wanted))
   return found ? new Date(found.startDate) : base
-}
-
-export const rangesOfScope = (scope: NoteLinkScope, occurrence: string): NoteLinkDayRange[] => {
-  if (scope === 'all') return []
-  const day = toLocalDateKey(new Date(occurrence))
-  return [{ from: day, to: scope === 'this' ? day : null }]
 }
 
 export const coversOneDay = (ranges: readonly NoteLinkDayRange[] | undefined): boolean =>

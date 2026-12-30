@@ -35,11 +35,13 @@ import {
 } from '../models/calendarValidation'
 import { PRIORITY_CONFIG } from '../models/calendarConstants'
 import { calendarApi } from '../services/calendarApi'
+import type { CommitLinksOptions } from './useEventLinks'
 import { useRecurringConfirmation } from './useRecurringConfirmation'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { readInterfaceLanguage } from '@/modules/i18n/services/languageStorage'
 import { translate } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import type { NoteLinkScope } from '@/modules/notes/models/notes.types'
 
 const padZero = (n: number) => (n < 10 ? `0${n}` : `${n}`)
 
@@ -73,8 +75,9 @@ interface UseEventModalViewModelProps {
   sourceMessage?: string | null
   categories: CalendarCategory[]
   hasPendingLinkedNotesChanges?: boolean
-  shouldCommitLinksFirst?: boolean
-  onCommitLinkedNotes?: (savedEventId: string, isBeforeSave?: boolean) => Promise<boolean>
+  canScopeLinks?: boolean
+  needsLinkScope?: boolean
+  onCommitLinkedNotes?: (savedEventId: string, options?: CommitLinksOptions) => Promise<boolean>
   onClose: () => void
   onSaved: () => void | Promise<void>
   onRemoved: (eventId: string) => void
@@ -142,7 +145,8 @@ export function useEventModalViewModel({
   sourceMessage = null,
   categories,
   hasPendingLinkedNotesChanges = false,
-  shouldCommitLinksFirst = false,
+  canScopeLinks = false,
+  needsLinkScope = false,
   onCommitLinkedNotes,
   onClose,
   onSaved,
@@ -234,7 +238,7 @@ export function useEventModalViewModel({
   const [handlingRequestId, setHandlingRequestId] = useState<string | null>(null)
   const [priority, setPriority] = useState<EventPriority>('medium')
   const [showEditScopeModal, setShowEditScopeModal] = useState(false)
-  const [pendingSavePayload, setPendingSavePayload] = useState<CreateEventInput | null>(null)
+  const [pendingSavePayload, setPendingSavePayload] = useState<CreateEventInput | 'links' | null>(null)
   const [submissionUrl, setSubmissionUrl] = useState('')
   const [checklist, setChecklist] = useState<SubtaskItem[]>([])
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('')
@@ -1462,6 +1466,11 @@ export function useEventModalViewModel({
   const resolveSavedEventId = (event: CalendarEvent | undefined, fallbackId = ''): string =>
     resolveEventBaseId(event) || fallbackId
 
+  const handleCancelEditScope = () => {
+    setShowEditScopeModal(false)
+    setPendingSavePayload(null)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const submission = await buildValidatedSubmission()
@@ -1475,15 +1484,12 @@ export function useEventModalViewModel({
     }
 
     if (initialEvent && !hasEventChanges && hasPendingLinkedNotesChanges) {
-      const realEventId = resolveSavedEventId(initialEvent, initialEvent.id)
-      try {
-        setIsSubmitting(true)
-        const notesOk = onCommitLinkedNotes ? await onCommitLinkedNotes(realEventId) : true
-        window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
-        if (notesOk) onClose()
-      } finally {
-        setIsSubmitting(false)
+      if (needsLinkScope) {
+        setPendingSavePayload('links')
+        setShowEditScopeModal(true)
+        return
       }
+      await saveLinksOnly()
       return
     }
 
@@ -1500,29 +1506,41 @@ export function useEventModalViewModel({
     await executeSave(payload)
   }
 
+  const saveLinksOnly = async (scope?: NoteLinkScope) => {
+    try {
+      setIsSubmitting(true)
+      const areLinksSaved = await onCommitLinkedNotes?.(resolveSavedEventId(initialEvent ?? undefined), { scope }) ?? true
+      handleCancelEditScope()
+      window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
+      if (areLinksSaved) onClose()
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const updateExistingEvent = async (event: CalendarEvent, payload: CreateEventInput, mode?: NoteLinkScope) => {
+    const res = await calendarApi.updateEvent(resolveSavedEventId(event), {
+      ...payload,
+      isCompleted: entryType === 'task' ? isCompleted : false,
+      ...(mode ? { mode, targetDate: initialDate?.toISOString() ?? event.startDate } : {}),
+    })
+    return resolveSavedEventId(res.data?.event, resolveSavedEventId(event))
+  }
+
   const executeSave = async (
     payload: CreateEventInput,
-    mode?: 'this' | 'following' | 'all',
+    mode?: NoteLinkScope,
   ) => {
     try {
       setIsSubmitting(true)
-      const areLinksCommitted = Boolean(initialEvent && mode && shouldCommitLinksFirst && onCommitLinkedNotes)
-      if (areLinksCommitted && !await onCommitLinkedNotes?.(resolveSavedEventId(initialEvent ?? undefined), true)) {
-        setShowEditScopeModal(false)
-        setPendingSavePayload(null)
+      const areLinksCommitted = Boolean(initialEvent && mode && canScopeLinks && onCommitLinkedNotes)
+      if (areLinksCommitted && !await onCommitLinkedNotes?.(resolveSavedEventId(initialEvent ?? undefined), { scope: mode, isBeforeSave: true })) {
+        handleCancelEditScope()
         return
       }
       let savedEventId = ''
       if (initialEvent) {
-        const realEventId =
-          (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
-        const targetDate = initialDate?.toISOString() ?? initialEvent.startDate
-        const res = await calendarApi.updateEvent(realEventId, {
-          ...payload,
-          isCompleted: entryType === 'task' ? isCompleted : false,
-          ...(mode ? { mode, targetDate } : {}),
-        })
-        savedEventId = resolveSavedEventId(res.data?.event, realEventId.split('__occ_')[0] ?? realEventId)
+        savedEventId = await updateExistingEvent(initialEvent, payload, mode)
       } else {
         const res = await calendarApi.createEvent(payload)
         savedEventId = resolveSavedEventId(res.data?.event)
@@ -1549,28 +1567,25 @@ export function useEventModalViewModel({
     }
   }
 
-  const saveAndReturnEventId = async (): Promise<string | null> => {
+  const saveAndReturnEventId = async (scope?: NoteLinkScope): Promise<string | null> => {
     const submission = await buildValidatedSubmission()
     if (!submission) return null
 
-    const { payload, hasEventChanges } = submission
+    const { payload, recurrencePayload, hasEventChanges } = submission
+    const mode = isRecurring && recurrencePayload.frequency !== 'none' ? scope : undefined
+    const areLinksFirst = Boolean(mode && canScopeLinks && hasPendingLinkedNotesChanges)
     try {
       setIsSubmitting(true)
+      if (areLinksFirst && !await onCommitLinkedNotes?.(resolveSavedEventId(initialEvent ?? undefined), { scope: mode, isBeforeSave: true })) return null
       let savedEventId = initialEvent ? resolveSavedEventId(initialEvent, initialEvent.id) : ''
       if (!initialEvent) {
         const res = await calendarApi.createEvent(payload)
         savedEventId = resolveSavedEventId(res.data?.event)
       } else if (hasEventChanges) {
-        const realEventId =
-          (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
-        const res = await calendarApi.updateEvent(realEventId, {
-          ...payload,
-          isCompleted: entryType === 'task' ? isCompleted : false,
-        })
-        savedEventId = resolveSavedEventId(res.data?.event, savedEventId)
+        savedEventId = await updateExistingEvent(initialEvent, payload, mode)
       }
       if (!savedEventId) return null
-      if (hasPendingLinkedNotesChanges && onCommitLinkedNotes) {
+      if (hasPendingLinkedNotesChanges && onCommitLinkedNotes && !areLinksFirst) {
         const notesOk = await onCommitLinkedNotes(savedEventId)
         if (!notesOk) {
           onSaved()
@@ -1594,14 +1609,10 @@ export function useEventModalViewModel({
     }
   }
 
-  const handleConfirmEditScope = async (mode: 'this' | 'following' | 'all') => {
+  const handleConfirmEditScope = async (mode: NoteLinkScope) => {
     if (!pendingSavePayload) return
-    await executeSave(pendingSavePayload, mode)
-  }
-
-  const handleCancelEditScope = () => {
-    setShowEditScopeModal(false)
-    setPendingSavePayload(null)
+    if (pendingSavePayload === 'links') await saveLinksOnly(mode)
+    else await executeSave(pendingSavePayload, mode)
   }
 
   const handleDeleteEvent = async (

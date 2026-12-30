@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { toLinkedNote, type DisplayLinkedNote } from '@/modules/calendar/models/linkedNotesDraft'
 import { useEventLinks, type EventLinkOptions, type EventLinkSource } from '@/modules/calendar/viewmodels/useEventLinks'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-import type { NoteEventSharePermission, NoteLinkScope, NoteListItem } from '@/modules/notes/models/notes.types'
+import type { NoteEventSharePermission, NoteListItem } from '@/modules/notes/models/notes.types'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -33,14 +33,12 @@ export function useCalendarEventLinkedNotes(eventId: string, options: EventLinkO
   const [isSearching, setSearching] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [permission, setPermission] = useState<NoteEventSharePermission>('view')
-  const [scope, setScope] = useState<NoteLinkScope>('this')
 
   const openPicker = () => {
     setQuery('')
     setFound([])
     setSelectedIds([])
     setPermission('view')
-    setScope('this')
     setSearching(true)
     setPickerOpen(true)
   }
@@ -77,7 +75,7 @@ export function useCalendarEventLinkedNotes(eventId: string, options: EventLinkO
 
   const confirmPicker = () => {
     if (selectedIds.length === 0 || isSearching) return false
-    links.stageAdds(candidates.filter((note) => selectedIds.includes(note.id)).map(toLinkedNote), permission, scope)
+    links.stageAdds(candidates.filter((note) => selectedIds.includes(note.id)).map(toLinkedNote), permission)
     closePicker()
     return true
   }
@@ -102,8 +100,6 @@ export function useCalendarEventLinkedNotes(eventId: string, options: EventLinkO
         setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id])),
       permission,
       setPermission,
-      scope,
-      setScope,
     },
   }
 }

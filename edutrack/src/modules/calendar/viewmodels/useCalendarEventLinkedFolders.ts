@@ -4,7 +4,7 @@ import { useEventLinks, type EventLinkOptions, type EventLinkSource } from '@/mo
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { folderPath, folderRows, repairFolderParents } from '@/modules/notes/models/noteOrganizer'
-import type { NoteEventSharePermission, NoteFolder, NoteLinkScope } from '@/modules/notes/models/notes.types'
+import type { NoteEventSharePermission, NoteFolder } from '@/modules/notes/models/notes.types'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
@@ -42,14 +42,12 @@ export function useCalendarEventLinkedFolders(eventId: string, options: EventLin
   const [query, setQuery] = useState('')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [permission, setPermission] = useState<NoteEventSharePermission>('view')
-  const [scope, setScope] = useState<NoteLinkScope>('this')
   const locale = interfaceLocale(language)
 
   const openPicker = () => {
     setQuery('')
     setSelectedIds([])
     setPermission('view')
-    setScope('this')
     setLoading(true)
     setPickerOpen(true)
     void notesApi.getFolders()
@@ -83,7 +81,6 @@ export function useCalendarEventLinkedFolders(eventId: string, options: EventLin
     links.stageAdds(
       chosen.map(({ id, name }) => ({ id, title: name, canEdit: true, canManageEventPermission: true })),
       permission,
-      scope,
     )
     closePicker()
     return true
@@ -109,8 +106,6 @@ export function useCalendarEventLinkedFolders(eventId: string, options: EventLin
         setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id])),
       permission,
       setPermission,
-      scope,
-      setScope,
     },
   }
 }

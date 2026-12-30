@@ -7,7 +7,6 @@ import {
   linkedEventPath,
   noteFromEventQuery,
   occurrenceStart,
-  rangesOfScope,
   readOccurrence,
 } from '@/modules/calendar/models/linkedOccurrences'
 
@@ -31,12 +30,9 @@ describe('linkedOccurrences', () => {
     expect(say({ from: null, to: '2031-03-09' }, { from: '2031-03-11', to: null })).toBe('some')
   })
 
-  it('turns a scope into ranges', () => {
-    const occurrence = local(10).toISOString()
-    expect(rangesOfScope('all', occurrence)).toEqual([])
-    expect(rangesOfScope('this', occurrence)).toEqual([{ from: '2031-03-10', to: '2031-03-10' }])
-    expect(rangesOfScope('following', occurrence)).toEqual([{ from: '2031-03-10', to: null }])
-    expect(coversOneDay(rangesOfScope('this', occurrence))).toBe(true)
+  it('recognises a link that covers one day only', () => {
+    expect(coversOneDay([{ from: '2031-03-10', to: '2031-03-10' }])).toBe(true)
+    expect(coversOneDay([{ from: '2031-03-10', to: null }])).toBe(false)
     expect(coversOneDay([])).toBe(false)
     expect(coversOneDay(undefined)).toBe(false)
   })

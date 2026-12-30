@@ -39,8 +39,8 @@ export function CalendarEventLinkedFolders({ vm, canManage, detailOf, onOpen, on
   }
 
   const remove = (folder: DisplayLinkedNote) => {
-    if (folder.isPendingAdd) vm.stageRemove(folder.id)
-    else onAskScope(folder, (scope) => (vm.staged ? vm.stageRemove(folder.id, scope) : setPending({ folder, scope })))
+    if (vm.staged) vm.stageRemove(folder.id)
+    else onAskScope(folder, (scope) => setPending({ folder, scope }))
   }
 
   if (vm.rows.length === 0) return null

@@ -2,15 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import {
   buildDisplayLinkedNotes,
+  draftNeedsScope,
   EMPTY_LINKED_NOTES_DRAFT,
   hasPendingLinkedNoteDraftChanges,
   stageAddCandidatesToDraft,
   stagePermissionInDraft,
   stageRemoveFromDraft,
-  stageScopedAdds,
   undoRemovalInDraft,
   type LinkedNotesDraftState,
-  type StagedLink,
 } from '@/modules/calendar/models/linkedNotesDraft'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type {
@@ -28,6 +27,11 @@ export interface EventLinkOptions {
   isFirstOccurrence?: boolean | undefined
   copyFromEventId?: string | undefined
   copyFromOccurrence?: string | undefined
+}
+
+export interface CommitLinksOptions {
+  scope?: NoteLinkScope | undefined
+  isBeforeSave?: boolean
 }
 
 export interface EventLinkSource {
@@ -95,13 +99,10 @@ export function useEventLinks(eventId: string, source: EventLinkSource, options:
   )
   const hasPendingChanges = hasPendingLinkedNoteDraftChanges(draft)
 
-  const stageAdds = (links: readonly LinkedNote[], permission: NoteEventSharePermission, scope: NoteLinkScope) =>
-    setDraft((prev) => canScope
-      ? stageScopedAdds(prev, links, permission, scope)
-      : stageAddCandidatesToDraft(prev, saved, links, permission))
+  const stageAdds = (links: readonly LinkedNote[], permission: NoteEventSharePermission) =>
+    setDraft((prev) => stageAddCandidatesToDraft(prev, saved, links, permission))
 
-  const stageRemove = (id: string, scope?: NoteLinkScope) =>
-    setDraft((prev) => stageRemoveFromDraft(prev, id, canScope ? scope : undefined))
+  const stageRemove = (id: string) => setDraft((prev) => stageRemoveFromDraft(prev, id))
 
   const undoRemove = (id: string) => setDraft((prev) => undoRemovalInDraft(prev, id))
 
@@ -123,12 +124,16 @@ export function useEventLinks(eventId: string, source: EventLinkSource, options:
   const targetOf = (scope: NoteLinkScope | undefined): NoteLinkTarget | undefined =>
     canScope && scope && occurrence ? { scope, occurrence } : undefined
 
-  const commitChanges = async (targetEventId: string, isBeforeSave = false): Promise<boolean> => {
+  const commitChanges = async (
+    targetEventId: string,
+    { scope, isBeforeSave = false }: CommitLinksOptions = {},
+  ): Promise<boolean> => {
     if (!staged || !hasPendingChanges) return true
+    const target = targetOf(scope)
     const failedRemovals: string[] = []
     for (const id of draft.stagedRemovalIds) {
       try {
-        await source.unlink(id, targetEventId, targetOf(draft.removalScopes?.[id]))
+        await source.unlink(id, targetEventId, target)
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 404)) failedRemovals.push(id)
       }
@@ -145,11 +150,11 @@ export function useEventLinks(eventId: string, source: EventLinkSource, options:
       }
     }
 
-    const failedAdds: StagedLink[] = []
+    const failedAdds: LinkedNote[] = []
     for (const link of draft.stagedAdds) {
       const permission = draft.stagedPermissions[link.id] ?? link.eventPermission ?? 'view'
       try {
-        const applied = await source.link(link.id, targetEventId, permission, targetOf(link.scope))
+        const applied = await source.link(link.id, targetEventId, permission, target)
         if (applied && applied !== permission && link.canManageEventPermission) {
           await source.updatePermission(link.id, targetEventId, permission)
         }
@@ -162,7 +167,6 @@ export function useEventLinks(eventId: string, source: EventLinkSource, options:
       stagedRemovalIds: failedRemovals,
       stagedPermissions: failedPermissions,
       stagedAdds: failedAdds,
-      ...(draft.removalScopes ? { removalScopes: draft.removalScopes } : {}),
     })
     if (targetEventId === eventId) load()
     const isDone = failedRemovals.length + failedAdds.length + Object.keys(failedPermissions).length === 0
@@ -180,6 +184,7 @@ export function useEventLinks(eventId: string, source: EventLinkSource, options:
     takenIds,
     staged,
     canScope,
+    needsScope: canScope && draftNeedsScope(draft, saved),
     occurrence: canScope ? occurrence : undefined,
     isFirstOccurrence: Boolean(options.isFirstOccurrence),
     isLoading: Boolean(eventId) && !isLoaded,
@@ -196,7 +201,7 @@ export function useEventLinks(eventId: string, source: EventLinkSource, options:
   }
 }
 
-const withoutOccurrences = (link: LinkedNote): StagedLink => {
+const withoutOccurrences = (link: LinkedNote): LinkedNote => {
   const copy = { ...link }
   delete copy.occurrences
   return copy

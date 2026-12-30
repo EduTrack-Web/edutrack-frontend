@@ -87,10 +87,11 @@ export function EventModal(props: EventModalProps) {
     duplicateSourceEvent,
     duplicateTitlePrefix: t('calendar.event.duplicateTitlePrefix'),
     hasPendingLinkedNotesChanges: hasPendingLinks,
-    shouldCommitLinksFirst: linkedNotesVm.canScope,
-    onCommitLinkedNotes: async (eventId, isBeforeSave) => {
-      const areNotesSaved = await linkedNotesVm.commitChanges(eventId, isBeforeSave)
-      return await linkedFoldersVm.commitChanges(eventId, isBeforeSave) && areNotesSaved
+    canScopeLinks: linkedNotesVm.canScope,
+    needsLinkScope: linkedNotesVm.needsScope || linkedFoldersVm.needsScope,
+    onCommitLinkedNotes: async (eventId, options) => {
+      const areNotesSaved = await linkedNotesVm.commitChanges(eventId, options)
+      return await linkedFoldersVm.commitChanges(eventId, options) && areNotesSaved
     },
     onClose,
   })
@@ -401,7 +402,7 @@ export function EventModal(props: EventModalProps) {
                       {t('calendar.readOnly.accept')}
                     </button>
                     <button
-                      className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-100 active:scale-95 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 disabled:opacity-50"
+                      className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-100 dark:hover:bg-white/15 active:scale-95 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 disabled:opacity-50"
                       disabled={vm.isSubmitting}
                       onClick={() => void vm.handleRespondInvite('declined')}
                       type="button"
@@ -640,7 +641,7 @@ export function EventModal(props: EventModalProps) {
                       <button
                         className={`flex items-center justify-center gap-2 rounded-xl border py-2 px-2 text-xs font-bold transition-all ${isSelected
                           ? 'border-blue-600 bg-blue-50/70 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 ring-2 ring-blue-600/30'
-                          : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+                          : 'border-slate-200 bg-white/70 text-slate-600 hover:bg-slate-50 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                           } ${!vm.canModify ? 'opacity-70 cursor-default' : ''}`}
                         disabled={!vm.canModify}
                         key={item.value}
@@ -1231,9 +1232,9 @@ export function EventModal(props: EventModalProps) {
             controller={linkedNotesVm}
             eventId={baseEventId}
             folderController={linkedFoldersVm}
-            onSaveAndCreateNote={() => {
+            onSaveAndCreateNote={(scope) => {
               revealFormError()
-              return vm.saveAndReturnEventId()
+              return vm.saveAndReturnEventId(scope)
             }}
           />
         </form >

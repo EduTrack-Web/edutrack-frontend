@@ -13,27 +13,23 @@ const SCOPE_KEYS = {
 interface EventLinkChoicesProps {
   permission: NoteEventSharePermission
   onPermissionChange: (permission: NoteEventSharePermission) => void
-  scope?: NoteLinkScope | undefined
-  onScopeChange: (scope: NoteLinkScope) => void
-  isFirstOccurrence: boolean
+  scopeChoice?: { value: NoteLinkScope; onChange: (scope: NoteLinkScope) => void; isFirstOccurrence: boolean } | undefined
   disabled?: boolean
 }
 
 export function EventLinkChoices({
   permission,
   onPermissionChange,
-  scope,
-  onScopeChange,
-  isFirstOccurrence,
+  scopeChoice,
   disabled = false,
 }: EventLinkChoicesProps) {
   const { t } = useTranslation()
   const permissionOptions = usePermissionOptions()
-  const scopes = (Object.keys(SCOPE_KEYS) as NoteLinkScope[]).filter((value) => value !== 'following' || !isFirstOccurrence)
+  const scopes = (Object.keys(SCOPE_KEYS) as NoteLinkScope[]).filter((value) => value !== 'following' || !scopeChoice?.isFirstOccurrence)
   const labelClass = 'min-w-0 text-xs font-semibold text-slate-700 dark:text-slate-300'
 
   return (
-    <div className={scope ? 'grid gap-3 sm:grid-cols-2' : ''}>
+    <div className={scopeChoice ? 'grid gap-3 sm:grid-cols-2' : ''}>
       <div className={labelClass}>
         <span>{t('notes.events.sharePermissionLabel')}</span>
         <ThemeSelect
@@ -47,7 +43,7 @@ export function EventLinkChoices({
           value={permission}
         />
       </div>
-      {scope && (
+      {scopeChoice && (
         <div className={labelClass}>
           <span>{t('calendar.linkScope.label')}</span>
           <ThemeSelect
@@ -55,10 +51,10 @@ export function EventLinkChoices({
             ariaLabel={t('calendar.linkScope.label')}
             className="mt-1 min-h-10 w-full px-3 py-2 font-medium"
             disabled={disabled}
-            onChange={onScopeChange}
+            onChange={scopeChoice.onChange}
             options={scopes.map((value) => ({ value, label: t(SCOPE_KEYS[value]) }))}
             size="compact"
-            value={scope}
+            value={scopeChoice.value}
           />
         </div>
       )}
@@ -78,7 +74,8 @@ interface EventLinkPickerProps {
   selectedIds: readonly string[]
   onToggle: (id: string) => void
   isLoading: boolean
-  choices: Omit<EventLinkChoicesProps, 'disabled'>
+  permission: NoteEventSharePermission
+  onPermissionChange: (permission: NoteEventSharePermission) => void
   onClose: () => void
   onConfirm: () => void
 }
@@ -95,7 +92,8 @@ export function EventLinkPicker({
   selectedIds,
   onToggle,
   isLoading,
-  choices,
+  permission,
+  onPermissionChange,
   onClose,
   onConfirm,
 }: EventLinkPickerProps) {
@@ -142,7 +140,7 @@ export function EventLinkPicker({
             />
           </label>
 
-          <EventLinkChoices {...choices} />
+          <EventLinkChoices onPermissionChange={onPermissionChange} permission={permission} />
 
           <div className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
             {isLoading ? (

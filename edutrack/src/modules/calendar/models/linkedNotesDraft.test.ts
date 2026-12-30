@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildDisplayLinkedNotes,
+  draftNeedsScope,
   EMPTY_LINKED_NOTES_DRAFT,
   hasPendingLinkedNoteDraftChanges,
   stageAddCandidatesToDraft,
   stagePermissionInDraft,
   stageRemoveFromDraft,
-  stageScopedAdds,
   toLinkedNote,
   undoRemovalInDraft,
 } from '@/modules/calendar/models/linkedNotesDraft'
@@ -92,26 +92,26 @@ describe('linkedNotesDraft', () => {
     expect(buildDisplayLinkedNotes([], draft)).toEqual([])
   })
 
-  it('extends a link to more occurrences in one row and falls back to the saved link when undone', () => {
+  it('extends a link that covers some occurrences in one row and falls back to the saved link when undone', () => {
     const saved = { ...savedNote, occurrences: [{ from: '2031-03-10', to: '2031-03-10' }] }
-    let draft = stageScopedAdds(EMPTY_LINKED_NOTES_DRAFT, [saved], 'view', 'all')
+    let draft = stageAddCandidatesToDraft(EMPTY_LINKED_NOTES_DRAFT, [saved], [candidateNote('note-1', 'Ghi chú buổi họp')], 'view')
     const rows = buildDisplayLinkedNotes([saved], draft)
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ id: 'note-1', isPendingAdd: true, scope: 'all' })
+    expect(rows[0]).toMatchObject({ id: 'note-1', isPendingAdd: true })
+    expect(draftNeedsScope(draft, [saved])).toBe(true)
 
     draft = stageRemoveFromDraft(draft, 'note-1')
     expect(buildDisplayLinkedNotes([saved], draft)[0]).toMatchObject({ isPendingAdd: false, isPendingRemoval: false })
     expect(hasPendingLinkedNoteDraftChanges(draft)).toBe(false)
   })
 
-  it('keeps the removal when a note is taken off the series and put back on one occurrence', () => {
-    let draft = stageRemoveFromDraft(EMPTY_LINKED_NOTES_DRAFT, 'note-1', 'all')
-    draft = stageScopedAdds(draft, [savedNote], 'view', 'this')
-    expect(draft.stagedRemovalIds).toEqual(['note-1'])
-    expect(draft.removalScopes).toEqual({ 'note-1': 'all' })
-    expect(buildDisplayLinkedNotes([savedNote], draft)).toHaveLength(1)
-    draft = undoRemovalInDraft(draft, 'note-1')
-    expect(draft.stagedRemovalIds).toEqual([])
-    expect(draft.removalScopes).toEqual({})
+  it('asks for a scope only when the change can reach other occurrences', () => {
+    const oneDay = { ...savedNote, id: 'note-2', occurrences: [{ from: '2031-03-10', to: '2031-03-10' }] }
+    const saved = [savedNote, oneDay]
+    expect(draftNeedsScope(stageRemoveFromDraft(EMPTY_LINKED_NOTES_DRAFT, 'note-1'), saved)).toBe(true)
+    expect(draftNeedsScope(stageRemoveFromDraft(EMPTY_LINKED_NOTES_DRAFT, 'note-2'), saved)).toBe(false)
+    expect(draftNeedsScope(stagePermissionInDraft(EMPTY_LINKED_NOTES_DRAFT, saved, 'note-1', 'edit'), saved)).toBe(false)
+    const undone = undoRemovalInDraft(stageRemoveFromDraft(EMPTY_LINKED_NOTES_DRAFT, 'note-1'), 'note-1')
+    expect(hasPendingLinkedNoteDraftChanges(undone)).toBe(false)
   })
 })
