@@ -115,8 +115,13 @@ export function useSmartMessageScroll(
     const keepAtBottom = () => {
       if (isNearBottomRef.current && !highlightedMessageId) list.scrollTop = list.scrollHeight
     }
+    const resizeObserver = new ResizeObserver(keepAtBottom)
+    resizeObserver.observe(list)
     list.addEventListener('load', keepAtBottom, true)
-    return () => list.removeEventListener('load', keepAtBottom, true)
+    return () => {
+      resizeObserver.disconnect()
+      list.removeEventListener('load', keepAtBottom, true)
+    }
   }, [highlightedMessageId])
 
   return {
