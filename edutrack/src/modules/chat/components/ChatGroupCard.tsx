@@ -45,11 +45,6 @@ export function ChatGroupCard({ group, active = false }: { group: ChatGroupSumma
               {group.unreadCount > 99 ? '99+' : group.unreadCount}
             </span>
           )}
-          {group.pendingInvitationCount > 0 && (
-            <span aria-label={t('chat.groupCard.pendingInvitesAria', { count: group.pendingInvitationCount })} className="grid min-w-5 shrink-0 place-items-center rounded-full bg-amber-100 px-1 text-[10px] font-black leading-5 text-amber-800 dark:bg-amber-300/15 dark:text-amber-200">
-              {group.pendingInvitationCount}
-            </span>
-          )}
         </span>
       </span>
     </Link>

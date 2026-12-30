@@ -56,7 +56,6 @@ export function ChatLayout() {
             onCreateGroup={vm.openCreateGroup}
             onFriendRequestSent={vm.silentReload}
             onOpenSelfChat={handleOpenSelfChat}
-            outgoingRequestCount={vm.outgoingRequestCount}
           />
         </div>
 

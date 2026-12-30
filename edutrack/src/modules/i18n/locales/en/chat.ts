@@ -226,7 +226,6 @@ export const chatEn: Record<keyof typeof chatVi, string> = {
   'chat.poll.removeOptionAria': 'Remove option {index}',
   'chat.groupCard.unreadMentionsAria': '{count} unread mentions',
   'chat.groupCard.unreadMessagesAria': '{count} unread messages',
-  'chat.groupCard.pendingInvitesAria': '{count} pending invitations',
   'chat.groupPanel.changeAvatarAria': 'Change group avatar',
   'chat.groupPanel.membersSummary': '{count} members · {role}',
   'chat.groupPanel.addBtn': 'Add',

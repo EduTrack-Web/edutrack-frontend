@@ -35,7 +35,6 @@ interface ChatGroupSidebarProps {
   onOpenSelfChat?: () => void | Promise<void>
   onFriendRequestSent?: () => void | Promise<void>
   incomingRequestCount?: number
-  outgoingRequestCount?: number
   groupInvitationCount?: number
 }
 
@@ -65,7 +64,6 @@ export function ChatGroupSidebar({
   onOpenSelfChat,
   onFriendRequestSent,
   incomingRequestCount = 0,
-  outgoingRequestCount = 0,
   groupInvitationCount = 0,
 }: ChatGroupSidebarProps) {
   const { t } = useTranslation()
@@ -78,7 +76,7 @@ export function ChatGroupSidebar({
     directConversations,
     onFriendRequestSent,
   })
-  const invitationCount = incomingRequestCount + outgoingRequestCount + groupInvitationCount
+  const invitationCount = incomingRequestCount + groupInvitationCount
   const activeSection = location.pathname.startsWith('/chat/contacts')
     ? 'contacts'
     : location.pathname.startsWith('/chat/requests')

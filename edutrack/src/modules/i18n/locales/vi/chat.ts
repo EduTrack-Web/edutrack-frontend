@@ -224,7 +224,6 @@ export const chatVi = {
   'chat.poll.removeOptionAria': 'Xóa lựa chọn {index}',
   'chat.groupCard.unreadMentionsAria': '{count} lượt nhắc tên chưa đọc',
   'chat.groupCard.unreadMessagesAria': '{count} tin nhắn chưa đọc',
-  'chat.groupCard.pendingInvitesAria': '{count} lời mời đang chờ',
   'chat.groupPanel.changeAvatarAria': 'Đổi ảnh đại diện nhóm',
   'chat.groupPanel.membersSummary': '{count} thành viên · {role}',
   'chat.groupPanel.addBtn': 'Thêm',

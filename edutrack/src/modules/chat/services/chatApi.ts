@@ -379,7 +379,9 @@ export const chatApi = {
       body: JSON.stringify(input),
     }),
   getPreferences: () =>
-    request<ApiSuccess<{ preferences: ChatPreferences }>>('/chat/preferences'),
+    request<ApiSuccess<{ preferences: ChatPreferences; composerGuideSeen?: boolean }>>('/chat/preferences'),
+  markComposerGuideSeen: () =>
+    request<ApiSuccess<{ composerGuideSeen: boolean }>>('/chat/composer-guide/seen', { method: 'POST' }),
   updatePreferences: (input: Partial<ChatPreferences>) =>
     request<ApiSuccess<{ preferences: ChatPreferences }>>('/chat/preferences', {
       method: 'PATCH',

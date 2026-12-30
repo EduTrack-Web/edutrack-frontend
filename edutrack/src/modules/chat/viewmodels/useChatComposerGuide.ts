@@ -1,18 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import {
-  hasSeenChatComposerGuide,
-  markChatComposerGuideSeen,
-} from '@/modules/chat/services/chatOnboardingStorage'
+import { useChatPrivacyState } from '@/modules/chat/viewmodels/useChatPresence'
 
-export const useChatComposerGuide = (userId: string) => {
-  const [isVisible, setIsVisible] = useState(() =>
-    Boolean(userId) && !hasSeenChatComposerGuide(userId))
+export const useChatComposerGuide = () => {
+  const { composerGuideSeen, markComposerGuideSeen } = useChatPrivacyState()
+  const [isVisible, setIsVisible] = useState(false)
+  if (!composerGuideSeen && !isVisible) setIsVisible(true)
 
-  const dismiss = () => {
-    markChatComposerGuideSeen(userId)
-    setIsVisible(false)
-  }
+  useEffect(() => {
+    if (!composerGuideSeen) markComposerGuideSeen()
+  }, [composerGuideSeen, markComposerGuideSeen])
 
-  return { isVisible, dismiss }
+  return { isVisible, dismiss: () => setIsVisible(false) }
 }
