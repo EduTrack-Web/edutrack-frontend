@@ -30,6 +30,7 @@ import {
 } from '@/modules/dashboard/services/dashboardSocket'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 export type DashboardRangePreset = StoredRangePreset
 export type DashboardChartMode = StoredChartMode
@@ -139,6 +140,9 @@ export function useDashboardViewModel(): DashboardViewModel {
   })
   const [connectionsLoading, setConnectionsLoading] = useState(true)
   const [connectionsError, setConnectionsError] = useState<string | null>(null)
+  useUserProfilePatch((patch) => {
+    setConnectionsData(patch)
+  })
 
   const activeQueryRef = useRef<DashboardDateRangeQuery | undefined>(buildQueryFromFilters(initialFilters))
   const activityParamsRef = useRef<{ mode: DashboardActivityMode; year: number; month: number }>({

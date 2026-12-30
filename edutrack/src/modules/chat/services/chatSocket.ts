@@ -1,5 +1,6 @@
 import type { Socket } from 'socket.io-client'
 
+import type { UserProfileUpdate } from '@/shared/models/userProfilePatch'
 import { createRealtimeSocket } from '@/shared/api/realtimeSocket'
 import type {
   ChatConversationClearedEvent,
@@ -47,6 +48,7 @@ interface ServerToClientEvents {
   'chat:requests-changed': (payload: ChatRequestsChangedEvent) => void
   'chat:typing': (payload: ChatTypingEvent) => void
   'chat:presence-changed': (presence: ChatPresence) => void
+  'user:profile-updated': (payload: UserProfileUpdate) => void
 }
 
 interface ClientToServerEvents {

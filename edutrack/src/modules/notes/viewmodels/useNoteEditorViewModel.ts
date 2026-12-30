@@ -36,6 +36,7 @@ import { createNotesSocket, type NotesSocket } from '@/modules/notes/services/no
 import { NOTIFICATIONS_REFRESH_EVENT } from '@/modules/notifications/services/notificationEvents'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 export type NoteSaveStatus = 'idle' | 'unsaved' | 'saving' | 'saved' | 'offline' | 'error'
 
@@ -131,6 +132,12 @@ export function useNoteEditorViewModel() {
   const [commentFieldError, setCommentFieldError] = useState<string | null>(null)
   const [isSubmittingComment, setIsSubmittingComment] = useState(false)
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null)
+  useUserProfilePatch((patch) => {
+    setNote(patch)
+    setActiveViewers(patch)
+    setRemoteCursors(patch)
+    setComments(patch)
+  })
 
   const autosaveRef = useRef(new NoteAutosaveTracker())
   const lastErrorSnapshotRef = useRef<string | null>(null)

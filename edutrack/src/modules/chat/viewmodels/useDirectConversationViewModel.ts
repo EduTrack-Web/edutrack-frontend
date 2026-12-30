@@ -38,6 +38,7 @@ import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingI
 import { requestNotificationsRefresh } from '@/modules/notifications/services/notificationEvents'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const mergeMessages = (
   currentMessages: readonly DirectChatMessage[],
@@ -77,6 +78,12 @@ export function useDirectConversationViewModel() {
   const [isLoadingOlderMessages, setIsLoadingOlderMessages] = useState(false)
   const [isFriendActionBusy, setIsFriendActionBusy] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  useUserProfilePatch((patch) => {
+    setConversation(patch)
+    setMessages(patch)
+    setPinnedMessages(patch)
+    setReplyTarget(patch)
+  })
   const {
     typingUsers,
     bindSocket: bindTypingSocket,

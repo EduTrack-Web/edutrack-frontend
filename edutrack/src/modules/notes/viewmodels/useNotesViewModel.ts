@@ -29,6 +29,7 @@ import { useNoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
 import { useNoteSelection } from '@/modules/notes/viewmodels/useNoteSelection'
 import { useNoteTagGroups } from '@/modules/notes/viewmodels/useNoteTagGroups'
 import { NOTIFICATIONS_REFRESH_EVENT } from '@/modules/notifications/services/notificationEvents'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const getInitialColumnCount = (): number => {
   if (typeof window === 'undefined') return 3
@@ -81,6 +82,9 @@ export function useNotesViewModel() {
   const [savedDefaultView, setSavedDefaultView] = useState<NoteListView>('all')
   const [isSavingDefaultView, setIsSavingDefaultView] = useState(false)
   const [reloadToken, setReloadToken] = useState(0)
+  useUserProfilePatch((patch) => {
+    setNotes(patch)
+  })
 
   const applyPlacement = useCallback((noteId: string, placement: NotePlacement) => {
     setNotes((current) => current.map((note) => (note.id === noteId ? { ...note, ...placement } : note)))

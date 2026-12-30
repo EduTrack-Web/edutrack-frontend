@@ -8,6 +8,7 @@ import { notesApi } from '@/modules/notes/services/notesApi'
 import { useNoteFolderShare } from '@/modules/notes/viewmodels/useNoteFolderShare'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 export type FolderNameDialog = { mode: 'create'; parentId: string | null } | { mode: 'rename'; folder: NoteFolder }
 export type FolderPicker = { kind: 'note'; note: NoteSummary } | { kind: 'notes'; notes: NoteSummary[] } | { kind: 'folder'; folder: NoteFolder }
@@ -46,6 +47,9 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
   const [folderToDelete, setFolderToDelete] = useState<NoteFolder | null>(null)
   const [canShareFolders, setCanShareFolders] = useState(false)
   const [noteToRemove, setNoteToRemove] = useState<{ note: NoteListItem; folder: NoteFolder } | null>(null)
+  useUserProfilePatch((patch) => {
+    setFolderState(patch)
+  })
   const pinningIdsRef = useRef(new Set<string>())
 
   const setFolders = useCallback((own: NoteFolder[], shared?: NoteFolder[]) => {

@@ -29,6 +29,7 @@ import { requestNotificationsRefresh } from '@/modules/notifications/services/no
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
+import { notifyUserProfileUpdated, useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 interface IncomingMessageBannerItem {
   id: string
@@ -68,6 +69,9 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
   )
   const [unseenRequestCount, setUnseenRequestCount] = useState(0)
   const [banners, setBanners] = useState<IncomingMessageBannerItem[]>([])
+  useUserProfilePatch((patch) => {
+    setBanners(patch)
+  })
 
   useEffect(() => {
     activeKeyRef.current = activeKeyFromPathname(location.pathname)
@@ -238,6 +242,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
     const refreshNotifications = () => requestNotificationsRefresh()
     socket.on('notification:created', refreshNotifications)
     socket.on('notification:changed', refreshNotifications)
+    socket.on('user:profile-updated', notifyUserProfileUpdated)
     socket.on('chat:requests-changed', handleRequestsChanged)
     socket.on('chat:group-invitation-received', refreshNotifications)
     socket.on('chat:conversation-updated', handleConversationUpdated)
@@ -252,6 +257,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
       socket.off('connect', handleConnect)
       socket.off('notification:created', refreshNotifications)
       socket.off('notification:changed', refreshNotifications)
+      socket.off('user:profile-updated', notifyUserProfileUpdated)
       socket.off('chat:requests-changed', handleRequestsChanged)
       socket.off('chat:group-invitation-received', refreshNotifications)
       socket.off('chat:conversation-updated', handleConversationUpdated)

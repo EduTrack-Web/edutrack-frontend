@@ -52,6 +52,7 @@ import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingIndicator'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 interface GroupLocationState {
   invite?: ChatGroupInviteResult
@@ -106,6 +107,14 @@ export function useChatGroupViewModel() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [realtimeStatus, setRealtimeStatus] = useState<ChatRealtimeStatus>('connecting')
+  useUserProfilePatch((patch) => {
+    setGroup(patch)
+    setInvite(patch)
+    setMessages(patch)
+    setPinnedMessages(patch)
+    setReplyTarget(patch)
+    setSelectedMentions(patch)
+  })
   const {
     typingUsers,
     bindSocket: bindTypingSocket,

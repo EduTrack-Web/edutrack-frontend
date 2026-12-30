@@ -12,6 +12,7 @@ import type {
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const EVENT_RESULT_LIMIT = 8
 
@@ -37,6 +38,10 @@ export function useNoteFolderShare(onSharedChange: (folderId: string, isShared: 
   const [eventPermission, setEventPermission] = useState<NoteEventSharePermission>('view')
   const [confirm, setConfirm] = useState<FolderShareConfirm | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  useUserProfilePatch((patch) => {
+    setSharing(patch)
+    setUsers(patch)
+  })
   const folderId = folder?.id
 
   const reportError = (error: unknown) =>

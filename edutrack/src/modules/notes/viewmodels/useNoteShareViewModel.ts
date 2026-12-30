@@ -12,6 +12,7 @@ import type {
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 type PendingShareAction =
   | { type: 'set'; user: NoteShareUser; permission: NotePermission }
@@ -35,6 +36,12 @@ export function useNoteShareViewModel(onPendingCountChange?: (noteId: string, co
   const [isSaving, setIsSaving] = useState(false)
   const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null)
   const [pendingAction, setPendingAction] = useState<PendingShareAction | null>(null)
+  useUserProfilePatch((patch) => {
+    setOwner(patch)
+    setCollaborators(patch)
+    setAccessRequests(patch)
+    setResults(patch)
+  })
 
   const applyAccessRequests = (targetNoteId: string, requests: NoteAccessRequestItem[]) => {
     setAccessRequests(requests)

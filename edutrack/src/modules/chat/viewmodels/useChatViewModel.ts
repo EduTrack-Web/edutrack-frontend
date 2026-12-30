@@ -30,6 +30,7 @@ import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { groupChatContacts, sortChatContacts } from '@/modules/chat/models/chatContacts'
 import { chatOutboxKey } from '@/modules/chat/viewmodels/useChatOutbox'
 import { useChatUnread } from '@/modules/chat/viewmodels/chatUnreadContext'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const sortUsers = sortChatContacts
 
@@ -62,6 +63,16 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
   const [blockTarget, setBlockTarget] = useState<ChatUserSummary | null>(null)
   const [clearTarget, setClearTarget] = useState<ClearHistoryTarget | null>(null)
   const [clearedCount, setClearedCount] = useState(0)
+  useUserProfilePatch((patch) => {
+    setGroups(patch)
+    setDirectConversations(patch)
+    setFriends(patch)
+    setRequests(patch)
+    setGroupInvitations(patch)
+    setBlockedUsers(patch)
+    setProfileTarget(patch)
+    setBlockTarget(patch)
+  })
 
   const load = useCallback(async (silent = false) => {
     if (!silent) {
