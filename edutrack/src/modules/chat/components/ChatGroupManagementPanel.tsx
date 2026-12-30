@@ -59,6 +59,7 @@ interface ChatGroupManagementPanelProps {
   onRemoveMember: (memberId: string) => Promise<void>
   onLeaveGroup: () => Promise<void>
   onReportGroup: () => void
+  onClearHistory: () => void
   onJumpToMessage: (messageId: string) => void
   onUnpin: (messageId: string) => Promise<void>
 }
@@ -87,6 +88,7 @@ export function ChatGroupManagementPanel({
   onRemoveMember,
   onLeaveGroup,
   onReportGroup,
+  onClearHistory,
   onJumpToMessage,
   onUnpin,
 }: ChatGroupManagementPanelProps) {
@@ -664,8 +666,9 @@ export function ChatGroupManagementPanel({
           pinnedMessages={pinnedMessages}
         />
 
-        {group.role !== 'owner' && (
-          <section className="pt-2">
+        <section className="pt-2">
+          <ChatModerationButton icon="trash" label={t('chat.clearHistory.groupAction')} onClick={onClearHistory} />
+          {group.role !== 'owner' && (<>
             <ChatModerationButton icon="flag" label={t('chat.report.groupAction')} onClick={onReportGroup} />
             {!isConfirmingLeave ? (
               <ChatModerationButton icon="logOut" label={t('chat.group.leaveGroup')} onClick={() => setIsConfirmingLeave(true)} />
@@ -678,8 +681,8 @@ export function ChatGroupManagementPanel({
                 </div>
               </div>
             )}
-          </section>
-        )}
+          </>)}
+        </section>
       </div>
     </div>
   )

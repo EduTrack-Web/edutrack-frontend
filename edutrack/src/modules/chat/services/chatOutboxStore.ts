@@ -80,6 +80,12 @@ export const chatOutboxStore = {
     chatOutboxStore.update(key, (current) => current.filter((item) => !ids.has(item.clientMessageId)))
   },
 
+  clearFailed(key: string): void {
+    const failed = chatOutboxStore.get(key).filter((item) => item.status === 'failed')
+    for (const item of failed) releasePreview(item.clientMessageId)
+    chatOutboxStore.remove(key, new Set(failed.map((item) => item.clientMessageId)))
+  },
+
   // Mỗi cuộc trò chuyện gửi lần lượt để giữ đúng thứ tự tin.
   enqueue(key: string, task: () => Promise<void>): Promise<void> {
     const next = (queueByKey.get(key) ?? Promise.resolve()).then(task)

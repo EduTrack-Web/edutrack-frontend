@@ -6,6 +6,7 @@ import { useToast } from '@/shared/viewmodels/useToast'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import type {
   BlockedUserItem,
+  ChatConversationClearedEvent,
   ChatConversationReadEvent,
   ChatConversationUpdatedEvent,
   ChatFriendsTab,
@@ -21,9 +22,13 @@ import type {
   FriendRequestItem,
   IncomingChatGroupInvitationItem,
 } from '@/modules/chat/models/chat.types'
+import type { ClearHistoryTarget } from '@/modules/chat/models/clearHistoryTarget'
 import { chatApi } from '@/modules/chat/services/chatApi'
+import { clearChatDraft } from '@/modules/chat/services/chatDraftStorage'
+import { chatOutboxStore } from '@/modules/chat/services/chatOutboxStore'
 import { createChatSocket } from '@/modules/chat/services/chatSocket'
 import { groupChatContacts, sortChatContacts } from '@/modules/chat/models/chatContacts'
+import { chatOutboxKey } from '@/modules/chat/viewmodels/useChatOutbox'
 import { useChatUnread } from '@/modules/chat/viewmodels/chatUnreadContext'
 
 const sortUsers = sortChatContacts
@@ -55,6 +60,8 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
   const [busyId, setBusyId] = useState<string | null>(null)
   const [profileTarget, setProfileTarget] = useState<ChatUserSummary | null>(null)
   const [blockTarget, setBlockTarget] = useState<ChatUserSummary | null>(null)
+  const [clearTarget, setClearTarget] = useState<ClearHistoryTarget | null>(null)
+  const [clearedCount, setClearedCount] = useState(0)
 
   const load = useCallback(async (silent = false) => {
     if (!silent) {
@@ -85,6 +92,25 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
   }, [showToast, t])
 
   const silentReload = useCallback(() => load(true), [load])
+
+  const applyConversationCleared = useCallback(({ conversationType, conversationId }: ChatConversationClearedEvent) => {
+    clearChatDraft(conversationType, conversationId)
+    chatOutboxStore.clearFailed(chatOutboxKey(currentUserId, conversationType, conversationId))
+    if (conversationType === 'group') {
+      setGroups((current) => current.map((group) => group.id === conversationId
+        ? { ...group, lastMessage: undefined, unreadCount: 0, unreadMentionCount: 0 }
+        : group))
+    } else {
+      setDirectConversations((current) => current.map((conversation) => conversation.id === conversationId
+        ? { ...conversation, isHidden: true, lastMessage: undefined, unreadCount: 0 }
+        : conversation))
+    }
+    const active = activeConversationRef.current
+    if ((conversationType === 'group' ? active.groupId : active.directConversationId) === conversationId) {
+      setClearedCount((current) => current + 1)
+    }
+    void load(true)
+  }, [currentUserId, load])
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load() }, 0)
@@ -148,6 +174,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
             conversation.id === event.conversationId
               ? {
                 ...conversation,
+                isHidden: undefined,
                 lastMessage,
                 updatedAt: event.updatedAt,
                 unreadCount: isOwn || isActive ? 0 : conversation.unreadCount + 1,
@@ -216,6 +243,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     socket.on('chat:requests-changed', handleRequestsChanged)
     socket.on('chat:conversation-updated', handleConversationUpdated)
     socket.on('chat:conversation-read', handleConversationRead)
+    socket.on('chat:conversation-cleared', applyConversationCleared)
     socket.on('chat:group-membership-removed', handleGroupRemoved)
     socket.on('chat:group-membership-added', handleGroupAdded)
     socket.on('chat:group-updated', handleGroupUpdated)
@@ -226,13 +254,14 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       socket.off('chat:requests-changed', handleRequestsChanged)
       socket.off('chat:conversation-updated', handleConversationUpdated)
       socket.off('chat:conversation-read', handleConversationRead)
+      socket.off('chat:conversation-cleared', applyConversationCleared)
       socket.off('chat:group-membership-removed', handleGroupRemoved)
       socket.off('chat:group-membership-added', handleGroupAdded)
       socket.off('chat:group-updated', handleGroupUpdated)
       socket.off('chat:group-invitation-received', handleGroupInvitationReceived)
       socket.disconnect()
     }
-  }, [currentUserId, load])
+  }, [applyConversationCleared, currentUserId, load])
 
   const acceptRequest = async (request: FriendRequestItem) => {
     if (busyId) return
@@ -400,6 +429,24 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     }
   }
 
+  const confirmClear = async (): Promise<ClearHistoryTarget | null> => {
+    if (!clearTarget || busyId) return null
+    const target = clearTarget
+    setBusyId(target.conversationId)
+    try {
+      const result = await chatApi.clearConversationHistory(target.conversationType, target.conversationId)
+      applyConversationCleared(result.data)
+      setClearTarget(null)
+      showToast(t(target.conversationType === 'group' ? 'chat.clearHistory.groupSuccess' : 'chat.clearHistory.directSuccess'), 'success')
+      return target
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : t('chat.clearHistory.error'), 'error')
+      return null
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const unblock = async (user: BlockedUserItem) => {
     if (busyId) return
     setBusyId(user.id)
@@ -434,6 +481,7 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
       .map((conversation) => conversation.id === message.conversationId
         ? {
           ...conversation,
+          isHidden: undefined,
           lastMessage: {
             id: message.id,
             content: message.content,
@@ -529,6 +577,11 @@ export function useChatViewModel(activeConversation: ActiveConversationIds = {})
     requestBlock,
     cancelBlock: () => { if (!busyId) setBlockTarget(null) },
     confirmBlock,
+    clearTarget,
+    clearedCount,
+    requestClear: setClearTarget,
+    cancelClear: () => { if (!busyId) setClearTarget(null) },
+    confirmClear,
     unblock,
     recordDirectConversation,
     recordDirectMessage,

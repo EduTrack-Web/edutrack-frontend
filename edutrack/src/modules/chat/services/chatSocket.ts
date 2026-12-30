@@ -2,6 +2,7 @@ import type { Socket } from 'socket.io-client'
 
 import { createRealtimeSocket } from '@/shared/api/realtimeSocket'
 import type {
+  ChatConversationClearedEvent,
   ChatConversationReadEvent,
   ChatConversationUpdatedEvent,
   ChatGroupInvitationReceivedEvent,
@@ -37,6 +38,7 @@ interface ServerToClientEvents {
   'chat:direct-message-reaction-updated': (payload: DirectMessageReactionUpdatedEvent) => void
   'chat:conversation-updated': (payload: ChatConversationUpdatedEvent) => void
   'chat:conversation-read': (payload: ChatConversationReadEvent) => void
+  'chat:conversation-cleared': (payload: ChatConversationClearedEvent) => void
   'chat:group-updated': (payload: ChatGroupUpdatedEvent) => void
   'chat:group-membership-removed': (payload: ChatGroupMembershipRemovedEvent) => void
   'chat:group-membership-added': (payload: ChatGroupMembershipAddedEvent) => void

@@ -5,6 +5,7 @@ import type {
   BlockedUserItem,
   ChatArchiveResponse,
   ChatChannel,
+  ChatConversationClearedEvent,
   ChatGroupDetail,
   ChatGroupUpdateInput,
   ChatGroupInvitePreview,
@@ -102,6 +103,11 @@ export const chatApi = {
   deleteDirectConversationMessageForMe: (conversationId: string, messageId: string) =>
     request<ApiSuccess<{ messageId: string }>>(
       `/chat/direct-conversations/${conversationId}/messages/${messageId}/me`,
+      { method: 'DELETE' },
+    ),
+  clearConversationHistory: (conversationType: 'group' | 'direct', conversationId: string) =>
+    request<ApiSuccess<ChatConversationClearedEvent>>(
+      `/chat/${conversationType === 'group' ? 'groups' : 'direct-conversations'}/${conversationId}/history/me`,
       { method: 'DELETE' },
     ),
   getDirectConversationPinnedMessages: (conversationId: string) =>

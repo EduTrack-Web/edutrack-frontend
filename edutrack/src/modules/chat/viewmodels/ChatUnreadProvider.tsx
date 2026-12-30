@@ -12,6 +12,7 @@ import { X } from 'lucide-react'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import type {
+  ChatConversationClearedEvent,
   ChatConversationReadEvent,
   ChatConversationUpdatedEvent,
   ChatGroupMembershipRemovedEvent,
@@ -210,6 +211,18 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
       })
     }
 
+    const handleConversationCleared = (event: ChatConversationClearedEvent) => {
+      const key = `${event.conversationType}:${event.conversationId}`
+      setUnreadCountsByKey((current) => {
+        if (!current.has(key)) return current
+        const next = new Map(current)
+        next.delete(key)
+        return next
+      })
+      setBanners((current) => current.filter((item) => `${item.conversationType}:${item.conversationId}` !== key))
+      void loadInitial()
+    }
+
     const handleGroupRemoved = (event: ChatGroupMembershipRemovedEvent) => {
       if (event.userId !== currentUserId) return
       const key = `group:${event.groupId}`
@@ -227,6 +240,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
     socket.on('chat:group-invitation-received', requestNotificationsRefresh)
     socket.on('chat:conversation-updated', handleConversationUpdated)
     socket.on('chat:conversation-read', handleConversationRead)
+    socket.on('chat:conversation-cleared', handleConversationCleared)
     socket.on('chat:group-membership-removed', handleGroupRemoved)
     socket.connect()
 
@@ -239,6 +253,7 @@ export function ChatUnreadProvider({ children }: PropsWithChildren) {
       socket.off('chat:group-invitation-received', requestNotificationsRefresh)
       socket.off('chat:conversation-updated', handleConversationUpdated)
       socket.off('chat:conversation-read', handleConversationRead)
+      socket.off('chat:conversation-cleared', handleConversationCleared)
       socket.off('chat:group-membership-removed', handleGroupRemoved)
       socket.disconnect()
     }

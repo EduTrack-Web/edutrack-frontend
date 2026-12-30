@@ -19,6 +19,7 @@ import {
   type ChatSearchTab,
 } from '@/modules/chat/viewmodels/useChatSidebarSearchViewModel'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
+import { directClearTarget, type ClearHistoryTarget } from '@/modules/chat/models/clearHistoryTarget'
 import { formatConversationListTime } from '@/modules/chat/models/conversationListTime'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
@@ -31,6 +32,7 @@ interface ChatGroupSidebarProps {
   currentDirectConversationId?: string
   isLoading?: boolean
   blockActions: (user: ChatUserSummary) => { onBlock?: () => void; onUnblock?: () => void }
+  onClearHistory: (target: ClearHistoryTarget) => void
   onCreateGroup?: () => void
   onOpenSelfChat?: () => void | Promise<void>
   onFriendRequestSent?: () => void | Promise<void>
@@ -60,6 +62,7 @@ export function ChatGroupSidebar({
   currentDirectConversationId,
   isLoading = false,
   blockActions,
+  onClearHistory,
   onCreateGroup,
   onOpenSelfChat,
   onFriendRequestSent,
@@ -163,6 +166,7 @@ export function ChatGroupSidebar({
             filter={conversationFilter}
             groups={groups}
             isLoading={isLoading}
+            onClearHistory={onClearHistory}
           />}
       </div>
 
@@ -217,14 +221,16 @@ interface ConversationListProps {
   currentDirectConversationId?: string
   isLoading: boolean
   filter: ConversationFilter
+  onClearHistory: (target: ClearHistoryTarget) => void
 }
 
-function ConversationList({ currentUserId, groups, directConversations, currentGroupId, currentDirectConversationId, isLoading, filter }: ConversationListProps) {
+function ConversationList({ currentUserId, groups, directConversations, currentGroupId, currentDirectConversationId, isLoading, filter, onClearHistory }: ConversationListProps) {
   const { t } = useTranslation()
   if (isLoading) return <>{[0, 1, 2, 3].map((item) => <div className="mx-1 h-16 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" key={item} />)}</>
-  if (directConversations.length === 0 && groups.length === 0) return <EmptySearchState message={t('chat.sidebar.emptyAll')} />
+  const shownConversations = directConversations.filter((conversation) => !conversation.isHidden)
+  if (shownConversations.length === 0 && groups.length === 0) return <EmptySearchState message={t('chat.sidebar.emptyAll')} />
   const items = [
-    ...(filter === 'groups' ? [] : directConversations.filter((conversation) => filter === 'all' || !conversation.isStranger).map((conversation) => ({ kind: 'friend' as const, item: conversation, updatedAt: conversation.updatedAt }))),
+    ...(filter === 'groups' ? [] : shownConversations.filter((conversation) => filter === 'all' || !conversation.isStranger).map((conversation) => ({ kind: 'friend' as const, item: conversation, updatedAt: conversation.updatedAt }))),
     ...(filter === 'friends' ? [] : groups.map((group) => ({ kind: 'group' as const, item: group, updatedAt: group.updatedAt }))),
   ].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt))
 
@@ -234,9 +240,44 @@ function ConversationList({ currentUserId, groups, directConversations, currentG
 
   return <div className="space-y-0.5 pt-1">
     {items.map((entry) => entry.kind === 'friend'
-      ? <DirectConversationCard active={entry.item.id === currentDirectConversationId} conversation={entry.item} isSelf={entry.item.participant.id === currentUserId} key={`friend-${entry.item.id}`} />
-      : <ChatGroupCard active={entry.item.id === currentGroupId} group={entry.item} key={`group-${entry.item.id}`} />)}
+      ? <ClearableRow
+        key={`friend-${entry.item.id}`}
+        onClear={onClearHistory}
+        target={directClearTarget(entry.item, currentUserId, t('chat.common.selfMessages'))}
+      >
+        <DirectConversationCard active={entry.item.id === currentDirectConversationId} conversation={entry.item} isSelf={entry.item.participant.id === currentUserId} />
+      </ClearableRow>
+      : <ClearableRow
+        key={`group-${entry.item.id}`}
+        onClear={onClearHistory}
+        target={{ conversationType: 'group', conversationId: entry.item.id, name: entry.item.name }}
+      >
+        <ChatGroupCard active={entry.item.id === currentGroupId} group={entry.item} />
+      </ClearableRow>)}
   </div>
+}
+
+function ClearableRow({ target, onClear, children }: {
+  target: ClearHistoryTarget
+  onClear: (target: ClearHistoryTarget) => void
+  children: React.ReactNode
+}) {
+  const { t } = useTranslation()
+  const label = t(target.conversationType === 'group' ? 'chat.clearHistory.groupAction' : 'chat.clearHistory.directAction')
+  return (
+    <div className="group/row relative">
+      {children}
+      <button
+        aria-label={`${label}: ${target.name}`}
+        className="pointer-events-none absolute top-1/2 right-2 hidden size-8 -translate-y-1/2 place-items-center rounded-full border border-slate-200 bg-white text-rose-600 opacity-0 shadow-sm transition group-hover/row:pointer-events-auto group-hover/row:opacity-100 hover:bg-rose-50 focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-palette-700 lg:grid dark:border-[#213352] dark:bg-[#111d33] dark:text-rose-400 dark:hover:bg-[#2a1a2b]"
+        onClick={() => onClear(target)}
+        title={label}
+        type="button"
+      >
+        <ChatActionIcon className="size-4" name="trash" />
+      </button>
+    </div>
+  )
 }
 
 interface SearchResultsProps {
@@ -381,7 +422,7 @@ function DirectConversationCard({ conversation, active, isSelf = false }: { conv
         <span className="flex min-w-0 items-center gap-2">
           <span className={`min-w-0 flex-1 truncate text-sm ${hasUnread ? 'font-extrabold text-[#052659] dark:text-white' : 'font-semibold text-slate-700 dark:text-white/70'}`}>{displayName}</span>
           {conversation.isStranger && <ChatStrangerTag />}
-          {lastMessage && <time className={`shrink-0 text-[10px] ${hasUnread ? 'font-extrabold text-[#052659] dark:text-white' : 'font-normal text-slate-400 dark:text-white/45'}`} dateTime={lastMessage.createdAt}>{formatConversationListTime(lastMessage.createdAt, language)}</time>}
+          {lastMessage && <time className={`shrink-0 text-[10px] lg:group-hover/row:invisible ${hasUnread ? 'font-extrabold text-[#052659] dark:text-white' : 'font-normal text-slate-400 dark:text-white/45'}`} dateTime={lastMessage.createdAt}>{formatConversationListTime(lastMessage.createdAt, language)}</time>}
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5">
           <span className={`min-w-0 flex-1 truncate text-xs ${hasUnread ? 'font-bold text-[#052659] dark:text-white' : 'font-normal text-slate-500 dark:text-white/45'}`} title={preview}>{preview}</span>

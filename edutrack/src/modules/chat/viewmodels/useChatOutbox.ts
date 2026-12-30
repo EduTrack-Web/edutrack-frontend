@@ -28,6 +28,9 @@ interface UseChatOutboxOptions<TMessage extends OutboxMessage> {
   onDelivered: (messages: TMessage[], isStillOpen: boolean) => void
 }
 
+export const chatOutboxKey = (userId: string, kind: 'direct' | 'group', conversationId: string): string =>
+  conversationId && userId ? `${userId}.${kind}.${conversationId}` : ''
+
 const REPLY_TARGET_ERRORS = new Set(['CHAT_REPLY_TARGET_REMOVED', 'CHAT_REPLY_TARGET_NOT_FOUND'])
 
 export function useChatOutbox<TMessage extends OutboxMessage>({
@@ -40,7 +43,7 @@ export function useChatOutbox<TMessage extends OutboxMessage>({
 }: UseChatOutboxOptions<TMessage>) {
   const { t } = useTranslation()
   const currentUserId = currentUser?.id ?? ''
-  const key = conversationId && currentUserId ? `${currentUserId}.${kind}.${conversationId}` : ''
+  const key = chatOutboxKey(currentUserId, kind, conversationId)
   const openKeyRef = useRef('')
   const outgoing = useSyncExternalStore(chatOutboxStore.subscribe, () => chatOutboxStore.get(key))
   const pending = useMemo(

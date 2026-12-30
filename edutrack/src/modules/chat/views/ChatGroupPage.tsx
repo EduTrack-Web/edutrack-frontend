@@ -48,7 +48,7 @@ const ROLE_KEYS = { owner: 'chat.role.owner', manager: 'chat.role.manager', memb
 export function ChatGroupPage() {
   const { t } = useTranslation()
   const vm = useChatGroupViewModel()
-  const { blockActions } = useChatLayout().vm
+  const { blockActions, requestClear } = useChatLayout().vm
   const [isInformationOpen, setIsInformationOpen] = useState(false)
   const [isReportingGroup, setIsReportingGroup] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
@@ -95,6 +95,10 @@ export function ChatGroupPage() {
       onAddMembers={vm.addMembers}
       onApproveJoinRequest={vm.approveJoinRequest}
       onCancelInvitation={vm.cancelInvitation}
+      onClearHistory={() => {
+        setIsInformationOpen(false)
+        requestClear({ conversationType: 'group', conversationId: group.id, name: group.name })
+      }}
       onCopyInvite={vm.copyInvite}
       onCreateInvite={vm.createInviteLink}
       onJumpToMessage={(messageId) => void vm.jumpToMessage(messageId)}

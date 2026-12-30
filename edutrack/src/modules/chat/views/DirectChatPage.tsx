@@ -35,6 +35,7 @@ import {
   startsMessageDate,
   startsMessageRun,
 } from '@/modules/chat/models/chatMessageDisplay'
+import { directClearTarget } from '@/modules/chat/models/clearHistoryTarget'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { chatMessageKey, type WithOutgoing } from '@/modules/chat/models/chatOutbox'
 import type { StoredReplyPreview } from '@/modules/chat/services/chatDraftStorage'
@@ -52,7 +53,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 export function DirectChatPage() {
   const { t } = useTranslation()
   const vm = useDirectConversationViewModel()
-  const { blockActions, requestBlock } = useChatLayout().vm
+  const { blockActions, requestBlock, requestClear } = useChatLayout().vm
   const [isInformationOpen, setIsInformationOpen] = useState(false)
   const [isReportingUser, setIsReportingUser] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
@@ -97,6 +98,11 @@ export function DirectChatPage() {
       onReport: () => setIsReportingUser(true),
     }
     : undefined
+
+  const clearHistory = () => {
+    setIsInformationOpen(false)
+    requestClear(directClearTarget(conversation, vm.currentUserId, displayTitle))
+  }
 
   return (
     <ChatImageViewerProvider images={vm.archive.images}>
@@ -190,6 +196,7 @@ export function DirectChatPage() {
             isLoadingArchive={vm.isLoadingArchive}
             isSelfConversation={isSelfConversation}
             moderation={moderation}
+            onClearHistory={clearHistory}
             onJumpToMessage={(messageId) => void vm.jumpToMessage(messageId)}
             onOpenProfile={() => setProfileUser(conversation.participant)}
             onUnpin={vm.unpinMessageById}
@@ -212,6 +219,7 @@ export function DirectChatPage() {
                 isLoadingArchive={vm.isLoadingArchive}
                 isSelfConversation={isSelfConversation}
                 moderation={moderation}
+                onClearHistory={clearHistory}
                 onJumpToMessage={(messageId) => {
                   setIsInformationOpen(false)
                   void vm.jumpToMessage(messageId)
@@ -595,6 +603,7 @@ function ConversationInformation({
   isLoadingArchive,
   isSelfConversation,
   moderation,
+  onClearHistory,
   onOpenProfile,
   onJumpToMessage,
   onUnpin,
@@ -605,6 +614,7 @@ function ConversationInformation({
   isLoadingArchive: boolean
   isSelfConversation: boolean
   moderation?: { onBlock: () => void; onReport: () => void }
+  onClearHistory: () => void
   onOpenProfile: () => void
   onJumpToMessage: (messageId: string) => void
   onUnpin: (messageId: string) => Promise<void>
@@ -635,13 +645,16 @@ function ConversationInformation({
           onUnpin={onUnpin}
           pinnedMessages={pinnedMessages}
         />
-        {moderation && (
-          <section className="mt-1 border-t border-slate-200/75 pt-2 dark:border-[#192740]">
-            <h3 className="px-1.5 pb-1 text-[11px] font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">{t('chat.moderation.heading')}</h3>
-            <ChatModerationButton icon="flag" label={t('chat.report.action')} onClick={moderation.onReport} />
-            <ChatModerationButton icon="block" label={t('chat.blockDialog.confirm')} onClick={moderation.onBlock} />
-          </section>
-        )}
+        <section className="mt-1 border-t border-slate-200/75 pt-2 dark:border-[#192740]">
+          <h3 className="px-1.5 pb-1 text-[11px] font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">{t('chat.moderation.heading')}</h3>
+          <ChatModerationButton icon="trash" label={t('chat.clearHistory.directAction')} onClick={onClearHistory} />
+          {moderation && (
+            <>
+              <ChatModerationButton icon="flag" label={t('chat.report.action')} onClick={moderation.onReport} />
+              <ChatModerationButton icon="block" label={t('chat.blockDialog.confirm')} onClick={moderation.onBlock} />
+            </>
+          )}
+        </section>
       </div>
     </div>
   )
