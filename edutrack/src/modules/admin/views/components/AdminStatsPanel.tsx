@@ -172,7 +172,7 @@ export function AdminStatsPanel({
               className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 dark:bg-palette-950/60 dark:text-white ${
                 dateErrors.from
                   ? 'border-rose-500'
-                  : 'border-palette-950/15 focus-within:border-palette-700 dark:border-white/15'
+                  : 'border-palette-950/15 focus-within:border-palette-700 dark:border-white/15 dark:focus-within:border-palette-500'
               }`}
               id="stats-from-date"
               onChange={onFromDateChange}
@@ -199,7 +199,7 @@ export function AdminStatsPanel({
               className={`min-h-10 w-full rounded-xl border bg-white/80 px-3.5 text-sm font-medium text-palette-950 dark:bg-palette-950/60 dark:text-white ${
                 dateErrors.to
                   ? 'border-rose-500'
-                  : 'border-palette-950/15 focus-within:border-palette-700 dark:border-white/15'
+                  : 'border-palette-950/15 focus-within:border-palette-700 dark:border-white/15 dark:focus-within:border-palette-500'
               }`}
               id="stats-to-date"
               onChange={onToDateChange}

@@ -21,7 +21,7 @@ export function EventAiQuickFillSection({
   return (
     <div className="rounded-xl border border-blue-200/80 bg-blue-50/50 p-3 dark:border-blue-900/50 dark:bg-blue-950/25">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-blue-200/80 bg-white px-2.5 py-1.5 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/10">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-blue-200/80 bg-white px-2.5 py-1.5 focus-within:border-palette-700 dark:focus-within:border-palette-500 dark:border-white/10 dark:bg-white/10">
           <Icon className="size-4 shrink-0 text-blue-600 dark:text-blue-400" name="sparkles" />
           <input
             aria-label={t('calendar.event.aiInputAria')}

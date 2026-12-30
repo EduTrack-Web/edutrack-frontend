@@ -63,7 +63,7 @@ export function EventTimeRecurrenceSection({
           <div className="flex items-center gap-1.5">
             <LocalizedDateInput
               aria-label={t(isTask ? 'calendar.event.taskStartDateAria' : 'calendar.event.startDateAria')}
-              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 transition-all focus-within:border-blue-600 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 transition-all focus-within:border-palette-700 dark:focus-within:border-palette-500 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
               disabled={!canModify}
               onChange={onStartDateChange}
               value={startDate}
@@ -71,7 +71,7 @@ export function EventTimeRecurrenceSection({
             {!isAllDay && (
               <TimeInput
                 aria-label={t(isTask ? 'calendar.event.taskStartTimeAria' : 'calendar.event.startTimeAria')}
-                className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-bold text-slate-800 transition-all focus-within:border-blue-600 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
+                className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-bold text-slate-800 transition-all focus-within:border-palette-700 dark:focus-within:border-palette-500 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
                 disabled={!canModify}
                 onChange={onStartTimeChange}
                 value={startTime}
@@ -87,7 +87,7 @@ export function EventTimeRecurrenceSection({
           <div className="flex items-center gap-1.5">
             <LocalizedDateInput
               aria-label={t(isTask ? 'calendar.event.taskEndDateAria' : 'calendar.event.endDateAria')}
-              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 transition-all focus-within:border-blue-600 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-semibold text-slate-800 transition-all focus-within:border-palette-700 dark:focus-within:border-palette-500 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
               disabled={!canModify}
               onChange={onEndDateChange}
               value={endDate}
@@ -95,7 +95,7 @@ export function EventTimeRecurrenceSection({
             {!isAllDay && (
               <TimeInput
                 aria-label={t(isTask ? 'calendar.event.taskEndTimeAria' : 'calendar.event.endTimeAria')}
-                className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-bold text-slate-800 transition-all focus-within:border-blue-600 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
+                className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-slate-50/70 px-2 py-1.5 text-xs font-bold text-slate-800 transition-all focus-within:border-palette-700 dark:focus-within:border-palette-500 focus-within:bg-white dark:border-white/10 dark:bg-white/10 dark:text-white dark:focus-within:bg-[#071c3d]"
                 disabled={!canModify}
                 onChange={onEndTimeChange}
                 value={endTime}

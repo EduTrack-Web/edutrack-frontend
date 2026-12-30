@@ -549,7 +549,7 @@ export function EventModal(props: EventModalProps) {
                     <div className="flex items-center gap-2 text-xs">
                       <LocalizedDateInput
                         aria-label={t('calendar.event.deadlineDateAria')}
-                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-800 focus-within:border-palette-700 dark:focus-within:border-palette-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
                         disabled={!vm.canModify}
                         onChange={vm.setDeadlineDate}
                         value={vm.deadlineDate}
@@ -558,7 +558,7 @@ export function EventModal(props: EventModalProps) {
                       {!vm.isAllDay && (
                         <TimeInput
                           aria-label={t('calendar.event.deadlineTimeAria')}
-                          className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-bold text-slate-800 focus-within:border-blue-600 dark:border-white/10 dark:bg-white/5 dark:text-white"
+                          className="w-[88px] shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-bold text-slate-800 focus-within:border-palette-700 dark:focus-within:border-palette-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
                           disabled={!vm.canModify}
                           onChange={vm.setDeadlineTime}
                           value={vm.deadlineTime}

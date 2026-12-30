@@ -124,7 +124,7 @@ export function AccountPage() {
           <section className="content-card p-4 sm:p-6">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-7">
               <div className="flex shrink-0 flex-col items-center lg:w-36 lg:items-start">
-                <div className="group relative size-24 overflow-hidden rounded-2xl border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-28">
+                <div className="group relative size-24 overflow-hidden rounded-full border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-28">
                   {currentAvatarSrc ? (
                     <img
                       alt={t('account.avatar.alt', { name: formData.fullName || user.fullName })}
@@ -339,9 +339,9 @@ export function AccountPage() {
                     allowEmpty
                     aria-describedby={fieldErrors.dateOfBirth ? 'dateOfBirth-error' : undefined}
                     aria-invalid={Boolean(fieldErrors.dateOfBirth)}
-                    className={`mt-1.5 min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition focus-within:ring-2 dark:bg-white/5 dark:text-white ${fieldErrors.dateOfBirth
-                        ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/20'
-                        : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-palette-200/40 dark:border-white/10 dark:focus-within:border-palette-200'
+                    className={`mt-1.5 min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition dark:bg-white/5 dark:text-white ${fieldErrors.dateOfBirth
+                        ? 'border-rose-500 focus-within:border-rose-500'
+                        : 'border-palette-200/80 focus-within:border-palette-700 dark:border-white/10 dark:focus-within:border-palette-200'
                       }`}
                     disabled={isSaving}
                     id="dateOfBirth"
@@ -468,7 +468,7 @@ export function AccountPage() {
         <section className="content-card p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-24">
+              <div className="relative size-20 shrink-0 overflow-hidden rounded-full border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-24">
                 {user.avatarUrl ? (
                   <img
                     alt={t('account.avatar.alt', { name: user.fullName })}
