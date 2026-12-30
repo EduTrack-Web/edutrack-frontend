@@ -75,7 +75,7 @@ export const authEn = {
   'auth.forgot.confirmNewPasswordLabel': 'Confirm new password',
   'auth.forgot.resetBtn': 'Reset password',
   'auth.forgot.sendOtpBtn': 'Send OTP',
-  'auth.forgot.toast.resetSuccess': 'Password reset successfully.',
+  'auth.forgot.toast.resetSuccess': 'Password reset successfully. Please sign in again.',
   'auth.validation.requiredIdentifier': 'Please enter your username or email.',
   'auth.validation.requiredPassword': 'Please enter your password.',
   'auth.validation.requiredFullName': 'Please enter your full name.',

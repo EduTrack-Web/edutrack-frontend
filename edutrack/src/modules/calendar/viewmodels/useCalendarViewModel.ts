@@ -85,7 +85,7 @@ function assignPreference<K extends keyof CalendarPreferences>(
 export function useCalendarViewModel() {
   const { confirmation, confirmRecurring } = useRecurringConfirmation()
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const { view: viewParam } = useParams<{ view?: string }>()
@@ -1273,7 +1273,7 @@ export function useCalendarViewModel() {
       setGoogleConflicts(conflictRes?.data?.conflicts ?? [])
       const legacy = res.data?.revocation === 'legacy_local_only'
       showToast(
-        res.message || t(legacy ? 'calendar.google.legacyUnlink' : 'calendar.google.unlinked'),
+        tApi(res.message, legacy ? 'calendar.google.legacyUnlink' : 'calendar.google.unlinked'),
         legacy ? 'warning' : 'success',
       )
       await fetchData(true)

@@ -502,7 +502,7 @@ export function useAccountViewModel() {
     try {
       await logout()
     } finally {
-      showToast(customMessage || t('account.toast.accountDeleted'), 'success')
+      showToast(tApi(customMessage, 'account.toast.accountDeleted'), 'success')
       navigate('/login', { replace: true })
     }
   }

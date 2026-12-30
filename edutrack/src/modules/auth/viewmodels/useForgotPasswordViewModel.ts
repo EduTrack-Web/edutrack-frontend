@@ -15,7 +15,6 @@ export function useForgotPasswordViewModel() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({})
-  const [message, setMessage] = useState<string>()
   const [complete, setComplete] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -26,7 +25,7 @@ export function useForgotPasswordViewModel() {
       : validateEmail(email, language)
     setFieldErrors(validationErrors)
     if (Object.keys(validationErrors).length > 0) return
-    setIsSubmitting(true); setMessage(undefined)
+    setIsSubmitting(true)
     try {
       if (!otpId) {
         const result = await authApi.forgotPassword(email)
@@ -35,7 +34,6 @@ export function useForgotPasswordViewModel() {
       } else {
         const result = await authApi.resetPassword({ otpId, code, newPassword, confirmPassword })
         setComplete(true)
-        setMessage(result.message)
         showToast(tApi(result.message, 'auth.forgot.toast.resetSuccess'), 'success')
       }
     } catch (error) {
@@ -55,5 +53,5 @@ export function useForgotPasswordViewModel() {
   const updateCode = (value: string) => { setCode(value); clearFieldError('otp') }
   const updateNewPassword = (value: string) => { setNewPassword(value); clearFieldError('newPassword') }
   const updateConfirmPassword = (value: string) => { setConfirmPassword(value); clearFieldError('confirmPassword') }
-  return { email, otpId, code, newPassword, confirmPassword, fieldErrors, message, complete, isSubmitting, setEmail: updateEmail, setOtpId, setCode: updateCode, setNewPassword: updateNewPassword, setConfirmPassword: updateConfirmPassword, submit }
+  return { email, otpId, code, newPassword, confirmPassword, fieldErrors, complete, isSubmitting, setEmail: updateEmail, setOtpId, setCode: updateCode, setNewPassword: updateNewPassword, setConfirmPassword: updateConfirmPassword, submit }
 }

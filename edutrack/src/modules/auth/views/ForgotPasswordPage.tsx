@@ -19,7 +19,7 @@ export function ForgotPasswordPage() {
       {vm.complete ? (
         <div className="text-center">
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Icon className="size-8" name="check" /></span>
-          <p className="mt-5 font-bold text-palette-950 dark:text-white">{vm.message}</p>
+          <p className="mt-5 font-bold text-palette-950 dark:text-white">{t('auth.forgot.toast.resetSuccess')}</p>
           <Link className={`mt-6 ${AUTH_SUBMIT_BUTTON_CLASS}`} to="/login">
             {t('auth.forgot.loginNow')}
             <Icon className="size-4.5" name="arrowRight" />
