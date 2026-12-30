@@ -106,6 +106,24 @@ describe('notificationI18n', () => {
     expect(enShare.title).toBe('Calendar shared: Lịch học')
     expect(enShare.message).toBe('Minh shared calendar "Lịch học" with you.')
 
+    const noteNotif = (title: string, message: string) => localizeNotification(
+      makeNotif({ type: 'system', title, message }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(noteNotif('Yêu cầu quyền xem ghi chú', 'Trần An yêu cầu quyền xem cho ghi chú "Đề cương".')).toEqual({
+      title: 'Note access request',
+      message: 'Trần An requested view access to note "Đề cương".',
+    })
+    expect(noteNotif('Yêu cầu truy cập ghi chú đã được chấp nhận', 'Bạn đã được cấp quyền chỉnh sửa cho ghi chú "Đề cương".')).toEqual({
+      title: 'Note access request approved',
+      message: 'You were given edit access to note "Đề cương".',
+    })
+    expect(noteNotif('Yêu cầu truy cập ghi chú bị từ chối', 'Yêu cầu quyền truy cập ghi chú "Đề cương" đã bị từ chối.')).toEqual({
+      title: 'Note access request declined',
+      message: 'Your request to access note "Đề cương" was declined.',
+    })
+
     const friendRequest = localizeNotification(
       makeNotif({
         type: 'friend_request',

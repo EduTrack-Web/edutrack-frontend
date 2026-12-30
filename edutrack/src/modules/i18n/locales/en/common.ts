@@ -30,6 +30,7 @@ export const commonEn = {
   'common.sidebar.comingSoonBadge': 'Soon',
   'common.sidebar.comingSoonTitle': '{label} — coming soon',
   'common.sidebar.unreadAria': '{count} new items in Chat',
+  'common.sidebar.noteRequestsAria': '{count} new note access requests',
   'common.footer.privacy': 'Privacy Policy',
   'common.footer.terms': 'Terms of Service',
   'common.public.createAccount': 'Create account',

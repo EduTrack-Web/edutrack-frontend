@@ -166,7 +166,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                           onClick={() => {
                             if (!item.isRead) void markAsRead(item.id)
                             setNotifOpen(false)
-                            if (item.type === 'event_invitation' && item.eventId) {
+                            if ((item.type === 'event_invitation' || item.type === 'event_join_request') && item.eventId) {
                               navigate(`/calendar?linkedEventId=${encodeURIComponent(item.eventId)}`)
                             } else if (item.link) {
                               navigate(item.link)

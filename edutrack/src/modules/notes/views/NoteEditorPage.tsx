@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
-import { useBlocker, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import '@/modules/notes/styles/noteTypography.css'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { EditorToolbarIcon } from '@/modules/notes/components/EditorToolbarIcon'
+import { NoteAccessRequestBadge } from '@/modules/notes/components/NoteAccessRequestBadge'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteActionsMenu } from '@/modules/notes/components/NoteActionsMenu'
 import { NoteCommentsPanel } from '@/modules/notes/components/NoteCommentsPanel'
@@ -19,6 +20,7 @@ import {
   NOTE_BACKGROUND_OPTIONS,
   NOTE_TITLE_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
+import { shareButtonLabel } from '@/modules/notes/models/noteAccessRequests'
 import type { NotePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
 import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
@@ -31,11 +33,32 @@ export function NoteEditorPage() {
   const vm = useNoteEditorViewModel()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const shareVm = useNoteShareViewModel()
+  const { noteId } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const shareVm = useNoteShareViewModel(vm.setPendingAccessRequestCount)
+  const { open: openShareDialog } = shareVm
+  const handledShareLinkRef = useRef(false)
   const [requestedPermission, setRequestedPermission] = useState<NotePermission>('view')
   const [requestMessage, setRequestMessage] = useState('')
-  const blocker = useBlocker(vm.hasUnsavedChanges && !vm.isReturningToEvent)
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    vm.hasUnsavedChanges && !vm.isReturningToEvent && currentLocation.pathname !== nextLocation.pathname)
   const backgroundOption = getNoteBackgroundOption(vm.background)
+  const shouldOpenShare = searchParams.get('share') === '1'
+
+  useEffect(() => {
+    if (!shouldOpenShare) {
+      handledShareLinkRef.current = false
+      return
+    }
+    if (vm.isLoading || vm.note?.id !== noteId || handledShareLinkRef.current) return
+    handledShareLinkRef.current = true
+    if (vm.note?.access.canManageAccess) void openShareDialog(vm.note)
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('share')
+      return next
+    }, { replace: true })
+  }, [noteId, openShareDialog, setSearchParams, shouldOpenShare, vm.isLoading, vm.note])
 
   useEffect(() => {
     if (!vm.isReturningToEvent || !vm.returnEventId) return
@@ -259,13 +282,14 @@ export function NoteEditorPage() {
 
           {vm.note && (
             <button
-              aria-label={t('notes.editor.shareAria')}
-              className="grid size-9 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-white/80 text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10"
+              aria-label={shareButtonLabel(vm.note.pendingAccessRequestCount, t)}
+              className="relative grid size-9 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-white/80 text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10"
               onClick={() => { if (vm.note) void shareVm.open(vm.note) }}
               title={t('notes.editor.shareAria')}
               type="button"
             >
               <NoteActionIcon name="share" />
+              <NoteAccessRequestBadge count={vm.note.pendingAccessRequestCount} />
             </button>
           )}
 
@@ -286,7 +310,7 @@ export function NoteEditorPage() {
           <label className="block" htmlFor="note-title">
             <span className="sr-only">{t('notes.editor.titleLabel')}</span>
             <input
-              className="w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-2 text-lg font-bold text-palette-900 outline-none transition-opacity placeholder:text-palette-900/70 focus:border-palette-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 sm:text-xl dark:border-white/15 dark:text-white dark:placeholder:text-white/70 dark:focus:border-palette-200"
+              className="w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-2 text-lg font-bold text-palette-900 outline-none transition-opacity placeholder:text-palette-900/70 sm:text-xl dark:border-white/15 dark:text-white dark:placeholder:text-white/70"
               id="note-title"
               maxLength={NOTE_TITLE_MAX_LENGTH}
               onChange={(event) => vm.updateTitle(event.target.value)}
@@ -343,7 +367,7 @@ export function NoteEditorPage() {
                   <button
                     aria-label={t(option.labelKey)}
                     aria-pressed={vm.background === option.value}
-                    className={`size-9 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-slate-300/80 dark:border-white/20'}`}
+                    className={`size-9 rounded-full border-2 [background-origin:border-box] shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-slate-300/80 dark:border-white/20'}`}
                     key={option.value}
                     onClick={() => vm.updateBackground(option.value)}
                     title={t(option.labelKey)}

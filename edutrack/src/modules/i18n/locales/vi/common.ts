@@ -30,6 +30,7 @@ export const commonVi = {
   'common.sidebar.comingSoonBadge': 'Sau',
   'common.sidebar.comingSoonTitle': '{label} — sắp phát triển',
   'common.sidebar.unreadAria': '{count} mục mới trong Trò chuyện',
+  'common.sidebar.noteRequestsAria': '{count} yêu cầu truy cập ghi chú mới',
   'common.footer.privacy': 'Chính sách quyền riêng tư',
   'common.footer.terms': 'Điều khoản dịch vụ',
   'common.public.createAccount': 'Tạo tài khoản',

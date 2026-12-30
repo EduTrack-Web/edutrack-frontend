@@ -143,6 +143,13 @@ export const notesApi = {
     }),
   getAccessRequests: (noteId: string) =>
     request<ApiSuccess<{ requests: NoteAccessRequestItem[] }>>(`/notes/${noteId}/access-requests`),
+  getUnseenAccessRequestCount: () =>
+    request<ApiSuccess<{ unseenCount: number }>>('/notes/access-requests/unseen-count'),
+  markAccessRequestsSeen: (noteId?: string) =>
+    request<ApiSuccess<{ unseenCount: number }>>('/notes/access-requests/seen', {
+      method: 'POST',
+      body: JSON.stringify(noteId ? { noteId } : {}),
+    }),
   respondAccessRequest: (
     noteId: string,
     requestId: string,

@@ -43,6 +43,7 @@ export interface NoteSummary {
   updatedAt: string
   access: NoteAccess
   owner?: NoteShareUser
+  pendingAccessRequestCount?: number | undefined
 }
 
 export interface NoteListItem extends NoteSummary {

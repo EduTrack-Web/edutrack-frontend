@@ -205,6 +205,7 @@ export const notesEn = {
   'notes.share.revokeTitle': 'Revoke access?',
   'notes.share.grantTitle': 'Confirm access permission?',
   'notes.share.loadError': 'Unable to load note permissions.',
+  'notes.share.pendingRequestsAria': 'Share note, {count} access requests waiting',
   'notes.share.searchError': 'Unable to search users.',
   'notes.share.updatedToast': 'Note access permission updated.',
   'notes.share.revokedToast': 'Note access revoked.',

@@ -30,6 +30,7 @@ import type {
 import { noteOfflineDraftStorage } from '@/modules/notes/services/noteOfflineDraftStorage'
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { createNotesSocket, type NotesSocket } from '@/modules/notes/services/notesSocket'
+import { NOTIFICATIONS_REFRESH_EVENT } from '@/modules/notifications/services/notificationEvents'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 
@@ -142,6 +143,7 @@ export function useNoteEditorViewModel() {
 
   const canEdit = Boolean(note?.access.canEdit)
   const canComment = Boolean(note?.access.canComment)
+  const canManageAccess = Boolean(note?.access.canManageAccess)
   const hasLoadedNote = Boolean(note)
   const currentUserId = user?.id ?? ''
   const isOwner = note?.access.role === 'owner'
@@ -263,6 +265,23 @@ export function useNoteEditorViewModel() {
     return () => { active = false }
   }, [applyLoadedNote, candidateEventId, noteId, showToast, t])
 
+  const setPendingAccessRequestCount = useCallback((targetNoteId: string, count: number) => {
+    setNote((current) => (
+      current?.id === targetNoteId ? { ...current, pendingAccessRequestCount: count } : current
+    ))
+  }, [])
+
+  useEffect(() => {
+    if (!canManageAccess) return undefined
+    const refreshCount = () => {
+      void notesApi.getAccessRequests(noteId)
+        .then((result) => setPendingAccessRequestCount(noteId, result.data.requests.length))
+        .catch(() => undefined)
+    }
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, refreshCount)
+    return () => window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, refreshCount)
+  }, [canManageAccess, noteId, setPendingAccessRequestCount])
+
   const markChanged = useCallback((nextDraft: NoteDraft) => {
     if (!canEdit) return
     retryPausedRef.current = false
@@ -371,7 +390,10 @@ export function useNoteEditorViewModel() {
           } else {
             setSaveStatus('unsaved')
           }
-          setNote(result.data.note)
+          setNote((current) => ({
+            ...result.data.note,
+            pendingAccessRequestCount: current?.pendingAccessRequestCount,
+          }))
           lastErrorSnapshotRef.current = null
           retryPausedRef.current = false
           return isFullySaved
@@ -853,6 +875,7 @@ export function useNoteEditorViewModel() {
   }
 
   return {
+    setPendingAccessRequestCount,
     note,
     title,
     content,

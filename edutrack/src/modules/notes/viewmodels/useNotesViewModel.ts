@@ -17,6 +17,7 @@ import {
   sortNotesNewestFirst,
 } from '@/modules/notes/models/noteLayout'
 import { notesApi } from '@/modules/notes/services/notesApi'
+import { NOTIFICATIONS_REFRESH_EVENT } from '@/modules/notifications/services/notificationEvents'
 
 const getInitialColumnCount = (): number => {
   if (typeof window === 'undefined') return 3
@@ -85,6 +86,32 @@ export function useNotesViewModel() {
     const timer = window.setTimeout(() => { if (active) void loadNotes() }, searchQuery ? 300 : 0)
     return () => { active = false; window.clearTimeout(timer) }
   }, [loadNotes, searchQuery])
+
+  const setPendingAccessRequestCount = useCallback((noteId: string, count: number) => {
+    setNotes((current) => current.map((note) => (
+      note.id === noteId ? { ...note, pendingAccessRequestCount: count } : note
+    )))
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    const refreshCounts = () => {
+      void notesApi.getNotes(searchQuery, filterTagIds)
+        .then((result) => {
+          if (!active) return
+          const counts = new Map(result.data.notes.map((note) => [note.id, note.pendingAccessRequestCount]))
+          setNotes((current) => current.map((note) => (
+            counts.has(note.id) ? { ...note, pendingAccessRequestCount: counts.get(note.id) } : note
+          )))
+        })
+        .catch(() => undefined)
+    }
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, refreshCounts)
+    return () => {
+      active = false
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, refreshCounts)
+    }
+  }, [filterTagIds, searchQuery])
 
   useEffect(() => {
     let active = true
@@ -289,6 +316,7 @@ export function useNotesViewModel() {
     columnCount,
     updateContainerWidth,
     reportCardHeights,
+    setPendingAccessRequestCount,
     isLoading,
     isCreating,
     loadFailed,

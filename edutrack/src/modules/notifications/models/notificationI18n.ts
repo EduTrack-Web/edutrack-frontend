@@ -29,6 +29,8 @@ export const formatNotificationTimeAgo = (
   })
 }
 
+const NOTE_PERMISSION_EN: Record<string, string> = { xem: 'view', 'nhận xét': 'comment', 'chỉnh sửa': 'edit' }
+
 export const localizeNotification = (
   item: NotificationItem,
   language: InterfaceLanguage,
@@ -120,6 +122,9 @@ export const localizeNotification = (
         title: item.title
           .replace(/^Nhắc đến bạn trong\s+/i, 'Mentioned you in ')
           .replace(/^Yêu cầu quyền truy cập ghi chú:/i, 'Note access request:')
+          .replace(/^Yêu cầu quyền (xem|nhận xét|chỉnh sửa) ghi chú$/i, 'Note access request')
+          .replace(/^Yêu cầu truy cập ghi chú đã được chấp nhận$/i, 'Note access request approved')
+          .replace(/^Yêu cầu truy cập ghi chú bị từ chối$/i, 'Note access request declined')
           .replace(/^Phản hồi yêu cầu truy cập ghi chú:/i, 'Note access update:')
           .replace(/^Chia sẻ ghi chú:/i, 'Shared note:')
           .replace(/^Bình luận mới:/i, 'New comment:'),
@@ -127,6 +132,11 @@ export const localizeNotification = (
           .replace(' đã nhắc đến bạn trong ', ' mentioned you in ')
           .replace(' đã chia sẻ ghi chú ', ' shared note ')
           .replace(' với bạn.', ' with you.')
+          .replace(/ yêu cầu quyền (xem|nhận xét|chỉnh sửa) cho ghi chú /, (_match, level: string) =>
+            ` requested ${NOTE_PERMISSION_EN[level]} access to note `)
+          .replace(/^Bạn đã được cấp quyền (xem|nhận xét|chỉnh sửa) cho ghi chú /, (_match, level: string) =>
+            `You were given ${NOTE_PERMISSION_EN[level]} access to note `)
+          .replace(/^Yêu cầu quyền truy cập ghi chú (".*") đã bị từ chối\.$/, 'Your request to access note $1 was declined.')
           .replace(' đã yêu cầu quyền ', ' requested ')
           .replace(' cho ghi chú ', ' access to note '),
       }

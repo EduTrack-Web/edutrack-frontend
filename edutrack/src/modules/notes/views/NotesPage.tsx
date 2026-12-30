@@ -7,8 +7,10 @@ import {
   NOTE_DEFAULT_TITLE,
   resolveNoteDisplayTitle,
 } from '@/modules/notes/config/notes.config'
+import { shareButtonLabel } from '@/modules/notes/models/noteAccessRequests'
 import { formatNoteCardTimestamp } from '@/modules/notes/models/noteLayout'
 import { NotePreview } from '@/modules/notes/components/NotePreview'
+import { NoteAccessRequestBadge } from '@/modules/notes/components/NoteAccessRequestBadge'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteActionsMenu } from '@/modules/notes/components/NoteActionsMenu'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
@@ -23,7 +25,8 @@ export function NotesPage() {
   const { language, t } = useTranslation()
   const vm = useNotesViewModel()
   const { updateContainerWidth, reportCardHeights } = vm
-  const shareVm = useNoteShareViewModel()
+  const shareVm = useNoteShareViewModel(vm.setPendingAccessRequestCount)
+  const isSearchingKeyword = vm.isSearching && !vm.isLoading && vm.searchQuery.trim().length > 0
   const sectionRef = useRef<HTMLElement>(null)
   const cardElementsRef = useRef<Map<string, HTMLElement>>(new Map())
   const cardObserverRef = useRef<ResizeObserver | null>(null)
@@ -110,12 +113,14 @@ export function NotesPage() {
 
         <div className="mt-3 flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <NoteActionIcon className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-300" name="search" />
+            {isSearchingKeyword
+              ? <span aria-hidden="true" className="absolute left-3 top-1/2 size-4.5 -mt-2.25 animate-spin rounded-full border-2 border-palette-200 border-t-palette-900 dark:border-white/20 dark:border-t-palette-200" />
+              : <NoteActionIcon className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500 dark:text-slate-300" name="search" />}
+            <span aria-live="polite" className="sr-only">{isSearchingKeyword ? t('notes.list.searching') : ''}</span>
             <input aria-label={t('notes.list.searchAria')} className="min-h-10 w-full rounded-xl border border-palette-200/80 bg-white/75 py-2 pl-10 pr-10 text-sm text-palette-900 outline-none transition focus:border-palette-700 dark:border-white/15 dark:bg-[#0b1424]/90 dark:text-white" maxLength={100} onChange={(event) => vm.updateSearchQuery(event.target.value)} placeholder={t('notes.list.searchPlaceholder')} value={vm.searchQuery} />
             {vm.searchQuery && <button aria-label={t('notes.list.clearSearchAria')} className="absolute right-0 top-1/2 grid size-10 -translate-y-1/2 place-items-center text-slate-500" onClick={() => vm.updateSearchQuery('')} type="button"><NoteActionIcon name="close" /></button>}
           </div>
           <NoteTagFilterDropdown onClear={vm.clearTagFilters} onToggle={vm.toggleFilterTag} selectedTagIds={vm.filterTagIds} tags={vm.availableTags} />
-          {vm.isSearching && !vm.isLoading && <span aria-live="polite" className="hidden whitespace-nowrap text-xs font-bold text-slate-500 sm:inline">{t('notes.list.searching')}</span>}
         </div>
 
         {vm.isLoading ? (
@@ -213,13 +218,14 @@ export function NotesPage() {
                             </button>
                           )}
                           <button
-                            aria-label={t('notes.editor.shareAria')}
-                            className="note-more-button !size-7 !p-1"
+                            aria-label={shareButtonLabel(note.pendingAccessRequestCount, t)}
+                            className="note-more-button relative !size-7 !p-1"
                             onClick={(event) => { event.stopPropagation(); void shareVm.open(note) }}
                             title={t('notes.editor.shareAria')}
                             type="button"
                           >
                             <NoteActionIcon className="size-4" name="share" />
+                            <NoteAccessRequestBadge count={note.pendingAccessRequestCount} />
                           </button>
                           <NoteActionsMenu
                             compact

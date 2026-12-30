@@ -205,6 +205,7 @@ export const notesVi = {
   'notes.share.revokeTitle': 'Thu hồi quyền truy cập?',
   'notes.share.grantTitle': 'Xác nhận quyền truy cập?',
   'notes.share.loadError': 'Không thể tải quyền truy cập ghi chú.',
+  'notes.share.pendingRequestsAria': 'Chia sẻ ghi chú, {count} yêu cầu truy cập đang chờ',
   'notes.share.searchError': 'Không thể tìm người dùng.',
   'notes.share.updatedToast': 'Đã cập nhật quyền truy cập ghi chú.',
   'notes.share.revokedToast': 'Đã thu hồi quyền truy cập ghi chú.',
