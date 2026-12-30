@@ -175,9 +175,11 @@ export function NoteCommentsPanel({
     if (editor && other && group === activeGroup) setActiveNoteComment(editor, other.id)
     onDelete(commentId)
   }
+  const isSheetDismissedRef = useRef(false)
   const submit = async () => {
+    isSheetDismissedRef.current = false
     const created = await onSubmit()
-    if (!created) return
+    if (!created || isSheetDismissedRef.current) return
     setIsFormOpen(false)
     if (created.quote) setSubmittedId(created.id)
     else setIsGeneralOpen(true)
@@ -193,6 +195,8 @@ export function NoteCommentsPanel({
   }, [editor, marks, submittedId])
 
   const closeSheet = useCallback(() => {
+    isSheetDismissedRef.current = true
+    setSubmittedId(null)
     onClearQuote()
     if (editor) setActiveNoteComment(editor, null)
   }, [editor, onClearQuote])
@@ -214,7 +218,7 @@ export function NoteCommentsPanel({
           </div>
           <button
             aria-label={t('notes.comments.clearQuoteAria')}
-            className="grid size-8 shrink-0 place-items-center rounded-md text-slate-500 transition hover:bg-black/5 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-white/10"
+            className="grid size-8 shrink-0 place-items-center rounded-md text-slate-500 transition hover:bg-black/5 hover:text-slate-800 dark:hover:text-white dark:text-slate-300 dark:hover:bg-white/10"
             onClick={onClearQuote}
             type="button"
           >

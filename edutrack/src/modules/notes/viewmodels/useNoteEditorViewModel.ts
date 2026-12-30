@@ -140,6 +140,7 @@ export function useNoteEditorViewModel() {
   const [commentQuote, setCommentQuote] = useState('')
   const [commentAnchor, setCommentAnchor] = useState<NoteCommentAnchor | null>(null)
   const [commentFocusToken, setCommentFocusToken] = useState(0)
+  const commentQuoteVersionRef = useRef(0)
   const [commentFieldError, setCommentFieldError] = useState<string | null>(null)
   const [isSubmittingComment, setIsSubmittingComment] = useState(false)
   const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null)
@@ -718,6 +719,7 @@ export function useNoteEditorViewModel() {
   }
 
   const clearCommentQuote = useCallback(() => {
+    commentQuoteVersionRef.current += 1
     setCommentQuote('')
     setCommentAnchor(null)
     setCommentFieldError(null)
@@ -730,6 +732,7 @@ export function useNoteEditorViewModel() {
       setCommentFieldError(t('notes.comments.emptyError'))
       return null
     }
+    const quoteVersion = commentQuoteVersionRef.current
     setIsSubmittingComment(true)
     setCommentFieldError(null)
     try {
@@ -739,9 +742,8 @@ export function useNoteEditorViewModel() {
           ? current
           : [...current, result.data.comment]
       ))
-      setCommentInput('')
-      setCommentQuote('')
-      setCommentAnchor(null)
+      setCommentInput((current) => (current.trim() === trimmed ? '' : current))
+      if (quoteVersion === commentQuoteVersionRef.current) clearCommentQuote()
       return result.data.comment
     } catch (error) {
       if (error instanceof ApiError && (error.fieldErrors?.content || error.fieldErrors?.quote)) {
@@ -1027,6 +1029,7 @@ export function useNoteEditorViewModel() {
       setCommentFieldError(null)
     },
     selectCommentQuote: (quote: string, anchor: NoteCommentAnchor) => {
+      commentQuoteVersionRef.current += 1
       setCommentQuote(quote)
       setCommentAnchor(anchor)
       setCommentFieldError(null)
