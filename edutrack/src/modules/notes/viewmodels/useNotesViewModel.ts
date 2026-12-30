@@ -233,7 +233,7 @@ export function useNotesViewModel() {
     setIsSavingDefaultView(true)
     try {
       setSavedDefaultView((await notesApi.setDefaultView(view)).data.defaultView)
-      showToast(t('notes.view.defaultSaved', { view: t(`notes.view.${view}`) }), 'success')
+      showToast(t('notes.view.defaultSaved'), 'success')
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : t('notes.view.defaultError'), 'error')
     } finally {

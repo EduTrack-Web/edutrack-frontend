@@ -14,7 +14,7 @@ import { ChangePasswordModal } from '@/modules/account/views/ChangePasswordModal
 import { ConfirmUnlinkGoogleModal } from '@/modules/account/views/ConfirmUnlinkGoogleModal'
 import { DeleteAccountModal } from '@/modules/account/views/DeleteAccountModal'
 import { DisableTwoFactorModal } from '@/modules/account/views/DisableTwoFactorModal'
-import { InfoTooltip } from '@/modules/account/views/InfoTooltip'
+import { InfoTooltip } from '@/shared/components/InfoTooltip'
 import { TwoFactorModal } from '@/modules/account/views/TwoFactorModal'
 
 const initials = (name: string): string =>

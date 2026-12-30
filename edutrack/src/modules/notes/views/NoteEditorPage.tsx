@@ -355,6 +355,7 @@ export function NoteEditorPage() {
           <label className="block" htmlFor="note-title">
             <span className="sr-only">{t('notes.editor.titleLabel')}</span>
             <input
+              autoComplete="off"
               className="w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-2 text-lg font-bold text-palette-900 outline-none transition-opacity placeholder:text-palette-900/70 sm:text-xl dark:border-white/15 dark:text-white dark:placeholder:text-white/70"
               id="note-title"
               maxLength={NOTE_TITLE_MAX_LENGTH}

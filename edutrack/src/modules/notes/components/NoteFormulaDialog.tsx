@@ -5,6 +5,7 @@ import { NoteFormula } from '@/modules/notes/components/NoteFormula'
 import { FORMULA_GROUPS, showFormulaTemplate, splitFormulaTemplate } from '@/modules/notes/models/formulaTemplates'
 import { NOTE_FORMULA_MAX_LENGTH } from '@/modules/notes/models/noteContentFormat'
 import { unwrapLatex } from '@/modules/notes/models/noteLatex'
+import { InfoTooltip } from '@/shared/components/InfoTooltip'
 
 export interface NoteFormulaDraft {
   latex: string
@@ -95,26 +96,29 @@ export function NoteFormulaDialog({ draft, onCancel, onSave }: NoteFormulaDialog
             ))}
           </div>
           <div className="min-w-0">
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
-              {t('notes.formula.inputLabel')}
-              <textarea
-                className="mt-1 min-h-24 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-normal text-slate-800 outline-none focus:border-palette-700 lg:min-h-36 dark:border-white/15 dark:bg-slate-900 dark:text-white dark:focus:border-palette-200"
-                maxLength={NOTE_FORMULA_MAX_LENGTH}
-                onChange={(event) => setLatex(event.target.value)}
-                onPaste={(event) => {
-                  const pasted = unwrapLatex(event.clipboardData.getData('text/plain'))
-                  if (pasted.isBlock === undefined) return
-                  event.preventDefault()
-                  if (!isEditing) setIsBlock(pasted.isBlock)
-                  insert(pasted.latex)
-                }}
-                placeholder="\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"
-                ref={inputRef}
-                spellCheck={false}
-                value={latex}
-              />
-            </label>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{t('notes.formula.pasteHint')}</p>
+            <div className="flex items-center gap-1">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-200" htmlFor="note-formula-input">
+                {t('notes.formula.inputLabel')}
+              </label>
+              <InfoTooltip centerBelowLg text={t('notes.formula.pasteHint')} />
+            </div>
+            <textarea
+              className="mt-1 min-h-24 w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-normal text-slate-800 outline-none focus:border-palette-700 lg:min-h-36 dark:border-white/15 dark:bg-slate-900 dark:text-white dark:focus:border-palette-200"
+              id="note-formula-input"
+              maxLength={NOTE_FORMULA_MAX_LENGTH}
+              onChange={(event) => setLatex(event.target.value)}
+              onPaste={(event) => {
+                const pasted = unwrapLatex(event.clipboardData.getData('text/plain'))
+                if (pasted.isBlock === undefined) return
+                event.preventDefault()
+                if (!isEditing) setIsBlock(pasted.isBlock)
+                insert(pasted.latex)
+              }}
+              placeholder="\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"
+              ref={inputRef}
+              spellCheck={false}
+              value={latex}
+            />
             <div aria-label={t('notes.formula.previewAria')} className="auto-hide-scrollbar mt-3 min-h-20 overflow-x-auto rounded-xl border border-dashed border-slate-300 p-3 text-center text-palette-900 dark:border-white/20 dark:text-white" role="group">
               {formula && <NoteFormula isBlock={isBlock} latex={formula} onError={reportError} />}
             </div>

@@ -695,6 +695,8 @@ body:has(.calendar-undo-bar) .toast-stack-bottom { bottom: 4.75rem; }
 .note-preview-file { display: flex; min-width: 0; align-items: center; gap: 0.35rem; font-weight: 600; }
 .note-preview img { display: block; width: 100%; max-height: 5.4rem; object-fit: cover; border-radius: 0.65rem; }
 
+#note-title:-webkit-autofill { -webkit-text-fill-color: currentColor; transition: background-color 99999s; }
+
 @keyframes opening-overlay { from { opacity: 0; } to { opacity: 1; } }
 @keyframes route-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 .opening-overlay { animation: opening-overlay 0.15s ease-out 0.15s both; }

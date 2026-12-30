@@ -38,6 +38,19 @@ export function NoteViewMenu({ view, views, defaultView, isSavingDefault, onSele
       </button>
       {isOpen && (
         <AnchoredPopover anchorRef={triggerRef} ariaLabel={t('notes.view.menuAria')} onClose={() => setIsOpen(false)} width={264}>
+          <div className="flex min-h-9 items-center justify-between gap-2 px-3">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('notes.view.heading')}</span>
+            {defaultView && view !== defaultView && (
+              <button
+                className="-mr-2 min-h-9 rounded-lg px-2 text-xs font-semibold text-palette-900 transition hover:bg-palette-100/70 disabled:opacity-60 dark:text-palette-200 dark:hover:bg-white/10"
+                disabled={isSavingDefault}
+                onClick={onSetDefault}
+                type="button"
+              >
+                {t('notes.view.setDefault')}
+              </button>
+            )}
+          </div>
           <div role="radiogroup" aria-label={t('notes.view.menuAria')}>
             {views.map((item) => (
               <button
@@ -56,16 +69,6 @@ export function NoteViewMenu({ view, views, defaultView, isSavingDefault, onSele
               </button>
             ))}
           </div>
-          {defaultView && (
-            <button
-              className="mt-2 min-h-10 w-full rounded-xl border-t border-palette-200/60 px-3 py-2 text-left text-sm font-semibold text-palette-700 transition enabled:hover:bg-palette-100/70 disabled:cursor-default disabled:text-slate-500 dark:border-white/10 dark:text-palette-200 dark:enabled:hover:bg-white/10 dark:disabled:text-slate-400"
-              disabled={isSavingDefault || view === defaultView}
-              onClick={onSetDefault}
-              type="button"
-            >
-              {t(view === defaultView ? 'notes.view.isDefault' : 'notes.view.setDefault', { view: label })}
-            </button>
-          )}
         </AnchoredPopover>
       )}
     </>
