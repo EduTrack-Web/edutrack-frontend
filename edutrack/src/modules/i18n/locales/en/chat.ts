@@ -105,7 +105,7 @@ export const chatEn: Record<keyof typeof chatVi, string> = {
   'chat.integrations.shareNoteTitle': 'Share note to conversation',
   'chat.integrations.noEvents': 'No calendar events found yet.',
   'chat.integrations.noNotes': 'You have no notes to share yet.',
-  'chat.integrations.createCalendarAction': 'Create event/task from message',
+  'chat.integrations.createCalendarAction': 'Create event',
   'chat.integrations.saveNoteAction': 'Save to Notes',
   'chat.integrations.savedToNote': 'Saved message to Notes.',
   'chat.integrations.noteCardTitle': 'Shared note',

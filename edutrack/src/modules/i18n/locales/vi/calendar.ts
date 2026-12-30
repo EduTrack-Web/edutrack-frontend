@@ -159,6 +159,8 @@ export const calendarVi = {
   'calendar.ui.conflictsBadge': 'Xung đột',
   'calendar.ui.reconnectButton': 'Liên kết lại Google',
   'calendar.ui.loading': 'Đang tải dữ liệu lịch...',
+  'calendar.page.openingForm': 'Đang mở trang tạo sự kiện…',
+  'calendar.page.openingEvent': 'Đang mở sự kiện…',
   'calendar.ui.emptyEvents': 'Chưa có sự kiện nào.',
   'calendar.ui.moreItems': '+ {count} mục nữa',
   'calendar.ui.dropHere': 'Thả vào đây',

@@ -1,5 +1,5 @@
 import { findGoogleAccount } from '@/modules/calendar/models/googleAccounts'
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { RefreshCw, Settings } from 'lucide-react'
 import { Icon } from '@/shared/components/Icon'
@@ -28,14 +28,14 @@ import { CalendarConfirmDialog } from './components/CalendarConfirmDialog'
 import { CalendarDayView } from './components/CalendarDayView'
 import { CalendarListView } from './components/CalendarListView'
 import { CalendarMonthView } from './components/CalendarMonthView'
+import { CalendarOpeningOverlay } from './components/CalendarOpeningOverlay'
 import { CalendarSidebar } from './components/CalendarSidebar'
 import { CalendarWeekView } from './components/CalendarWeekView'
 import { CalendarYearView } from './components/CalendarYearView'
 import { RecurringConfirmationDialog } from './components/RecurringConfirmationDialog'
 
-const EventModal = lazy(() =>
-  import('./components/EventModal').then((m) => ({ default: m.EventModal })),
-)
+const loadEventModal = () => import('./components/EventModal').then((m) => ({ default: m.EventModal }))
+const EventModal = lazy(loadEventModal)
 const CategoryModal = lazy(() =>
   import('./components/CategoryModal').then((m) => ({ default: m.CategoryModal })),
 )
@@ -99,6 +99,25 @@ export function CalendarPage() {
   const openedCreateEventRef = useRef(false)
   const { handleOpenCreateEvent, handleOpenLinkedEvent, isLoading: isCalendarLoading } = vm
 
+  const isOpeningFromLink = shouldCreateEvent || Boolean(linkedEventId)
+  const cancelOpening = useCallback(() => {
+    openedLinkedEventIdRef.current = null
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('create')
+      next.delete('linkedEventId')
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
+
+  useEffect(() => {
+    if (isOpeningFromLink) void loadEventModal().catch(() => undefined)
+  }, [isOpeningFromLink])
+
+  useEffect(() => () => {
+    openedLinkedEventIdRef.current = null
+  }, [])
+
   useEffect(() => {
     if (!shouldCreateEvent) {
       openedCreateEventRef.current = false
@@ -126,7 +145,9 @@ export function CalendarPage() {
     }
     if (isCalendarLoading || openedLinkedEventIdRef.current === linkedEventId) return
     openedLinkedEventIdRef.current = linkedEventId
-    void handleOpenLinkedEvent(linkedEventId).finally(() => {
+    const isWanted = () => openedLinkedEventIdRef.current === linkedEventId
+    void handleOpenLinkedEvent(linkedEventId, isWanted).finally(() => {
+      if (!isWanted()) return
       setSearchParams((current) => {
         const next = new URLSearchParams(current)
         next.delete('linkedEventId')
@@ -743,7 +764,20 @@ export function CalendarPage() {
       </div>
 
       {vm.confirmation && <RecurringConfirmationDialog confirmation={vm.confirmation} />}
-      <Suspense fallback={null}>
+      {isOpeningFromLink && !vm.isEventModalOpen && (
+        <CalendarOpeningOverlay
+          label={t(shouldCreateEvent ? 'calendar.page.openingForm' : 'calendar.page.openingEvent')}
+          onCancel={cancelOpening}
+        />
+      )}
+      <Suspense
+        fallback={
+          <CalendarOpeningOverlay
+            label={t(vm.editingEvent ? 'calendar.page.openingEvent' : 'calendar.page.openingForm')}
+            onCancel={vm.handleCloseEventModal}
+          />
+        }
+      >
         {vm.isEventModalOpen && (
           <EventModal
             categories={vm.categories.filter((category) => !category.settings?.archived || category.id === vm.editingEvent?.calendarId)}
@@ -764,6 +798,8 @@ export function CalendarPage() {
             sourceMessage={vm.sourceMessage}
           />
         )}
+      </Suspense>
+      <Suspense fallback={null}>
 
         {vm.isCategoryModalOpen && (
           <CategoryModal

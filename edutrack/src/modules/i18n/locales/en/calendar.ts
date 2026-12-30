@@ -161,6 +161,8 @@ export const calendarEn = {
   'calendar.ui.conflictsBadge': 'Conflicts',
   'calendar.ui.reconnectButton': 'Reconnect Google',
   'calendar.ui.loading': 'Loading calendar data...',
+  'calendar.page.openingForm': 'Opening the event form…',
+  'calendar.page.openingEvent': 'Opening the event…',
   'calendar.ui.emptyEvents': 'No events scheduled.',
   'calendar.ui.moreItems': '+ {count} more',
   'calendar.ui.dropHere': 'Drop here',

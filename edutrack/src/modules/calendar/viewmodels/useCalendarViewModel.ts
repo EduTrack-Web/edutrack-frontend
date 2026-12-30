@@ -564,15 +564,17 @@ export function useCalendarViewModel() {
   }
 
   const handleOpenLinkedEvent = useCallback(
-    async (eventId: string) => {
+    async (eventId: string, isWanted: () => boolean = () => true) => {
       try {
         const response = await calendarApi.getEventById(eventId)
+        if (!isWanted()) return
         const event = response.data.event
         setEditingEvent(event)
         setSelectedModalDate(new Date(event.startDate))
         setCurrentDate(new Date(event.startDate))
         setIsEventModalOpen(true)
       } catch (error) {
+        if (!isWanted()) return
         showToast(error instanceof ApiError ? error.message : t('notes.events.accessDenied'), 'error')
       }
     },

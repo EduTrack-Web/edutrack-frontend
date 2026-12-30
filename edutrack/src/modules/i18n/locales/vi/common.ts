@@ -1,4 +1,5 @@
 export const commonVi = {
+  'common.loadingPage': 'Đang tải trang…',
   'common.language.switchTo': 'Chuyển sang {language}',
   'common.theme.enableLight': 'Bật chế độ sáng',
   'common.theme.enableDark': 'Bật chế độ tối',

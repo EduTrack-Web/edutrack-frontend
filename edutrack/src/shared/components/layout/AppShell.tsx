@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { useAppShellViewModel } from '@/shared/viewmodels/useAppShellViewModel'
 import { Footer } from '@/shared/components/layout/Footer'
 import { Header } from '@/shared/components/layout/Header'
+import { RouteProgress } from '@/shared/components/layout/RouteProgress'
 import { Sidebar } from '@/shared/components/layout/Sidebar'
 
 export function AppShell({ children }: PropsWithChildren) {
@@ -15,6 +16,7 @@ export function AppShell({ children }: PropsWithChildren) {
 
   return (
     <div className={`${isChatWorkspace ? 'h-dvh min-h-0 overflow-clip' : isCalendarWorkspace ? 'min-h-dvh lg:h-dvh lg:min-h-0 lg:overflow-hidden' : 'min-h-dvh'} transition-[padding] duration-300 ${viewModel.isCollapsed ? 'md:pl-23' : 'md:pl-73'}`}>
+      <RouteProgress />
       <Sidebar collapsed={viewModel.isCollapsed} items={viewModel.navigationItems} mobileOpen={viewModel.isMobileSidebarOpen} onCloseMobile={viewModel.closeMobileSidebar} onToggleCollapsed={viewModel.toggleCollapsed} />
       <div className={`flex flex-col ${isChatWorkspace ? 'h-dvh min-h-0' : isCalendarWorkspace ? 'min-h-dvh lg:h-dvh lg:min-h-0' : 'min-h-dvh'}`}>
         <Header onOpenSidebar={viewModel.openMobileSidebar} />

@@ -103,7 +103,7 @@ export const chatVi = {
   'chat.integrations.shareNoteTitle': 'Chia sẻ ghi chú vào trò chuyện',
   'chat.integrations.noEvents': 'Chưa có sự kiện nào trong lịch của bạn.',
   'chat.integrations.noNotes': 'Bạn chưa có ghi chú nào để chia sẻ.',
-  'chat.integrations.createCalendarAction': 'Tạo sự kiện/nhắc việc từ tin nhắn',
+  'chat.integrations.createCalendarAction': 'Tạo sự kiện',
   'chat.integrations.saveNoteAction': 'Lưu vào Ghi chú',
   'chat.integrations.savedToNote': 'Đã lưu tin nhắn vào Ghi chú.',
   'chat.integrations.noteCardTitle': 'Ghi chú được chia sẻ',
