@@ -35,6 +35,8 @@ export const commonEn = {
   'common.sidebar.noteRequestsAria': '{count} new note access requests',
   'common.footer.privacy': 'Privacy Policy',
   'common.footer.terms': 'Terms of Service',
+  'common.footer.privacyShort': 'Privacy',
+  'common.footer.termsShort': 'Terms',
   'common.public.createAccount': 'Create account',
   'common.public.registerShort': 'Sign up',
   'common.public.login': 'Sign in',
