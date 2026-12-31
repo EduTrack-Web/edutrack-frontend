@@ -49,14 +49,19 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
     setFolderState(patch)
   })
   const pinningIdsRef = useRef(new Set<string>())
+  const folderRevisionRef = useRef(0)
+  const changeFolders = useCallback((update: (current: NoteFolder[]) => NoteFolder[]) => {
+    folderRevisionRef.current += 1
+    setFolderState(update)
+  }, [])
 
   const setFolders = useCallback((own: NoteFolder[], shared?: NoteFolder[]) => {
     setCanShareFolders(Boolean(shared))
     setFolderState(repairFolderParents([...own, ...shared ?? []]))
   }, [])
   const folderShare = useNoteFolderShare(useCallback((folderId: string, isShared: boolean) => {
-    setFolderState((current) => current.map((folder) => (folder.id === folderId ? { ...folder, isShared } : folder)))
-  }, []))
+    changeFolders((current) => current.map((folder) => (folder.id === folderId ? { ...folder, isShared } : folder)))
+  }, [changeFolders]))
 
   const reportError = (error: unknown, fallback: string) => {
     showToast(error instanceof ApiError ? error.message : fallback, 'error')
@@ -121,7 +126,7 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
         ? await notesApi.createFolder(name, nameDialog.parentId)
         : await notesApi.updateFolder(nameDialog.folder.id, { name })
       const saved = result.data.folder
-      setFolderState((current) => repairFolderParents([
+      changeFolders((current) => repairFolderParents([
         ...current.filter((folder) => folder.id !== saved.id),
         { ...current.find((folder) => folder.id === saved.id), ...saved },
       ]))
@@ -167,7 +172,7 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
         onNotesMoved?.(skippedCount)
       } else {
         const { folder: saved } = (await notesApi.updateFolder(picker.folder.id, { parentId: destinationId })).data
-        setFolderState((current) => repairFolderParents(current.map((folder) => (folder.id === saved.id ? { ...folder, ...saved } : folder))))
+        changeFolders((current) => repairFolderParents(current.map((folder) => (folder.id === saved.id ? { ...folder, ...saved } : folder))))
         showToast(t('notes.folders.movedToast'), 'success')
       }
       setPicker(null)
@@ -184,7 +189,7 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
     setIsSaving(true)
     try {
       await notesApi.deleteFolder(target.id)
-      setFolderState((current) => current
+      changeFolders((current) => current
         .filter((folder) => folder.id !== target.id)
         .map((folder) => (folder.parentId === target.id ? { ...folder, parentId: target.parentId } : folder)))
       onFolderDeleted?.(target)
@@ -204,6 +209,7 @@ export function useNoteOrganizer({ onPlacementChange, onFolderDeleted, onFolderM
     isDestinationShared: picker !== null && destinationId !== null && destinationId !== currentFolderOf(picker)
       && isFolderShared(folders, destinationId),
     setFolders,
+    folderRevisionRef,
     togglePin,
     nameDialog,
     folderName,

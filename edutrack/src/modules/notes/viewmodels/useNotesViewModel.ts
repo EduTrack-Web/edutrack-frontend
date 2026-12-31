@@ -105,7 +105,7 @@ export function useNotesViewModel() {
       if (skippedCount > 0) setReloadToken((current) => current + 1)
     },
   })
-  const { folders, setFolders } = organizer
+  const { folders, setFolders, folderRevisionRef } = organizer
 
   const loadNotes = useCallback(async () => {
     const requestId = searchRequestIdRef.current + 1
@@ -113,8 +113,14 @@ export function useNotesViewModel() {
     setIsSearching(true)
     setLoadFailed(false)
     try {
-      const result = await notesApi.getNotes(searchQuery, filterTagIds)
-      if (searchRequestIdRef.current !== requestId) return
+      let revision: number
+      let result: Awaited<ReturnType<typeof notesApi.getNotes>>
+      // Danh mục vừa đổi trong lúc chờ thì câu trả lời đã cũ, phải tải lại.
+      do {
+        revision = folderRevisionRef.current
+        result = await notesApi.getNotes(searchQuery, filterTagIds)
+        if (searchRequestIdRef.current !== requestId) return
+      } while (revision !== folderRevisionRef.current)
       const hasSearchKeyword = searchQuery.trim().length > 0
       setNotes(hasSearchKeyword ? result.data.notes : sortNotesNewestFirst(result.data.notes))
       setCanOrganize(Boolean(result.data.folders))
@@ -134,7 +140,7 @@ export function useNotesViewModel() {
         setIsSearching(false)
       }
     }
-  }, [filterTagIds, searchQuery, setFolders, showToast, t])
+  }, [filterTagIds, folderRevisionRef, searchQuery, setFolders, showToast, t])
 
   useEffect(() => {
     let active = true
