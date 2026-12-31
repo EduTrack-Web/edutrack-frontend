@@ -725,16 +725,16 @@ export function AccountPage() {
           {t('account.workspace.title')}
         </h3>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           <Link
-            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between gap-3 p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/calendar"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="grid size-11 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
                 <Icon className="size-5" name="calendar" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
                   {t('account.workspace.calendarTitle')}
                 </p>
@@ -743,18 +743,18 @@ export function AccountPage() {
                 </p>
               </div>
             </div>
-            <Icon className="size-4 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
+            <Icon className="size-4 shrink-0 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
           </Link>
 
           <Link
-            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between gap-3 p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/notes"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="grid size-11 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
                 <Icon className="size-5" name="notes" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
                   {t('account.workspace.notesTitle')}
                 </p>
@@ -763,18 +763,18 @@ export function AccountPage() {
                 </p>
               </div>
             </div>
-            <Icon className="size-4 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
+            <Icon className="size-4 shrink-0 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
           </Link>
 
           <Link
-            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between gap-3 p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/chat"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="grid size-11 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
                 <Icon className="size-5" name="chat" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
                   {t('account.workspace.chatTitle')}
                 </p>
@@ -783,7 +783,7 @@ export function AccountPage() {
                 </p>
               </div>
             </div>
-            <Icon className="size-4 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
+            <Icon className="size-4 shrink-0 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
           </Link>
         </div>
       </section>
