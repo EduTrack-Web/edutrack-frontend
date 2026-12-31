@@ -57,12 +57,12 @@ export function ChangePasswordModal({
     <div
       aria-labelledby="change-password-modal-title"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-palette-950/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
       role="dialog"
     >
       <div className="fixed inset-0" onClick={isSubmitting ? undefined : handleCancel} />
 
-      <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6">
+      <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto dialog-panel p-5 sm:p-6">
         <div className="flex items-center justify-between border-b border-palette-200/70 pb-4 dark:border-white/10">
           <div className="flex items-center gap-3">
             <span className="grid size-10 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
@@ -256,9 +256,9 @@ export function ChangePasswordModal({
             </label>
           </div>
 
-          <div className="flex flex-col-reverse gap-2.5 pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-wrap justify-end gap-2.5 pt-4">
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               disabled={isSubmitting}
               onClick={handleCancel}
               type="button"
@@ -267,7 +267,7 @@ export function ChangePasswordModal({
             </button>
 
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
               disabled={isSubmitting}
               type="submit"
             >

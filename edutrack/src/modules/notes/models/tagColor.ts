@@ -21,10 +21,11 @@ const luminance = (hex: string): number => {
 const contrastRatio = (first: number, second: number): number =>
   (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
 
-export const getTagTextColor = (backgroundColor: string): string => {
+export const needsLightText = (backgroundColor: string): boolean => {
   const backgroundLuminance = luminance(backgroundColor)
   return contrastRatio(backgroundLuminance, luminance(LIGHT_TEXT))
     > contrastRatio(backgroundLuminance, luminance(DARK_TEXT))
-    ? LIGHT_TEXT
-    : DARK_TEXT
 }
+
+export const getTagTextColor = (backgroundColor: string): string =>
+  needsLightText(backgroundColor) ? LIGHT_TEXT : DARK_TEXT

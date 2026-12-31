@@ -24,6 +24,7 @@ interface ServerToClientEvents {
   'notes:comment-deleted': (payload: { noteId: string; commentId: string }) => void
   'notes:cursor-updated': (payload: NoteRemoteCursorEventPayload) => void
   'notes:cursor-removed': (payload: { noteId: string; userId: string }) => void
+  'notes:access-changed': (payload: { noteId: string }) => void
 }
 
 interface ClientToServerEvents {

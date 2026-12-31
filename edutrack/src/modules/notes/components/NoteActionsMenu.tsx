@@ -7,12 +7,24 @@ import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 interface NoteActionsMenuProps {
   compact?: boolean
   isDuplicating: boolean
-  onDelete?: () => void
+  isPinned?: boolean
+  onDelete?: (() => void) | undefined
   onDuplicate: () => void
+  onMoveToFolder?: (() => void) | undefined
   onTags: () => void
+  onTogglePin?: (() => void) | undefined
 }
 
-export function NoteActionsMenu({ compact = false, isDuplicating, onDelete, onDuplicate, onTags }: NoteActionsMenuProps) {
+export function NoteActionsMenu({
+  compact = false,
+  isDuplicating,
+  isPinned = false,
+  onDelete,
+  onDuplicate,
+  onMoveToFolder,
+  onTags,
+  onTogglePin,
+}: NoteActionsMenuProps) {
   const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -56,7 +68,8 @@ export function NoteActionsMenu({ compact = false, isDuplicating, onDelete, onDu
     if (rect) {
       const margin = 12
       const width = Math.min(224, window.innerWidth - margin * 2)
-      const estimatedHeight = onDelete ? 156 : 108
+      const itemCount = 2 + [onTogglePin, onMoveToFolder, onDelete].filter(Boolean).length
+      const estimatedHeight = itemCount * 44 + 18
       const left = Math.min(
         Math.max(margin, rect.right - width),
         window.innerWidth - width - margin,
@@ -76,10 +89,22 @@ export function NoteActionsMenu({ compact = false, isDuplicating, onDelete, onDu
       </button>
       {isOpen && createPortal(
         <div className="glass-panel fixed z-50 rounded-2xl p-2 shadow-2xl" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} ref={popupRef} role="menu" style={{ left: menuPosition.left, top: menuPosition.top, width: menuPosition.width }}>
+          {onTogglePin && (
+            <button className="account-menu-item w-full" onClick={() => runAndClose(onTogglePin)} role="menuitem" type="button">
+              <NoteActionIcon name={isPinned ? 'unpin' : 'pin'} />
+              <span>{t(isPinned ? 'notes.actions.unpin' : 'notes.actions.pin')}</span>
+            </button>
+          )}
           <button className="account-menu-item w-full" onClick={() => runAndClose(onTags)} role="menuitem" type="button">
             <NoteActionIcon name="tag" />
             <span>{t('notes.actions.tags')}</span>
           </button>
+          {onMoveToFolder && (
+            <button className="account-menu-item w-full" onClick={() => runAndClose(onMoveToFolder)} role="menuitem" type="button">
+              <NoteActionIcon name="folderMove" />
+              <span>{t('notes.actions.moveToFolder')}</span>
+            </button>
+          )}
           <button className="account-menu-item w-full" disabled={isDuplicating} onClick={() => runAndClose(onDuplicate)} role="menuitem" type="button">
             <NoteActionIcon name="duplicate" />
             <span>{t(isDuplicating ? 'notes.actions.duplicating' : 'notes.actions.duplicate')}</span>

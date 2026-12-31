@@ -9,6 +9,8 @@ export interface ChatPresenceContextValue {
   showReadReceipts: boolean
   soundEnabled: boolean
   messageBannerEnabled: boolean
+  composerGuideSeen: boolean
+  markComposerGuideSeen: () => void
   updatePrivacyState: (next: {
     showActivityStatus?: boolean
     showReadReceipts?: boolean

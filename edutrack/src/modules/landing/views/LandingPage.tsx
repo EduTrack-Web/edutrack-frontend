@@ -7,13 +7,12 @@ import {
   LANDING_FLOW_STEPS,
 } from '@/modules/landing/models/landingContent'
 import { Icon } from '@/shared/components/Icon'
-import { Logo } from '@/shared/components/layout/Logo'
 
 export function LandingPage() {
   const { t } = useTranslation()
 
   return (
-    <div className="overflow-x-hidden px-4 pb-8 sm:px-6">
+    <div className="overflow-x-hidden px-3 pb-3">
       <section className="mx-auto grid max-w-7xl items-center gap-8 pt-4 pb-12 sm:pt-8 sm:pb-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
         <div className="min-w-0">
           <span className="inline-flex items-center rounded-full border border-palette-700/25 bg-white px-3.5 py-1.5 text-[11px] font-extrabold tracking-widest text-palette-900 uppercase shadow-2xs dark:border-palette-200/20 dark:bg-white/8 dark:text-palette-200">
@@ -130,52 +129,6 @@ export function LandingPage() {
           </div>
         </div>
       </section>
-
-      <footer className="mx-auto mt-6 max-w-7xl border-t border-slate-200/80 pt-6 dark:border-white/10">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-md space-y-2">
-            <Logo />
-            <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">
-              {t('landing.footerTagline')}
-            </p>
-          </div>
-
-          <nav className="flex flex-wrap items-center gap-2 sm:gap-3" aria-label={t('landing.footerNavAria')}>
-            <a
-              className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-200/60 hover:text-palette-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-              href="#features"
-            >
-              {t('landing.footerFeatures')}
-            </a>
-            <a
-              className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-200/60 hover:text-palette-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-              href="#workflow"
-            >
-              {t('landing.footerWorkflow')}
-            </a>
-            <Link
-              className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-bold text-slate-600 transition hover:bg-slate-200/60 hover:text-palette-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-              to="/login"
-            >
-              {t('landing.footerLogin')}
-            </Link>
-            <Link
-              className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-bold text-palette-900 transition hover:bg-palette-100/70 dark:text-palette-200 dark:hover:bg-white/10"
-              to="/register"
-            >
-              {t('landing.footerRegister')}
-            </Link>
-          </nav>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
-          <p>{t('landing.footerCopyright')}</p>
-          <p className="flex flex-wrap gap-x-4 gap-y-1">
-            <Link className="transition hover:text-palette-900 hover:underline dark:hover:text-white" to="/privacy-policy">{t('common.footer.privacy')}</Link>
-            <Link className="transition hover:text-palette-900 hover:underline dark:hover:text-white" to="/terms">{t('common.footer.terms')}</Link>
-          </p>
-        </div>
-      </footer>
     </div>
   )
 }

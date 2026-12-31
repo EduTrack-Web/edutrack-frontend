@@ -41,7 +41,7 @@ export function NotePresenceAvatars({ viewers }: NotePresenceAvatarsProps) {
             title={tooltip}
           >
             {avatarSrc ? (
-              <img alt={viewer.fullName} className="size-full object-cover" src={avatarSrc} />
+              <img alt={viewer.fullName} className="size-full rounded-full object-cover" src={avatarSrc} />
             ) : (
               <span aria-hidden="true">{viewer.fullName.trim().charAt(0).toUpperCase() || '?'}</span>
             )}

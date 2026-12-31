@@ -12,12 +12,13 @@ import type {
 import { notesApi } from '@/modules/notes/services/notesApi'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 type PendingShareAction =
   | { type: 'set'; user: NoteShareUser; permission: NotePermission }
   | { type: 'remove'; user: NoteCollaborator }
 
-export function useNoteShareViewModel() {
+export function useNoteShareViewModel(onPendingCountChange?: (noteId: string, count: number) => void) {
   const { t, tApi } = useTranslation()
   const { showToast } = useToast()
   const [noteId, setNoteId] = useState<string | null>(null)
@@ -25,6 +26,7 @@ export function useNoteShareViewModel() {
   const [currentRole, setCurrentRole] = useState<NoteAccessRole>('view')
   const [owner, setOwner] = useState<NoteShareUser | null>(null)
   const [collaborators, setCollaborators] = useState<NoteCollaborator[]>([])
+  const [sharedFolder, setSharedFolder] = useState<{ id: string; name: string } | null>(null)
   const [accessRequests, setAccessRequests] = useState<NoteAccessRequestItem[]>([])
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<NoteShareUser[]>([])
@@ -34,6 +36,17 @@ export function useNoteShareViewModel() {
   const [isSaving, setIsSaving] = useState(false)
   const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null)
   const [pendingAction, setPendingAction] = useState<PendingShareAction | null>(null)
+  useUserProfilePatch((patch) => {
+    setOwner(patch)
+    setCollaborators(patch)
+    setAccessRequests(patch)
+    setResults(patch)
+  })
+
+  const applyAccessRequests = (targetNoteId: string, requests: NoteAccessRequestItem[]) => {
+    setAccessRequests(requests)
+    onPendingCountChange?.(targetNoteId, requests.length)
+  }
 
   const open = async (targetNote: NoteSummary) => {
     setNoteId(targetNote.id)
@@ -41,6 +54,7 @@ export function useNoteShareViewModel() {
     setCurrentRole(targetNote.access.role)
     setOwner(targetNote.owner ?? null)
     setCollaborators([])
+    setSharedFolder(null)
     setAccessRequests([])
     setQuery('')
     setResults([])
@@ -54,11 +68,12 @@ export function useNoteShareViewModel() {
     try {
       const [collabResult, requestsResult] = await Promise.all([
         notesApi.getCollaborators(targetNote.id),
-        notesApi.getAccessRequests(targetNote.id).catch(() => ({ data: { requests: [] as NoteAccessRequestItem[] } })),
+        notesApi.getAccessRequests(targetNote.id).catch(() => null),
       ])
       setOwner(collabResult.data.owner)
       setCollaborators(collabResult.data.collaborators)
-      setAccessRequests(requestsResult.data.requests)
+      setSharedFolder(collabResult.data.sharedFolder ?? null)
+      if (requestsResult) applyAccessRequests(targetNote.id, requestsResult.data.requests)
     } catch (error) {
       setNoteId(null)
       showToast(error instanceof ApiError ? error.message : t('notes.share.loadError'), 'error')
@@ -115,6 +130,10 @@ export function useNoteShareViewModel() {
           return [...withoutTarget, result.data.collaborator].sort((left, right) => left.username.localeCompare(right.username))
         })
         showToast(tApi(result.message, 'notes.share.updatedToast'), 'success')
+        if (accessRequests.some((item) => item.requester.id === result.data.collaborator.id)) {
+          const refreshed = await notesApi.getAccessRequests(noteId).catch(() => null)
+          if (refreshed) applyAccessRequests(noteId, refreshed.data.requests)
+        }
       } else {
         const result = await notesApi.removeCollaborator(noteId, pendingAction.user.id)
         setCollaborators((current) => current.filter((item) => item.id !== pendingAction.user.id))
@@ -139,7 +158,7 @@ export function useNoteShareViewModel() {
     setRespondingRequestId(requestId)
     try {
       const result = await notesApi.respondAccessRequest(noteId, requestId, decision, grantedPermission)
-      setAccessRequests((current) => current.filter((item) => item.id !== requestId))
+      applyAccessRequests(noteId, accessRequests.filter((item) => item.id !== requestId))
       if (decision === 'approved') {
         const refreshed = await notesApi.getCollaborators(noteId)
         setCollaborators(refreshed.data.collaborators)
@@ -159,6 +178,7 @@ export function useNoteShareViewModel() {
     shareUrl,
     owner,
     collaborators,
+    sharedFolder,
     accessRequests,
     query,
     results,

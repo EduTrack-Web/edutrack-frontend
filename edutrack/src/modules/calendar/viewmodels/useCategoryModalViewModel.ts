@@ -37,7 +37,7 @@ interface UseCategoryModalViewModelParams {
   isOpen: boolean
   initialCategory?: CalendarCategory | null
   onClose: () => void
-  onSaved: () => void
+  onSaved: () => void | Promise<void>
 }
 
 export function useCategoryModalViewModel({
@@ -142,13 +142,17 @@ export function useCategoryModalViewModel({
   const canEditCategory = !initialCategory || myRole === 'owner' || myRole === 'admin'
   const canDeleteCategory = Boolean(initialCategory && myRole === 'owner')
 
-  const handleNameChange = (value: string) => {
-    setName(value)
+  const clearError = (field: string) => {
     setErrors((prev) => {
       const next = { ...prev }
-      delete next.name
+      delete next[field]
       return next
     })
+  }
+
+  const handleNameChange = (value: string) => {
+    setName(value)
+    clearError('name')
   }
 
   const handleAddReminder = () => {
@@ -164,6 +168,7 @@ export function useCategoryModalViewModel({
 
   const handleRemoveReminder = (id: string) => {
     setReminderRows((prev) => prev.filter((r) => r.id !== id))
+    clearError('settings')
   }
 
   const handleUpdateReminder = (
@@ -174,6 +179,7 @@ export function useCategoryModalViewModel({
     setReminderRows((prev) =>
       prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)),
     )
+    clearError('settings')
   }
 
   const resolveSharedMember = async (rawInput: string): Promise<CategoryMember | null> => {
@@ -327,8 +333,8 @@ export function useCategoryModalViewModel({
     try {
       setIsSubmitting(true)
       await calendarApi.deleteCategory(initialCategory.id)
+      await onSaved()
       setShowDeleteConfirm(false)
-      onSaved()
       onClose()
     } catch {
       setGeneralError(t('calendar.category.errDelete'))
@@ -346,8 +352,8 @@ export function useCategoryModalViewModel({
       } else {
         await calendarApi.leaveCategory(initialCategory.id)
       }
+      await onSaved()
       setShowLeaveConfirm(false)
-      onSaved()
       onClose()
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }

@@ -17,6 +17,7 @@ import {
   toggleSelectedEvent,
   type CustomPeriod,
   type EventPeriod,
+  type EventSortOrder,
 } from '@/modules/chat/models/chatEventPicker'
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
@@ -55,6 +56,7 @@ export function ChatShareEventsDialog({ disabled, onClose, onShareLink }: ChatSh
   const [isSending, setIsSending] = useState(false)
   const [query, setQuery] = useState('')
   const [calendarId, setCalendarId] = useState('')
+  const [sortOrder, setSortOrder] = useState<EventSortOrder>('latest')
   const [period, setPeriod] = useState<EventPeriod>('all')
   const [customUnit, setCustomUnit] = useState<CustomPeriod['unit']>('day')
   const [customDate, setCustomDate] = useState(() => toIsoDay(new Date()))
@@ -119,8 +121,8 @@ export function ChatShareEventsDialog({ disabled, onClose, onShareLink }: ChatSh
       query,
       calendarId,
       range: resolvePeriodRange(period, custom, now, weekStartsOn),
-    }))
-  }, [calendarId, customDate, customMonth, customUnit, customYear, events, now, period, query, weekStartsOn])
+    }, sortOrder))
+  }, [calendarId, customDate, customMonth, customUnit, customYear, events, now, period, query, sortOrder, weekStartsOn])
 
   const yearOptions = useMemo(
     () => listEventYears(events, now.getFullYear()).map((year) => ({ value: String(year), label: String(year) })),
@@ -226,13 +228,26 @@ export function ChatShareEventsDialog({ disabled, onClose, onShareLink }: ChatSh
                 value={query}
               />
             </div>
-            <ThemeSelect
-              ariaLabel={t('chat.eventPicker.calendarFilter')}
-              className="min-h-10 sm:w-48"
-              onChange={setCalendarId}
-              options={calendarOptions}
-              value={calendarId}
-            />
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <ThemeSelect
+                align="left"
+                ariaLabel={t('chat.eventPicker.calendarFilter')}
+                className="min-h-10 w-full sm:w-40"
+                onChange={setCalendarId}
+                options={calendarOptions}
+                value={calendarId}
+              />
+              <ThemeSelect
+                ariaLabel={t('chat.eventPicker.sort')}
+                className="min-h-10 w-full sm:w-44"
+                onChange={setSortOrder}
+                options={[
+                  { value: 'latest', label: t('chat.eventPicker.sortLatest') },
+                  { value: 'earliest', label: t('chat.eventPicker.sortEarliest') },
+                ]}
+                value={sortOrder}
+              />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">

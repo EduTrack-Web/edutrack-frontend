@@ -1,7 +1,7 @@
 import type { NoteBackground } from '@/modules/notes/config/notes.config'
 
 export interface NoteContentMark {
-  type: 'bold' | 'italic' | 'underline' | 'textStyle'
+  type: 'bold' | 'italic' | 'underline' | 'strike' | 'highlight' | 'link' | 'textStyle'
   attrs?: Record<string, unknown>
 }
 
@@ -23,6 +23,8 @@ export interface NoteAccess {
   canComment: boolean
   canManageAccess: boolean
   isSharedWithMe: boolean
+  sharedFolderId?: string
+  canTrash?: boolean
 }
 
 export interface NoteShareUser {
@@ -43,6 +45,9 @@ export interface NoteSummary {
   updatedAt: string
   access: NoteAccess
   owner?: NoteShareUser
+  pendingAccessRequestCount?: number | undefined
+  isPinned?: boolean | undefined
+  folderId?: string | null | undefined
 }
 
 export interface NoteListItem extends NoteSummary {
@@ -60,8 +65,22 @@ export interface LinkedCalendarEvent {
   title: string
   startDate: string
   endDate: string
+  occurrences?: NoteLinkDayRange[]
+  occurrenceDate?: string
   eventPermission?: NoteEventSharePermission
   canManageEventPermission?: boolean
+}
+
+export type NoteLinkScope = 'this' | 'following' | 'all'
+
+export interface NoteLinkTarget {
+  scope: NoteLinkScope
+  occurrence: string
+}
+
+export interface NoteLinkDayRange {
+  from: string | null
+  to: string | null
 }
 
 export interface LinkedNote {
@@ -70,11 +89,13 @@ export interface LinkedNote {
   canEdit: boolean
   eventPermission?: NoteEventSharePermission
   canManageEventPermission?: boolean
+  occurrences?: NoteLinkDayRange[]
 }
 
 export interface TrashedNoteSummary extends NoteSummary {
   deletedAt: string
   purgeAt: string
+  deletedBy?: NoteShareUser
 }
 
 export interface NoteTag {
@@ -82,6 +103,41 @@ export interface NoteTag {
   name: string
   color: string
   createdAt: string
+}
+
+export type NoteListView = 'all' | 'tags' | 'folders'
+
+export interface BlankNote {
+  id: string
+  title: string
+}
+
+export interface NoteFolder {
+  id: string
+  name: string
+  parentId: string | null
+  isShared?: boolean
+  permission?: NotePermission
+  owner?: NoteShareUser
+}
+
+export interface NoteFolderSharing {
+  collaborators: NoteCollaborator[]
+  events: (LinkedCalendarEvent & { eventPermission: NoteEventSharePermission })[]
+  inheritedFrom: { id: string; name: string }[]
+}
+
+export interface NoteLinkedFolder {
+  id: string
+  name: string
+  role: NoteAccessRole
+  eventPermission: NoteEventSharePermission
+  occurrences?: NoteLinkDayRange[]
+}
+
+export interface NotePlacement {
+  isPinned: boolean
+  folderId: string | null
 }
 
 export interface NoteCollaborator extends NoteShareUser {
@@ -117,11 +173,18 @@ export interface NoteRealtimeUpdatePayload {
   }
 }
 
+export interface NoteCommentAnchor {
+  before: string
+  after: string
+  start: number
+}
+
 export interface NoteCommentItem {
   id: string
   noteId: string
   content: string
   quote?: string
+  anchor?: NoteCommentAnchor
   createdAt: string
   author: NoteShareUser
   canDelete: boolean
@@ -141,6 +204,13 @@ export interface UpdateNoteInput {
   title: string
   content: NoteContentNode
   background: NoteBackground
+}
+
+export interface NoteFileInfo {
+  id: string
+  name: string
+  size: number
+  mimeType: string
 }
 
 export interface NoteImageUploadResult {

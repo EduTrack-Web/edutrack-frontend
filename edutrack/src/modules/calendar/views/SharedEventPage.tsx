@@ -80,7 +80,7 @@ export function SharedEventPage() {
                 </p>
               </div>
               <button
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
                 onClick={vm.navigateToCalendar}
                 type="button"
               >

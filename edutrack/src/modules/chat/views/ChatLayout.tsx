@@ -2,6 +2,7 @@ import { Outlet, useMatch, useNavigate } from 'react-router-dom'
 
 import { BlockUserDialog } from '@/modules/chat/components/BlockUserDialog'
 import { ChatGroupSidebar } from '@/modules/chat/components/ChatGroupSidebar'
+import { ClearHistoryDialog } from '@/modules/chat/components/ClearHistoryDialog'
 import { CreateChatGroupDialog } from '@/modules/chat/components/CreateChatGroupDialog'
 import { chatApi } from '@/modules/chat/services/chatApi'
 import { useChatViewModel } from '@/modules/chat/viewmodels/useChatViewModel'
@@ -39,6 +40,13 @@ export function ChatLayout() {
     if (await vm.confirmBlock() && openConversation?.participant.id === targetId) navigate('/chat', { replace: true })
   }
 
+  const handleConfirmClear = async () => {
+    const cleared = await vm.confirmClear()
+    if (cleared?.conversationType === 'direct' && cleared.conversationId === directConversationMatch?.params.conversationId) {
+      navigate('/chat', { replace: true })
+    }
+  }
+
   return (
     <>
       <div className="content-card flex h-full min-h-0 w-full max-w-none flex-col overflow-hidden lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)] dark:border-white/10 dark:bg-[#070e1b]">
@@ -53,15 +61,15 @@ export function ChatLayout() {
             groups={vm.groups}
             isLoading={vm.isLoading}
             incomingRequestCount={vm.incomingRequestCount}
+            onClearHistory={vm.requestClear}
             onCreateGroup={vm.openCreateGroup}
             onFriendRequestSent={vm.silentReload}
             onOpenSelfChat={handleOpenSelfChat}
-            outgoingRequestCount={vm.outgoingRequestCount}
           />
         </div>
 
         <div className={isContentOpen ? 'h-full min-h-0 min-w-0 flex-1' : 'hidden min-h-0 min-w-0 lg:block lg:h-full'}>
-          <Outlet context={{ vm }} />
+          <Outlet context={{ vm }} key={vm.clearedCount} />
         </div>
       </div>
 
@@ -71,6 +79,14 @@ export function ChatLayout() {
           onCancel={vm.cancelBlock}
           onConfirm={() => void handleConfirmBlock()}
           user={vm.blockTarget}
+        />
+      )}
+      {vm.clearTarget && (
+        <ClearHistoryDialog
+          isSaving={vm.busyId === vm.clearTarget.conversationId}
+          onCancel={vm.cancelClear}
+          onConfirm={() => void handleConfirmClear()}
+          target={vm.clearTarget}
         />
       )}
       {vm.isCreateGroupOpen && (

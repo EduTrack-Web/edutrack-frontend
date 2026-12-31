@@ -117,7 +117,7 @@ export function EventAttendeesSection({
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${
                       vm.guestCanModify
                         ? 'border-blue-500/40 bg-blue-50/80 text-blue-700 dark:border-blue-400/40 dark:bg-blue-950/40 dark:text-blue-300'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                     }`}
                   >
                     <input
@@ -132,7 +132,7 @@ export function EventAttendeesSection({
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${
                       vm.guestCanInviteOthers
                         ? 'border-blue-500/40 bg-blue-50/80 text-blue-700 dark:border-blue-400/40 dark:bg-blue-950/40 dark:text-blue-300'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                     }`}
                   >
                     <input
@@ -147,7 +147,7 @@ export function EventAttendeesSection({
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition-colors select-none ${
                       vm.guestCanSeeGuestList
                         ? 'border-blue-500/40 bg-blue-50/80 text-blue-700 dark:border-blue-400/40 dark:bg-blue-950/40 dark:text-blue-300'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100/70 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                     }`}
                   >
                     <input
@@ -213,7 +213,7 @@ export function EventAttendeesSection({
                         {t('calendar.event.approveRequest')}
                       </button>
                       <button
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:hover:bg-white/15 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
                         disabled={vm.handlingRequestId === req.id}
                         onClick={() => void vm.handleRespondJoinRequest(req.id, 'rejected')}
                         type="button"
@@ -232,10 +232,10 @@ export function EventAttendeesSection({
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {vm.guests.map((g) => (
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200"
+                    className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200"
                     key={g.email}
                   >
-                    <span>{g.email}</span>
+                    <span className="min-w-0 break-all">{g.email}</span>
                     {g.status === 'accepted' ? (
                       <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                         {t('calendar.event.guestAccepted')}

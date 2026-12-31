@@ -59,6 +59,7 @@ interface ChatGroupManagementPanelProps {
   onRemoveMember: (memberId: string) => Promise<void>
   onLeaveGroup: () => Promise<void>
   onReportGroup: () => void
+  onClearHistory: () => void
   onJumpToMessage: (messageId: string) => void
   onUnpin: (messageId: string) => Promise<void>
 }
@@ -87,6 +88,7 @@ export function ChatGroupManagementPanel({
   onRemoveMember,
   onLeaveGroup,
   onReportGroup,
+  onClearHistory,
   onJumpToMessage,
   onUnpin,
 }: ChatGroupManagementPanelProps) {
@@ -196,7 +198,7 @@ export function ChatGroupManagementPanel({
               />
               <button
                 aria-label={t('chat.groupPanel.changeAvatarAria')}
-                className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border border-white bg-slate-100 text-palette-900 shadow-sm transition hover:bg-palette-50 hover:text-palette-900 disabled:opacity-50 dark:border-[#0b1424] dark:bg-[#111d33] dark:text-white dark:hover:bg-[#172642]"
+                className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full border border-white bg-slate-100 text-palette-900 shadow-sm transition hover:bg-palette-50 hover:text-palette-900 dark:hover:text-white disabled:opacity-50 dark:border-[#0b1424] dark:bg-[#111d33] dark:text-white dark:hover:bg-[#172642]"
                 disabled={isMutatingGroup}
                 onClick={() => avatarInputRef.current?.click()}
                 title={t('chat.groupPanel.changeAvatarAria')}
@@ -452,7 +454,7 @@ export function ChatGroupManagementPanel({
 
                           <div className="flex justify-end gap-1.5">
                             <button
-                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-white/75"
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-slate-100 dark:hover:bg-white/15 disabled:opacity-50 dark:border-[#1d3052] dark:bg-[#0b1424] dark:text-white/75"
                               disabled={isMutatingGroup}
                               onClick={() => void onRejectJoinRequest?.(req.id)}
                               type="button"
@@ -664,8 +666,9 @@ export function ChatGroupManagementPanel({
           pinnedMessages={pinnedMessages}
         />
 
-        {group.role !== 'owner' && (
-          <section className="pt-2">
+        <section className="pt-2">
+          <ChatModerationButton icon="trash" label={t('chat.clearHistory.groupAction')} onClick={onClearHistory} />
+          {group.role !== 'owner' && (<>
             <ChatModerationButton icon="flag" label={t('chat.report.groupAction')} onClick={onReportGroup} />
             {!isConfirmingLeave ? (
               <ChatModerationButton icon="logOut" label={t('chat.group.leaveGroup')} onClick={() => setIsConfirmingLeave(true)} />
@@ -678,8 +681,8 @@ export function ChatGroupManagementPanel({
                 </div>
               </div>
             )}
-          </section>
-        )}
+          </>)}
+        </section>
       </div>
     </div>
   )
@@ -729,7 +732,7 @@ function QuickCircleAction({
       onClick={onClick}
       type="button"
     >
-      <span className="grid size-9 place-items-center rounded-full bg-slate-100 text-palette-900 transition group-hover:bg-palette-50 group-hover:text-palette-900 dark:bg-[#111d33] dark:text-white dark:group-hover:bg-[#172642]">
+      <span className="grid size-9 place-items-center rounded-full bg-slate-100 text-palette-900 transition group-hover:bg-palette-50 group-hover:text-palette-900 dark:group-hover:text-white dark:bg-[#111d33] dark:text-white dark:group-hover:bg-[#172642]">
         <ChatActionIcon className="size-4" name={icon} />
       </span>
       <span>{label}</span>

@@ -35,7 +35,7 @@ export function Sidebar({ collapsed, items, mobileOpen, onCloseMobile, onToggleC
                       <Icon className="size-5 shrink-0" name={item.icon} />
                       {collapsed && (item.badge ?? 0) > 0 && (
                         <span
-                          aria-label={t('common.sidebar.unreadAria', { count: item.badge ?? 0 })}
+                          aria-label={item.badgeLabel}
                           className="absolute -top-2 -right-2.5 grid min-w-4.5 place-items-center rounded-full bg-red-600 px-1 text-[10px] leading-4 font-extrabold text-white shadow-xs"
                         >
                           {(item.badge ?? 0) > 99 ? '99+' : item.badge}
@@ -45,7 +45,7 @@ export function Sidebar({ collapsed, items, mobileOpen, onCloseMobile, onToggleC
                     {!collapsed && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
                     {!collapsed && (item.badge ?? 0) > 0 && (
                       <span
-                        aria-label={t('common.sidebar.unreadAria', { count: item.badge ?? 0 })}
+                        aria-label={item.badgeLabel}
                         className="ml-auto grid min-w-5 place-items-center rounded-full bg-red-600 px-1.5 text-[11px] leading-5 font-extrabold text-white shadow-xs"
                       >
                         {(item.badge ?? 0) > 99 ? '99+' : item.badge}

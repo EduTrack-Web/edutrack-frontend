@@ -123,6 +123,13 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: '/notifications',
+        lazy: async () => {
+          const { NotificationsPage } = await import('@/modules/notifications/views/NotificationsPage')
+          return { Component: NotificationsPage }
+        },
+      },
+      {
         path: '/chat',
         lazy: async () => {
           const { ChatLayout } = await import('@/modules/chat/views/ChatLayout')

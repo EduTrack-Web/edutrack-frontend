@@ -212,7 +212,7 @@ export const accountEn: Record<keyof typeof accountVi, string> = {
   'account.delete.caseInsensitiveHint': 'Case-insensitive.',
   'account.delete.keepBtn': 'Keep account',
   'account.delete.deleting': 'Permanently deleting…',
-  'account.delete.submitBtn': 'Confirm permanent deletion',
+  'account.delete.submitBtn': 'Delete permanently',
   'account.delete.otpResentToast': 'A new account deletion OTP has been sent to your email.',
   'account.delete.phraseError':
     'Please type your exact username "{username}" or "DELETE" to confirm.',

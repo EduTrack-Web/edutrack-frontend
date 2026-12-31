@@ -210,7 +210,7 @@ export const accountVi = {
   'account.delete.caseInsensitiveHint': 'Không phân biệt chữ hoa hay chữ thường.',
   'account.delete.keepBtn': 'Giữ tài khoản',
   'account.delete.deleting': 'Đang xóa vĩnh viễn…',
-  'account.delete.submitBtn': 'Xác nhận xóa tài khoản vĩnh viễn',
+  'account.delete.submitBtn': 'Xóa vĩnh viễn',
   'account.delete.otpResentToast': 'Mã OTP mới xác nhận xóa tài khoản đã được gửi đến email.',
   'account.delete.phraseError':
     'Vui lòng nhập chính xác tên tài khoản "{username}" hoặc chữ "DELETE" để xác nhận.',

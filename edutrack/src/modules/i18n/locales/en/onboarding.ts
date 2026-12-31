@@ -1,5 +1,4 @@
 export const onboardingEn = {
-  'onboarding.headerSubtitle': 'Complete your profile',
   'onboarding.logoutTitle': 'Sign out and return to sign in',
   'onboarding.logout': 'Sign out',
   'onboarding.skipAll': 'Skip & Go to workspace',

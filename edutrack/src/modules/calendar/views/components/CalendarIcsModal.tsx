@@ -70,7 +70,7 @@ export function CalendarIcsModal({
               {t('calendar.ics.exportDesc')}
             </p>
             <button
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-60 dark:border-white/10 dark:bg-white/10 dark:text-white"
+              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:hover:bg-white/15 disabled:opacity-60 dark:border-white/10 dark:bg-white/10 dark:text-white"
               disabled={vm.isExporting}
               onClick={() => void vm.handleExport()}
               type="button"
@@ -91,7 +91,7 @@ export function CalendarIcsModal({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <label className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-white/10 dark:bg-white/10 dark:text-white">
+                <label className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/10 dark:text-white">
                   <span>{vm.pendingFile ? t('calendar.ics.chooseOtherFile') : t('calendar.ics.chooseFile')}</span>
                   <input
                     accept=".ics,text/calendar"
@@ -104,7 +104,7 @@ export function CalendarIcsModal({
 
                 {vm.pendingFile && (
                   <button
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
                     disabled={vm.isImporting}
                     onClick={vm.clearPendingFile}
                     type="button"

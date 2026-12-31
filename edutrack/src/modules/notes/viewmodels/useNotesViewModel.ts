@@ -1,28 +1,51 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import {
+  NOTE_BULK_MAX_COUNT,
   NOTE_TAG_COLOR_OPTIONS,
   NOTE_TAG_MAX_PER_NOTE,
   NOTE_TAG_NAME_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
-import type { NoteListItem, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
+import type { NoteFolder, NoteListItem, NoteListView, NotePlacement, NoteSummary, NoteTag } from '@/modules/notes/models/notes.types'
+import { getNotesColumnCountForWidth, sortNotesNewestFirst } from '@/modules/notes/models/noteLayout'
 import {
-  distributeNotesIntoColumns,
-  getNotesColumnCountForWidth,
-  sortNotesNewestFirst,
-} from '@/modules/notes/models/noteLayout'
+  canTrashNote,
+  childFolders,
+  groupNotesByTags,
+  NOTE_FOLDER_SORTS,
+  notesInFolder,
+  sortFolderNotes,
+  sortPinnedFirst,
+  type NoteFolderSort,
+} from '@/modules/notes/models/noteOrganizer'
+import { rememberNoteListSearch } from '@/modules/notes/services/noteListLocation'
 import { notesApi } from '@/modules/notes/services/notesApi'
+import { useBlankNoteGuard } from '@/modules/notes/viewmodels/useBlankNoteGuard'
+import { useNoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
+import { useNoteSelection } from '@/modules/notes/viewmodels/useNoteSelection'
+import { useNoteTagGroups } from '@/modules/notes/viewmodels/useNoteTagGroups'
+import { NOTIFICATIONS_REFRESH_EVENT } from '@/modules/notifications/services/notificationEvents'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const getInitialColumnCount = (): number => {
   if (typeof window === 'undefined') return 3
   const estimatedContentWidth = window.innerWidth >= 768 ? window.innerWidth - 292 : window.innerWidth
   return getNotesColumnCountForWidth(estimatedContentWidth)
 }
+
+interface NoteSection {
+  key: string
+  title?: string
+  notes: NoteListItem[]
+}
+
+const isListView = (value: string | null): value is NoteListView =>
+  value === 'all' || value === 'tags' || value === 'folders'
 
 export function useNotesViewModel() {
   const navigate = useNavigate()
@@ -33,10 +56,12 @@ export function useNotesViewModel() {
   const [columnCount, setColumnCount] = useState(getInitialColumnCount)
   const [measuredCardHeights, setMeasuredCardHeights] = useState<Record<string, number>>({})
   const [isLoading, setIsLoading] = useState(true)
-  const [isCreating, setIsCreating] = useState(false)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busyNoteId, setBusyNoteId] = useState<string | null>(null)
   const [noteToTrash, setNoteToTrash] = useState<NoteSummary | null>(null)
+  const [bulkTrash, setBulkTrash] = useState<{ noteIds: string[]; skippedCount: number } | null>(null)
+  const [isTrashingMany, setIsTrashingMany] = useState(false)
+  const blankNoteGuard = useBlankNoteGuard()
   const [activeTagNoteId, setActiveTagNoteId] = useState<string | null>(null)
   const [availableTags, setAvailableTags] = useState<NoteTag[]>([])
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
@@ -53,6 +78,34 @@ export function useNotesViewModel() {
   const [filterTagIds, setFilterTagIds] = useState<string[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const searchRequestIdRef = useRef(0)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [canOrganize, setCanOrganize] = useState(false)
+  const [savedDefaultView, setSavedDefaultView] = useState<NoteListView>('all')
+  const [isSavingDefaultView, setIsSavingDefaultView] = useState(false)
+  const [reloadToken, setReloadToken] = useState(0)
+  useUserProfilePatch((patch) => {
+    setNotes(patch)
+  })
+
+  const applyPlacement = useCallback((noteId: string, placement: NotePlacement) => {
+    setNotes((current) => current.map((note) => (note.id === noteId ? { ...note, ...placement } : note)))
+  }, [])
+  const stopSelectingRef = useRef<() => void>(() => undefined)
+  const organizer = useNoteOrganizer({
+    onPlacementChange: applyPlacement,
+    onFolderDeleted: (folder: NoteFolder) => {
+      setNotes((current) => current.map((note) => (
+        note.folderId === folder.id ? { ...note, folderId: folder.parentId } : note
+      )))
+      setReloadToken((current) => current + 1)
+    },
+    onFolderMissing: () => setReloadToken((current) => current + 1),
+    onNotesMoved: (skippedCount) => {
+      stopSelectingRef.current()
+      if (skippedCount > 0) setReloadToken((current) => current + 1)
+    },
+  })
+  const { folders, setFolders } = organizer
 
   const loadNotes = useCallback(async () => {
     const requestId = searchRequestIdRef.current + 1
@@ -64,6 +117,9 @@ export function useNotesViewModel() {
       if (searchRequestIdRef.current !== requestId) return
       const hasSearchKeyword = searchQuery.trim().length > 0
       setNotes(hasSearchKeyword ? result.data.notes : sortNotesNewestFirst(result.data.notes))
+      setCanOrganize(Boolean(result.data.folders))
+      setFolders(result.data.folders ?? [], result.data.sharedFolders)
+      setSavedDefaultView(result.data.defaultView ?? 'all')
       if (result.data.invalidTagIds.length > 0) {
         setFilterTagIds((current) => current.filter((tagId) => !result.data.invalidTagIds.includes(tagId)))
         showToast(t('notes.vm.invalidFilterTags'), 'warning')
@@ -78,13 +134,39 @@ export function useNotesViewModel() {
         setIsSearching(false)
       }
     }
-  }, [filterTagIds, searchQuery, showToast, t])
+  }, [filterTagIds, searchQuery, setFolders, showToast, t])
 
   useEffect(() => {
     let active = true
     const timer = window.setTimeout(() => { if (active) void loadNotes() }, searchQuery ? 300 : 0)
     return () => { active = false; window.clearTimeout(timer) }
-  }, [loadNotes, searchQuery])
+  }, [loadNotes, reloadToken, searchQuery])
+
+  const setPendingAccessRequestCount = useCallback((noteId: string, count: number) => {
+    setNotes((current) => current.map((note) => (
+      note.id === noteId ? { ...note, pendingAccessRequestCount: count } : note
+    )))
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    const refreshCounts = () => {
+      void notesApi.getNotes(searchQuery, filterTagIds)
+        .then((result) => {
+          if (!active) return
+          const counts = new Map(result.data.notes.map((note) => [note.id, note.pendingAccessRequestCount]))
+          setNotes((current) => current.map((note) => (
+            counts.has(note.id) ? { ...note, pendingAccessRequestCount: counts.get(note.id) } : note
+          )))
+        })
+        .catch(() => undefined)
+    }
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, refreshCounts)
+    return () => {
+      active = false
+      window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, refreshCounts)
+    }
+  }, [filterTagIds, searchQuery])
 
   useEffect(() => {
     let active = true
@@ -96,15 +178,119 @@ export function useNotesViewModel() {
     return () => { active = false }
   }, [showToast, t])
 
-  const createNote = async () => {
-    if (isCreating) return
-    setIsCreating(true)
+  const hasKeyword = searchQuery.trim().length > 0
+  const hasSearchFilters = hasKeyword || filterTagIds.length > 0
+  const availableViews: readonly NoteListView[] = canOrganize ? ['all', 'tags', 'folders'] : ['all', 'tags']
+  const requestedView = searchParams.get('view')
+  const chosenView = isListView(requestedView) ? requestedView : savedDefaultView
+  const view = isLoading || availableViews.includes(chosenView) ? chosenView : 'all'
+  const requestedFolderId = searchParams.get('folder')
+  const currentFolderId = view === 'folders' && folders.some((folder) => folder.id === requestedFolderId)
+    ? requestedFolderId
+    : null
+  const isBrowsingFolders = view === 'folders' && !hasSearchFilters
+  const currentPermission = folders.find((folder) => folder.id === currentFolderId)?.permission
+  const isReadOnlyFolder = isBrowsingFolders && Boolean(currentPermission) && currentPermission !== 'edit'
+  const folderSort = NOTE_FOLDER_SORTS.find((sort) => sort === searchParams.get('sort')) ?? 'updated'
+
+  useEffect(() => {
+    const search = searchParams.toString()
+    rememberNoteListSearch(search ? `?${search}` : '')
+  }, [searchParams])
+
+  const tagGroups = useMemo(
+    () => (view === 'tags' ? groupNotesByTags(hasKeyword ? notes : sortPinnedFirst(notes), locale) : []),
+    [hasKeyword, locale, notes, view],
+  )
+  const tagView = useNoteTagGroups(tagGroups, columnCount, !hasSearchFilters)
+  const sections = useMemo((): NoteSection[] => {
+    if (view === 'tags') return []
+    if (hasKeyword) return [{ key: 'results', notes }]
+    if (isBrowsingFolders) {
+      return [{ key: 'folder', notes: sortFolderNotes(notesInFolder(notes, folders, currentFolderId), folderSort, locale) }]
+    }
+    const pinned = notes.filter((note) => note.isPinned)
+    if (pinned.length === 0) return [{ key: 'others', notes }]
+    const others = notes.filter((note) => !note.isPinned)
+    return [
+      { key: 'pinned', title: t('notes.pin.pinned'), notes: pinned },
+      ...(others.length > 0 ? [{ key: 'others', title: t('notes.pin.others'), notes: others }] : []),
+    ]
+  }, [currentFolderId, folderSort, folders, hasKeyword, isBrowsingFolders, locale, notes, t, view])
+  const visibleNotes = useMemo(
+    () => (view === 'tags' ? tagView.items.flatMap((group) => group.shownNotes) : sections.flatMap((section) => section.notes)),
+    [sections, tagView.items, view],
+  )
+  const selection = useNoteSelection(visibleNotes, `${view}/${currentFolderId ?? ''}`, canOrganize)
+  const { stop: stopSelecting } = selection
+  useEffect(() => { stopSelectingRef.current = stopSelecting }, [stopSelecting])
+  const isCurrentFolderEmpty = isBrowsingFolders
+    && sections.every((section) => section.notes.length === 0)
+    && childFolders(folders, currentFolderId, locale).length === 0
+
+  const saveDefaultView = async () => {
+    if (isSavingDefaultView || view === savedDefaultView) return
+    setIsSavingDefaultView(true)
     try {
-      const result = await notesApi.createNote()
-      navigate(`/notes/${result.data.note.id}`)
+      setSavedDefaultView((await notesApi.setDefaultView(view)).data.defaultView)
+      showToast(t('notes.view.defaultSaved'), 'success')
     } catch (error) {
+      showToast(error instanceof ApiError ? error.message : t('notes.view.defaultError'), 'error')
+    } finally {
+      setIsSavingDefaultView(false)
+    }
+  }
+
+  const createNote = () => {
+    const folderId = isBrowsingFolders ? currentFolderId : null
+    const reportError = (error: unknown) => {
+      if (error instanceof ApiError && error.code === 'NOTE_FOLDER_NOT_FOUND') setReloadToken((current) => current + 1)
       showToast(error instanceof ApiError ? error.message : t('notes.vm.createError'), 'error')
-      setIsCreating(false)
+    }
+    void blankNoteGuard.request({
+      create: () => notesApi.createNote(folderId)
+        .then((result) => navigate(`/notes/${result.data.note.id}`), reportError),
+      reuse: async (noteId) => {
+        try {
+          if (folderId) await notesApi.updatePlacement(noteId, { folderId })
+          navigate(`/notes/${noteId}`)
+        } catch (error) {
+          reportError(error)
+        }
+      },
+    })
+  }
+
+  const requestTrashSelected = () => {
+    const deletable = selection.selectedNotes.filter(canTrashNote)
+    if (deletable.length === 0) {
+      showToast(t('notes.select.trashOnlyShared'), 'warning')
+      return
+    }
+    setBulkTrash({
+      noteIds: deletable.map((note) => note.id),
+      skippedCount: selection.selectedNotes.length - deletable.length,
+    })
+  }
+
+  const trashSelected = async () => {
+    if (!bulkTrash || isTrashingMany) return
+    setIsTrashingMany(true)
+    const trashedIds = new Set<string>()
+    try {
+      for (let start = 0; start < bulkTrash.noteIds.length; start += NOTE_BULK_MAX_COUNT) {
+        const { data } = await notesApi.moveNotesToTrash(bulkTrash.noteIds.slice(start, start + NOTE_BULK_MAX_COUNT))
+        for (const id of data.noteIds) trashedIds.add(id)
+      }
+      showToast(t('notes.select.trashedToast', { count: trashedIds.size }), 'success')
+      stopSelecting()
+    } catch (error) {
+      showToast(error instanceof ApiError ? error.message : t('notes.vm.trashError'), 'error')
+    } finally {
+      setNotes((current) => current.filter((note) => !trashedIds.has(note.id)))
+      setBulkTrash(null)
+      setIsTrashingMany(false)
+      if (trashedIds.size < bulkTrash.noteIds.length) setReloadToken((current) => current + 1)
     }
   }
 
@@ -278,19 +464,47 @@ export function useNotesViewModel() {
     })
   }, [])
 
-  const noteColumns = useMemo(
-    () => distributeNotesIntoColumns(notes, columnCount, measuredCardHeights),
-    [columnCount, measuredCardHeights, notes],
-  )
-
   return {
     notes,
-    noteColumns,
+    sections,
+    tagView,
+    cardHeights: measuredCardHeights,
     columnCount,
+    organizer,
+    canOrganize,
+    view,
+    availableViews,
+    defaultView: canOrganize ? savedDefaultView : null,
+    isSavingDefaultView,
+    selectView: (nextView: NoteListView) => setSearchParams({ view: nextView }, { replace: true }),
+    saveDefaultView,
+    isBrowsingFolders,
+    isCurrentFolderEmpty,
+    currentFolderId,
+    openFolder: (folderId: string | null) =>
+      setSearchParams({
+        view: 'folders',
+        ...(folderId ? { folder: folderId } : {}),
+        ...(folderSort === 'updated' ? {} : { sort: folderSort }),
+      }),
+    selection,
+    folderSort,
+    setFolderSort: (sort: NoteFolderSort) => setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('view', 'folders')
+      if (sort === 'updated') next.delete('sort')
+      else next.set('sort', sort)
+      return next
+    }, { replace: true }),
+    folderNameOf: (note: NoteListItem) => (
+      view === 'folders' && hasSearchFilters
+        ? folders.find((folder) => folder.id === (note.folderId ?? note.access.sharedFolderId))?.name
+        : undefined
+    ),
     updateContainerWidth,
     reportCardHeights,
+    setPendingAccessRequestCount,
     isLoading,
-    isCreating,
     loadFailed,
     busyNoteId,
     noteToTrash,
@@ -309,8 +523,16 @@ export function useNotesViewModel() {
     searchQuery,
     filterTagIds,
     isSearching,
-    hasSearchFilters: searchQuery.trim().length > 0 || filterTagIds.length > 0,
+    hasSearchFilters,
     createNote,
+    isCreateBlocked: (isLoading && view === 'folders') || isReadOnlyFolder,
+    isReadOnlyFolder,
+    blankNoteGuard,
+    bulkTrash,
+    isTrashingMany,
+    requestTrashSelected,
+    trashSelected,
+    cancelTrashSelected: () => { if (!isTrashingMany) setBulkTrash(null) },
     duplicateNote,
     moveToTrash,
     requestMoveToTrash: (note: NoteSummary) => setNoteToTrash(note),

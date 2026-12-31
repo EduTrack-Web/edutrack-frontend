@@ -1,25 +1,46 @@
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorContent, useEditor, type Editor } from '@tiptap/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-import { EditorToolbarIcon } from '@/modules/notes/components/EditorToolbarIcon'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
+import { NoteBlockTools } from '@/modules/notes/components/NoteBlockTools'
+import { NoteEditorToolbar } from '@/modules/notes/components/NoteEditorToolbar'
+import { applySyncedContent, insertNoteFiles, saveNoteFormula } from '@/modules/notes/components/noteEditorCommands'
+import {
+  NoteCommentsExtension,
+  quoteRange,
+  readRangeText,
+  readSelectedRange,
+  setNoteCommentDraft,
+  setNoteComments,
+} from '@/modules/notes/components/noteCommentsExtension'
 import { createNoteExtensions } from '@/modules/notes/components/noteExtensions'
+import { NoteFormulaDialog, type NoteFormulaDraft } from '@/modules/notes/components/NoteFormulaDialog'
 import {
   RemoteCursorsExtension,
   remoteCursorsPluginKey,
 } from '@/modules/notes/components/remoteCursorsExtension'
-import { NOTE_IMAGE_FILE_ACCEPT } from '@/modules/notes/config/notes.config'
+import type { NoteTextRange } from '@/modules/notes/models/noteCommentAnchor'
+import {
+  compactNoteContent,
+  NOTE_FORMULA_MAX_LENGTH,
+  NOTE_TABLE_MAX_COLUMNS,
+  NOTE_TABLE_MAX_ROWS,
+} from '@/modules/notes/models/noteContentFormat'
+import { unwrapLatex } from '@/modules/notes/models/noteLatex'
 import type {
+  NoteCommentAnchor,
+  NoteCommentItem,
   NoteContentNode,
+  NoteFileInfo,
   NoteImageUploadResult,
   NoteRemoteCursor,
 } from '@/modules/notes/models/notes.types'
-import { GlassSelect } from '@/shared/components/GlassSelect'
 import { useToast } from '@/shared/viewmodels/useToast'
-import { ColorPickerButton } from '@/shared/components/ColorPickerButton'
 
 interface NoteEditorProps {
+  noteId: string
+  isRich?: boolean
   initialContent: NoteContentNode
   syncedContent?: NoteContentNode | null
   syncedVersion?: number
@@ -28,16 +49,20 @@ interface NoteEditorProps {
   onChange: (content: NoteContentNode) => void
   onReady: (content: NoteContentNode) => void
   onUploadImage: (file: File) => Promise<NoteImageUploadResult | undefined>
+  onUploadFile: (file: File) => Promise<NoteFileInfo | undefined>
   onCursorChange?: (selection: { from: number; to: number }) => void
   editable?: boolean
   canComment?: boolean
-  onCommentSelection?: (quote: string) => void
+  comments?: NoteCommentItem[]
+  hasCommentDraft?: boolean
+  onCommentSelection?: (quote: string, anchor: NoteCommentAnchor) => void
+  onEditorChange?: (editor: Editor | null) => void
 }
 
-const NOTE_COMMENT_QUOTE_MAX_LENGTH = 300
+const NO_COMMENTS: NoteCommentItem[] = []
 
 interface SelectionCommentAction {
-  quote: string
+  range: NoteTextRange
   top: number
   left: number
 }
@@ -59,12 +84,18 @@ const resolveSelectionPosition = (container: HTMLElement): { top: number; left: 
   return { top: Math.max(6, top), left }
 }
 
-type TextStyleValue = 'paragraph' | 'h1' | 'h2' | 'h3'
+const formulaFromSelection = (editor: Editor): NoteFormulaDraft => {
+  const { from, to } = editor.state.selection
+  const { latex, isBlock } = unwrapLatex(editor.state.doc.textBetween(from, to, '\n'))
+  const isFormula = isBlock !== undefined || latex.includes('\\')
+  return isFormula && latex.length <= NOTE_FORMULA_MAX_LENGTH ? { latex, isBlock: isBlock ?? false } : { latex: '', isBlock: false }
+}
 
-const toolbarButtonClass = (active: boolean): string =>
-  `note-toolbar-control${active ? ' is-active' : ''}`
+const readContent = (editor: Editor): NoteContentNode => compactNoteContent(editor.getJSON() as NoteContentNode)
 
 export function NoteEditor({
+  noteId,
+  isRich = false,
   initialContent,
   syncedContent,
   syncedVersion = 0,
@@ -73,25 +104,30 @@ export function NoteEditor({
   onChange,
   onReady,
   onUploadImage,
+  onUploadFile,
   onCursorChange,
   editable = true,
   canComment = false,
+  comments = NO_COMMENTS,
+  hasCommentDraft = false,
+  onEditorChange,
   onCommentSelection,
 }: NoteEditorProps) {
   const { t } = useTranslation()
   const { showToast } = useToast()
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const editorContainerRef = useRef<HTMLDivElement>(null)
   const lastAppliedSyncRef = useRef(0)
   const onCursorChangeRef = useRef(onCursorChange)
-  const [contentError, setContentError] = useState<string | null>(null)
+  const isContentBrokenRef = useRef(false)
+  const [isContentBroken, setIsContentBroken] = useState(false)
+  const [formulaDraft, setFormulaDraft] = useState<NoteFormulaDraft | null>(null)
   const [selectionAction, setSelectionAction] = useState<SelectionCommentAction | null>(null)
 
   useEffect(() => {
     onCursorChangeRef.current = onCursorChange
   }, [onCursorChange])
 
-  const syncSelectionAction = useCallback((explicitQuote?: string) => {
+  const syncSelectionAction = useCallback((target: Editor) => {
     if (!canComment) {
       setSelectionAction(null)
       return
@@ -107,11 +143,8 @@ export function NoteEditor({
       setSelectionAction(null)
       return
     }
-    const quote = (explicitQuote ?? domSelection.toString())
-      .replace(/\s+/gu, ' ')
-      .trim()
-      .slice(0, NOTE_COMMENT_QUOTE_MAX_LENGTH)
-    if (!quote) {
+    const range = readSelectedRange(target)
+    if (!range || !readRangeText(target, range)) {
       setSelectionAction(null)
       return
     }
@@ -120,34 +153,55 @@ export function NoteEditor({
       setSelectionAction(null)
       return
     }
-    setSelectionAction({ quote, ...position })
+    setSelectionAction({ range, ...position })
   }, [canComment])
 
-  const textStyleOptions: ReadonlyArray<{ value: TextStyleValue; label: string }> = [
-    { value: 'paragraph', label: t('notes.toolbar.paragraph') },
-    { value: 'h1', label: t('notes.toolbar.h1') },
-    { value: 'h2', label: t('notes.toolbar.h2') },
-    { value: 'h3', label: t('notes.toolbar.h3') },
-  ]
+  const insertFiles = (target: Editor, files: File[], position?: number) => insertNoteFiles(target, files, {
+    uploadImage: onUploadImage,
+    ...(isRich ? { uploadFile: onUploadFile } : {}),
+  }, position)
+
+  const editFormula = useCallback((target: Editor, position: number) => {
+    const node = target.state.doc.nodeAt(position)
+    if (node) setFormulaDraft({ latex: String(node.attrs.latex), isBlock: node.type.name === 'mathBlock', position })
+  }, [])
+  const closeFormula = useCallback(() => setFormulaDraft(null), [])
 
   const editor = useEditor({
     extensions: [
-      ...createNoteExtensions(() => showToast(t('notes.toolbar.pastedImageSkipped'), 'warning')),
+      ...createNoteExtensions({
+        isRich,
+        noteId,
+        onImageSkipped: () => showToast(t('notes.toolbar.pastedImageSkipped'), 'warning'),
+        onFileSkipped: () => showToast(t('notes.files.pasteSkipped'), 'warning'),
+        onFiles: (target, files, position) => void insertFiles(target, files, position),
+        onEditFormula: editFormula,
+        onTableTooLarge: () => showToast(t('notes.tableTools.tooLarge', { rows: NOTE_TABLE_MAX_ROWS, columns: NOTE_TABLE_MAX_COLUMNS }), 'warning'),
+      }),
       RemoteCursorsExtension,
+      NoteCommentsExtension,
     ],
     content: initialContent,
     enableContentCheck: true,
     editable,
     editorProps: {
+      scrollMargin: { top: 150, right: 5, bottom: 24, left: 5 },
+      scrollThreshold: { top: 150, right: 0, bottom: 24, left: 0 },
       attributes: {
         class: 'note-editor-content',
         'aria-label': t('notes.editor.contentAria'),
       },
     },
-    onCreate: ({ editor: currentEditor }) => onReady(currentEditor.getJSON() as NoteContentNode),
-    onContentError: () => setContentError(t('notes.toolbar.incompatibleContent')),
+    onCreate: ({ editor: currentEditor }) => {
+      if (!isContentBrokenRef.current) onReady(readContent(currentEditor))
+    },
+    onContentError: () => {
+      isContentBrokenRef.current = true
+      setIsContentBroken(true)
+    },
     onUpdate: ({ editor: currentEditor }) => {
-      onChange(currentEditor.getJSON() as NoteContentNode)
+      if (isContentBrokenRef.current) return
+      onChange(readContent(currentEditor))
       if (currentEditor.isFocused) {
         const { from, to } = currentEditor.state.selection
         onCursorChangeRef.current?.({ from, to })
@@ -166,38 +220,17 @@ export function NoteEditor({
         setSelectionAction(null)
         return
       }
-      const excerpt = currentEditor.state.doc.textBetween(from, to, ' ')
-      syncSelectionAction(excerpt)
+      syncSelectionAction(currentEditor)
     },
   })
 
-  const toolbarState = useEditorState({
-    editor,
-    selector: ({ editor: currentEditor }) => ({
-      heading: currentEditor.isActive('heading', { level: 1 })
-        ? 'h1'
-        : currentEditor.isActive('heading', { level: 2 })
-          ? 'h2'
-          : currentEditor.isActive('heading', { level: 3 })
-            ? 'h3'
-            : 'paragraph',
-      bold: currentEditor.isActive('bold'),
-      italic: currentEditor.isActive('italic'),
-      underline: currentEditor.isActive('underline'),
-      bulletList: currentEditor.isActive('bulletList'),
-      orderedList: currentEditor.isActive('orderedList'),
-      taskList: currentEditor.isActive('taskList'),
-      textColor: currentEditor.getAttributes('textStyle').color,
-    }),
-  })
+  useEffect(() => {
+    editor?.setEditable(editable && !isContentBroken, false)
+  }, [editable, editor, isContentBroken])
 
   useEffect(() => {
-    editor?.setEditable(editable)
-  }, [editable, editor])
-
-  useEffect(() => {
-    if (!canComment) return undefined
-    const handleSelectionChange = () => syncSelectionAction()
+    if (!canComment || !editor) return undefined
+    const handleSelectionChange = () => { if (!editor.isDestroyed) syncSelectionAction(editor) }
     const handlePointerDown = (event: PointerEvent) => {
       if (!editorContainerRef.current?.contains(event.target as Node)) {
         setSelectionAction(null)
@@ -209,21 +242,23 @@ export function NoteEditor({
       document.removeEventListener('selectionchange', handleSelectionChange)
       document.removeEventListener('pointerdown', handlePointerDown)
     }
-  }, [canComment, syncSelectionAction])
+  }, [canComment, editor, syncSelectionAction])
+
+  useEffect(() => {
+    onEditorChange?.(editor)
+    return () => onEditorChange?.(null)
+  }, [editor, onEditorChange])
+
+  useEffect(() => { if (editor) setNoteComments(editor, comments) }, [comments, editor])
+
+  useEffect(() => { if (editor && !hasCommentDraft) setNoteCommentDraft(editor, null) }, [editor, hasCommentDraft])
 
   useEffect(() => {
     if (!editor || !syncedContent || syncedVersion <= lastAppliedSyncRef.current) return
     lastAppliedSyncRef.current = syncedVersion
-    const wasFocused = editor.isFocused
-    const { from, to } = editor.state.selection
-    editor.commands.setContent(syncedContent, { emitUpdate: false })
-    if (wasFocused) {
-      const maxPos = editor.state.doc.content.size
-      editor.commands.setTextSelection({
-        from: Math.max(0, Math.min(from, maxPos)),
-        to: Math.max(0, Math.min(to, maxPos)),
-      })
-    }
+    if (applySyncedContent(editor, syncedContent)) return
+    isContentBrokenRef.current = true
+    queueMicrotask(() => setIsContentBroken(true))
   }, [editor, syncedContent, syncedVersion])
 
   useEffect(() => {
@@ -231,83 +266,30 @@ export function NoteEditor({
     editor.view.dispatch(editor.state.tr.setMeta(remoteCursorsPluginKey, remoteCursors))
   }, [editor, remoteCursors])
 
-  const applyTextStyle = (value: TextStyleValue) => {
-    if (!editor) return
-    if (value === 'paragraph') editor.chain().focus().setParagraph().run()
-    else editor.chain().focus().setHeading({ level: Number(value.slice(1)) as 1 | 2 | 3 }).run()
-  }
-
-  const selectImage = async (file: File | undefined) => {
-    if (!file || !editor) return
-    const uploaded = await onUploadImage(file)
-    if (uploaded) {
-      editor.chain().focus().insertContent({
-        type: 'image',
-        attrs: {
-          src: uploaded.src,
-          publicId: uploaded.publicId,
-          alt: file.name,
-          title: null,
-          width: uploaded.width,
-          height: uploaded.height,
-        },
-      }).run()
-    }
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }
-
   if (!editor) return <div className="h-72 animate-pulse rounded-2xl bg-palette-100 dark:bg-white/5" />
 
   return (
     <div className="note-editor min-w-0 rounded-2xl border border-palette-200/80 bg-white/20 dark:border-white/10 dark:bg-black/5">
-      {editable && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-palette-200/70 p-1.5 dark:border-white/10" role="toolbar" aria-label={t('notes.toolbar.aria')}>
-          <GlassSelect
-            ariaLabel={t('notes.toolbar.textStyleAria')}
-            className="note-text-style-trigger"
-            menuClassName="note-text-style-menu"
-            onChange={applyTextStyle}
-            options={textStyleOptions}
-            value={(toolbarState?.heading ?? 'paragraph') as TextStyleValue}
-          />
-          <ColorPickerButton
-            ariaLabel={t('notes.toolbar.textColor')}
-            className={`${toolbarButtonClass(false)} relative`}
-            onChange={(color) => editor.chain().setColor(color).run()}
-            onEscape={() => editor.commands.focus()}
-            value={typeof toolbarState?.textColor === 'string' ? toolbarState.textColor : '#052659'}
-          >
-            <EditorToolbarIcon name="textColor" />
-            <span className="absolute inset-x-3 bottom-1.5 h-1 rounded-full" style={{ backgroundColor: typeof toolbarState?.textColor === 'string' ? toolbarState.textColor : '#052659' }} />
-          </ColorPickerButton>
-          <button aria-label={t('notes.toolbar.bold')} aria-pressed={toolbarState?.bold ?? false} className={toolbarButtonClass(toolbarState?.bold ?? false)} onClick={() => editor.chain().focus().toggleBold().run()} title={t('notes.toolbar.bold')} type="button"><EditorToolbarIcon name="bold" /></button>
-          <button aria-label={t('notes.toolbar.italic')} aria-pressed={toolbarState?.italic ?? false} className={toolbarButtonClass(toolbarState?.italic ?? false)} onClick={() => editor.chain().focus().toggleItalic().run()} title={t('notes.toolbar.italic')} type="button"><EditorToolbarIcon name="italic" /></button>
-          <button aria-label={t('notes.toolbar.underline')} aria-pressed={toolbarState?.underline ?? false} className={toolbarButtonClass(toolbarState?.underline ?? false)} onClick={() => editor.chain().focus().toggleUnderline().run()} title={t('notes.toolbar.underline')} type="button"><EditorToolbarIcon name="underline" /></button>
-          <button aria-label={t('notes.toolbar.bulletList')} aria-pressed={toolbarState?.bulletList ?? false} className={toolbarButtonClass(toolbarState?.bulletList ?? false)} onClick={() => editor.chain().focus().toggleBulletList().run()} title={t('notes.toolbar.bulletList')} type="button"><EditorToolbarIcon name="bulletList" /></button>
-          <button aria-label={t('notes.toolbar.orderedList')} aria-pressed={toolbarState?.orderedList ?? false} className={toolbarButtonClass(toolbarState?.orderedList ?? false)} onClick={() => editor.chain().focus().toggleOrderedList().run()} title={t('notes.toolbar.orderedList')} type="button"><EditorToolbarIcon name="orderedList" /></button>
-          <button aria-label={t('notes.toolbar.taskList')} aria-pressed={toolbarState?.taskList ?? false} className={toolbarButtonClass(toolbarState?.taskList ?? false)} onClick={() => editor.chain().focus().toggleTaskList().run()} title={t('notes.toolbar.taskList')} type="button"><EditorToolbarIcon name="taskList" /></button>
-          <button aria-label={t('notes.toolbar.insertImage')} className={toolbarButtonClass(false)} disabled={isUploadingImage} onClick={() => fileInputRef.current?.click()} title={t('notes.toolbar.insertImage')} type="button">
-            {isUploadingImage
-              ? <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              : <EditorToolbarIcon name="image" />}
-          </button>
-          <input
-            accept={NOTE_IMAGE_FILE_ACCEPT}
-            className="sr-only"
-            onChange={(event) => void selectImage(event.target.files?.[0])}
-            ref={fileInputRef}
-            type="file"
-          />
-        </div>
+      {editable && !isContentBroken && (
+        <NoteEditorToolbar
+          editor={editor}
+          isRich={isRich}
+          isUploading={isUploadingImage}
+          onInsertFiles={(files) => void insertFiles(editor, files)}
+          onInsertFormula={() => setFormulaDraft(formulaFromSelection(editor))}
+        />
       )}
-      {contentError && <p className="m-3 text-sm font-semibold text-red-600" role="alert">{contentError}</p>}
+      {isContentBroken && <p className="m-3 text-sm font-semibold text-red-600 dark:text-red-300" role="alert">{t('notes.toolbar.incompatibleContent')}</p>}
       <div className="relative min-w-0" ref={editorContainerRef}>
         {canComment && selectionAction && onCommentSelection && (
           <button
             aria-label={t('notes.comments.quoteAction')}
             className="absolute z-20 grid size-9 place-items-center rounded-full border border-palette-200/90 bg-white text-palette-800 shadow-lg transition hover:scale-105 hover:bg-palette-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 dark:border-white/20 dark:bg-[#0d182b] dark:text-palette-100 dark:hover:bg-[#15243d]"
             onClick={() => {
-              onCommentSelection(selectionAction.quote)
+              const selected = quoteRange(editor, selectionAction.range)
+              if (!selected) return
+              setNoteCommentDraft(editor, selectionAction.range)
+              onCommentSelection(selected.quote, selected.anchor)
               setSelectionAction(null)
             }}
             onMouseDown={(event) => event.preventDefault()}
@@ -318,8 +300,23 @@ export function NoteEditor({
             <NoteActionIcon className="size-4" name="comment" />
           </button>
         )}
+        {isRich && editable && <NoteBlockTools containerRef={editorContainerRef} editor={editor} />}
         <EditorContent editor={editor} />
       </div>
+      {formulaDraft && (
+        <NoteFormulaDialog
+          draft={formulaDraft}
+          onCancel={closeFormula}
+          onSave={(latex, isBlock) => {
+            setFormulaDraft(null)
+            saveNoteFormula(editor, {
+              latex,
+              type: isBlock ? 'mathBlock' : 'mathInline',
+              ...(formulaDraft.position === undefined ? {} : { original: { position: formulaDraft.position, latex: formulaDraft.latex } }),
+            })
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -52,14 +52,14 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
                 />
                 <button
                   aria-label={t('chat.createGroup.selectAvatarAria')}
-                  className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-600 transition hover:border-palette-700 hover:bg-palette-50 hover:text-palette-900 dark:border-[#213352] dark:bg-[#111d33] dark:text-white/75 dark:hover:border-palette-500"
+                  className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-600 transition hover:border-palette-700 hover:bg-palette-50 dark:hover:bg-white/15 hover:text-palette-900 dark:hover:text-white dark:border-[#213352] dark:bg-[#111d33] dark:text-white/75 dark:hover:border-palette-500"
                   disabled={vm.isSubmitting}
                   onClick={() => avatarInputRef.current?.click()}
                   title={t('chat.createGroup.selectAvatarAria')}
                   type="button"
                 >
                   {vm.avatarPreviewUrl ? (
-                    <img alt={t('chat.createGroup.avatarPreviewAlt')} className="size-full object-cover" src={vm.avatarPreviewUrl} />
+                    <img alt={t('chat.createGroup.avatarPreviewAlt')} className="size-full rounded-full object-cover" src={vm.avatarPreviewUrl} />
                   ) : (
                     <ChatActionIcon className="size-5" name="camera" />
                   )}
@@ -122,7 +122,7 @@ export function CreateChatGroupDialog({ friends, onClose, onCreated }: CreateCha
                 </div>
               </div>
             </div>
-            {vm.fieldErrors.participantIds && <p className="mt-1.5 shrink-0 text-xs font-semibold text-red-600 dark:text-red-300">{vm.fieldErrors.participantIds}</p>}
+            {vm.fieldErrors.participantIds && <p className="mt-1.5 shrink-0 text-xs font-semibold text-red-600 dark:text-red-300" data-form-error>{vm.fieldErrors.participantIds}</p>}
           </div>
         </form>
 

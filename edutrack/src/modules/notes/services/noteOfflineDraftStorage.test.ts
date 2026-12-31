@@ -59,4 +59,15 @@ describe('noteOfflineDraftStorage', () => {
     noteOfflineDraftStorage.write('note-old', draft([{ type: 'textStyle', attrs: { color: 'rgb(1, 2, 3)' } }]))
     expect(noteOfflineDraftStorage.read('note-old')).toEqual(draft([]))
   })
+
+  it('không khôi phục nháp khác định dạng với trang hoặc với nội dung trên máy chủ', () => {
+    const doc = (type: string) => ({ type: 'doc', content: [{ type, content: [{ type: 'text', text: 'a' }] }] })
+    const draft = (type: string) => ({ title: 'Nháp', background: 'blue' as const, content: doc(type) })
+    noteOfflineDraftStorage.write('note-3', draft('paragraph'))
+    expect(noteOfflineDraftStorage.read('note-3', doc('paragraph'), true)).toEqual(draft('paragraph'))
+    expect(noteOfflineDraftStorage.read('note-3', doc('codeBlock'), true)).toBeNull()
+    noteOfflineDraftStorage.write('note-3', draft('codeBlock'), true)
+    expect(noteOfflineDraftStorage.read('note-3', doc('codeBlock'), true)).toEqual(draft('codeBlock'))
+    expect(noteOfflineDraftStorage.read('note-3', doc('paragraph'), false)).toBeNull()
+  })
 })

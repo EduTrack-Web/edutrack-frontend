@@ -1,7 +1,7 @@
 import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 
 export function ChatModerationButton({ icon, label, onClick }: {
-  icon: 'flag' | 'block' | 'logOut'
+  icon: 'flag' | 'block' | 'logOut' | 'trash'
   label: string
   onClick: () => void
 }) {

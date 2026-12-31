@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 
 import type { ChatArchiveResponse } from '@/modules/chat/models/chat.types'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const EMPTY_ARCHIVE: ChatArchiveResponse = { links: [], images: [], files: [] }
 
@@ -9,6 +10,9 @@ export function useChatArchive(
   fetchArchive: (conversationId: string) => Promise<{ data: ChatArchiveResponse }>,
 ) {
   const [loaded, setLoaded] = useState({ conversationId: '', archive: EMPTY_ARCHIVE })
+  useUserProfilePatch((patch) => {
+    setLoaded(patch)
+  })
   const latestRequest = useRef(0)
 
   const loadArchive = useCallback(async () => {

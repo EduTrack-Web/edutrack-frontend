@@ -44,7 +44,7 @@ const makeEvent = (id: string, start: Date, overrides: Partial<CalendarEvent> = 
 })
 
 const idsIn = (events: CalendarEvent[], period: EventPeriod, value: CustomPeriod = custom, weekStartsOn: 0 | 1 = 1) =>
-  filterShareableEvents(events, { query: '', calendarId: '', range: resolvePeriodRange(period, value, now, weekStartsOn) })
+  filterShareableEvents(events, { query: '', calendarId: '', range: resolvePeriodRange(period, value, now, weekStartsOn) }, 'earliest')
     .map((item) => item.event.id)
 
 describe('chatEventPicker', () => {
@@ -120,6 +120,17 @@ describe('chatEventPicker', () => {
     expect(filter('', NO_CALENDAR_ID)).toEqual(['c'])
     const groups = groupByCalendar(filterShareableEvents(events, { query: '', calendarId: '', range: null }))
     expect(groups.map((group) => group.name)).toEqual(['Câu lạc bộ', 'Học tập', null])
+  })
+
+  it('lists the latest date first by default and can start from the earliest', () => {
+    const events = [
+      makeEvent('middle', new Date(2026, 11, 30, 8)),
+      makeEvent('past', new Date(2025, 0, 5, 8)),
+      makeEvent('future', new Date(2027, 5, 1, 8)),
+    ]
+    const filters = { query: '', calendarId: '', range: null }
+    expect(filterShareableEvents(events, filters).map((item) => item.event.id)).toEqual(['future', 'middle', 'past'])
+    expect(filterShareableEvents(events, filters, 'earliest').map((item) => item.event.id)).toEqual(['past', 'middle', 'future'])
   })
 
   it('never selects more than ten events', () => {

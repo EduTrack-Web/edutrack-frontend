@@ -1,10 +1,12 @@
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { focusFirstFormError } from '@/shared/utils/formErrorFocus'
 import { Icon } from '@/shared/components/Icon'
 import {
   USER_ROLE_DEFINITIONS,
   useProfileSetupViewModel,
 } from '@/modules/onboarding/viewmodels/useProfileSetupViewModel'
 import { Footer } from '@/shared/components/layout/Footer'
+import { Logo } from '@/shared/components/layout/Logo'
 
 const STEP_LABEL_KEYS = [
   'onboarding.stepLabel.1',
@@ -116,46 +118,33 @@ export function ProfileSetupPage() {
       : (quickOrgsMap[userType] ?? quickOrgsMap.student ?? [])
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden px-4 py-4 transition-colors duration-300 sm:px-6 sm:py-6">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 sm:gap-6">
-        <header className="glass-header flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="logo-mark grid size-10 shrink-0 place-items-center rounded-[15px] bg-palette-900 text-base font-black text-palette-100 dark:bg-palette-200 dark:text-palette-950">
-              E
-            </span>
-            <div className="min-w-0">
-              <span className="block truncate text-base font-extrabold tracking-[-0.04em] text-palette-950 dark:text-white">
-                EduTrack
-              </span>
-              <span className="block truncate text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t('onboarding.headerSubtitle')}
-              </span>
-            </div>
-          </div>
+    <div className="flex min-h-dvh flex-col transition-colors duration-300">
+      <header className="glass-header sticky top-3 z-30 mx-auto mt-3 flex min-h-16 w-[calc(100%-1.5rem)] max-w-3xl items-center gap-2 rounded-[22px] px-4 sm:px-6">
+        <Logo hideTextOnMobile to="/onboarding" />
+        <div className="ml-auto flex min-w-0 items-center gap-2">
+          <button
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white/80 px-2.5 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 sm:px-3.5 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:border-rose-400/30 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
+            disabled={isSubmitting}
+            onClick={() => void handleCancelAndLogout()}
+            title={t('onboarding.logoutTitle')}
+            type="button"
+          >
+            <Icon className="hidden size-3.5 shrink-0 sm:block" name="logout" />
+            <span>{t('onboarding.logout')}</span>
+          </button>
+          <button
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-palette-200/80 bg-white/90 px-2.5 text-xs font-semibold text-palette-900 shadow-xs transition hover:bg-palette-50 disabled:opacity-50 sm:px-3.5 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/20"
+            disabled={isSubmitting}
+            onClick={() => void handleSkipAll()}
+            type="button"
+          >
+            <span>{t('onboarding.skipAll')}</span>
+            <Icon className="hidden size-3.5 shrink-0 sm:block" name="arrowRight" />
+          </button>
+        </div>
+      </header>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:border-rose-400/30 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
-              disabled={isSubmitting}
-              onClick={() => void handleCancelAndLogout()}
-              title={t('onboarding.logoutTitle')}
-              type="button"
-            >
-              <Icon className="size-3.5 shrink-0" name="login" />
-              <span>{t('onboarding.logout')}</span>
-            </button>
-            <button
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-palette-200/80 bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-palette-900 shadow-xs transition hover:bg-palette-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/10 dark:text-palette-200 dark:hover:bg-white/20"
-              disabled={isSubmitting}
-              onClick={() => void handleSkipAll()}
-              type="button"
-            >
-              <span>{t('onboarding.skipAll')}</span>
-              <Icon className="size-3.5 shrink-0" name="arrowRight" />
-            </button>
-          </div>
-        </header>
-
+      <main className="mx-auto w-full max-w-[49.5rem] flex-1 p-3">
         <div className="content-card relative overflow-hidden p-4 sm:p-6">
           <div className="mb-6">
             <div className="flex items-center justify-between">
@@ -489,31 +478,29 @@ export function ProfileSetupPage() {
           )}
 
           {generalError && (
-            <div className="mt-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300 animate-in fade-in duration-150">
+            <div data-form-error role="alert" className="mt-5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs font-semibold text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/40 dark:text-rose-300 animate-in fade-in duration-150">
               <Icon className="size-4 shrink-0" name="error" />
               <span>{generalError}</span>
             </div>
           )}
 
-          <div className="mt-6 flex flex-col-reverse items-center justify-between gap-3 border-t border-palette-200/70 pt-4 sm:flex-row dark:border-white/10">
-            {step > 1 || returnToReview ? (
+          <div className="mt-6 flex items-center gap-2 border-t border-palette-200/70 pt-4 sm:gap-2.5 dark:border-white/10">
+            {(step > 1 || returnToReview) && (
               <button
-                className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white/80 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 sm:px-4 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                 disabled={isSubmitting}
                 onClick={handleBack}
                 type="button"
               >
                 <Icon className="size-4 shrink-0" name="arrowLeft" />
-                <span>{t('onboarding.actions.back')}</span>
+                <span className="sr-only sm:not-sr-only">{t('onboarding.actions.back')}</span>
               </button>
-            ) : (
-              <div className="hidden sm:block" />
             )}
 
-            <div className="flex w-full flex-col-reverse gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end sm:gap-2.5">
               {step < 4 && !returnToReview && (
                 <button
-                  className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+                  className="inline-flex min-h-11 min-w-0 flex-auto items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 sm:flex-none sm:px-4 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                   disabled={isSubmitting}
                   onClick={handleSkip}
                   type="button"
@@ -523,9 +510,12 @@ export function ProfileSetupPage() {
               )}
 
               <button
-                className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+                className="inline-flex min-h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-xl bg-palette-900 px-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-5 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
                 disabled={isSubmitting || isAdvancingStep}
-                onClick={() => void handleNext()}
+                onClick={() => {
+                  void handleNext()
+                  focusFirstFormError(document.body)
+                }}
                 type="button"
               >
                 {isSubmitting ? (
@@ -548,8 +538,8 @@ export function ProfileSetupPage() {
             </div>
           </div>
         </div>
-        <Footer />
-      </div>
+      </main>
+      <Footer />
     </div>
   )
 }

@@ -83,7 +83,7 @@ export function ChatImageViewer({ images, currentId, onSelect, onClose }: ChatIm
     <div
       aria-label={t('chat.viewer.title')}
       aria-modal="true"
-      className="fixed inset-0 z-[97] flex flex-col bg-slate-950 text-white outline-none"
+      className="fixed inset-0 z-[97] flex flex-col bg-black/60 text-white backdrop-blur-md outline-none"
       onMouseDown={(event) => event.stopPropagation()}
       ref={dialogRef}
       role="dialog"
@@ -92,7 +92,7 @@ export function ChatImageViewer({ images, currentId, onSelect, onClose }: ChatIm
       <header className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-4">
         <div className="min-w-0 flex-1 pl-1">
           <p className="truncate text-sm font-bold">{attachment.originalName}</p>
-          <p className="truncate text-[11px] text-white/65">
+          <p className="truncate text-[11px] text-white/85">
             {images.length > 1 && `${index + 1}/${images.length}`}{images.length > 1 && caption ? ' · ' : ''}{caption}
           </p>
         </div>

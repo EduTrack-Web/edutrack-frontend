@@ -5,6 +5,7 @@ import { getTagTextColor } from '@/modules/notes/models/tagColor'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
 import { ColorPickerButton } from '@/shared/components/ColorPickerButton'
+import { DialogCloseButton } from '@/shared/components/DialogCloseButton'
 
 interface NoteTagDialogProps {
   availableTags: NoteTag[]
@@ -37,15 +38,16 @@ export function NoteTagDialog(props: NoteTagDialogProps) {
   const selectedColor = props.color.toLowerCase()
   const isCustomColor = !NOTE_TAG_COLOR_OPTIONS.includes(selectedColor as (typeof NOTE_TAG_COLOR_OPTIONS)[number])
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" role="presentation" onMouseDown={() => { if (!busy && !props.tagPendingDelete) props.onCancel() }}>
-      <section aria-labelledby="note-tag-dialog-title" aria-modal="true" className="content-card auto-hide-scrollbar max-h-[min(720px,calc(100dvh-32px))] w-full max-w-lg overflow-y-auto p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
-        <div className="flex items-center gap-3">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/60 p-4 backdrop-blur-sm" role="presentation" onMouseDown={() => { if (!busy && !props.tagPendingDelete) props.onCancel() }}>
+      <section aria-labelledby="note-tag-dialog-title" aria-modal="true" className="dialog-panel relative auto-hide-scrollbar max-h-[min(720px,calc(100dvh-32px))] w-full max-w-lg overflow-y-auto p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+        <div className="flex items-center gap-3 pr-9">
           <span className="grid size-10 place-items-center rounded-2xl bg-palette-100 text-palette-800 dark:bg-white/10 dark:text-palette-100"><NoteActionIcon name="tag" /></span>
           <div>
             <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="note-tag-dialog-title">{t('notes.tags.dialogTitle')}</h2>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{t('notes.tags.selectedCount', { count: props.selectedTagIds.length, max: NOTE_TAG_MAX_PER_NOTE })}</p>
           </div>
         </div>
+        <DialogCloseButton disabled={busy} onClick={props.onCancel} />
 
         <div className="mt-5 rounded-2xl border border-palette-200/70 bg-white/45 p-3 dark:border-white/10 dark:bg-white/5">
           <div className="flex items-center justify-between gap-2">
@@ -98,7 +100,7 @@ export function NoteTagDialog(props: NoteTagDialogProps) {
           )}
         </div>
 
-        <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <div className="mt-6 flex flex-wrap justify-end gap-2.5">
           <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" disabled={busy} onClick={props.onCancel} type="button">{t('notes.confirm.cancel')}</button>
           <button className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" disabled={busy || props.isLoading} onClick={props.onSave} type="button">{t(props.isSaving ? 'notes.tags.saving' : 'notes.tags.saveBtn')}</button>
         </div>

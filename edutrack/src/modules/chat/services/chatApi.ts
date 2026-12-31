@@ -5,6 +5,7 @@ import type {
   BlockedUserItem,
   ChatArchiveResponse,
   ChatChannel,
+  ChatConversationClearedEvent,
   ChatGroupDetail,
   ChatGroupUpdateInput,
   ChatGroupInvitePreview,
@@ -102,6 +103,11 @@ export const chatApi = {
   deleteDirectConversationMessageForMe: (conversationId: string, messageId: string) =>
     request<ApiSuccess<{ messageId: string }>>(
       `/chat/direct-conversations/${conversationId}/messages/${messageId}/me`,
+      { method: 'DELETE' },
+    ),
+  clearConversationHistory: (conversationType: 'group' | 'direct', conversationId: string) =>
+    request<ApiSuccess<ChatConversationClearedEvent>>(
+      `/chat/${conversationType === 'group' ? 'groups' : 'direct-conversations'}/${conversationId}/history/me`,
       { method: 'DELETE' },
     ),
   getDirectConversationPinnedMessages: (conversationId: string) =>
@@ -379,7 +385,9 @@ export const chatApi = {
       body: JSON.stringify(input),
     }),
   getPreferences: () =>
-    request<ApiSuccess<{ preferences: ChatPreferences }>>('/chat/preferences'),
+    request<ApiSuccess<{ preferences: ChatPreferences; composerGuideSeen?: boolean }>>('/chat/preferences'),
+  markComposerGuideSeen: () =>
+    request<ApiSuccess<{ composerGuideSeen: boolean }>>('/chat/composer-guide/seen', { method: 'POST' }),
   updatePreferences: (input: Partial<ChatPreferences>) =>
     request<ApiSuccess<{ preferences: ChatPreferences }>>('/chat/preferences', {
       method: 'PATCH',

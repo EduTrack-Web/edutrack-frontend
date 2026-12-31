@@ -26,6 +26,8 @@ export const useChatPrivacyState = () => {
     showReadReceipts: context.showReadReceipts,
     soundEnabled: context.soundEnabled,
     messageBannerEnabled: context.messageBannerEnabled,
+    composerGuideSeen: context.composerGuideSeen,
+    markComposerGuideSeen: context.markComposerGuideSeen,
     updatePrivacyState: context.updatePrivacyState,
   }
 }

@@ -7,7 +7,6 @@ import { ChatArchivePanel } from '@/modules/chat/components/ChatArchivePanel'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
 import { ChatAttachmentButton, ChatAttachmentPreview } from '@/modules/chat/components/ChatAttachmentBar'
 import { ChatComposerIntegrationsMenu } from '@/modules/chat/components/ChatComposerIntegrationsMenu'
-import { ChatCreateFromMessageDialog } from '@/modules/chat/components/ChatCreateFromMessageDialog'
 import { ChatEmojiPickerButton } from '@/modules/chat/components/ChatEmojiPickerButton'
 import { ChatModerationButton } from '@/modules/chat/components/ChatModerationButton'
 import { ChatMessageBubble } from '@/modules/chat/components/ChatMessageBubble'
@@ -35,6 +34,7 @@ import {
   startsMessageDate,
   startsMessageRun,
 } from '@/modules/chat/models/chatMessageDisplay'
+import { directClearTarget } from '@/modules/chat/models/clearHistoryTarget'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { chatMessageKey, type WithOutgoing } from '@/modules/chat/models/chatOutbox'
 import type { StoredReplyPreview } from '@/modules/chat/services/chatDraftStorage'
@@ -52,7 +52,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 export function DirectChatPage() {
   const { t } = useTranslation()
   const vm = useDirectConversationViewModel()
-  const { blockActions, requestBlock } = useChatLayout().vm
+  const { blockActions, requestBlock, requestClear } = useChatLayout().vm
   const [isInformationOpen, setIsInformationOpen] = useState(false)
   const [isReportingUser, setIsReportingUser] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
@@ -97,6 +97,11 @@ export function DirectChatPage() {
       onReport: () => setIsReportingUser(true),
     }
     : undefined
+
+  const clearHistory = () => {
+    setIsInformationOpen(false)
+    requestClear(directClearTarget(conversation, vm.currentUserId, displayTitle))
+  }
 
   return (
     <ChatImageViewerProvider images={vm.archive.images}>
@@ -190,6 +195,7 @@ export function DirectChatPage() {
             isLoadingArchive={vm.isLoadingArchive}
             isSelfConversation={isSelfConversation}
             moderation={moderation}
+            onClearHistory={clearHistory}
             onJumpToMessage={(messageId) => void vm.jumpToMessage(messageId)}
             onOpenProfile={() => setProfileUser(conversation.participant)}
             onUnpin={vm.unpinMessageById}
@@ -212,6 +218,7 @@ export function DirectChatPage() {
                 isLoadingArchive={vm.isLoadingArchive}
                 isSelfConversation={isSelfConversation}
                 moderation={moderation}
+                onClearHistory={clearHistory}
                 onJumpToMessage={(messageId) => {
                   setIsInformationOpen(false)
                   void vm.jumpToMessage(messageId)
@@ -336,7 +343,6 @@ function DirectMessagesPanel({
   )
   const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null)
   const sharedEventConflictHints = useSharedEventConflictHints(messages)
-  const [calendarSourceText, setCalendarSourceText] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<{
     targetType: 'direct_message'
     messageId: string
@@ -429,7 +435,7 @@ function DirectMessagesPanel({
               <ChatMessageExtraActions
                 message={msg}
                 onAfterAction={closeMenu}
-                onOpenCalendarDialog={setCalendarSourceText}
+                hasUnsentFiles={attachment.selectedFiles.length > 0}
               />
             )}
             onEdit={onEditMessage}
@@ -497,19 +503,12 @@ function DirectMessagesPanel({
       </div>
 
       <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
-      {calendarSourceText !== null && (
-        <ChatCreateFromMessageDialog
-          key={calendarSourceText}
-          messageContent={calendarSourceText}
-          onClose={() => setCalendarSourceText(null)}
-        />
-      )}
 
       {recipientDeleted ? (
         <p className="border-t border-slate-200 bg-white px-3 py-3 text-center text-xs font-semibold text-slate-500 dark:border-white/10 dark:bg-[#070e1b] dark:text-white/55">{t('chat.directPage.deletedNotice')}</p>
       ) : strangerNotice ?? (
       <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); onSend() }}>
-        <ChatComposerGuide userId={currentUserId} />
+        <ChatComposerGuide key={conversationId} />
         <ChatAttachmentPreview
           attachmentError={attachment.attachmentError}
           onClearAll={attachment.clearAttachments}
@@ -542,7 +541,7 @@ function DirectMessagesPanel({
           <ChatComposerIntegrationsMenu
             onShareLink={onShareLink}
           />
-          <div className={`flex min-h-11 min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-white/[0.04] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 focus-within:ring-2 focus-within:ring-palette-200/70 dark:border-white/12 dark:focus-within:border-[#7da0ca]/60 dark:focus-within:ring-[#7da0ca]/20'}`}>
+          <div className={`flex min-h-11 min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-white/[0.04] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 dark:border-white/12 dark:focus-within:border-[#7da0ca]/60'}`}>
             <label className="sr-only" htmlFor="direct-chat-message-content">{t('chat.common.messageContentLabel')}</label>
             <textarea
               aria-describedby={error ? 'direct-chat-message-error' : undefined}
@@ -595,6 +594,7 @@ function ConversationInformation({
   isLoadingArchive,
   isSelfConversation,
   moderation,
+  onClearHistory,
   onOpenProfile,
   onJumpToMessage,
   onUnpin,
@@ -605,6 +605,7 @@ function ConversationInformation({
   isLoadingArchive: boolean
   isSelfConversation: boolean
   moderation?: { onBlock: () => void; onReport: () => void }
+  onClearHistory: () => void
   onOpenProfile: () => void
   onJumpToMessage: (messageId: string) => void
   onUnpin: (messageId: string) => Promise<void>
@@ -635,13 +636,16 @@ function ConversationInformation({
           onUnpin={onUnpin}
           pinnedMessages={pinnedMessages}
         />
-        {moderation && (
-          <section className="mt-1 border-t border-slate-200/75 pt-2 dark:border-[#192740]">
-            <h3 className="px-1.5 pb-1 text-[11px] font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">{t('chat.moderation.heading')}</h3>
-            <ChatModerationButton icon="flag" label={t('chat.report.action')} onClick={moderation.onReport} />
-            <ChatModerationButton icon="block" label={t('chat.blockDialog.confirm')} onClick={moderation.onBlock} />
-          </section>
-        )}
+        <section className="mt-1 border-t border-slate-200/75 pt-2 dark:border-[#192740]">
+          <h3 className="px-1.5 pb-1 text-[11px] font-extrabold tracking-wide text-slate-500 uppercase dark:text-white/55">{t('chat.moderation.heading')}</h3>
+          <ChatModerationButton icon="trash" label={t('chat.clearHistory.directAction')} onClick={onClearHistory} />
+          {moderation && (
+            <>
+              <ChatModerationButton icon="flag" label={t('chat.report.action')} onClick={moderation.onReport} />
+              <ChatModerationButton icon="block" label={t('chat.blockDialog.confirm')} onClick={moderation.onBlock} />
+            </>
+          )}
+        </section>
       </div>
     </div>
   )

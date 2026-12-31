@@ -78,6 +78,8 @@ export function NoteTrashPage() {
                   <h2 className={`line-clamp-2 text-sm font-bold text-palette-900 sm:text-base dark:text-white ${isUntitled ? 'opacity-70' : ''}`}>{displayTitle}</h2>
                   <div className="mt-1.5 text-xs leading-5 text-slate-700 sm:text-sm dark:text-slate-200">{note.preview ? <NotePreview content={note.contentPreview} /> : <span className="italic opacity-60">{t('notes.list.noContent')}</span>}</div>
                   <div className="mt-3 space-y-1 text-[11px] font-semibold text-slate-500 dark:text-slate-300">
+                    {note.access.role !== 'owner' && note.owner && <p className="break-words">{t('notes.trash.owner', { name: note.owner.fullName })}</p>}
+                    {note.deletedBy && <p className="break-words">{t('notes.trash.deletedBy', { name: note.deletedBy.fullName })}</p>}
                     <p>{t('notes.trash.deletedAt', { date: formatDeletedAt(note.deletedAt, locale) })}</p>
                     <p>{t('notes.trash.daysRemaining', { days: daysUntilPurge(note.purgeAt) })}</p>
                   </div>
@@ -86,7 +88,7 @@ export function NoteTrashPage() {
                       <NoteActionIcon name="restore" />
                       <span>{t(isBusy ? 'notes.confirm.processing' : 'notes.trash.restore')}</span>
                     </button>
-                    <button aria-label={t('notes.trash.deleteForeverAria', { title: displayTitle })} className="grid size-9 shrink-0 place-items-center rounded-xl border border-rose-200 bg-rose-50/80 text-rose-700 shadow-xs transition hover:bg-rose-100 disabled:opacity-60 dark:border-rose-400/20 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/50" disabled={Boolean(vm.busyNoteId)} onClick={() => vm.requestPermanentDelete(note)} title={t('notes.trash.deleteForever')} type="button"><NoteActionIcon name="trash" /></button>
+                    {note.access.role === 'owner' && <button aria-label={t('notes.trash.deleteForeverAria', { title: displayTitle })} className="grid size-9 shrink-0 place-items-center rounded-xl border border-rose-200 bg-rose-50/80 text-rose-700 shadow-xs transition hover:bg-rose-100 disabled:opacity-60 dark:border-rose-400/20 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/50" disabled={Boolean(vm.busyNoteId)} onClick={() => vm.requestPermanentDelete(note)} title={t('notes.trash.deleteForever')} type="button"><NoteActionIcon name="trash" /></button>}
                   </div>
                 </article>
               )

@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildDisplayLinkedNotes,
+  draftNeedsScope,
   EMPTY_LINKED_NOTES_DRAFT,
   hasPendingLinkedNoteDraftChanges,
   stageAddCandidatesToDraft,
   stagePermissionInDraft,
   stageRemoveFromDraft,
+  toLinkedNote,
+  undoRemovalInDraft,
 } from '@/modules/calendar/models/linkedNotesDraft'
 import type { LinkedNote, NoteListItem } from '@/modules/notes/models/notes.types'
 
@@ -18,7 +21,8 @@ const savedNote: LinkedNote = {
   canManageEventPermission: true,
 }
 
-const candidateNote = (id: string, title: string): NoteListItem => ({
+const candidateNote = (id: string, title: string) => toLinkedNote(listItem(id, title))
+const listItem = (id: string, title: string): NoteListItem => ({
   id,
   title,
   preview: '',
@@ -86,5 +90,28 @@ describe('linkedNotesDraft', () => {
     draft = stageRemoveFromDraft(draft, 'note-2')
     expect(hasPendingLinkedNoteDraftChanges(draft)).toBe(false)
     expect(buildDisplayLinkedNotes([], draft)).toEqual([])
+  })
+
+  it('extends a link that covers some occurrences in one row and falls back to the saved link when undone', () => {
+    const saved = { ...savedNote, occurrences: [{ from: '2031-03-10', to: '2031-03-10' }] }
+    let draft = stageAddCandidatesToDraft(EMPTY_LINKED_NOTES_DRAFT, [saved], [candidateNote('note-1', 'Ghi chú buổi họp')], 'view')
+    const rows = buildDisplayLinkedNotes([saved], draft)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ id: 'note-1', isPendingAdd: true })
+    expect(draftNeedsScope(draft, [saved])).toBe(true)
+
+    draft = stageRemoveFromDraft(draft, 'note-1')
+    expect(buildDisplayLinkedNotes([saved], draft)[0]).toMatchObject({ isPendingAdd: false, isPendingRemoval: false })
+    expect(hasPendingLinkedNoteDraftChanges(draft)).toBe(false)
+  })
+
+  it('asks for a scope only when the change can reach other occurrences', () => {
+    const oneDay = { ...savedNote, id: 'note-2', occurrences: [{ from: '2031-03-10', to: '2031-03-10' }] }
+    const saved = [savedNote, oneDay]
+    expect(draftNeedsScope(stageRemoveFromDraft(EMPTY_LINKED_NOTES_DRAFT, 'note-1'), saved)).toBe(true)
+    expect(draftNeedsScope(stageRemoveFromDraft(EMPTY_LINKED_NOTES_DRAFT, 'note-2'), saved)).toBe(false)
+    expect(draftNeedsScope(stagePermissionInDraft(EMPTY_LINKED_NOTES_DRAFT, saved, 'note-1', 'edit'), saved)).toBe(false)
+    const undone = undoRemovalInDraft(stageRemoveFromDraft(EMPTY_LINKED_NOTES_DRAFT, 'note-1'), 'note-1')
+    expect(hasPendingLinkedNoteDraftChanges(undone)).toBe(false)
   })
 })

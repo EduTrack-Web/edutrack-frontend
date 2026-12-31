@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { NotificationItem } from '../models/notification.types'
 import { notificationApi } from '../services/notificationApi'
-import { NOTIFICATIONS_REFRESH_EVENT } from '../services/notificationEvents'
-import { calendarApi } from '@/modules/calendar/services/calendarApi'
+import { NOTIFICATIONS_REFRESH_EVENT, requestNotificationsRefresh } from '../services/notificationEvents'
+import { useNotificationReply } from './useNotificationReply'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { useToast } from '@/shared/viewmodels/useToast'
 
@@ -14,10 +14,11 @@ let sharedInFlightFetch: Promise<NotificationItem[] | null> | null = null
 
 export function useNotifications() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
+  const unreadCount = notifications.filter((item) => !item.isRead).length
   const [isLoading, setIsLoading] = useState(false)
   const { showToast } = useToast()
   const { t } = useTranslation()
+  const reply = useNotificationReply()
 
   const showToastRef = useRef(showToast)
   const tRef = useRef(t)
@@ -48,7 +49,6 @@ export function useNotifications() {
       const fetchedList = await sharedInFlightFetch
       if (fetchedList) {
         setNotifications(fetchedList)
-        setUnreadCount(fetchedList.filter((item) => !item.isRead).length)
 
         const currentUnreadEventNotifs = fetchedList.filter(
           (n) =>
@@ -93,8 +93,8 @@ export function useNotifications() {
         void fetchNotifications(true)
       }
     }
-    const handleRefresh = () => {
-      if (active) void fetchNotifications(true, true)
+    const handleRefresh = (event: Event) => {
+      if (active && (event as CustomEvent).detail !== 'bell') void fetchNotifications(true, true)
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
     window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, handleRefresh)
@@ -114,7 +114,7 @@ export function useNotifications() {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n)),
       )
-      setUnreadCount((prev) => Math.max(0, prev - 1))
+      requestNotificationsRefresh('bell')
     } catch {
       showToast(t('notifications.toast.markReadError'), 'error')
     }
@@ -124,7 +124,7 @@ export function useNotifications() {
     try {
       await notificationApi.markAllAsRead()
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })))
-      setUnreadCount(0)
+      requestNotificationsRefresh('bell')
       showToast(t('notifications.toast.markAllSuccess'), 'info')
     } catch {
       showToast(t('notifications.toast.markAllError'), 'error')
@@ -135,87 +135,22 @@ export function useNotifications() {
     try {
       await notificationApi.deleteNotification(notificationId)
       setNotifications((prev) => prev.filter((n) => n.id !== notificationId))
-      setUnreadCount((prev) => {
-        const item = notifications.find((n) => n.id === notificationId)
-        return item && !item.isRead ? Math.max(0, prev - 1) : prev
-      })
     } catch {
       showToast(t('notifications.toast.deleteError'), 'error')
     }
   }
 
-  const respondInvitation = async (
-    notificationId: string,
-    eventId: string,
-    status: 'accepted' | 'declined',
-  ) => {
-    try {
-      await calendarApi.respondInvite(eventId, status)
-      setNotifications((prev) =>
-        prev.map((n) =>
-          n.id === notificationId || n.eventId === eventId
-            ? {
-              ...n,
-              isRead: true,
-              metadata: {
-                ...n.metadata,
-                status,
-                responded: true,
-              },
-            }
-            : n,
-        ),
-      )
-      setUnreadCount((prev) => Math.max(0, prev - 1))
-      showToast(
-        t(
-          status === 'accepted'
-            ? 'notifications.toast.inviteAccepted'
-            : 'notifications.toast.inviteDeclined',
-        ),
-        status === 'accepted' ? 'success' : 'info',
-      )
-      window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : t('notifications.toast.inviteError'), 'error')
-    }
-  }
-
-  const respondJoinRequest = async (
-    notificationId: string,
-    eventId: string,
-    requestId: string,
-    decision: 'approved' | 'rejected',
-  ) => {
-    try {
-      await calendarApi.respondJoinRequest(eventId, requestId, decision)
-      setNotifications((prev) =>
-        prev.map((n) =>
-          n.id === notificationId
-            ? {
-              ...n,
-              isRead: true,
-              metadata: {
-                ...n.metadata,
-                status: decision,
-              },
-            }
-            : n,
-        ),
-      )
-      setUnreadCount((prev) => Math.max(0, prev - 1))
-      showToast(
-        t(
-          decision === 'approved'
-            ? 'notifications.toast.joinApproved'
-            : 'notifications.toast.joinRejected',
-        ),
-        decision === 'approved' ? 'success' : 'info',
-      )
-      window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : t('notifications.toast.joinError'), 'error')
-    }
+  const replyTo = async (item: NotificationItem, isAccepted: boolean) => {
+    const status = await reply(item, isAccepted)
+    if (!status) return
+    setNotifications((prev) =>
+      prev.map((n) =>
+        n.id === item.id || (item.type === 'event_invitation' && n.eventId === item.eventId)
+          ? { ...n, isRead: true, metadata: { ...n.metadata, status } }
+          : n,
+      ),
+    )
+    requestNotificationsRefresh('bell')
   }
 
   return {
@@ -226,7 +161,6 @@ export function useNotifications() {
     markAsRead,
     markAllAsRead,
     deleteNotification,
-    respondInvitation,
-    respondJoinRequest,
+    replyTo,
   }
 }

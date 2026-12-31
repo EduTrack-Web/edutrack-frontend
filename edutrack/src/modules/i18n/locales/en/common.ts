@@ -1,4 +1,6 @@
 export const commonEn = {
+  'common.dialog.close': 'Close',
+  'common.loadingPage': 'Loading page…',
   'common.language.switchTo': 'Switch to {language}',
   'common.theme.enableLight': 'Enable light mode',
   'common.theme.enableDark': 'Enable dark mode',
@@ -30,8 +32,11 @@ export const commonEn = {
   'common.sidebar.comingSoonBadge': 'Soon',
   'common.sidebar.comingSoonTitle': '{label} — coming soon',
   'common.sidebar.unreadAria': '{count} new items in Chat',
+  'common.sidebar.noteRequestsAria': '{count} new note access requests',
   'common.footer.privacy': 'Privacy Policy',
   'common.footer.terms': 'Terms of Service',
+  'common.footer.privacyShort': 'Privacy',
+  'common.footer.termsShort': 'Terms',
   'common.public.createAccount': 'Create account',
   'common.public.registerShort': 'Sign up',
   'common.public.login': 'Sign in',

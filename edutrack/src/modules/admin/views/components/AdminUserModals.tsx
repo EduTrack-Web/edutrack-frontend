@@ -128,11 +128,11 @@ export function AdminUserModals({
                   {avatarSrc ? (
                     <img
                       alt={detailUser.fullName}
-                      className="size-12 shrink-0 rounded-2xl object-cover ring-1 ring-palette-950/10 dark:ring-white/15"
+                      className="size-12 shrink-0 rounded-full object-cover ring-1 ring-palette-950/10 dark:ring-white/15"
                       src={avatarSrc}
                     />
                   ) : (
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-palette-900 text-base font-bold text-white dark:bg-palette-200 dark:text-palette-950">
+                    <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-palette-900 text-base font-bold text-white dark:bg-palette-200 dark:text-palette-950">
                       {detailUser.fullName.trim().charAt(0).toUpperCase() || 'U'}
                     </div>
                   )}

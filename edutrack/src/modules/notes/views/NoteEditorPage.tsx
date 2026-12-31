@@ -1,15 +1,19 @@
-import { useEffect, useState } from 'react'
-import { useBlocker, useNavigate } from 'react-router-dom'
+import type { Editor } from '@tiptap/react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useBlocker, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import '@/modules/notes/styles/noteTypography.css'
+import { linkedEventPath } from '@/modules/calendar/models/linkedOccurrences'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
-import { EditorToolbarIcon } from '@/modules/notes/components/EditorToolbarIcon'
+import { NoteAccessRequestBadge } from '@/modules/notes/components/NoteAccessRequestBadge'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
 import { NoteActionsMenu } from '@/modules/notes/components/NoteActionsMenu'
 import { NoteCommentsPanel } from '@/modules/notes/components/NoteCommentsPanel'
 import { NoteConfirmDialog } from '@/modules/notes/components/NoteConfirmDialog'
 import { NoteEditor } from '@/modules/notes/components/NoteEditor'
 import { NoteEventLinks } from '@/modules/notes/components/NoteEventLinks'
+import { NoteMessageAssist } from '@/modules/notes/components/NoteMessageAssist'
+import { NoteOrganizerDialogs } from '@/modules/notes/components/NoteOrganizerDialogs'
 import { NotePresenceAvatars } from '@/modules/notes/components/NotePresenceAvatars'
 import { NoteShareDialog } from '@/modules/notes/components/NoteShareDialog'
 import { NoteTagChips } from '@/modules/notes/components/NoteTagChips'
@@ -19,8 +23,11 @@ import {
   NOTE_BACKGROUND_OPTIONS,
   NOTE_TITLE_MAX_LENGTH,
 } from '@/modules/notes/config/notes.config'
+import { shareButtonLabel } from '@/modules/notes/models/noteAccessRequests'
+import { readNoteMessage } from '@/modules/notes/models/noteFromMessage'
 import type { NotePermission } from '@/modules/notes/models/notes.types'
 import { useNoteEditorViewModel, type NoteSaveStatus } from '@/modules/notes/viewmodels/useNoteEditorViewModel'
+import { useNoteOrganizer } from '@/modules/notes/viewmodels/useNoteOrganizer'
 import { useNoteShareViewModel } from '@/modules/notes/viewmodels/useNoteShareViewModel'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
@@ -31,25 +38,85 @@ export function NoteEditorPage() {
   const vm = useNoteEditorViewModel()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const shareVm = useNoteShareViewModel()
+  const { noteId } = useParams()
+  const sourceMessage = readNoteMessage((useLocation() as { state: unknown }).state)
+  const titleRef = useRef<HTMLInputElement>(null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const shareVm = useNoteShareViewModel(vm.setPendingAccessRequestCount)
+  const { open: openShareDialog } = shareVm
+  const organizer = useNoteOrganizer({ onPlacementChange: vm.applyPlacement })
+  const organizedNote = vm.note?.isPinned === undefined ? null : vm.note
+  const handledShareLinkRef = useRef(false)
   const [requestedPermission, setRequestedPermission] = useState<NotePermission>('view')
   const [requestMessage, setRequestMessage] = useState('')
-  const blocker = useBlocker(vm.hasUnsavedChanges && !vm.isReturningToEvent)
+  const [noteEditor, setNoteEditor] = useState<Editor | null>(null)
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    vm.hasUnsavedChanges && !vm.isReturningToEvent && currentLocation.pathname !== nextLocation.pathname)
+  const leaveAttemptRef = useRef(0)
+  const [isLeaveSaving, setIsLeaveSaving] = useState(false)
+  const [hasLeaveSaveFailed, setHasLeaveSaveFailed] = useState(false)
   const backgroundOption = getNoteBackgroundOption(vm.background)
+  const shouldOpenShare = searchParams.get('share') === '1'
+
+  useEffect(() => {
+    if (!shouldOpenShare) {
+      handledShareLinkRef.current = false
+      return
+    }
+    if (vm.isLoading || vm.note?.id !== noteId || handledShareLinkRef.current) return
+    handledShareLinkRef.current = true
+    if (vm.note?.access.canManageAccess) void openShareDialog(vm.note)
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('share')
+      return next
+    }, { replace: true })
+  }, [noteId, openShareDialog, setSearchParams, shouldOpenShare, vm.isLoading, vm.note])
 
   useEffect(() => {
     if (!vm.isReturningToEvent || !vm.returnEventId) return
-    navigate(`/calendar?linkedEventId=${encodeURIComponent(vm.returnEventId)}`)
-  }, [navigate, vm.isReturningToEvent, vm.returnEventId])
+    navigate(linkedEventPath(vm.returnEventId, vm.returnOccurrence))
+  }, [navigate, vm.isReturningToEvent, vm.returnEventId, vm.returnOccurrence])
+
+  const stayOnNote = useCallback(() => {
+    leaveAttemptRef.current += 1
+    setIsLeaveSaving(false)
+    setHasLeaveSaveFailed(false)
+    blocker.reset?.()
+  }, [blocker])
+
+  const saveAndLeave = async () => {
+    if (hasLeaveSaveFailed) {
+      setHasLeaveSaveFailed(false)
+      blocker.proceed?.()
+      return
+    }
+    const attempt = ++leaveAttemptRef.current
+    setIsLeaveSaving(true)
+    const isSaved = await vm.saveBeforeLeave()
+    if (leaveAttemptRef.current !== attempt) return
+    setIsLeaveSaving(false)
+    if (isSaved) blocker.proceed?.()
+    else setHasLeaveSaveFailed(true)
+  }
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return undefined
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') blocker.reset()
+      if (event.key === 'Escape') stayOnNote()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [blocker])
+  }, [blocker.state, stayOnNote])
+
+  const isTitleFromMessage = Boolean(sourceMessage && vm.note?.id === noteId && vm.title === sourceMessage.title)
+  const hasSelectedTitleRef = useRef(false)
+  useEffect(() => {
+    if (!isTitleFromMessage || !noteEditor || hasSelectedTitleRef.current) return
+    hasSelectedTitleRef.current = true
+    titleRef.current?.focus()
+    titleRef.current?.select()
+  }, [isTitleFromMessage, noteEditor])
 
   const statusText: Record<NoteSaveStatus, string> = {
     idle: '',
@@ -161,6 +228,7 @@ export function NoteEditorPage() {
 
   const canEdit = Boolean(vm.note?.access.canEdit)
   const canComment = Boolean(vm.note?.access.canComment)
+  const returnLabel = t(canEdit ? 'notes.events.saveAndReturn' : 'notes.events.returnEvent')
   const otherViewers = vm.activeViewers.filter((viewer) => viewer.id !== vm.currentUserId)
 
   return (
@@ -168,14 +236,14 @@ export function NoteEditorPage() {
       <header className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-palette-200/80 bg-white/70 px-3 py-2 shadow-2xs dark:border-white/10 dark:bg-white/5">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
-            aria-label={vm.returnEventId ? t('notes.events.returnEvent') : t('notes.editor.backToListAria')}
+            aria-label={vm.returnEventId ? returnLabel : t('notes.editor.backToListAria')}
             className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 bg-white/80 px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
-            onClick={vm.goToNotes}
+            onClick={vm.returnEventId && canEdit ? () => void vm.saveAndReturnToEvent() : vm.goToNotes}
             type="button"
           >
             <Icon className="size-4 shrink-0 rotate-180" name="arrowRight" />
-            <span className="hidden whitespace-nowrap sm:inline">
-              {vm.returnEventId ? t('notes.events.returnEvent') : t('notes.editor.backToList')}
+            <span className={`whitespace-nowrap ${vm.returnEventId ? '' : 'hidden sm:inline'}`}>
+              {vm.returnEventId ? returnLabel : t('notes.editor.backToList')}
             </span>
           </button>
           <span
@@ -190,6 +258,15 @@ export function NoteEditorPage() {
           >
             {canEdit ? statusText[vm.saveStatus] : readOnlyRoleLabel}
           </span>
+          {canEdit && vm.saveStatus === 'error' && (
+            <button
+              className="shrink-0 text-xs font-bold text-palette-900 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-palette-700 dark:text-palette-200"
+              onClick={() => void vm.saveNow()}
+              type="button"
+            >
+              {t('notes.editor.retry')}
+            </button>
+          )}
           {otherViewers.length > 0 && vm.saveStatus === 'saved' && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
               <span className="size-1.5 rounded-full bg-emerald-500" />
@@ -245,35 +322,27 @@ export function NoteEditorPage() {
             </button>
           )}
 
-          {canEdit && (
-            <button
-              className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-palette-900 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-palette-950 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
-              disabled={vm.saveStatus === 'saving' || (!vm.returnEventId && !vm.hasUnsavedChanges)}
-              onClick={() => void (vm.returnEventId ? vm.saveAndReturnToEvent() : vm.saveNow())}
-              type="button"
-            >
-              <EditorToolbarIcon name="save" />
-              <span>{vm.returnEventId ? t('notes.events.saveAndReturn') : t('notes.editor.save')}</span>
-            </button>
-          )}
-
           {vm.note && (
             <button
-              aria-label={t('notes.editor.shareAria')}
-              className="grid size-9 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-white/80 text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10"
+              aria-label={shareButtonLabel(vm.note.pendingAccessRequestCount, t)}
+              className="relative grid size-9 shrink-0 place-items-center rounded-xl border border-slate-300/80 bg-white/80 text-palette-900 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-palette-700 dark:border-white/15 dark:bg-white/5 dark:text-palette-200 dark:hover:bg-white/10"
               onClick={() => { if (vm.note) void shareVm.open(vm.note) }}
               title={t('notes.editor.shareAria')}
               type="button"
             >
               <NoteActionIcon name="share" />
+              <NoteAccessRequestBadge count={vm.note.pendingAccessRequestCount} />
             </button>
           )}
 
           <NoteActionsMenu
             isDuplicating={vm.isDuplicating}
+            isPinned={Boolean(vm.note?.isPinned)}
             onDelete={vm.note?.access.role === 'owner' ? vm.openDeleteDialog : undefined}
             onDuplicate={() => void vm.duplicateNote()}
+            onMoveToFolder={organizedNote ? () => void organizer.openMoveNote(organizedNote) : undefined}
             onTags={() => void vm.openTagDialog()}
+            onTogglePin={organizedNote ? () => void organizer.togglePin(organizedNote) : undefined}
           />
         </div>
       </header>
@@ -286,15 +355,20 @@ export function NoteEditorPage() {
           <label className="block" htmlFor="note-title">
             <span className="sr-only">{t('notes.editor.titleLabel')}</span>
             <input
-              className="w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-2 text-lg font-bold text-palette-900 outline-none transition-opacity placeholder:text-palette-900/70 focus:border-palette-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 sm:text-xl dark:border-white/15 dark:text-white dark:placeholder:text-white/70 dark:focus:border-palette-200"
+              autoComplete="off"
+              className="w-full border-0 border-b border-palette-900/15 bg-transparent px-1 pb-2 text-lg font-bold text-palette-900 outline-none transition-opacity placeholder:text-palette-900/70 sm:text-xl dark:border-white/15 dark:text-white dark:placeholder:text-white/70"
               id="note-title"
               maxLength={NOTE_TITLE_MAX_LENGTH}
               onChange={(event) => vm.updateTitle(event.target.value)}
               placeholder={t('notes.editor.titlePlaceholder')}
               readOnly={!canEdit}
+              ref={titleRef}
               value={vm.title}
             />
           </label>
+          {sourceMessage && canEdit && (
+            <NoteMessageAssist editor={noteEditor} key={noteId} onUseTitle={vm.updateTitle} source={sourceMessage} title={vm.title} />
+          )}
           {vm.noteTags.length > 0 && (
             <div className="mt-2.5">
               <NoteTagChips onRemove={(tagId) => void vm.removeTag(tagId)} tags={vm.noteTags} />
@@ -302,18 +376,24 @@ export function NoteEditorPage() {
           )}
           <div className="mt-3">
             <NoteEditor
-              key={vm.note?.id}
+              key={`${vm.note?.id}:${vm.isRichContent}`}
+              noteId={vm.note?.id ?? ''}
+              isRich={vm.isRichContent}
               initialContent={vm.content}
               syncedContent={vm.syncedContent}
               syncedVersion={vm.syncedVersion}
               remoteCursors={vm.remoteCursors}
               editable={canEdit}
               canComment={canComment}
+              comments={vm.comments}
+              hasCommentDraft={Boolean(vm.commentQuote)}
+              onEditorChange={setNoteEditor}
               isUploadingImage={vm.isUploadingImage}
               onChange={vm.updateContent}
               onCommentSelection={vm.selectCommentQuote}
               onCursorChange={vm.emitCursorSelection}
               onReady={vm.initializeEditorContent}
+              onUploadFile={vm.uploadFile}
               onUploadImage={vm.uploadImage}
             />
           </div>
@@ -338,12 +418,12 @@ export function NoteEditorPage() {
               <h2 className="text-sm font-semibold text-palette-900 dark:text-white" id="note-background-title">
                 {t('notes.editor.backgroundTitle')}
               </h2>
-              <div className="mt-2.5 flex flex-wrap gap-2" aria-label={t('notes.editor.backgroundAria')} role="group">
+              <div className="mt-2.5 flex flex-wrap gap-2 lg:gap-1.5" aria-label={t('notes.editor.backgroundAria')} role="group">
                 {NOTE_BACKGROUND_OPTIONS.map((option) => (
                   <button
                     aria-label={t(option.labelKey)}
                     aria-pressed={vm.background === option.value}
-                    className={`size-9 rounded-full border-2 shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-slate-300/80 dark:border-white/20'}`}
+                    className={`size-9 rounded-full border-2 lg:size-7 [background-origin:border-box] shadow-xs transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-palette-700 ${option.swatchClass} ${vm.background === option.value ? 'border-palette-900 ring-2 ring-palette-200 dark:border-palette-200 dark:ring-palette-500/40' : 'border-slate-300/80 dark:border-white/20'}`}
                     key={option.value}
                     onClick={() => vm.updateBackground(option.value)}
                     title={t(option.labelKey)}
@@ -358,6 +438,7 @@ export function NoteEditorPage() {
             canComment={canComment}
             comments={vm.comments}
             deletingCommentId={vm.deletingCommentId}
+            editor={noteEditor}
             fieldError={vm.commentFieldError}
             focusToken={vm.commentFocusToken}
             input={vm.commentInput}
@@ -365,7 +446,8 @@ export function NoteEditorPage() {
             onChangeInput={vm.updateCommentInput}
             onClearQuote={vm.clearCommentQuote}
             onDelete={(commentId) => void vm.removeComment(commentId)}
-            onSubmit={() => void vm.submitComment()}
+            onSelectQuote={vm.selectCommentQuote}
+            onSubmit={vm.submitComment}
             pendingQuote={vm.commentQuote}
           />
         </aside>
@@ -410,23 +492,31 @@ export function NoteEditorPage() {
         />
       )}
 
+      <NoteOrganizerDialogs vm={organizer} />
       <NoteShareDialog vm={shareVm} />
 
       {blocker.state === 'blocked' && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-palette-900/50 p-4 backdrop-blur-sm" role="presentation" onMouseDown={() => blocker.reset()}>
-          <section aria-describedby="unsaved-note-description" aria-labelledby="unsaved-note-title" aria-modal="true" className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xl sm:p-6 dark:border-[#213352] dark:bg-[#0b1424]" onMouseDown={(event) => event.stopPropagation()} role="dialog">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/60 p-4 backdrop-blur-sm" role="presentation" onMouseDown={stayOnNote}>
+          <section aria-describedby="unsaved-note-description" aria-labelledby="unsaved-note-title" aria-modal="true" className="w-full max-w-md dialog-panel p-5 sm:p-6" onMouseDown={(event) => event.stopPropagation()} role="dialog">
             <h2 className="text-lg font-bold text-palette-900 dark:text-white" id="unsaved-note-title">
               {t('notes.editor.unsavedTitle')}
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300" id="unsaved-note-description">
-              {t('notes.editor.unsavedDescription')}
+              {t(hasLeaveSaveFailed ? 'notes.editor.leaveSaveFailed' : 'notes.editor.unsavedDescription')}
             </p>
-            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
-              <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={() => blocker.reset()} type="button">
+            <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+              <button className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" onClick={stayOnNote} type="button">
                 {t('notes.editor.stay')}
               </button>
-              <button className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100" onClick={() => blocker.proceed()} type="button">
-                {t('notes.editor.leave')}
+              <button
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 disabled:cursor-wait disabled:opacity-60"
+                disabled={isLeaveSaving}
+                onClick={() => void saveAndLeave()}
+                type="button"
+              >
+                {isLeaveSaving
+                  ? t('notes.editor.statusSaving')
+                  : t(hasLeaveSaveFailed ? 'notes.editor.leave' : 'notes.editor.save')}
               </button>
             </div>
           </section>

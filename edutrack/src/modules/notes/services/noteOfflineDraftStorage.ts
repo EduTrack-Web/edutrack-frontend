@@ -1,12 +1,14 @@
 import { NOTE_BACKGROUND_VALUES, type NoteBackground } from '@/modules/notes/config/notes.config'
 import type { NoteDraft } from '@/modules/notes/models/noteAutosave'
-import type { NoteContentNode } from '@/modules/notes/models/notes.types'
+import { isSafeLink, NOTE_CONTENT_FORMAT, usesExtendedContent } from '@/modules/notes/models/noteContentFormat'
+import type { NoteContentMark, NoteContentNode } from '@/modules/notes/models/notes.types'
 
 interface StoredOfflineNoteDraft {
   title: string
   content: NoteContentNode
   background: NoteBackground
   savedAt: string
+  format?: number
 }
 
 const STORAGE_PREFIX = 'edutrack:note-offline-draft:'
@@ -27,17 +29,22 @@ const isValidStoredDraft = (value: unknown): value is StoredOfflineNoteDraft => 
   )
 }
 
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
+
+const isSupportedMark = (mark: NoteContentMark): boolean => {
+  if (mark.type === 'textStyle' || mark.type === 'highlight') return HEX_COLOR.test(String(mark.attrs?.color))
+  if (mark.type === 'link') return isSafeLink(String(mark.attrs?.href))
+  return ['bold', 'italic', 'underline', 'strike'].includes(mark.type)
+}
+
 const dropUnsupportedMarks = (node: NoteContentNode): NoteContentNode => ({
   ...node,
-  ...(node.marks ? { marks: node.marks.filter((mark) => (
-    ['bold', 'italic', 'underline'].includes(mark.type) ||
-    (mark.type === 'textStyle' && /^#[0-9a-f]{6}$/i.test(String(mark.attrs?.color)))
-  )) } : {}),
+  ...(node.marks ? { marks: node.marks.filter(isSupportedMark) } : {}),
   ...(node.content ? { content: node.content.map(dropUnsupportedMarks) } : {}),
 })
 
 export const noteOfflineDraftStorage = {
-  read(noteId: string): NoteDraft | null {
+  read(noteId: string, serverContent?: NoteContentNode, isRich = false): NoteDraft | null {
     if (!noteId || typeof window === 'undefined') return null
     try {
       const raw = window.localStorage.getItem(storageKey(noteId))
@@ -47,6 +54,10 @@ export const noteOfflineDraftStorage = {
         window.localStorage.removeItem(storageKey(noteId))
         return null
       }
+      const isCompatible = isRich
+        ? parsed.format === NOTE_CONTENT_FORMAT || !serverContent || !usesExtendedContent(serverContent)
+        : !usesExtendedContent(parsed.content)
+      if (!isCompatible) return null
       return {
         title: parsed.title,
         content: dropUnsupportedMarks(parsed.content),
@@ -57,12 +68,13 @@ export const noteOfflineDraftStorage = {
     }
   },
 
-  write(noteId: string, draft: NoteDraft): void {
+  write(noteId: string, draft: NoteDraft, isRich = false): void {
     if (!noteId || typeof window === 'undefined') return
     try {
       const payload: StoredOfflineNoteDraft = {
         ...draft,
         savedAt: new Date().toISOString(),
+        ...(isRich ? { format: NOTE_CONTENT_FORMAT } : {}),
       }
       window.localStorage.setItem(storageKey(noteId), JSON.stringify(payload))
     } catch {

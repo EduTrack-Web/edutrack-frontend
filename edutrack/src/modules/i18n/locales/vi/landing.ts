@@ -80,12 +80,4 @@ export const landingVi = {
   'landing.ctaBannerSubtitle':
     'Đăng ký tài khoản EduTrack bằng email hoặc Google để sử dụng đầy đủ cả bốn phân hệ trên máy tính và điện thoại.',
   'landing.ctaBannerButton': 'Tạo tài khoản miễn phí',
-
-  'landing.footerTagline': 'Nền tảng hỗ trợ quản lý lịch trình, ghi chú và trao đổi học tập.',
-  'landing.footerNavAria': 'Điều hướng chân trang',
-  'landing.footerFeatures': 'Phân hệ',
-  'landing.footerWorkflow': 'Cách hoạt động',
-  'landing.footerLogin': 'Đăng nhập',
-  'landing.footerRegister': 'Đăng ký',
-  'landing.footerCopyright': '© 2026 EduTrack.',
 } as const

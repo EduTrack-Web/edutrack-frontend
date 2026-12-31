@@ -1,8 +1,8 @@
 import { useChatComposerGuide } from '@/modules/chat/viewmodels/useChatComposerGuide'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 
-export function ChatComposerGuide({ userId }: { userId: string }) {
-  const { isVisible, dismiss } = useChatComposerGuide(userId)
+export function ChatComposerGuide() {
+  const { isVisible, dismiss } = useChatComposerGuide()
   const { t } = useTranslation()
   if (!isVisible) return null
 
