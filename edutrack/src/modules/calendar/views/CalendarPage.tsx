@@ -1,6 +1,6 @@
 import { findGoogleAccount } from '@/modules/calendar/models/googleAccounts'
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { RefreshCw, Settings } from 'lucide-react'
 import { Icon } from '@/shared/components/Icon'
 import { ThemeSelect } from '@/shared/components/ThemeSelect'
@@ -9,6 +9,8 @@ import type {
   CalendarEvent,
   VietnameseHolidayItem,
 } from '@/modules/calendar/models/calendar.types'
+import { nextFullHour, readEventMessage } from '@/modules/calendar/models/eventFromMessage'
+import { readOccurrence } from '@/modules/calendar/models/linkedOccurrences'
 import { toLocalDateKey } from '@/modules/calendar/models/lunarCalendar'
 import { CALENDAR_KEYS } from '@/modules/calendar/models/calendarI18nKeys'
 import { isRecurringCalendarEvent } from '@/modules/calendar/models/calendarHelpers'
@@ -24,17 +26,18 @@ import { useCalendarDragAndResize } from '@/modules/calendar/viewmodels/useCalen
 import { interfaceLocale, type TranslationKey } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { CalendarConfirmDialog } from './components/CalendarConfirmDialog'
+import { CalendarCreateButton } from './components/CalendarCreateButton'
 import { CalendarDayView } from './components/CalendarDayView'
 import { CalendarListView } from './components/CalendarListView'
 import { CalendarMonthView } from './components/CalendarMonthView'
+import { CalendarOpeningOverlay } from './components/CalendarOpeningOverlay'
 import { CalendarSidebar } from './components/CalendarSidebar'
 import { CalendarWeekView } from './components/CalendarWeekView'
 import { CalendarYearView } from './components/CalendarYearView'
 import { RecurringConfirmationDialog } from './components/RecurringConfirmationDialog'
 
-const EventModal = lazy(() =>
-  import('./components/EventModal').then((m) => ({ default: m.EventModal })),
-)
+const loadEventModal = () => import('./components/EventModal').then((m) => ({ default: m.EventModal }))
+const EventModal = lazy(loadEventModal)
 const CategoryModal = lazy(() =>
   import('./components/CategoryModal').then((m) => ({ default: m.CategoryModal })),
 )
@@ -91,11 +94,33 @@ const VIEW_OPTIONS: ReadonlyArray<{ mode: CalendarViewMode; labelKey: Translatio
 export function CalendarPage() {
   const vm = useCalendarViewModel()
   const [searchParams, setSearchParams] = useSearchParams()
+  const { state: navigationState } = useLocation() as { state: unknown }
   const linkedEventId = searchParams.get('linkedEventId')
+  const linkedOccurrence = readOccurrence(searchParams.get('occurrence'))
   const shouldCreateEvent = searchParams.get('create') === '1'
   const openedLinkedEventIdRef = useRef<string | null>(null)
   const openedCreateEventRef = useRef(false)
   const { handleOpenCreateEvent, handleOpenLinkedEvent, isLoading: isCalendarLoading } = vm
+
+  const isOpeningFromLink = shouldCreateEvent || Boolean(linkedEventId)
+  const cancelOpening = useCallback(() => {
+    openedLinkedEventIdRef.current = null
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('create')
+      next.delete('linkedEventId')
+      next.delete('occurrence')
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
+
+  useEffect(() => {
+    if (isOpeningFromLink) void loadEventModal().catch(() => undefined)
+  }, [isOpeningFromLink])
+
+  useEffect(() => () => {
+    openedLinkedEventIdRef.current = null
+  }, [])
 
   useEffect(() => {
     if (!shouldCreateEvent) {
@@ -105,7 +130,9 @@ export function CalendarPage() {
     if (isCalendarLoading || openedCreateEventRef.current) return
     const timer = window.setTimeout(() => {
       openedCreateEventRef.current = true
-      handleOpenCreateEvent()
+      const message = readEventMessage(navigationState)
+      if (message) handleOpenCreateEvent(nextFullHour(new Date()), message)
+      else handleOpenCreateEvent()
       setSearchParams((current) => {
         const next = new URLSearchParams(current)
         next.delete('create')
@@ -113,7 +140,7 @@ export function CalendarPage() {
       }, { replace: true })
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [shouldCreateEvent, isCalendarLoading, handleOpenCreateEvent, setSearchParams])
+  }, [shouldCreateEvent, isCalendarLoading, handleOpenCreateEvent, navigationState, setSearchParams])
 
   useEffect(() => {
     if (!linkedEventId) {
@@ -122,14 +149,17 @@ export function CalendarPage() {
     }
     if (isCalendarLoading || openedLinkedEventIdRef.current === linkedEventId) return
     openedLinkedEventIdRef.current = linkedEventId
-    void handleOpenLinkedEvent(linkedEventId).finally(() => {
+    const isWanted = () => openedLinkedEventIdRef.current === linkedEventId
+    void handleOpenLinkedEvent(linkedEventId, isWanted, linkedOccurrence).finally(() => {
+      if (!isWanted()) return
       setSearchParams((current) => {
         const next = new URLSearchParams(current)
         next.delete('linkedEventId')
+        next.delete('occurrence')
         return next
       }, { replace: true })
     })
-  }, [linkedEventId, isCalendarLoading, handleOpenLinkedEvent, setSearchParams])
+  }, [linkedEventId, linkedOccurrence, isCalendarLoading, handleOpenLinkedEvent, setSearchParams])
   const { language, t } = useTranslation()
   const locale = interfaceLocale(language)
   const allDayLabel = t(CALENDAR_KEYS.ALL_DAY)
@@ -150,6 +180,7 @@ export function CalendarPage() {
   const [pendingToggleTask, setPendingToggleTask] = useState<CalendarEvent | null>(null)
   const [isTogglingTask, setIsTogglingTask] = useState(false)
   const [categoryToDelete, setCategoryToDelete] = useState<string | null>(null)
+  const [isDeletingCategory, setIsDeletingCategory] = useState(false)
   const [icsCategory, setIcsCategory] = useState<CalendarCategory | null>(null)
 
   const drag = useCalendarDragAndResize({
@@ -395,7 +426,7 @@ export function CalendarPage() {
   }, [vm.viewMode, vm.isLoading, listAnchorKey, listScrollTargetKey, holidayCacheCount, vm.activeFilterTab, listScrollSignal])
 
   return (
-    <div className="mx-auto w-full max-w-[1920px] lg:flex lg:h-full lg:min-h-0 lg:flex-col">
+    <div className="w-full lg:flex lg:h-full lg:min-h-0 lg:flex-col">
       <div className="flex flex-col gap-3 sm:gap-4 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-4">
         <CalendarSidebar
           categories={vm.categories}
@@ -478,11 +509,11 @@ export function CalendarPage() {
             </div>
 
             <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:justify-end 2xl:gap-2">
-              <div className="flex items-center gap-1.5 xl:hidden">
+              <div className="flex flex-auto items-center gap-1.5 sm:flex-none xl:hidden">
                 <ThemeSelect
                   align="left"
                   ariaLabel={t(CALENDAR_KEYS.VIEW_SELECT_ARIA)}
-                  className="h-8 rounded-lg px-2.5 py-1"
+                  className="h-10 flex-auto rounded-xl px-2.5 py-1 sm:flex-none lg:h-8 lg:rounded-lg"
                   onChange={(value) => vm.setViewMode(value as CalendarViewMode)}
                   options={VIEW_OPTIONS.map((opt) => ({
                     value: opt.mode,
@@ -495,7 +526,7 @@ export function CalendarPage() {
                 <ThemeSelect
                   align="left"
                   ariaLabel={t(CALENDAR_KEYS.FILTER_SELECT_ARIA)}
-                  className="h-8 rounded-lg px-2.5 py-1 font-semibold"
+                  className="h-10 flex-auto rounded-xl px-2.5 py-1 font-semibold sm:flex-none lg:h-8 lg:rounded-lg"
                   onChange={(value) => vm.setActiveFilterTab(value as 'all' | 'event' | 'task')}
                   options={[
                     { value: 'all', label: t(CALENDAR_KEYS.FILTER_ALL) },
@@ -558,6 +589,7 @@ export function CalendarPage() {
                 </div>
               </div>
 
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 2xl:gap-2">
               {vm.googleConflicts.length > 0 && (
                 <button
                   aria-label={t('calendar.google.resolveConflicts')}
@@ -593,7 +625,7 @@ export function CalendarPage() {
                     {primaryOrFirst && (
                       <button
                         aria-label={syncButtonTitle}
-                        className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-2 text-xs font-bold whitespace-nowrap text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 2xl:px-3 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
+                        className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-white px-2 text-xs font-bold whitespace-nowrap text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-60 lg:h-8 lg:min-h-8 lg:min-w-8 2xl:px-3 dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
                         disabled={isSyncingAny}
                         onClick={() => void vm.handleSyncAllGoogleIntegrations()}
                         title={syncButtonTitle}
@@ -639,6 +671,7 @@ export function CalendarPage() {
                 <Settings aria-hidden="true" className="size-4 shrink-0" />
                 <span className="hidden 2xl:inline">{t('calendar.settings.button')}</span>
               </button>
+              </div>
 
             </div>
           </div>
@@ -734,9 +767,23 @@ export function CalendarPage() {
           )}
         </main>
       </div>
+      <CalendarCreateButton onClick={() => vm.handleOpenCreateEvent()} />
 
       {vm.confirmation && <RecurringConfirmationDialog confirmation={vm.confirmation} />}
-      <Suspense fallback={null}>
+      {isOpeningFromLink && !vm.isEventModalOpen && (
+        <CalendarOpeningOverlay
+          label={t(shouldCreateEvent ? 'calendar.page.openingForm' : 'calendar.page.openingEvent')}
+          onCancel={cancelOpening}
+        />
+      )}
+      <Suspense
+        fallback={
+          <CalendarOpeningOverlay
+            label={t(vm.editingEvent ? 'calendar.page.openingEvent' : 'calendar.page.openingForm')}
+            onCancel={vm.handleCloseEventModal}
+          />
+        }
+      >
         {vm.isEventModalOpen && (
           <EventModal
             categories={vm.categories.filter((category) => !category.settings?.archived || category.id === vm.editingEvent?.calendarId)}
@@ -752,16 +799,20 @@ export function CalendarPage() {
             onClose={vm.handleCloseEventModal}
             onDuplicate={vm.handleDuplicateEvent}
             onOpenCreateCategory={vm.handleOpenCreateCategory}
-            onSaved={() => void vm.refreshData(true)}
+            onRemoved={vm.removeEventFromView}
+            onSaved={() => vm.refreshData(true)}
+            sourceMessage={vm.sourceMessage}
           />
         )}
+      </Suspense>
+      <Suspense fallback={null}>
 
         {vm.isCategoryModalOpen && (
           <CategoryModal
             initialCategory={vm.editingCategory}
             isOpen={vm.isCategoryModalOpen}
             onClose={() => vm.setIsCategoryModalOpen(false)}
-            onSaved={() => void vm.refreshData(true)}
+            onSaved={() => vm.refreshData(true)}
           />
         )}
 
@@ -777,7 +828,7 @@ export function CalendarPage() {
 
       <CalendarConfirmDialog
         cancelLabel={t('calendar.common.cancel')}
-        confirmLabel={t('calendar.page.deleteCategoryConfirm')}
+        confirmLabel={isDeletingCategory ? t('calendar.event.deleting') : t('calendar.page.deleteCategoryConfirm')}
         description={
           <>
             <p>
@@ -794,12 +845,14 @@ export function CalendarPage() {
         }
         iconName="trash"
         isOpen={Boolean(categoryToDelete)}
+        isSubmitting={isDeletingCategory}
         onCancel={() => setCategoryToDelete(null)}
         onConfirm={async () => {
           if (!categoryToDelete) return
-          const id = categoryToDelete
+          setIsDeletingCategory(true)
+          await vm.handleDeleteCategory(categoryToDelete)
+          setIsDeletingCategory(false)
           setCategoryToDelete(null)
-          await vm.handleDeleteCategory(id)
         }}
         title={t('calendar.page.deleteCategoryTitle')}
       />

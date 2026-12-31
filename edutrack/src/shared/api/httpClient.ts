@@ -161,11 +161,11 @@ const isAuthExempt = (path: string, method: string): boolean =>
   path.startsWith('/auth/password-reset-requests') ||
   path.startsWith('/auth/password-resets')
 
-export const request = async <T>(
+const sendRequest = async (
   path: string,
   init?: RequestInit,
   isRetry = false,
-): Promise<T> => {
+): Promise<Response> => {
   const method = init?.method?.toUpperCase() ?? 'GET'
   const needsCsrf = !['GET', 'HEAD', 'OPTIONS'].includes(method)
   const token = needsCsrf ? await ensureCsrfToken() : undefined
@@ -189,18 +189,18 @@ export const request = async <T>(
       (errorBody.code === 'CSRF_TOKEN_MISSING' || errorBody.code === 'CSRF_TOKEN_INVALID')
     ) {
       await ensureCsrfToken(true)
-      return request<T>(path, init, true)
+      return sendRequest(path, init, true)
     }
   }
 
   if (response.status === 401 && !isAuthExempt(path, method) && !isRetry) {
     if (await renewSession(sentAt) === 'renewed') {
-      return request<T>(path, init, true)
+      return sendRequest(path, init, true)
     }
   }
 
-  const body: unknown = await readBody(response)
   if (!response.ok) {
+    const body: unknown = await readBody(response)
     if (isErrorResponse(body)) {
       throw localizedApiError(response.status, body)
     }
@@ -212,5 +212,10 @@ export const request = async <T>(
     )
   }
 
-  return body as T
+  return response
 }
+
+export const request = async <T>(path: string, init?: RequestInit): Promise<T> =>
+  (await readBody(await sendRequest(path, init))) as T
+
+export const requestBlob = async (path: string): Promise<Blob> => (await sendRequest(path)).blob()

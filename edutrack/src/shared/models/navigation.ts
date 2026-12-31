@@ -6,4 +6,5 @@ export interface NavigationItem {
   to: string
   available: boolean
   badge?: number
+  badgeLabel?: string
 }

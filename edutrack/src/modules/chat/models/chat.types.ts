@@ -58,6 +58,12 @@ export interface ChatConversationReadEvent {
   readAt: string
 }
 
+export interface ChatConversationClearedEvent {
+  conversationType: 'group' | 'direct'
+  conversationId: string
+  clearedAt: string
+}
+
 export interface ChatTypingEvent {
   conversationType: 'group' | 'direct'
   conversationId: string
@@ -188,6 +194,7 @@ export interface DirectConversationSummary {
     lastActiveAt?: string
   }
   isStranger?: boolean
+  isHidden?: boolean
   friendRequest?: { id: string; direction: 'incoming' | 'outgoing' }
   unreadCount: number
   participantLastReadAt?: string

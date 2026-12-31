@@ -218,7 +218,7 @@ export function AddFriendDialog({
                       </button>
                     ) : user.relation === 'friend' && directConversation ? (
                       <Link
-                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl border border-palette-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-50 dark:border-[#213352] dark:bg-[#15243d] dark:text-white"
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-xl border border-palette-200/80 bg-white px-3 py-1.5 text-xs font-semibold text-palette-900 transition hover:bg-palette-50 dark:hover:bg-white/15 dark:border-[#213352] dark:bg-[#15243d] dark:text-white"
                         onClick={onClose}
                         to={`/chat/conversations/${directConversation.id}`}
                       >

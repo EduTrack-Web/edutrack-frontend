@@ -14,7 +14,7 @@ export function AdminPage() {
   const { t } = useTranslation()
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-5">
+    <div className="w-full space-y-4 sm:space-y-5">
       <header className="flex flex-col gap-3 border-b border-palette-200/80 pb-3.5 lg:flex-row lg:items-center lg:justify-between dark:border-white/10">
         <h1 className="text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
           {t('admin.page.title')}

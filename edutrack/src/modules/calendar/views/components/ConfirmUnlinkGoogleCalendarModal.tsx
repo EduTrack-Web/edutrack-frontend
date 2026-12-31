@@ -82,7 +82,7 @@ export function ConfirmUnlinkGoogleCalendarModal({
           {t('calendar.google.unlinkBodyLine3')}
         </p>
 
-        <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+        <div className="mt-5 flex flex-wrap justify-end gap-2.5">
           <button
             className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
             disabled={isUnlinking}

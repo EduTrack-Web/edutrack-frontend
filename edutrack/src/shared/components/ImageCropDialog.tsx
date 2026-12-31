@@ -112,7 +112,7 @@ export function ImageCropDialog({ file, imageUrl, onClose }: ImageCropDialogProp
 
         <div
           aria-label={t('common.crop.frameAria')}
-          className="relative mx-auto mt-3 aspect-square w-full max-w-72 cursor-move touch-none overflow-hidden rounded-2xl bg-slate-200 select-none dark:bg-[#172642]"
+          className="relative mx-auto mt-3 aspect-square w-full max-w-72 cursor-move touch-none overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 select-none dark:bg-black dark:ring-white/10"
           ref={frameRef}
           role="group"
         >

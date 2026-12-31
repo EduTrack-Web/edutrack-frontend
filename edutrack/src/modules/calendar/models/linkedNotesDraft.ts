@@ -1,3 +1,4 @@
+import { coversOneDay } from '@/modules/calendar/models/linkedOccurrences'
 import type {
   LinkedNote,
   NoteEventSharePermission,
@@ -27,7 +28,8 @@ export const buildDisplayLinkedNotes = (
   draft: LinkedNotesDraftState,
 ): DisplayLinkedNote[] => {
   const removalSet = new Set(draft.stagedRemovalIds)
-  const savedRows: DisplayLinkedNote[] = savedNotes.map((note) => {
+  const addedIds = new Set(draft.stagedAdds.map((note) => note.id))
+  const savedRows: DisplayLinkedNote[] = savedNotes.filter((note) => !addedIds.has(note.id)).map((note) => {
     const basePerm = note.eventPermission ?? 'none'
     const overridePerm = draft.stagedPermissions[note.id]
     return {
@@ -51,26 +53,31 @@ export const hasPendingLinkedNoteDraftChanges = (draft: LinkedNotesDraftState): 
   draft.stagedRemovalIds.length > 0 ||
   Object.keys(draft.stagedPermissions).length > 0
 
+export const toLinkedNote = (note: NoteListItem): LinkedNote => ({
+  id: note.id,
+  title: note.title,
+  canEdit: note.access.canEdit,
+  canManageEventPermission: note.access.canManageAccess,
+})
+
 export const stageAddCandidatesToDraft = (
   draft: LinkedNotesDraftState,
   savedNotes: readonly LinkedNote[],
-  selectedCandidates: readonly NoteListItem[],
+  selectedCandidates: readonly LinkedNote[],
   permission: NoteEventSharePermission,
 ): LinkedNotesDraftState => {
-  const existingSavedIds = new Set(savedNotes.map((item) => item.id))
   const restoredIds: string[] = []
   const newAdds: LinkedNote[] = []
 
   for (const note of selectedCandidates) {
-    if (existingSavedIds.has(note.id)) {
+    const saved = savedNotes.find((item) => item.id === note.id)
+    const isExtending = Boolean(saved?.occurrences?.length) && !draft.stagedRemovalIds.includes(note.id)
+    if (saved && !isExtending) {
       restoredIds.push(note.id)
     } else if (!draft.stagedAdds.some((item) => item.id === note.id)) {
       newAdds.push({
-        id: note.id,
-        title: note.title,
-        canEdit: note.access.canEdit,
+        ...note,
         eventPermission: permission,
-        canManageEventPermission: note.access.canManageAccess,
       })
     }
   }
@@ -86,6 +93,7 @@ export const stageAddCandidatesToDraft = (
   }
 
   return {
+    ...draft,
     stagedAdds: [...draft.stagedAdds, ...newAdds],
     stagedRemovalIds: draft.stagedRemovalIds.filter((id) => !restoredIds.includes(id)),
     stagedPermissions: nextPermissions,
@@ -106,11 +114,17 @@ export const stageRemoveFromDraft = (
     }
   }
   if (draft.stagedRemovalIds.includes(noteId)) return draft
-  return {
-    ...draft,
-    stagedRemovalIds: [...draft.stagedRemovalIds, noteId],
-  }
+  return { ...draft, stagedRemovalIds: [...draft.stagedRemovalIds, noteId] }
 }
+
+export const undoRemovalInDraft = (draft: LinkedNotesDraftState, noteId: string): LinkedNotesDraftState => ({
+  ...draft,
+  stagedRemovalIds: draft.stagedRemovalIds.filter((id) => id !== noteId),
+})
+
+export const draftNeedsScope = (draft: LinkedNotesDraftState, savedNotes: readonly LinkedNote[]): boolean =>
+  draft.stagedAdds.length > 0 ||
+  savedNotes.some((note) => draft.stagedRemovalIds.includes(note.id) && !coversOneDay(note.occurrences))
 
 export const stagePermissionInDraft = (
   draft: LinkedNotesDraftState,

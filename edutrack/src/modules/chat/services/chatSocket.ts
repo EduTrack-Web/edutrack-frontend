@@ -1,7 +1,9 @@
 import type { Socket } from 'socket.io-client'
 
+import type { UserProfileUpdate } from '@/shared/models/userProfilePatch'
 import { createRealtimeSocket } from '@/shared/api/realtimeSocket'
 import type {
+  ChatConversationClearedEvent,
   ChatConversationReadEvent,
   ChatConversationUpdatedEvent,
   ChatGroupInvitationReceivedEvent,
@@ -28,6 +30,7 @@ interface SocketAcknowledgement {
 
 interface ServerToClientEvents {
   'notification:created': () => void
+  'notification:changed': () => void
   'chat:message-created': (message: ChatMessage) => void
   'chat:message-updated': (payload: ChatMessageUpdatedEvent) => void
   'chat:message-reaction-updated': (payload: ChatMessageReactionUpdatedEvent) => void
@@ -37,6 +40,7 @@ interface ServerToClientEvents {
   'chat:direct-message-reaction-updated': (payload: DirectMessageReactionUpdatedEvent) => void
   'chat:conversation-updated': (payload: ChatConversationUpdatedEvent) => void
   'chat:conversation-read': (payload: ChatConversationReadEvent) => void
+  'chat:conversation-cleared': (payload: ChatConversationClearedEvent) => void
   'chat:group-updated': (payload: ChatGroupUpdatedEvent) => void
   'chat:group-membership-removed': (payload: ChatGroupMembershipRemovedEvent) => void
   'chat:group-membership-added': (payload: ChatGroupMembershipAddedEvent) => void
@@ -44,6 +48,7 @@ interface ServerToClientEvents {
   'chat:requests-changed': (payload: ChatRequestsChangedEvent) => void
   'chat:typing': (payload: ChatTypingEvent) => void
   'chat:presence-changed': (presence: ChatPresence) => void
+  'user:profile-updated': (payload: UserProfileUpdate) => void
 }
 
 interface ClientToServerEvents {

@@ -7,7 +7,6 @@ import { ChatActionIcon } from '@/modules/chat/components/ChatActionIcon'
 import { ChatComposerGuide } from '@/modules/chat/components/ChatComposerGuide'
 import { ChatAttachmentButton, ChatAttachmentPreview } from '@/modules/chat/components/ChatAttachmentBar'
 import { ChatComposerIntegrationsMenu } from '@/modules/chat/components/ChatComposerIntegrationsMenu'
-import { ChatCreateFromMessageDialog } from '@/modules/chat/components/ChatCreateFromMessageDialog'
 import { ChatEmojiPickerButton } from '@/modules/chat/components/ChatEmojiPickerButton'
 import { ChatGroupManagementPanel } from '@/modules/chat/components/ChatGroupManagementPanel'
 import { ChatMessageBubble } from '@/modules/chat/components/ChatMessageBubble'
@@ -48,7 +47,7 @@ const ROLE_KEYS = { owner: 'chat.role.owner', manager: 'chat.role.manager', memb
 export function ChatGroupPage() {
   const { t } = useTranslation()
   const vm = useChatGroupViewModel()
-  const { blockActions } = useChatLayout().vm
+  const { blockActions, requestClear } = useChatLayout().vm
   const [isInformationOpen, setIsInformationOpen] = useState(false)
   const [isReportingGroup, setIsReportingGroup] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
@@ -95,6 +94,10 @@ export function ChatGroupPage() {
       onAddMembers={vm.addMembers}
       onApproveJoinRequest={vm.approveJoinRequest}
       onCancelInvitation={vm.cancelInvitation}
+      onClearHistory={() => {
+        setIsInformationOpen(false)
+        requestClear({ conversationType: 'group', conversationId: group.id, name: group.name })
+      }}
       onCopyInvite={vm.copyInvite}
       onCreateInvite={vm.createInviteLink}
       onJumpToMessage={(messageId) => void vm.jumpToMessage(messageId)}
@@ -322,7 +325,6 @@ function ChatMessagesPanel({
   )
   const [activeMentionIndex, setActiveMentionIndex] = useState(0)
   const [openReactionMessageId, setOpenReactionMessageId] = useState<string | null>(null)
-  const [calendarSourceText, setCalendarSourceText] = useState<string | null>(null)
   const [reportTarget, setReportTarget] = useState<{
     targetType: 'group_message'
     messageId: string
@@ -393,7 +395,7 @@ function ChatMessagesPanel({
         >
           {hasOlderMessages && (
             <div className="flex justify-center">
-              <button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">
+              <button className="min-h-11 rounded-full border border-slate-200 bg-white px-4 text-xs font-bold text-[#052659] shadow-sm transition hover:bg-slate-50 dark:hover:bg-white/15 disabled:opacity-50 dark:border-[#213352] dark:bg-[#111d33] dark:text-white" disabled={isLoadingOlder} onClick={() => void onLoadOlder()} type="button">
                 {isLoadingOlder ? t('chat.common.loading') : t('chat.groupPage.loadOlder')}
               </button>
             </div>
@@ -424,7 +426,7 @@ function ChatMessagesPanel({
                 <ChatMessageExtraActions
                   message={msg}
                   onAfterAction={closeMenu}
-                  onOpenCalendarDialog={setCalendarSourceText}
+                  hasUnsentFiles={attachment.selectedFiles.length > 0}
                 />
               )}
               onClosePoll={onClosePoll}
@@ -493,16 +495,9 @@ function ChatMessagesPanel({
       </div>
 
       <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
-      {calendarSourceText !== null && (
-        <ChatCreateFromMessageDialog
-          key={calendarSourceText}
-          messageContent={calendarSourceText}
-          onClose={() => setCalendarSourceText(null)}
-        />
-      )}
 
       <form className="relative border-t border-slate-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#070e1b]" noValidate onSubmit={(event) => { event.preventDefault(); onSend() }}>
-        <ChatComposerGuide userId={currentUserId} />
+        <ChatComposerGuide key={conversationId} />
         <ChatAttachmentPreview
           attachmentError={attachment.attachmentError}
           onClearAll={attachment.clearAttachments}
@@ -581,7 +576,7 @@ function ChatMessagesPanel({
             onCreatePoll={onCreatePoll}
             onShareLink={onShareLink}
           />
-          <div className={`flex min-h-11 min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-white/[0.04] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 focus-within:ring-2 focus-within:ring-palette-200/70 dark:border-white/12 dark:focus-within:border-[#7da0ca]/60 dark:focus-within:ring-[#7da0ca]/20'}`}>
+          <div className={`flex min-h-11 min-w-0 flex-1 items-end rounded-2xl border bg-slate-50 transition dark:bg-white/[0.04] ${error ? 'border-red-500' : 'border-slate-200 focus-within:border-palette-900 dark:border-white/12 dark:focus-within:border-[#7da0ca]/60'}`}>
             <label className="sr-only" htmlFor="chat-message-content">{t('chat.common.messageContentLabel')}</label>
             <textarea
               aria-describedby={error ? 'chat-message-error' : undefined}

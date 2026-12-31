@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '@/shared/api/httpClient'
@@ -52,6 +52,7 @@ import { useChatLayout } from '@/modules/chat/viewmodels/useChatLayout'
 import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingIndicator'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 interface GroupLocationState {
   invite?: ChatGroupInviteResult
@@ -106,12 +107,23 @@ export function useChatGroupViewModel() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [realtimeStatus, setRealtimeStatus] = useState<ChatRealtimeStatus>('connecting')
+  useUserProfilePatch((patch) => {
+    setGroup(patch)
+    setInvite(patch)
+    setMessages(patch)
+    setPinnedMessages(patch)
+    setReplyTarget(patch)
+    setSelectedMentions(patch)
+  })
   const {
     typingUsers,
     bindSocket: bindTypingSocket,
     notifyTyping,
     stopTyping,
   } = useChatTypingIndicator('group', groupId, user?.id ?? '')
+
+  const loadedMessagesRef = useRef(messages)
+  useEffect(() => { loadedMessagesRef.current = messages }, [messages])
 
   const markRead = useCallback(async () => {
     if (!groupId) return
@@ -146,11 +158,15 @@ export function useChatGroupViewModel() {
       void markRead()
       void loadArchive()
     } catch (error) {
+      if (highlightedMessageId && error instanceof ApiError && error.code === 'CHAT_MESSAGE_NOT_FOUND') {
+        showToast(error.message, 'info')
+        setSearchParams({}, { replace: true })
+        return
+      }
       setLoadError(error instanceof ApiError ? error.message : t('chat.vm.groupLoadError'))
-    } finally {
-      setIsLoading(false)
     }
-  }, [groupId, highlightedMessageId, loadArchive, markRead, t])
+    setIsLoading(false)
+  }, [groupId, highlightedMessageId, loadArchive, markRead, setSearchParams, showToast, t])
 
   const refreshGroup = useCallback(async () => {
     if (!groupId) return
@@ -211,6 +227,8 @@ export function useChatGroupViewModel() {
         recordGroupMessage(message, user?.id ?? '')
         if (affectsArchive(message)) void loadArchive()
         if (message.sender.id !== user?.id) {
+          const replyId = message.replyTo && !message.replyTo.isUnavailable ? message.replyTo.id : ''
+          if (replyId && !loadedMessagesRef.current.some((item) => item.id === replyId)) void catchUpMessages()
           void markRead()
         }
       }
@@ -218,7 +236,7 @@ export function useChatGroupViewModel() {
     const receiveMessageUpdated = (payload: ChatMessageUpdatedEvent) => {
       if (payload.conversationType !== 'group' || payload.conversationId !== group.id) return
       const updated = payload.message as ChatMessage
-      setMessages((current) => mergeMessages(current, [updated]))
+      setMessages((current) => current.map((message) => (message.id === updated.id ? updated : message)))
       if (updated.isRecalled || updated.isDeletedByAdmin) {
         setPinnedMessages((current) => current.filter((item) => item.id !== updated.id))
         void loadArchive()
@@ -252,11 +270,15 @@ export function useChatGroupViewModel() {
             : msg
         )),
       )
+      const isLoaded = loadedMessagesRef.current.some((message) => message.id === payload.messageId)
+      if (payload.isPinned && !isLoaded) {
+        void chatApi.getGroupPinnedMessages(group.id).then((result) => setPinnedMessages(result.data.pinnedMessages)).catch(() => undefined)
+      }
       setPinnedMessages((current) => {
         if (!payload.isPinned) {
           return current.filter((item) => item.id !== payload.messageId)
         }
-        if (!payload.pinnedMessage) return current
+        if (!payload.pinnedMessage || !isLoaded) return current
         return [payload.pinnedMessage, ...current.filter((item) => item.id !== payload.messageId)]
       })
       if (payload.actor && payload.actor.id !== user?.id) {

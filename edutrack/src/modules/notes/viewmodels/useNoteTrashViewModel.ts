@@ -5,6 +5,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
 import type { TrashedNoteSummary } from '@/modules/notes/models/notes.types'
+import { noteListPath } from '@/modules/notes/services/noteListLocation'
 import { notesApi } from '@/modules/notes/services/notesApi'
 
 export function useNoteTrashViewModel() {
@@ -91,6 +92,6 @@ export function useNoteTrashViewModel() {
     requestPermanentDelete: (note: TrashedNoteSummary) => setNoteToDelete(note),
     cancelPermanentDelete: () => { if (!busyNoteId) setNoteToDelete(null) },
     retry: loadNotes,
-    goToNotes: () => navigate('/notes'),
+    goToNotes: () => navigate(noteListPath()),
   }
 }

@@ -13,7 +13,7 @@ interface CategoryModalProps {
   isOpen: boolean
   initialCategory?: CalendarCategory | null
   onClose: () => void
-  onSaved: () => void
+  onSaved: () => void | Promise<void>
 }
 
 export function CategoryModal({
@@ -132,9 +132,13 @@ export function CategoryModal({
 
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
           <div className="flex-1 space-y-7 overflow-y-auto px-6 py-5">
-            {generalError && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
-                {generalError}
+            {(generalError || errors.color || errors.description) && (
+              <div
+                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300"
+                data-form-error
+                role="alert"
+              >
+                {generalError || errors.color || errors.description}
               </div>
             )}
 
@@ -296,7 +300,7 @@ export function CategoryModal({
                       <button
                         className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all disabled:opacity-60 disabled:cursor-default ${isSelected
                           ? 'bg-palette-900 text-white shadow-xs dark:bg-palette-200 dark:text-palette-950'
-                          : 'border border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+                          : 'border border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                           }`}
                         disabled={!canEditCategory}
                         key={mins}
@@ -426,6 +430,9 @@ export function CategoryModal({
                   ))}
                 </div>
               )}
+              {errors.settings && (
+                <p className="text-xs font-semibold text-rose-500" data-form-error>{errors.settings}</p>
+              )}
             </section>
 
 
@@ -448,7 +455,7 @@ export function CategoryModal({
                   <button
                     className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-default ${privacy === 'private'
                       ? 'border-blue-600 bg-blue-50/40 ring-1 ring-blue-600/30 dark:bg-blue-950/30'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-white/5'
+                      : 'border-slate-200 bg-white hover:bg-slate-50 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5'
                       }`}
                     disabled={!canEditCategory}
                     onClick={() => setPrivacy('private')}
@@ -463,7 +470,7 @@ export function CategoryModal({
                   <button
                     className={`flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all disabled:opacity-60 disabled:cursor-default ${privacy === 'public'
                       ? 'border-blue-600 bg-blue-50/40 ring-1 ring-blue-600/30 dark:bg-blue-950/30'
-                      : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-white/10 dark:bg-white/5'
+                      : 'border-slate-200 bg-white hover:bg-slate-50 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5'
                       }`}
                     disabled={!canEditCategory}
                     onClick={() => setPrivacy('public')}
@@ -687,7 +694,7 @@ export function CategoryModal({
                     <button
                       className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${archived
                         ? 'border-amber-400 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-300'
                         }`}
                       onClick={() => setArchived(!archived)}
                       type="button"

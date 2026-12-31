@@ -1,4 +1,6 @@
 export const commonVi = {
+  'common.dialog.close': 'Đóng',
+  'common.loadingPage': 'Đang tải trang…',
   'common.language.switchTo': 'Chuyển sang {language}',
   'common.theme.enableLight': 'Bật chế độ sáng',
   'common.theme.enableDark': 'Bật chế độ tối',
@@ -30,8 +32,11 @@ export const commonVi = {
   'common.sidebar.comingSoonBadge': 'Sau',
   'common.sidebar.comingSoonTitle': '{label} — sắp phát triển',
   'common.sidebar.unreadAria': '{count} mục mới trong Trò chuyện',
+  'common.sidebar.noteRequestsAria': '{count} yêu cầu truy cập ghi chú mới',
   'common.footer.privacy': 'Chính sách quyền riêng tư',
   'common.footer.terms': 'Điều khoản dịch vụ',
+  'common.footer.privacyShort': 'Quyền riêng tư',
+  'common.footer.termsShort': 'Điều khoản',
   'common.public.createAccount': 'Tạo tài khoản',
   'common.public.registerShort': 'Đăng ký',
   'common.public.login': 'Đăng nhập',

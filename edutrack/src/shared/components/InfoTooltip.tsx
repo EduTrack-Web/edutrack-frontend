@@ -6,9 +6,10 @@ import { Icon } from '@/shared/components/Icon'
 interface InfoTooltipProps {
   text: string
   label?: string
+  centerBelowLg?: boolean
 }
 
-export function InfoTooltip({ text, label }: InfoTooltipProps) {
+export function InfoTooltip({ text, label, centerBelowLg = false }: InfoTooltipProps) {
   const tooltipId = useId()
   const { t } = useTranslation()
   const resolvedLabel = label ?? t('account.tooltip.defaultLabel')
@@ -24,7 +25,7 @@ export function InfoTooltip({ text, label }: InfoTooltipProps) {
         <Icon className="size-3.5" name="info" />
       </button>
       <span
-        className="pointer-events-none invisible absolute bottom-full left-0 z-30 mb-2 w-64 max-w-[calc(100vw-3rem)] rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-left text-[11px] font-medium normal-case tracking-normal leading-relaxed text-white opacity-0 shadow-lg transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 dark:border-white/15 dark:bg-slate-800"
+        className={`pointer-events-none invisible absolute bottom-full z-30 ${centerBelowLg ? 'left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0' : 'left-0'} mb-2 w-64 max-w-[calc(100vw-3rem)] rounded-xl border border-slate-700/80 bg-slate-900 px-3 py-2 text-left text-[11px] font-medium normal-case tracking-normal leading-relaxed text-white opacity-0 shadow-lg transition duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 dark:border-white/15 dark:bg-slate-800`}
         id={tooltipId}
         role="tooltip"
       >

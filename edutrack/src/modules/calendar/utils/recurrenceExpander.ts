@@ -167,7 +167,8 @@ export function expandAllRecurringEvents(
     }
 
     if (event.recurrence && event.recurrence.frequency !== 'none') {
-      const occurrences = expandRecurringEvent(event, windowStart, windowEnd)
+      const earliestStart = new Date(windowStart.getTime() - Math.max(0, eventDuration(event)))
+      const occurrences = expandRecurringEvent(event, earliestStart, windowEnd)
       result.push(...occurrences)
     }
   }

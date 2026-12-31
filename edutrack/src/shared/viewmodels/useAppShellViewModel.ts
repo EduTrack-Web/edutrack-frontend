@@ -3,12 +3,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { useChatUnread } from '@/modules/chat/viewmodels/chatUnreadContext'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { useUnseenNoteAccessRequests } from '@/modules/notes/viewmodels/useUnseenNoteAccessRequests'
 import type { NavigationItem } from '@/shared/models/navigation'
 
 export function useAppShellViewModel() {
   const { user } = useAuth()
   const { unreadConversationCount, unseenRequestCount } = useChatUnread()
   const chatBadgeCount = unreadConversationCount + unseenRequestCount
+  const noteRequestCount = useUnseenNoteAccessRequests()
   const { t } = useTranslation()
 
   const navigationItems = useMemo<readonly NavigationItem[]>(() => {
@@ -19,11 +21,11 @@ export function useAppShellViewModel() {
       { label: t('common.nav.chat'), icon: 'chat', to: '/chat', available: true },
       { label: t('common.nav.account'), icon: 'account', to: '/account', available: true },
     ]
-    const withBadge = baseNavigationItems.map((item) =>
-      item.to === '/chat' && chatBadgeCount > 0
-        ? { ...item, badge: chatBadgeCount }
-        : item,
-    )
+    const badges: Record<string, Pick<NavigationItem, 'badge' | 'badgeLabel'>> = {
+      '/chat': { badge: chatBadgeCount, badgeLabel: t('common.sidebar.unreadAria', { count: chatBadgeCount }) },
+      '/notes': { badge: noteRequestCount, badgeLabel: t('common.sidebar.noteRequestsAria', { count: noteRequestCount }) },
+    }
+    const withBadge = baseNavigationItems.map((item) => ({ ...item, ...badges[item.to] }))
     if (user?.role === 'admin') {
       return [
         ...withBadge,
@@ -31,7 +33,7 @@ export function useAppShellViewModel() {
       ]
     }
     return withBadge
-  }, [chatBadgeCount, t, user?.role])
+  }, [chatBadgeCount, noteRequestCount, t, user?.role])
   const [isCollapsed, setIsCollapsed] = useState(() => {
     const stored = localStorage.getItem('edutrack-sidebar')
     if (stored) return stored === 'collapsed'

@@ -108,13 +108,13 @@ export function TwoFactorModal({
     >
       <div
         aria-hidden="true"
-        className="fixed inset-0 bg-palette-900/60 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
         onClick={() => {
           if (!isSubmitting) onClose()
         }}
       />
 
-      <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-palette-200/80 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/10 dark:bg-palette-900/95 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto dialog-panel p-5 sm:p-6 animate-in fade-in zoom-in-95 duration-200">
         <button
           aria-label={t('account.twoFactor.closeAria')}
           className="absolute right-4 top-4 grid size-8 place-items-center rounded-xl text-slate-400 transition hover:bg-palette-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
@@ -125,7 +125,7 @@ export function TwoFactorModal({
           <Icon className="size-5" name="close" />
         </button>
 
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-3.5 pr-7">
           <span className="grid size-12 place-items-center rounded-2xl bg-palette-100 text-palette-700 dark:bg-white/10 dark:text-palette-200">
             <Icon className="size-6" name="lock" />
           </span>
@@ -210,9 +210,9 @@ export function TwoFactorModal({
             </div>
           )}
 
-          <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <div className="mt-6 flex flex-wrap justify-end gap-2.5">
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+              className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
               disabled={isSubmitting}
               onClick={onClose}
               type="button"
@@ -221,7 +221,7 @@ export function TwoFactorModal({
             </button>
 
             <button
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100 sm:w-auto"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-palette-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-palette-950 disabled:opacity-50 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100"
               disabled={isSubmitting || otp.trim().length !== 6 || !otpId}
               type="submit"
             >

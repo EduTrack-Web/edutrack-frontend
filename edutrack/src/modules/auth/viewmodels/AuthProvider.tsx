@@ -13,6 +13,7 @@ import type { AuthUser } from '@/modules/auth/models/AuthUser'
 import { authApi } from '@/modules/auth/services/authApi'
 import { markSignedIn, markSignedOut } from '@/modules/auth/services/returnPath'
 import { AuthContext, type AuthContextValue } from '@/modules/auth/viewmodels/authContext'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const SESSION_HINT_KEY = 'edutrack:has-session'
 const IDLE_CHECK_MS = 30_000
@@ -46,6 +47,9 @@ const shouldRestoreSession = (): boolean => {
 export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [isLoading, setIsLoading] = useState(shouldRestoreSession)
+  useUserProfilePatch((patch) => {
+    setUser(patch)
+  })
   const hasUser = Boolean(user)
 
   const endIdleSession = useCallback(async () => {

@@ -25,7 +25,7 @@ export function PublicCalendarPage() {
   const vm = usePublicCalendarViewModel()
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#021024] dark:text-white">
+    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 dark:bg-[#021024] dark:text-white">
       <header className="border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xs dark:border-white/10 dark:bg-[#021024]/90">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <Link className="flex items-center gap-2 font-extrabold text-slate-900 dark:text-white" to={vm.user ? '/calendar' : '/'}>
@@ -38,7 +38,7 @@ export function PublicCalendarPage() {
           <div className="flex items-center gap-2">
             {vm.user ? (
               <Link
-                className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:hover:bg-white/15 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
                 to="/calendar"
               >
                 {t('calendar.public.backToMyCalendar')}
@@ -55,7 +55,7 @@ export function PublicCalendarPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl p-4 sm:p-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
         {vm.isLoading ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-semibold text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">
             {t('calendar.public.loading')}
@@ -95,7 +95,7 @@ export function PublicCalendarPage() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/10 dark:text-white"
+                  className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:hover:bg-white/15 disabled:opacity-50 dark:border-white/10 dark:bg-white/10 dark:text-white"
                   disabled={vm.isExporting}
                   onClick={() => void vm.handleExportIcs()}
                   type="button"

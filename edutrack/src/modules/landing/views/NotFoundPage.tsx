@@ -9,7 +9,7 @@ export function NotFoundPage() {
   const { t } = useTranslation()
 
   return (
-    <main className="flex min-h-screen flex-col px-4 py-3">
+    <main className="flex min-h-dvh flex-col px-4 pt-3">
       <header className="flex items-center justify-between gap-2">
         <Logo />
         <div className="flex items-center gap-2"><HeaderControls /></div>

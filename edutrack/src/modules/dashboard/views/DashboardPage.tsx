@@ -614,7 +614,7 @@ export function DashboardPage() {
     }`
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
+    <div className="w-full space-y-4 sm:space-y-6">
       <section className="flex flex-col gap-2.5">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-xl font-black tracking-tight text-palette-900 sm:text-2xl dark:text-white">
@@ -814,7 +814,7 @@ export function DashboardPage() {
                 className={`h-8 rounded-lg px-2.5 text-xs font-bold transition ${
                   vm.chartMode === 'calendar'
                     ? 'bg-palette-900 text-white dark:bg-palette-200 dark:text-palette-950'
-                    : 'text-slate-600 hover:text-palette-900 dark:text-slate-300'
+                    : 'text-slate-600 hover:text-palette-900 dark:hover:text-white dark:text-slate-300'
                 }`}
               >
                 {t('dashboard.charts.modeCalendar')}
@@ -827,7 +827,7 @@ export function DashboardPage() {
                 className={`h-8 rounded-lg px-2.5 text-xs font-bold transition ${
                   vm.chartMode === 'messages'
                     ? 'bg-palette-900 text-white dark:bg-palette-200 dark:text-palette-950'
-                    : 'text-slate-600 hover:text-palette-900 dark:text-slate-300'
+                    : 'text-slate-600 hover:text-palette-900 dark:hover:text-white dark:text-slate-300'
                 }`}
               >
                 {t('dashboard.charts.modeMessages')}

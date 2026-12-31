@@ -9,6 +9,7 @@ import {
 } from '@/modules/chat/models/chatTyping'
 import type { ChatTypingEvent } from '@/modules/chat/models/chat.types'
 import type { ChatSocket } from '@/modules/chat/services/chatSocket'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 export function useChatTypingIndicator(
   conversationType: 'group' | 'direct',
@@ -16,6 +17,9 @@ export function useChatTypingIndicator(
   currentUserId: string,
 ) {
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([])
+  useUserProfilePatch((patch) => {
+    setTypingUsers(patch)
+  })
   const socketRef = useRef<ChatSocket | null>(null)
   const isTypingSentRef = useRef(false)
   const lastTypingSentAtRef = useRef(0)

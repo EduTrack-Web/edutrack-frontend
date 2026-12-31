@@ -39,6 +39,7 @@ import { interfaceLocale } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { occurrenceStart } from '@/modules/calendar/models/linkedOccurrences'
 import { useRecurringConfirmation } from './useRecurringConfirmation'
 
 export type CalendarViewMode = 'day' | 'week' | 'month' | 'year' | 'list'
@@ -85,7 +86,7 @@ function assignPreference<K extends keyof CalendarPreferences>(
 export function useCalendarViewModel() {
   const { confirmation, confirmRecurring } = useRecurringConfirmation()
   const { showToast } = useToast()
-  const { language, t } = useTranslation()
+  const { language, t, tApi } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const { view: viewParam } = useParams<{ view?: string }>()
@@ -111,6 +112,9 @@ export function useCalendarViewModel() {
   const [selectingCalendarsIntegrationId, setSelectingCalendarsIntegrationId] = useState<string | null>(null)
   const [unlinkingIntegration, setUnlinkingIntegration] = useState<GoogleCalendarIntegrationStatus | null>(null)
   const lastAutoSyncTriggerRef = useRef(0)
+  const latestFetchRef = useRef(0)
+  const appliedFetchRef = useRef(0)
+  const deletedEventIdsRef = useRef(new Set<string>())
   const [calendarPreferences, setCalendarPreferences] = useState<CalendarPreferences>(
     DEFAULT_CALENDAR_PREFERENCES,
   )
@@ -176,11 +180,11 @@ export function useCalendarViewModel() {
   useEffect(() => {
     if (!isCalendarViewMode(viewParam)) {
       const targetView = viewParam ? 'month' : getStoredCalendarView()
-      void navigate(`/calendar/${targetView}${location.search}`, { replace: true })
+      void navigate(`/calendar/${targetView}${location.search}`, { replace: true, state: location.state as unknown })
       return
     }
     saveStoredCalendarView(viewParam)
-  }, [location.search, navigate, viewParam])
+  }, [location.search, location.state, navigate, viewParam])
 
   const setViewMode = useCallback(
     (nextView: CalendarViewMode) => {
@@ -200,6 +204,7 @@ export function useCalendarViewModel() {
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null)
   const [duplicateSourceEvent, setDuplicateSourceEvent] = useState<CalendarEvent | null>(null)
   const [selectedModalDate, setSelectedModalDate] = useState<Date | null>(null)
+  const [sourceMessage, setSourceMessage] = useState<string | null>(null)
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState<CalendarCategory | null>(null)
@@ -209,6 +214,7 @@ export function useCalendarViewModel() {
   }, [calendarPreferences])
 
   const fetchData = useCallback(async (isSilent = false) => {
+    const fetchOrder = ++latestFetchRef.current
     try {
       if (!isSilent) {
         setIsLoading(true)
@@ -227,6 +233,9 @@ export function useCalendarViewModel() {
         googleIntegrationsRequest,
       ])
 
+      if (fetchOrder < appliedFetchRef.current) return
+      appliedFetchRef.current = fetchOrder
+
       const fetchedCats = catRes.data?.categories ?? []
       setCategories(fetchedCats)
 
@@ -235,7 +244,7 @@ export function useCalendarViewModel() {
       setSelectedCategoryIds((prev) => mergeSelectedCategoryIds(prev, knownIds, fetchedCats))
 
       if (evRes.data?.events) {
-        setEvents(evRes.data.events)
+        setEvents(evRes.data.events.filter((event) => !deletedEventIdsRef.current.has(event.id)))
       }
       if (preferenceRes?.data?.preferences) {
         setCalendarPreferences({
@@ -471,10 +480,17 @@ export function useCalendarViewModel() {
       await calendarApi.deleteCategory(categoryId)
       setSelectedCategoryIds((prev) => prev.filter((id) => id !== categoryId))
       setCategories((prev) => prev.filter((c) => c.id !== categoryId))
-      fetchData(true)
+      await fetchData(true)
     } catch (err) {
       console.error('Lỗi khi xóa lịch:', err)
+      showToast(err instanceof ApiError ? err.message : t('calendar.category.errDelete'), 'error')
     }
+  }
+
+  const removeEventFromView = (eventId: string) => {
+    const baseId = resolveBaseEventId(eventId)
+    deletedEventIdsRef.current.add(baseId)
+    setEvents((prev) => prev.filter((event) => event.id !== baseId))
   }
 
   const handleToday = () => setCurrentDate(new Date())
@@ -513,7 +529,8 @@ export function useCalendarViewModel() {
     setCurrentDate(date)
   }
 
-  const handleOpenCreateEvent = (forDate?: Date) => {
+  const handleOpenCreateEvent = (forDate?: Date, message: string | null = null) => {
+    setSourceMessage(message)
     setEditingEvent(null)
     setDuplicateSourceEvent(null)
     setSelectedModalDate(forDate ?? currentDate)
@@ -548,15 +565,18 @@ export function useCalendarViewModel() {
   }
 
   const handleOpenLinkedEvent = useCallback(
-    async (eventId: string) => {
+    async (eventId: string, isWanted: () => boolean = () => true, occurrence: string | null = null) => {
       try {
         const response = await calendarApi.getEventById(eventId)
+        if (!isWanted()) return
         const event = response.data.event
+        const start = occurrenceStart(event, occurrence)
         setEditingEvent(event)
-        setSelectedModalDate(new Date(event.startDate))
-        setCurrentDate(new Date(event.startDate))
+        setSelectedModalDate(start)
+        setCurrentDate(start)
         setIsEventModalOpen(true)
       } catch (error) {
+        if (!isWanted()) return
         showToast(error instanceof ApiError ? error.message : t('notes.events.accessDenied'), 'error')
       }
     },
@@ -664,8 +684,8 @@ export function useCalendarViewModel() {
           )
         }
       } else {
-        setEvents((prev) => prev.filter((e) => e.id !== baseId))
         await calendarApi.deleteEvent(baseId, mode, date, googleDeleteScope)
+        removeEventFromView(baseId)
         if (googleDeleteScope === 'both') {
           await fetchData(true)
         } else if (targetEvent && !googleDeleteScope && (!targetEvent.recurrence || targetEvent.recurrence.frequency === 'none')) {
@@ -1257,7 +1277,7 @@ export function useCalendarViewModel() {
       setGoogleConflicts(conflictRes?.data?.conflicts ?? [])
       const legacy = res.data?.revocation === 'legacy_local_only'
       showToast(
-        res.message || t(legacy ? 'calendar.google.legacyUnlink' : 'calendar.google.unlinked'),
+        tApi(res.message, legacy ? 'calendar.google.legacyUnlink' : 'calendar.google.unlinked'),
         legacy ? 'warning' : 'success',
       )
       await fetchData(true)
@@ -1488,7 +1508,9 @@ export function useCalendarViewModel() {
     handleOpenEditEvent,
     handleDuplicateEvent,
     handleOpenLinkedEvent,
+    sourceMessage,
     handleCloseEventModal: () => {
+      setSourceMessage(null)
       setIsEventModalOpen(false)
       setDuplicateSourceEvent(null)
     },
@@ -1499,5 +1521,6 @@ export function useCalendarViewModel() {
     handleMoveEvent,
     handleUpdateCalendarPreferences,
     refreshData: fetchData,
+    removeEventFromView,
   }
 }

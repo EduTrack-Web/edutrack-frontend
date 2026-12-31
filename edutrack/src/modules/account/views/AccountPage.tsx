@@ -14,7 +14,7 @@ import { ChangePasswordModal } from '@/modules/account/views/ChangePasswordModal
 import { ConfirmUnlinkGoogleModal } from '@/modules/account/views/ConfirmUnlinkGoogleModal'
 import { DeleteAccountModal } from '@/modules/account/views/DeleteAccountModal'
 import { DisableTwoFactorModal } from '@/modules/account/views/DisableTwoFactorModal'
-import { InfoTooltip } from '@/modules/account/views/InfoTooltip'
+import { InfoTooltip } from '@/shared/components/InfoTooltip'
 import { TwoFactorModal } from '@/modules/account/views/TwoFactorModal'
 
 const initials = (name: string): string =>
@@ -118,17 +118,17 @@ export function AccountPage() {
   const daysLeft = profileDetails?.daysUntilNextUsernameChange ?? 0
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4 sm:space-y-6">
+    <div className="w-full space-y-4 sm:space-y-6">
       {isEditing ? (
         <form className="space-y-4 sm:space-y-6" noValidate onSubmit={handleSubmit}>
           <section className="content-card p-4 sm:p-6">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-7">
               <div className="flex shrink-0 flex-col items-center lg:w-36 lg:items-start">
-                <div className="group relative size-24 overflow-hidden rounded-2xl border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-28">
+                <div className="group relative size-24 overflow-hidden rounded-full border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-28">
                   {currentAvatarSrc ? (
                     <img
                       alt={t('account.avatar.alt', { name: formData.fullName || user.fullName })}
-                      className="size-full object-cover transition duration-300 group-hover:scale-105"
+                      className="size-full rounded-full object-cover transition duration-300 group-hover:scale-105"
                       referrerPolicy="no-referrer"
                       src={currentAvatarSrc}
                     />
@@ -165,6 +165,7 @@ export function AccountPage() {
 
                 <div className="mt-2 flex items-center gap-1.5">
                   <InfoTooltip
+                    centerBelowLg
                     label={t('account.avatar.tooltipLabel')}
                     text={t('account.avatar.tooltipText')}
                   />
@@ -339,9 +340,9 @@ export function AccountPage() {
                     allowEmpty
                     aria-describedby={fieldErrors.dateOfBirth ? 'dateOfBirth-error' : undefined}
                     aria-invalid={Boolean(fieldErrors.dateOfBirth)}
-                    className={`mt-1.5 min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition focus-within:ring-2 dark:bg-white/5 dark:text-white ${fieldErrors.dateOfBirth
-                        ? 'border-rose-500 focus-within:border-rose-500 focus-within:ring-rose-500/20'
-                        : 'border-palette-200/80 focus-within:border-palette-700 focus-within:ring-palette-200/40 dark:border-white/10 dark:focus-within:border-palette-200'
+                    className={`mt-1.5 min-h-10 w-full rounded-xl border bg-white/80 px-3.5 py-2 text-sm font-medium text-slate-800 transition dark:bg-white/5 dark:text-white ${fieldErrors.dateOfBirth
+                        ? 'border-rose-500 focus-within:border-rose-500'
+                        : 'border-palette-200/80 focus-within:border-palette-700 dark:border-white/10 dark:focus-within:border-palette-200'
                       }`}
                     disabled={isSaving}
                     id="dateOfBirth"
@@ -430,9 +431,9 @@ export function AccountPage() {
                 {t(hasChanges ? 'account.form.hasChanges' : 'account.form.noChanges')}
               </span>
 
-              <div className="flex w-full flex-col-reverse gap-2.5 sm:w-auto sm:flex-row">
+              <div className="flex w-full flex-wrap justify-end gap-2.5 sm:w-auto">
                 <button
-                  className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10 sm:w-auto"
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white/80 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
                   disabled={isSaving || isUploadingAvatar}
                   onClick={handleCancelEdit}
                   type="button"
@@ -441,7 +442,7 @@ export function AccountPage() {
                 </button>
 
                 <button
-                  className={`inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold transition sm:w-auto disabled:opacity-50 ${!hasChanges
+                  className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold transition disabled:opacity-50 ${!hasChanges
                       ? 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-slate-400'
                       : 'bg-palette-900 text-white shadow-sm hover:bg-palette-950 dark:bg-palette-200 dark:text-palette-950 dark:hover:bg-palette-100'
                     }`}
@@ -468,11 +469,11 @@ export function AccountPage() {
         <section className="content-card p-4 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-24">
+              <div className="relative size-20 shrink-0 overflow-hidden rounded-full border border-palette-200 bg-palette-900 shadow-sm dark:border-white/15 sm:size-24">
                 {user.avatarUrl ? (
                   <img
                     alt={t('account.avatar.alt', { name: user.fullName })}
-                    className="size-full object-cover"
+                    className="size-full rounded-full object-cover"
                     referrerPolicy="no-referrer"
                     src={formatAvatarUrl(user.avatarUrl)}
                   />
@@ -724,16 +725,16 @@ export function AccountPage() {
           {t('account.workspace.title')}
         </h3>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           <Link
-            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between gap-3 p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/calendar"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="grid size-11 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
                 <Icon className="size-5" name="calendar" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
                   {t('account.workspace.calendarTitle')}
                 </p>
@@ -742,18 +743,18 @@ export function AccountPage() {
                 </p>
               </div>
             </div>
-            <Icon className="size-4 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
+            <Icon className="size-4 shrink-0 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
           </Link>
 
           <Link
-            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between gap-3 p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/notes"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="grid size-11 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
                 <Icon className="size-5" name="notes" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
                   {t('account.workspace.notesTitle')}
                 </p>
@@ -762,18 +763,18 @@ export function AccountPage() {
                 </p>
               </div>
             </div>
-            <Icon className="size-4 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
+            <Icon className="size-4 shrink-0 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
           </Link>
 
           <Link
-            className="content-card group flex items-center justify-between p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
+            className="content-card group flex items-center justify-between gap-3 p-4 sm:p-6 transition hover:-translate-y-0.5 hover:shadow-md"
             to="/chat"
           >
-            <div className="flex items-center gap-3.5">
-              <span className="grid size-11 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl border border-palette-200/80 bg-palette-100 text-palette-700 dark:border-white/10 dark:bg-white/10 dark:text-palette-200">
                 <Icon className="size-5" name="chat" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-bold text-palette-900 dark:text-white">
                   {t('account.workspace.chatTitle')}
                 </p>
@@ -782,7 +783,7 @@ export function AccountPage() {
                 </p>
               </div>
             </div>
-            <Icon className="size-4 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
+            <Icon className="size-4 shrink-0 text-palette-500 transition group-hover:translate-x-1" name="arrowRight" />
           </Link>
         </div>
       </section>

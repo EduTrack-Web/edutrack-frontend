@@ -106,6 +106,24 @@ describe('notificationI18n', () => {
     expect(enShare.title).toBe('Calendar shared: Lịch học')
     expect(enShare.message).toBe('Minh shared calendar "Lịch học" with you.')
 
+    const noteNotif = (title: string, message: string) => localizeNotification(
+      makeNotif({ type: 'system', title, message }),
+      'EN',
+      (k, p) => translate('EN', k, p),
+    )
+    expect(noteNotif('Yêu cầu quyền xem ghi chú', 'Trần An yêu cầu quyền xem cho ghi chú "Đề cương".')).toEqual({
+      title: 'Note access request',
+      message: 'Trần An requested view access to note "Đề cương".',
+    })
+    expect(noteNotif('Yêu cầu truy cập ghi chú đã được chấp nhận', 'Bạn đã được cấp quyền chỉnh sửa cho ghi chú "Đề cương".')).toEqual({
+      title: 'Note access request approved',
+      message: 'You were given edit access to note "Đề cương".',
+    })
+    expect(noteNotif('Yêu cầu truy cập ghi chú bị từ chối', 'Yêu cầu quyền truy cập ghi chú "Đề cương" đã bị từ chối.')).toEqual({
+      title: 'Note access request declined',
+      message: 'Your request to access note "Đề cương" was declined.',
+    })
+
     const friendRequest = localizeNotification(
       makeNotif({
         type: 'friend_request',
@@ -142,5 +160,14 @@ describe('notificationI18n', () => {
       (k, p) => translate('EN', k, p),
     )
     expect(mentionItem.title).toBe('Mentioned you in Nhóm 1')
+
+    for (const [title, message, expectedTitle, expectedMessage] of [
+      ['Ghi chú được chuyển vào thùng rác', 'An đã chuyển ghi chú "Đề cương" của bạn vào thùng rác. Bạn có thể khôi phục trong 30 ngày.', 'Note moved to trash', 'An moved your note "Đề cương" to trash. You can restore it within 30 days.'],
+      ['Ghi chú được chuyển vào thùng rác', 'An đã chuyển 3 ghi chú của bạn vào thùng rác. Bạn có thể khôi phục trong 30 ngày.', 'Note moved to trash', 'An moved 3 of your notes to trash. You can restore them within 30 days.'],
+      ['Ghi chú được khôi phục', 'An đã khôi phục ghi chú "Đề cương" của bạn từ thùng rác.', 'Note restored', 'An restored your note "Đề cương" from trash.'],
+    ] as const) {
+      expect(localizeNotification(makeNotif({ type: 'system', title, message }), 'EN', (k, p) => translate('EN', k, p)))
+        .toEqual({ title: expectedTitle, message: expectedMessage })
+    }
   })
 })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
@@ -38,6 +38,7 @@ import { useChatTypingIndicator } from '@/modules/chat/viewmodels/useChatTypingI
 import { requestNotificationsRefresh } from '@/modules/notifications/services/notificationEvents'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const mergeMessages = (
   currentMessages: readonly DirectChatMessage[],
@@ -77,12 +78,21 @@ export function useDirectConversationViewModel() {
   const [isLoadingOlderMessages, setIsLoadingOlderMessages] = useState(false)
   const [isFriendActionBusy, setIsFriendActionBusy] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  useUserProfilePatch((patch) => {
+    setConversation(patch)
+    setMessages(patch)
+    setPinnedMessages(patch)
+    setReplyTarget(patch)
+  })
   const {
     typingUsers,
     bindSocket: bindTypingSocket,
     notifyTyping,
     stopTyping,
   } = useChatTypingIndicator('direct', conversationId, user?.id ?? '')
+
+  const loadedMessagesRef = useRef(messages)
+  useEffect(() => { loadedMessagesRef.current = messages }, [messages])
 
   const markRead = useCallback(async (hasInvitation = false) => {
     if (!conversationId) return
@@ -116,11 +126,15 @@ export function useDirectConversationViewModel() {
       void markRead(conversationResult.data.conversation.isStranger)
       void loadArchive()
     } catch (error) {
+      if (highlightedMessageId && error instanceof ApiError && error.code === 'CHAT_MESSAGE_NOT_FOUND') {
+        showToast(error.message, 'info')
+        setSearchParams({}, { replace: true })
+        return
+      }
       setLoadError(error instanceof ApiError ? error.message : t('chat.vm.loadDirectError'))
-    } finally {
-      setIsLoading(false)
     }
-  }, [conversationId, highlightedMessageId, loadArchive, markRead, t])
+    setIsLoading(false)
+  }, [conversationId, highlightedMessageId, loadArchive, markRead, setSearchParams, showToast, t])
 
   const catchUpMessages = useCallback(async () => {
     if (!conversationId) return
@@ -179,6 +193,8 @@ export function useDirectConversationViewModel() {
         recordDirectMessage(message, user?.id ?? '')
         if (affectsArchive(message)) void loadArchive()
         if (message.sender.id !== user?.id) {
+          const replyId = message.replyTo && !message.replyTo.isUnavailable ? message.replyTo.id : ''
+          if (replyId && !loadedMessagesRef.current.some((item) => item.id === replyId)) void catchUpMessages()
           void markRead(Boolean(message.groupInvitation))
         }
       }
@@ -186,7 +202,7 @@ export function useDirectConversationViewModel() {
     const receiveMessageUpdated = (payload: ChatMessageUpdatedEvent) => {
       if (payload.conversationType !== 'direct' || payload.conversationId !== conversation.id) return
       const updated = payload.message as DirectChatMessage
-      setMessages((current) => mergeMessages(current, [updated]))
+      setMessages((current) => current.map((message) => (message.id === updated.id ? updated : message)))
       if (updated.isRecalled || updated.isDeletedByAdmin) {
         setPinnedMessages((current) => current.filter((item) => item.id !== updated.id))
         void loadArchive()
@@ -214,11 +230,15 @@ export function useDirectConversationViewModel() {
             : msg
         )),
       )
+      const isLoaded = loadedMessagesRef.current.some((message) => message.id === payload.messageId)
+      if (payload.isPinned && !isLoaded) {
+        void chatApi.getDirectConversationPinnedMessages(conversation.id).then((result) => setPinnedMessages(result.data.pinnedMessages)).catch(() => undefined)
+      }
       setPinnedMessages((current) => {
         if (!payload.isPinned) {
           return current.filter((item) => item.id !== payload.messageId)
         }
-        if (!payload.pinnedMessage) return current
+        if (!payload.pinnedMessage || !isLoaded) return current
         return [payload.pinnedMessage, ...current.filter((item) => item.id !== payload.messageId)]
       })
       if (payload.actor && payload.actor.id !== user?.id) {

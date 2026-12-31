@@ -7,6 +7,8 @@ import { ChatGroupCard } from '@/modules/chat/components/ChatGroupCard'
 import { ChatPresenceAvatar } from '@/modules/chat/components/ChatPresence'
 import { ChatStrangerTag } from '@/modules/chat/components/ChatStrangerTag'
 import { ChatUserProfileDialog } from '@/modules/chat/components/ChatUserProfileDialog'
+import { ConversationRow } from '@/modules/chat/components/ConversationRow'
+import { ReportMessageDialog } from '@/modules/chat/components/ReportMessageDialog'
 import type {
   ChatGroupSummary,
   ChatMessageSearchResult,
@@ -18,7 +20,9 @@ import {
   useChatSidebarSearchViewModel,
   type ChatSearchTab,
 } from '@/modules/chat/viewmodels/useChatSidebarSearchViewModel'
+import type { ReportMessageTarget } from '@/modules/chat/viewmodels/useReportMessageViewModel'
 import { formatAvatarUrl } from '@/shared/api/httpClient'
+import { directClearTarget, type ClearHistoryTarget } from '@/modules/chat/models/clearHistoryTarget'
 import { formatConversationListTime } from '@/modules/chat/models/conversationListTime'
 import { formatChatPreview } from '@/modules/chat/models/chatMessagePreview'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
@@ -31,11 +35,11 @@ interface ChatGroupSidebarProps {
   currentDirectConversationId?: string
   isLoading?: boolean
   blockActions: (user: ChatUserSummary) => { onBlock?: () => void; onUnblock?: () => void }
+  onClearHistory: (target: ClearHistoryTarget) => void
   onCreateGroup?: () => void
   onOpenSelfChat?: () => void | Promise<void>
   onFriendRequestSent?: () => void | Promise<void>
   incomingRequestCount?: number
-  outgoingRequestCount?: number
   groupInvitationCount?: number
 }
 
@@ -61,24 +65,25 @@ export function ChatGroupSidebar({
   currentDirectConversationId,
   isLoading = false,
   blockActions,
+  onClearHistory,
   onCreateGroup,
   onOpenSelfChat,
   onFriendRequestSent,
   incomingRequestCount = 0,
-  outgoingRequestCount = 0,
   groupInvitationCount = 0,
 }: ChatGroupSidebarProps) {
   const { t } = useTranslation()
   const location = useLocation()
   const [isAddFriendOpen, setIsAddFriendOpen] = useState(false)
   const [profileUser, setProfileUser] = useState<ChatUserSummary | null>(null)
+  const [reportTarget, setReportTarget] = useState<ReportMessageTarget | null>(null)
   const [conversationFilter, setConversationFilter] = useState<ConversationFilter>('all')
   const search = useChatSidebarSearchViewModel({
     groups,
     directConversations,
     onFriendRequestSent,
   })
-  const invitationCount = incomingRequestCount + outgoingRequestCount + groupInvitationCount
+  const invitationCount = incomingRequestCount + groupInvitationCount
   const activeSection = location.pathname.startsWith('/chat/contacts')
     ? 'contacts'
     : location.pathname.startsWith('/chat/requests')
@@ -165,9 +170,12 @@ export function ChatGroupSidebar({
             filter={conversationFilter}
             groups={groups}
             isLoading={isLoading}
+            onClearHistory={onClearHistory}
+            onReport={setReportTarget}
           />}
       </div>
 
+      <ReportMessageDialog onClose={() => setReportTarget(null)} target={reportTarget} />
       {isAddFriendOpen && (
         <AddFriendDialog
           directConversations={directConversations}
@@ -219,14 +227,17 @@ interface ConversationListProps {
   currentDirectConversationId?: string
   isLoading: boolean
   filter: ConversationFilter
+  onClearHistory: (target: ClearHistoryTarget) => void
+  onReport: (target: ReportMessageTarget) => void
 }
 
-function ConversationList({ currentUserId, groups, directConversations, currentGroupId, currentDirectConversationId, isLoading, filter }: ConversationListProps) {
+function ConversationList({ currentUserId, groups, directConversations, currentGroupId, currentDirectConversationId, isLoading, filter, onClearHistory, onReport }: ConversationListProps) {
   const { t } = useTranslation()
   if (isLoading) return <>{[0, 1, 2, 3].map((item) => <div className="mx-1 h-16 animate-pulse rounded-2xl bg-slate-100 dark:bg-white/5" key={item} />)}</>
-  if (directConversations.length === 0 && groups.length === 0) return <EmptySearchState message={t('chat.sidebar.emptyAll')} />
+  const shownConversations = directConversations.filter((conversation) => !conversation.isHidden)
+  if (shownConversations.length === 0 && groups.length === 0) return <EmptySearchState message={t('chat.sidebar.emptyAll')} />
   const items = [
-    ...(filter === 'groups' ? [] : directConversations.filter((conversation) => filter === 'all' || !conversation.isStranger).map((conversation) => ({ kind: 'friend' as const, item: conversation, updatedAt: conversation.updatedAt }))),
+    ...(filter === 'groups' ? [] : shownConversations.filter((conversation) => filter === 'all' || !conversation.isStranger).map((conversation) => ({ kind: 'friend' as const, item: conversation, updatedAt: conversation.updatedAt }))),
     ...(filter === 'friends' ? [] : groups.map((group) => ({ kind: 'group' as const, item: group, updatedAt: group.updatedAt }))),
   ].sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt))
 
@@ -236,8 +247,26 @@ function ConversationList({ currentUserId, groups, directConversations, currentG
 
   return <div className="space-y-0.5 pt-1">
     {items.map((entry) => entry.kind === 'friend'
-      ? <DirectConversationCard active={entry.item.id === currentDirectConversationId} conversation={entry.item} isSelf={entry.item.participant.id === currentUserId} key={`friend-${entry.item.id}`} />
-      : <ChatGroupCard active={entry.item.id === currentGroupId} group={entry.item} key={`group-${entry.item.id}`} />)}
+      ? <ConversationRow
+        key={`friend-${entry.item.id}`}
+        onClear={onClearHistory}
+        onReport={entry.item.participant.id === currentUserId || entry.item.participant.isDeleted
+          ? undefined
+          : () => onReport({ targetType: 'user', targetId: entry.item.participant.id, name: entry.item.participant.fullName })}
+        target={directClearTarget(entry.item, currentUserId, t('chat.common.selfMessages'))}
+      >
+        <DirectConversationCard active={entry.item.id === currentDirectConversationId} conversation={entry.item} isSelf={entry.item.participant.id === currentUserId} />
+      </ConversationRow>
+      : <ConversationRow
+        key={`group-${entry.item.id}`}
+        onClear={onClearHistory}
+        onReport={entry.item.role === 'owner'
+          ? undefined
+          : () => onReport({ targetType: 'group', targetId: entry.item.id, name: entry.item.name })}
+        target={{ conversationType: 'group', conversationId: entry.item.id, name: entry.item.name }}
+      >
+        <ChatGroupCard active={entry.item.id === currentGroupId} group={entry.item} />
+      </ConversationRow>)}
   </div>
 }
 

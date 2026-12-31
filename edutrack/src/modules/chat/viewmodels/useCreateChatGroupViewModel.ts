@@ -8,6 +8,7 @@ import { useToast } from '@/shared/viewmodels/useToast'
 import { validateChatGroupForm } from '@/modules/chat/models/chatGroupValidation'
 import type { ChatGroupDetail, ChatGroupHistoryVisibility, ChatUserSummary, FriendSearchResult } from '@/modules/chat/models/chat.types'
 import { chatApi } from '@/modules/chat/services/chatApi'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 const withoutField = (
   errors: Readonly<Record<string, string>>,
@@ -44,6 +45,10 @@ export function useCreateChatGroupViewModel(
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({})
   const [isSearching, setIsSearching] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  useUserProfilePatch((patch) => {
+    setSearchResults(patch)
+    setSelectedUsers(patch)
+  })
   const latestSearchId = useRef(0)
   const visibleFriends = useMemo(() => {
     const query = normalizeSearchText(participantQuery.trim())

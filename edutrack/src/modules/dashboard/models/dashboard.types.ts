@@ -41,6 +41,7 @@ export interface DashboardUnreadMessagesDto {
 
 export interface DashboardConnectionRequestDto {
   id: string
+  userId?: string
   direction: 'incoming' | 'outgoing'
   fullName: string
   username: string

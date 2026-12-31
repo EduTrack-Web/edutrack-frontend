@@ -75,7 +75,7 @@ export const authVi = {
   'auth.forgot.confirmNewPasswordLabel': 'Xác nhận mật khẩu mới',
   'auth.forgot.resetBtn': 'Đặt lại mật khẩu',
   'auth.forgot.sendOtpBtn': 'Gửi mã OTP',
-  'auth.forgot.toast.resetSuccess': 'Đặt lại mật khẩu thành công.',
+  'auth.forgot.toast.resetSuccess': 'Đặt lại mật khẩu thành công. Vui lòng đăng nhập lại.',
   'auth.validation.requiredIdentifier': 'Vui lòng nhập username hoặc email.',
   'auth.validation.requiredPassword': 'Vui lòng nhập mật khẩu.',
   'auth.validation.requiredFullName': 'Vui lòng nhập họ và tên.',

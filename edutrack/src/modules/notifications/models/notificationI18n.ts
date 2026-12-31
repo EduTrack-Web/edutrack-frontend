@@ -29,6 +29,8 @@ export const formatNotificationTimeAgo = (
   })
 }
 
+const NOTE_PERMISSION_EN: Record<string, string> = { xem: 'view', 'nhận xét': 'comment', 'chỉnh sửa': 'edit' }
+
 export const localizeNotification = (
   item: NotificationItem,
   language: InterfaceLanguage,
@@ -120,13 +122,29 @@ export const localizeNotification = (
         title: item.title
           .replace(/^Nhắc đến bạn trong\s+/i, 'Mentioned you in ')
           .replace(/^Yêu cầu quyền truy cập ghi chú:/i, 'Note access request:')
+          .replace(/^Yêu cầu quyền (xem|nhận xét|chỉnh sửa) ghi chú$/i, 'Note access request')
+          .replace(/^Yêu cầu truy cập ghi chú đã được chấp nhận$/i, 'Note access request approved')
+          .replace(/^Yêu cầu truy cập ghi chú bị từ chối$/i, 'Note access request declined')
           .replace(/^Phản hồi yêu cầu truy cập ghi chú:/i, 'Note access update:')
           .replace(/^Chia sẻ ghi chú:/i, 'Shared note:')
+          .replace(/^Chia sẻ danh mục:/i, 'Shared folder:')
+          .replace(/^Ghi chú được chuyển vào thùng rác$/i, 'Note moved to trash')
+          .replace(/^Ghi chú được khôi phục$/i, 'Note restored')
           .replace(/^Bình luận mới:/i, 'New comment:'),
         message: item.message
           .replace(' đã nhắc đến bạn trong ', ' mentioned you in ')
           .replace(' đã chia sẻ ghi chú ', ' shared note ')
+          .replace(' đã chia sẻ danh mục ', ' shared folder ')
+          .replace(/ đã chuyển ghi chú (".*") của bạn vào thùng rác\./, ' moved your note $1 to trash.')
+          .replace(/ đã chuyển (\d+) ghi chú của bạn vào thùng rác\. Bạn có thể khôi phục trong 30 ngày\.$/, ' moved $1 of your notes to trash. You can restore them within 30 days.')
+          .replace(/ Bạn có thể khôi phục trong 30 ngày\.$/, ' You can restore it within 30 days.')
+          .replace(/ đã khôi phục ghi chú (".*") của bạn từ thùng rác\.$/, ' restored your note $1 from trash.')
           .replace(' với bạn.', ' with you.')
+          .replace(/ yêu cầu quyền (xem|nhận xét|chỉnh sửa) cho ghi chú /, (_match, level: string) =>
+            ` requested ${NOTE_PERMISSION_EN[level]} access to note `)
+          .replace(/^Bạn đã được cấp quyền (xem|nhận xét|chỉnh sửa) cho ghi chú /, (_match, level: string) =>
+            `You were given ${NOTE_PERMISSION_EN[level]} access to note `)
+          .replace(/^Yêu cầu quyền truy cập ghi chú (".*") đã bị từ chối\.$/, 'Your request to access note $1 was declined.')
           .replace(' đã yêu cầu quyền ', ' requested ')
           .replace(' cho ghi chú ', ' access to note '),
       }

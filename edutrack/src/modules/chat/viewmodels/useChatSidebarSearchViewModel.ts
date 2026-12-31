@@ -12,6 +12,7 @@ import { chatApi } from '@/modules/chat/services/chatApi'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import { ApiError } from '@/shared/api/httpClient'
 import { useToast } from '@/shared/viewmodels/useToast'
+import { useUserProfilePatch } from '@/shared/viewmodels/useUserProfilePatch'
 
 export type ChatSearchTab = 'all' | 'contacts' | 'messages'
 
@@ -36,6 +37,10 @@ export function useChatSidebarSearchViewModel({
   const [apiQueryError, setApiQueryError] = useState<string | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   const [busyUserId, setBusyUserId] = useState<string | null>(null)
+  useUserProfilePatch((patch) => {
+    setAccountResults(patch)
+    setMessageResults(patch)
+  })
   const validation = useMemo(() => validateChatSearchQuery(query, language), [language, query])
   const queryError = validation.error ?? apiQueryError
   const normalizedQuery = validation.query.toLocaleLowerCase('vi')

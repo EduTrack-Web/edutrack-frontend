@@ -14,7 +14,7 @@ interface ColorPickerButtonProps {
   disabled?: boolean
 }
 
-function ColorPanel({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+export function ColorPanel({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
   const { t } = useTranslation()
   const [color, setColor] = useState<HslColor>(() => hexToHsl(value))
   const [hexDraft, setHexDraft] = useState(() => (isHexColor(value) ? value : hslToHex(hexToHsl(value))))

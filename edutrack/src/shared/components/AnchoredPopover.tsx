@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
-import { computeAnchoredMenuStyle, type AnchoredMenuStyle } from '@/shared/utils/floatingPopover'
+import { computeAnchoredMenuStyle, isTypingInside, type AnchoredMenuStyle } from '@/shared/utils/floatingPopover'
 
 interface AnchoredPopoverProps {
   anchorRef: RefObject<HTMLElement | null>
@@ -44,7 +44,11 @@ export function AnchoredPopover({ anchorRef, ariaLabel, children, width, onClose
       field?.focus()
       onCloseRef.current(true)
     }
-    const handleScroll = (event: Event) => { if (!isInside(event.target)) onCloseRef.current(false) }
+    const handleScroll = (event: Event) => {
+      if (isInside(event.target)) return
+      if (isTypingInside(popoverRef.current)) place()
+      else onCloseRef.current(false)
+    }
     document.addEventListener('pointerdown', handleOutside, true)
     document.addEventListener('keydown', handleEscape, true)
     window.addEventListener('scroll', handleScroll, true)

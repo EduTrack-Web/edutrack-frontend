@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type {
   CalendarCategory,
   CalendarEvent,
@@ -23,6 +23,7 @@ import {
   reminderFormToMinutes,
   resolveEventBaseId,
 } from '../models/calendarHelpers'
+import { describeEventMessage } from '../models/eventFromMessage'
 import {
   getDefaultEventTitle,
   validateChecklistStep,
@@ -34,33 +35,35 @@ import {
 } from '../models/calendarValidation'
 import { PRIORITY_CONFIG } from '../models/calendarConstants'
 import { calendarApi } from '../services/calendarApi'
+import type { CommitLinksOptions } from './useEventLinks'
 import { useRecurringConfirmation } from './useRecurringConfirmation'
 import { useAuth } from '@/modules/auth/viewmodels/useAuth'
 import { readInterfaceLanguage } from '@/modules/i18n/services/languageStorage'
 import { translate } from '@/modules/i18n/services/translator'
 import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
+import type { NoteLinkScope } from '@/modules/notes/models/notes.types'
 
 const padZero = (n: number) => (n < 10 ? `0${n}` : `${n}`)
 
-const getInitialDateStrings = () => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = padZero(now.getMonth() + 1)
-  const day = padZero(now.getDate())
-  const todayStr = `${year}-${month}-${day}`
+const toDateInput = (date: Date) => [date.getFullYear(), padZero(date.getMonth() + 1), padZero(date.getDate())].join('-')
+const toTimeInput = (date: Date) => [padZero(date.getHours()), padZero(date.getMinutes())].join(':')
 
-  const startHour = now.getHours() + 1
-  const startTimeStr = `${padZero(startHour)}:00`
-  const endTimeStr = `${padZero(startHour + 1)}:00`
-
+const buildInitialTimes = (start: Date) => {
+  const end = new Date(start.getTime() + 60 * 60_000)
   return {
-    startDate: todayStr,
-    startTime: startTimeStr,
-    endDate: todayStr,
-    endTime: endTimeStr,
-    deadlineDate: todayStr,
+    startDate: toDateInput(start),
+    startTime: toTimeInput(start),
+    endDate: toDateInput(end),
+    endTime: toTimeInput(end),
+    deadlineDate: toDateInput(start),
     deadlineTime: '23:59',
   }
+}
+
+const getInitialDateStrings = () => {
+  const start = new Date()
+  start.setHours(start.getHours() + 1, 0, 0, 0)
+  return buildInitialTimes(start)
 }
 
 interface UseEventModalViewModelProps {
@@ -69,11 +72,15 @@ interface UseEventModalViewModelProps {
   duplicateSourceEvent?: CalendarEvent | null
   duplicateTitlePrefix?: string
   initialDate?: Date | null
+  sourceMessage?: string | null
   categories: CalendarCategory[]
   hasPendingLinkedNotesChanges?: boolean
-  onCommitLinkedNotes?: (savedEventId: string) => Promise<boolean>
+  canScopeLinks?: boolean
+  needsLinkScope?: boolean
+  onCommitLinkedNotes?: (savedEventId: string, options?: CommitLinksOptions) => Promise<boolean>
   onClose: () => void
-  onSaved: () => void
+  onSaved: () => void | Promise<void>
+  onRemoved: (eventId: string) => void
   onOpenCreateCategory?: () => void
 }
 
@@ -135,11 +142,15 @@ export function useEventModalViewModel({
   duplicateSourceEvent,
   duplicateTitlePrefix,
   initialDate,
+  sourceMessage = null,
   categories,
   hasPendingLinkedNotesChanges = false,
+  canScopeLinks = false,
+  needsLinkScope = false,
   onCommitLinkedNotes,
   onClose,
   onSaved,
+  onRemoved,
 }: UseEventModalViewModelProps) {
   const { confirmation, confirmRecurring } = useRecurringConfirmation()
   const { user } = useAuth()
@@ -227,7 +238,7 @@ export function useEventModalViewModel({
   const [handlingRequestId, setHandlingRequestId] = useState<string | null>(null)
   const [priority, setPriority] = useState<EventPriority>('medium')
   const [showEditScopeModal, setShowEditScopeModal] = useState(false)
-  const [pendingSavePayload, setPendingSavePayload] = useState<CreateEventInput | null>(null)
+  const [pendingSavePayload, setPendingSavePayload] = useState<CreateEventInput | 'links' | null>(null)
   const [submissionUrl, setSubmissionUrl] = useState('')
   const [checklist, setChecklist] = useState<SubtaskItem[]>([])
   const [newSubtaskTitle, setNewSubtaskTitle] = useState('')
@@ -254,26 +265,50 @@ export function useEventModalViewModel({
   const [aiPrompt, setAiPrompt] = useState('')
   const [isParsingAi, setIsParsingAi] = useState(false)
   const [aiError, setAiError] = useState<string | null>(null)
+  const [aiNotice, setAiNotice] = useState<string | null>(null)
+  const [messageToParse, setMessageToParse] = useState<string | null>(null)
 
   useEffect(() => {
     if (isOpen) return
     const timer = window.setTimeout(() => {
       setAiPrompt('')
       setAiError(null)
+      setAiNotice(null)
       setIsParsingAi(false)
     }, 0)
     return () => window.clearTimeout(timer)
   }, [isOpen])
 
-  const handleParseWithAi = async () => {
-    const trimmed = aiPrompt.trim()
+  const selectedCategory = categories.find((c) => c.id === calendarId)
+  const formSnapshot = {
+    entryType,
+    title,
+    description,
+    location,
+    onlineMeetingUrl,
+    priority,
+    calendarId,
+    schedule: [startDate, startTime, endDate, endTime, isAllDay, hasDeadline, deadlineDate, deadlineTime].join('|'),
+    recurrence: [recurrenceFreq, customInterval, customUnit, customDaysOfWeek, customEndCondition, customUntilDate, customCount].join('|'),
+    reminders: JSON.stringify(reminders),
+    checklist: JSON.stringify(checklist),
+  }
+  const formSnapshotRef = useRef(formSnapshot)
+  useEffect(() => { formSnapshotRef.current = formSnapshot })
+
+  const handleParseWithAi = async (messageText?: string) => {
+    const trimmed = (messageText ?? aiPrompt).trim()
+    if (isParsingAi) return
     if (trimmed.length < 3) {
       setAiError(t('calendar.vm.aiPromptTooShort'))
       return
     }
+    const before = formSnapshotRef.current
+    const isUntouched = (field: keyof typeof before) => formSnapshotRef.current[field] === before[field]
     try {
       setIsParsingAi(true)
       setAiError(null)
+      setAiNotice(messageText ? t('calendar.event.aiReadingMessage') : null)
       const zone = timeZone || selectedCategory?.settings?.timeZone || 'Asia/Ho_Chi_Minh'
       const defaultDurationMinutes = selectedCategory?.settings?.defaultDurationMinutes ?? 60
       const res = await calendarApi.parseNaturalLanguage({
@@ -283,43 +318,49 @@ export function useEventModalViewModel({
         preferredEntryType: entryType,
       })
       const draft = res.data?.draft
-      if (!draft) return
+      if (!draft) throw new Error(t('calendar.vm.aiParseError'))
 
-      setEntryType(draft.entryType)
-      setTitle(draft.title)
-      setDescription(draft.description)
-      setLocation(draft.location)
-      setOnlineMeetingUrl(draft.onlineMeetingUrl)
-      setPriority(draft.priority)
-      setIsAllDay(draft.isAllDay)
-      if (draft.calendarId && editableCategories.some((c) => c.id === draft.calendarId)) {
+      const nextEntryType = isUntouched('entryType') ? draft.entryType : formSnapshotRef.current.entryType
+      setEntryType(nextEntryType)
+      if (isUntouched('title')) setTitle(draft.title)
+      if (isUntouched('description') && (draft.description || !messageText)) setDescription(draft.description)
+      if (isUntouched('location')) setLocation(draft.location)
+      if (isUntouched('onlineMeetingUrl')) setOnlineMeetingUrl(draft.onlineMeetingUrl)
+      if (isUntouched('priority')) setPriority(draft.priority)
+      if (draft.calendarId && isUntouched('calendarId') && editableCategories.some((c) => c.id === draft.calendarId)) {
         setCalendarId(draft.calendarId)
       }
 
-      const startWall = formatInstantToWallTime(draft.startDate, zone)
-      if (startWall) {
-        setStartDate(startWall.date)
-        setStartTime(startWall.time)
-      }
-      const endWall = formatInstantToWallTime(draft.endDate, zone)
-      if (endWall) {
-        setEndDate(endWall.date)
-        setEndTime(endWall.time)
-      }
-      if (draft.entryType === 'task' && draft.deadline) {
-        const dlWall = formatInstantToWallTime(draft.deadline, zone)
-        if (dlWall) {
-          setDeadlineDate(dlWall.date)
-          setDeadlineTime(dlWall.time)
-          setHasDeadline(true)
+      if (isUntouched('schedule')) {
+        setIsAllDay(draft.isAllDay)
+        const startWall = formatInstantToWallTime(draft.startDate, zone)
+        if (startWall) {
+          setStartDate(startWall.date)
+          setStartTime(startWall.time)
         }
-      } else {
-        setHasDeadline(false)
+        const endWall = formatInstantToWallTime(draft.endDate, zone)
+        if (endWall) {
+          setEndDate(endWall.date)
+          setEndTime(endWall.time)
+        }
+        if (nextEntryType === 'task' && draft.deadline) {
+          const dlWall = formatInstantToWallTime(draft.deadline, zone)
+          if (dlWall) {
+            setDeadlineDate(dlWall.date)
+            setDeadlineTime(dlWall.time)
+            setHasDeadline(true)
+          }
+        } else {
+          setHasDeadline(false)
+        }
       }
 
-      setRecurrenceFreq(draft.recurrence.frequency)
-      setCustomInterval(draft.recurrence.interval || 1)
-      if (draft.recurrence.frequency === 'custom') {
+      const canSetRecurrence = isUntouched('recurrence')
+      if (canSetRecurrence) {
+        setRecurrenceFreq(draft.recurrence.frequency)
+        setCustomInterval(draft.recurrence.interval || 1)
+      }
+      if (canSetRecurrence && draft.recurrence.frequency === 'custom') {
         setCustomUnit('week')
         setCustomDaysOfWeek(
           draft.recurrence.daysOfWeek?.length ? draft.recurrence.daysOfWeek : [1],
@@ -336,7 +377,7 @@ export function useEventModalViewModel({
         }
       }
 
-      if (draft.reminders.length > 0) {
+      if (draft.reminders.length > 0 && isUntouched('reminders')) {
         setReminders(
           draft.reminders.map((r, idx) => {
             const converted = minutesToReminderForm(r.minutesBefore)
@@ -350,7 +391,7 @@ export function useEventModalViewModel({
         )
       }
 
-      if (draft.entryType === 'task' && draft.checklist.length > 0) {
+      if (nextEntryType === 'task' && draft.checklist.length > 0 && isUntouched('checklist')) {
         setChecklist(
           draft.checklist.map((item, idx) => ({
             id: `ai-sub-${Date.now()}-${idx}`,
@@ -362,13 +403,27 @@ export function useEventModalViewModel({
 
       setErrors({})
       setGeneralError(null)
+      setAiNotice(messageText ? t('calendar.event.aiFilledFromMessage') : null)
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
-      setAiError(maybeErr.message || t('calendar.vm.aiParseError'))
+      setAiNotice(null)
+      setAiError(messageText
+        ? t('calendar.event.aiMessageFailed')
+        : maybeErr.message || t('calendar.vm.aiParseError'))
     } finally {
       setIsParsingAi(false)
     }
   }
+
+  const parseMessage = useEffectEvent((text: string) => {
+    setMessageToParse(null)
+    void handleParseWithAi(text)
+  })
+  useEffect(() => {
+    if (!messageToParse) return undefined
+    const timer = window.setTimeout(() => parseMessage(messageToParse), 0)
+    return () => window.clearTimeout(timer)
+  }, [messageToParse])
 
   const isRecurring = isRecurringCalendarEvent(initialEvent)
 
@@ -611,23 +666,15 @@ export function useEventModalViewModel({
       } else {
         const def = getInitialDateStrings()
         if (initialDate) {
-          const y = initialDate.getFullYear()
-          const m = padZero(initialDate.getMonth() + 1)
-          const d = padZero(initialDate.getDate())
-          def.startDate = `${y}-${m}-${d}`
-          def.endDate = `${y}-${m}-${d}`
-          def.deadlineDate = `${y}-${m}-${d}`
-          if (initialDate.getHours() !== 0 || initialDate.getMinutes() !== 0) {
-            const h = padZero(initialDate.getHours())
-            const nextHour = initialDate.getHours() + 1
-            const endH = padZero(nextHour > 23 ? 23 : nextHour)
-            def.startTime = `${h}:00`
-            def.endTime = `${endH}:00`
-          }
+          const hasTime = Boolean(sourceMessage) || initialDate.getHours() !== 0 || initialDate.getMinutes() !== 0
+          const start = new Date(initialDate)
+          start.setHours(hasTime ? initialDate.getHours() : Number(def.startTime.slice(0, 2)), 0, 0, 0)
+          Object.assign(def, buildInitialTimes(start))
         }
+        const fromMessage = sourceMessage ? describeEventMessage(sourceMessage) : null
 
         setEntryType('event')
-        setTitle('')
+        setTitle(fromMessage?.title ?? '')
         const defaultCalendar =
           categories.find(
             (c) =>
@@ -658,7 +705,7 @@ export function useEventModalViewModel({
         setLocation('')
         setOnlineMeetingUrl('')
         setSubmissionUrl('')
-        setDescription('')
+        setDescription(fromMessage?.description ?? '')
         setColor('')
         setAvailability('busy')
         setVisibility('default')
@@ -678,6 +725,10 @@ export function useEventModalViewModel({
           method: reminder.method,
           ...minutesToReminderForm(reminder.minutesBefore),
         })) ?? [{ id: 'rem-1', method: 'in-app', quantity: 15, unit: 'minutes' }])
+        if (fromMessage) {
+          setAiPrompt(fromMessage.aiPrompt)
+          if (fromMessage.canUseAi) setMessageToParse(fromMessage.aiPrompt)
+        }
       }
       setErrors({})
       setGeneralError(null)
@@ -694,7 +745,7 @@ export function useEventModalViewModel({
       active = false
       window.clearTimeout(timer)
     }
-  }, [isOpen, initialEvent, duplicateSourceEvent, duplicateTitlePrefix, initialDate, categories, user?.email])
+  }, [isOpen, initialEvent, duplicateSourceEvent, duplicateTitlePrefix, initialDate, sourceMessage, categories, user?.email])
 
   const clearError = (field: string) => {
     setErrors((prev) => {
@@ -939,8 +990,8 @@ export function useEventModalViewModel({
   }
 
   const handleConfirmLeaveEvent = async () => {
-    setShowLeaveConfirm(false)
     await handleLeaveEvent()
+    setShowLeaveConfirm(false)
   }
 
   const handleRespondInvite = async (status: 'accepted' | 'declined') => {
@@ -973,8 +1024,7 @@ export function useEventModalViewModel({
       setIsDeleting(true)
       const realEventId = resolveEventBaseId(initialEvent)
       await calendarApi.leaveEvent(realEventId)
-      onSaved()
-      window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
+      await onSaved()
       onClose()
     } catch (err) {
       setGeneralError(err instanceof Error ? err.message : t('calendar.vm.leaveEventError'))
@@ -983,7 +1033,6 @@ export function useEventModalViewModel({
     }
   }
 
-  const selectedCategory = categories.find((c) => c.id === calendarId)
   const isSelectedCategoryPublic = Boolean(
     entryType === 'event' && selectedCategory?.settings?.privacy === 'public',
   )
@@ -1417,6 +1466,11 @@ export function useEventModalViewModel({
   const resolveSavedEventId = (event: CalendarEvent | undefined, fallbackId = ''): string =>
     resolveEventBaseId(event) || fallbackId
 
+  const handleCancelEditScope = () => {
+    setShowEditScopeModal(false)
+    setPendingSavePayload(null)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const submission = await buildValidatedSubmission()
@@ -1430,15 +1484,12 @@ export function useEventModalViewModel({
     }
 
     if (initialEvent && !hasEventChanges && hasPendingLinkedNotesChanges) {
-      const realEventId = resolveSavedEventId(initialEvent, initialEvent.id)
-      try {
-        setIsSubmitting(true)
-        const notesOk = onCommitLinkedNotes ? await onCommitLinkedNotes(realEventId) : true
-        window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
-        if (notesOk) onClose()
-      } finally {
-        setIsSubmitting(false)
+      if (needsLinkScope) {
+        setPendingSavePayload('links')
+        setShowEditScopeModal(true)
+        return
       }
+      await saveLinksOnly()
       return
     }
 
@@ -1455,29 +1506,47 @@ export function useEventModalViewModel({
     await executeSave(payload)
   }
 
+  const saveLinksOnly = async (scope?: NoteLinkScope) => {
+    try {
+      setIsSubmitting(true)
+      const areLinksSaved = await onCommitLinkedNotes?.(resolveSavedEventId(initialEvent ?? undefined), { scope }) ?? true
+      handleCancelEditScope()
+      window.dispatchEvent(new CustomEvent('edutrack-calendar-refresh'))
+      if (areLinksSaved) onClose()
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const updateExistingEvent = async (event: CalendarEvent, payload: CreateEventInput, mode?: NoteLinkScope) => {
+    const res = await calendarApi.updateEvent(resolveSavedEventId(event), {
+      ...payload,
+      isCompleted: entryType === 'task' ? isCompleted : false,
+      ...(mode ? { mode, targetDate: initialDate?.toISOString() ?? event.startDate } : {}),
+    })
+    return resolveSavedEventId(res.data?.event, resolveSavedEventId(event))
+  }
+
   const executeSave = async (
     payload: CreateEventInput,
-    mode?: 'this' | 'following' | 'all',
+    mode?: NoteLinkScope,
   ) => {
     try {
       setIsSubmitting(true)
+      const areLinksCommitted = Boolean(initialEvent && mode && canScopeLinks && onCommitLinkedNotes)
+      if (areLinksCommitted && !await onCommitLinkedNotes?.(resolveSavedEventId(initialEvent ?? undefined), { scope: mode, isBeforeSave: true })) {
+        handleCancelEditScope()
+        return
+      }
       let savedEventId = ''
       if (initialEvent) {
-        const realEventId =
-          (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
-        const targetDate = initialDate?.toISOString() ?? initialEvent.startDate
-        const res = await calendarApi.updateEvent(realEventId, {
-          ...payload,
-          isCompleted: entryType === 'task' ? isCompleted : false,
-          ...(mode ? { mode, targetDate } : {}),
-        })
-        savedEventId = resolveSavedEventId(res.data?.event, realEventId.split('__occ_')[0] ?? realEventId)
+        savedEventId = await updateExistingEvent(initialEvent, payload, mode)
       } else {
         const res = await calendarApi.createEvent(payload)
         savedEventId = resolveSavedEventId(res.data?.event)
       }
       const notesOk =
-        savedEventId && onCommitLinkedNotes ? await onCommitLinkedNotes(savedEventId) : true
+        savedEventId && onCommitLinkedNotes && !areLinksCommitted ? await onCommitLinkedNotes(savedEventId) : true
       setShowEditScopeModal(false)
       setPendingSavePayload(null)
       onSaved()
@@ -1498,28 +1567,25 @@ export function useEventModalViewModel({
     }
   }
 
-  const saveAndReturnEventId = async (): Promise<string | null> => {
+  const saveAndReturnEventId = async (scope?: NoteLinkScope): Promise<string | null> => {
     const submission = await buildValidatedSubmission()
     if (!submission) return null
 
-    const { payload, hasEventChanges } = submission
+    const { payload, recurrencePayload, hasEventChanges } = submission
+    const mode = isRecurring && recurrencePayload.frequency !== 'none' ? scope : undefined
+    const areLinksFirst = Boolean(mode && canScopeLinks && hasPendingLinkedNotesChanges)
     try {
       setIsSubmitting(true)
+      if (areLinksFirst && !await onCommitLinkedNotes?.(resolveSavedEventId(initialEvent ?? undefined), { scope: mode, isBeforeSave: true })) return null
       let savedEventId = initialEvent ? resolveSavedEventId(initialEvent, initialEvent.id) : ''
       if (!initialEvent) {
         const res = await calendarApi.createEvent(payload)
         savedEventId = resolveSavedEventId(res.data?.event)
       } else if (hasEventChanges) {
-        const realEventId =
-          (initialEvent as unknown as { _baseEventId?: string })._baseEventId || initialEvent.id
-        const res = await calendarApi.updateEvent(realEventId, {
-          ...payload,
-          isCompleted: entryType === 'task' ? isCompleted : false,
-        })
-        savedEventId = resolveSavedEventId(res.data?.event, savedEventId)
+        savedEventId = await updateExistingEvent(initialEvent, payload, mode)
       }
       if (!savedEventId) return null
-      if (hasPendingLinkedNotesChanges && onCommitLinkedNotes) {
+      if (hasPendingLinkedNotesChanges && onCommitLinkedNotes && !areLinksFirst) {
         const notesOk = await onCommitLinkedNotes(savedEventId)
         if (!notesOk) {
           onSaved()
@@ -1543,14 +1609,10 @@ export function useEventModalViewModel({
     }
   }
 
-  const handleConfirmEditScope = async (mode: 'this' | 'following' | 'all') => {
+  const handleConfirmEditScope = async (mode: NoteLinkScope) => {
     if (!pendingSavePayload) return
-    await executeSave(pendingSavePayload, mode)
-  }
-
-  const handleCancelEditScope = () => {
-    setShowEditScopeModal(false)
-    setPendingSavePayload(null)
+    if (pendingSavePayload === 'links') await saveLinksOnly(mode)
+    else await executeSave(pendingSavePayload, mode)
   }
 
   const handleDeleteEvent = async (
@@ -1565,18 +1627,20 @@ export function useEventModalViewModel({
       const realEventId = resolveEventBaseId(initialEvent)
       const targetDate = initialDate?.toISOString() ?? initialEvent.startDate
 
-      if (isRecurring) {
-        await calendarApi.deleteEvent(
-          realEventId,
-          mode ?? deleteRecurringMode,
-          targetDate,
-          googleDeleteScope,
-        )
-      } else {
-        await calendarApi.deleteEvent(realEventId, 'all', undefined, googleDeleteScope)
-      }
+      const deleteMode = isRecurring ? mode ?? deleteRecurringMode : 'all'
+      await calendarApi.deleteEvent(
+        realEventId,
+        deleteMode,
+        isRecurring ? targetDate : undefined,
+        googleDeleteScope,
+      )
 
-      onSaved()
+      if (deleteMode === 'all') {
+        onRemoved(realEventId)
+        void onSaved()
+      } else {
+        await onSaved()
+      }
       onClose()
     } catch (err: unknown) {
       const maybeErr = err as { message?: string }
@@ -1755,6 +1819,7 @@ export function useEventModalViewModel({
     },
     isParsingAi,
     aiError,
+    aiNotice,
     handleParseWithAi,
     handleSubmit,
     saveAndReturnEventId,

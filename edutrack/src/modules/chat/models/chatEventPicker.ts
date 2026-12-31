@@ -14,6 +14,8 @@ export type CustomPeriod =
   | { unit: 'month'; year: number; month: number }
   | { unit: 'year'; year: number }
 
+export type EventSortOrder = 'latest' | 'earliest'
+
 export interface EventRange {
   start: Date
   end: Date
@@ -113,7 +115,9 @@ const findStartInRange = (event: CalendarEvent, range: EventRange | null): Date 
 export const filterShareableEvents = (
   events: readonly CalendarEvent[],
   filters: { query: string; calendarId: string; range: EventRange | null },
+  sortOrder: EventSortOrder = 'latest',
 ): ShareableEvent[] => {
+  const direction = sortOrder === 'latest' ? -1 : 1
   const query = normalizeFilterText(filters.query)
   return events
     .flatMap((event) => {
@@ -126,7 +130,7 @@ export const filterShareableEvents = (
       const startsAt = findStartInRange(event, filters.range)
       return startsAt ? [{ event, startsAt }] : []
     })
-    .sort((first, second) => first.startsAt.getTime() - second.startsAt.getTime())
+    .sort((first, second) => direction * (first.startsAt.getTime() - second.startsAt.getTime()))
 }
 
 export const groupByCalendar = (items: readonly ShareableEvent[]): ShareableEventGroup[] => {

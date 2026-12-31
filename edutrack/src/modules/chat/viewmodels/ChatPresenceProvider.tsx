@@ -14,6 +14,7 @@ export function ChatPresenceProvider({ children }: PropsWithChildren) {
   const [showReadReceipts, setShowReadReceipts] = useState(true)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [messageBannerEnabled, setMessageBannerEnabled] = useState(true)
+  const [composerGuideSeen, setComposerGuideSeen] = useState(true)
 
   useEffect(() => {
     if (!user?.id) return undefined
@@ -25,6 +26,7 @@ export function ChatPresenceProvider({ children }: PropsWithChildren) {
         setShowReadReceipts(res.data.preferences.showReadReceipts)
         setSoundEnabled(res.data.preferences.soundEnabled)
         setMessageBannerEnabled(res.data.preferences.messageBannerEnabled)
+        setComposerGuideSeen(res.data.composerGuideSeen ?? true)
       })
       .catch(() => undefined)
     return () => {
@@ -54,6 +56,11 @@ export function ChatPresenceProvider({ children }: PropsWithChildren) {
     return () => window.clearInterval(timer)
   }, [])
 
+  const markComposerGuideSeen = useCallback(() => {
+    setComposerGuideSeen(true)
+    void chatApi.markComposerGuideSeen().catch(() => undefined)
+  }, [])
+
   const updatePrivacyState = useCallback((next: {
     showActivityStatus?: boolean
     showReadReceipts?: boolean
@@ -74,6 +81,8 @@ export function ChatPresenceProvider({ children }: PropsWithChildren) {
       showReadReceipts,
       soundEnabled,
       messageBannerEnabled,
+      composerGuideSeen,
+      markComposerGuideSeen,
       updatePrivacyState,
     }),
     [
@@ -83,6 +92,8 @@ export function ChatPresenceProvider({ children }: PropsWithChildren) {
       showReadReceipts,
       soundEnabled,
       messageBannerEnabled,
+      composerGuideSeen,
+      markComposerGuideSeen,
       updatePrivacyState,
     ],
   )

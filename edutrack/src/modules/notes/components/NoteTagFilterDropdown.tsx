@@ -6,6 +6,7 @@ import { useTranslation } from '@/modules/i18n/viewmodels/useTranslation'
 import type { NoteTag } from '@/modules/notes/models/notes.types'
 import { getTagTextColor } from '@/modules/notes/models/tagColor'
 import { NoteActionIcon } from '@/modules/notes/components/NoteActionIcon'
+import { isTypingInside } from '@/shared/utils/floatingPopover'
 
 interface NoteTagFilterDropdownProps {
   tags: NoteTag[]
@@ -47,11 +48,12 @@ export function NoteTagFilterDropdown({
       if (!triggerRef.current?.contains(target) && !menuRef.current?.contains(target)) setIsOpen(false)
     }
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false) }
-    const closeOnResize = () => setIsOpen(false)
+    const isTypingOnTouch = () => window.matchMedia('(pointer: coarse)').matches && isTypingInside(menuRef.current)
+    const closeOnResize = () => { if (!isTypingOnTouch()) setIsOpen(false) }
     const closeOnPageScroll = (event: Event) => {
       const target = event.target
       if (target instanceof Node && menuRef.current?.contains(target)) return
-      setIsOpen(false)
+      if (!isTypingOnTouch()) setIsOpen(false)
     }
     document.addEventListener('pointerdown', closeOnOutside)
     document.addEventListener('keydown', closeOnEscape)
